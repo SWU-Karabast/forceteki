@@ -69,7 +69,8 @@ export interface ISpectatorSummary {
     count: number;
 }
 
-enum LobbySettingKeys {
+/** The lobby settings its owner may change with the `updateSetting` command, each a boolean. */
+export enum LobbySettingKeys {
     RequestUndo = 'requestUndo',
     AllowSpectators = 'allowSpectators',
 }

@@ -19,6 +19,7 @@ import { FakeIoSocket } from './FakeIoSocket';
 import type { RouteMethod } from './RouteRecorder';
 import type { ITestUserPayload, ServerTestHarness } from './ServerTestHarness';
 import { isSuccessfulSocketAuth } from '../../../server/gamenode/GameServer';
+import type { LobbySettingKeys } from '../../../server/gamenode/Lobby';
 import { GameCommand, LobbyCommand } from '../../../server/gamenode/SocketCommands';
 import type { ISpectatorSeat } from '../../../server/gamenode/SpectatorView';
 import { SpectatorView } from '../../../server/gamenode/SpectatorView';
@@ -92,6 +93,9 @@ export interface IHandCard {
     /** What {@link TestClient.clickCardAsync} takes. */
     uuid: string;
     name: string;
+
+    /** Whether the player has the card selected in the prompt they are answering, where it can be selected. */
+    selected?: boolean;
 }
 
 /**
@@ -422,7 +426,7 @@ export class TestClient {
     }
 
     /** `updateSetting`: one of the owner's lobby settings, `requestUndo` or `allowSpectators` (`DeckSelectionCard`). */
-    public async updateSettingAsync(settingName: string, value: boolean): Promise<void> {
+    public async updateSettingAsync(settingName: LobbySettingKeys, value: boolean): Promise<void> {
         await this.sendLobbyMessageAsync(LobbyCommand.UpdateSetting, settingName, value);
     }
 

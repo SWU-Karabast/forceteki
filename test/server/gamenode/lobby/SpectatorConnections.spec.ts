@@ -1,5 +1,5 @@
 import { RematchMode } from '../../../../server/game/core/Constants';
-import { Lobby } from '../../../../server/gamenode/Lobby';
+import { Lobby, LobbySettingKeys } from '../../../../server/gamenode/Lobby';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { ITestClientOptions, TestClient } from '../../../helpers/server/TestClient';
@@ -89,10 +89,10 @@ describe('Spectator connections', function () {
         it('disconnects a registered spectator once the lobby stops allowing spectators, and forgets the registration', async function () {
             const { harness } = contextRef;
             const { owner, lobbyId } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
-            await owner.updateSettingAsync('allowSpectators', true);
+            await owner.updateSettingAsync(LobbySettingKeys.AllowSpectators, true);
             const spectator = await registeredSpectatorAsync(harness, lobbyId);
 
-            await owner.updateSettingAsync('allowSpectators', false);
+            await owner.updateSettingAsync(LobbySettingKeys.AllowSpectators, false);
             await spectator.connectAsync({ spectator: true });
 
             expect(spectator.isConnected).toBeFalse();

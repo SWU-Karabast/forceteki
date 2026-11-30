@@ -850,6 +850,32 @@ and the real `DynamoDBService` are sound but need headers, a shared fixture, a m
 against the fake as well. None was changed; the decks, cosmetics and database-layer areas say what each needs, and the
 fragility register lists their couplings. The counts were brought up to date. 868 → 945 non-game specs.
 
+### Merged with `main` (2026-11-30)
+
+`main` @ `5626c6d93` was merged into the protocol-surface branch between its steps b and c. It had two conflicts:
+
+- **`Lobby`:** #3194 had changed the spectator allowlist that step b moved into `SocketCommands.ts`, so that a spectator's
+  command is answered by its own method (`retransmitGameMessagesToSpectator`). The resolution keeps one list:
+  `spectatorCommands` is now a map from each command to the `Lobby` method that answers a spectator, and P1's check covers
+  those method names too.
+- **`TestClient`:** it kept both sides' imports.
+
+`main` also brought specs written outside the plan. The ones this area touches were evaluated against the suite's rules,
+and are in line:
+
+- `SpectatorIdentity` (#3194) covers a player's and a spectator's resent game log and the rematch request's alert;
+  `protocol/SocketCommands` now points to it.
+- `GameServerMatchmaking`'s queue combinations and `FeatureFlags` (#3210) cover rows P10 and P11.
+
+Step c later typed `updateSettingAsync`, so `SpectatorIdentity` and core's `SpectatorConnections` now pass it
+`LobbySettingKeys`; nothing else in them changed. The other new specs (`ServerRoleManagement`, `GameServerTestDeck`,
+`RoundEndMainTime`, `SimpleActionTimer`, and the changes to the timer, lobby and harness specs) belong to other areas and
+were not evaluated in this pass.
+
+#3210 also fixed the queue half of open finding #3. The merge's `capture-states --check` exposed open finding #22, a
+capture from #3214 that fails about half the time on `main` too. 945 → 1,223 non-game specs at the merge, and 1,243 after
+the protocol-surface area's step c.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)
