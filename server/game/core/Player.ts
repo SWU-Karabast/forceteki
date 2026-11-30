@@ -12,7 +12,6 @@ import {
     AlertType,
     ChatObjectType,
     EffectName,
-    GameEndReason,
     PhaseName,
     PlayType,
     RelativePlayer,
@@ -75,6 +74,9 @@ export interface IPlayerState extends IGameObjectState {
 
 @registerState()
 export class Player extends GameObject implements IGameStatisticsTrackable {
+    /** How many cards from each end of the deck go into a captured game state (e.g. for bug reports) */
+    private static readonly CapturedDeckCardsPerEnd = 5;
+
     public user: IUser;
     private _lobbyUser?: User;
     public printedType: string;
@@ -1196,7 +1198,6 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
     public getStateSummary(activePlayer) {
         const isActivePlayer = activePlayer === this;
         const promptState = isActivePlayer ? this._promptState.getState() : {};
-        const { ...safeUser } = this.user;
 
         let isActionPhaseActivePlayer = null;
         if (this.game.actionPhaseActivePlayer != null) {
@@ -1229,7 +1230,8 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             phase: this.game.currentPhase,
             promptedActionWindows: this.promptedActionWindows,
             // stats: this.getStats(),
-            user: safeUser,
+            // only what the client shows: an opponent has no need for this player's settings or block list
+            user: { id: this.user.id, username: this.user.username, cosmetics: this.user.cosmetics },
             promptState: promptState,
             isActionPhaseActivePlayer,
             clock: undefined,
@@ -1240,6 +1242,7 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             mainTimeRemainingSeconds: this.actionTimer.mainTimeRemainingSeconds,
             timeRemainingStatus: this.actionTimer.timeRemainingStatus,
             timerIsRunning: this.actionTimer.isRunning,
+            mainTimeGrant: this.actionTimer.lastMainTimeGrant,
             numCardsInDeck: this.drawDeck?.length,
             availableSnapshots: this.buildAvailableSnapshotsState(isActionPhaseActivePlayer),
             topCardOfDeck: undefined
@@ -1270,10 +1273,7 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             return null;
         }
 
-        if (
-            this.game.gameEndReason === GameEndReason.Concede ||
-            this.game.gameEndReason === GameEndReason.PlayerLeft
-        ) {
+        if (this.game.isUndoBlockedByGameEnd) {
             return { quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable };
         }
 
@@ -1335,8 +1335,17 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
                 state.discard = [...this.discardZone.cards].reverse().map((card) => card.internalName);
             }
 
-            // Deck (top few cards only to avoid excessive data)
-            state.deck = this.deckZone.cards.slice(0, 5).map((card) => card.internalName);
+            // Deck, top card first. A short deck is listed completely, otherwise only a few cards from the top and the bottom
+            // to avoid excessive data, since effects mostly look at either end
+            const deckCardNames = this.deckZone.cards.map((card) => card.internalName);
+            if (deckCardNames.length > 2 * Player.CapturedDeckCardsPerEnd) {
+                state.deck = {
+                    topCards: deckCardNames.slice(0, Player.CapturedDeckCardsPerEnd),
+                    bottomCards: deckCardNames.slice(-Player.CapturedDeckCardsPerEnd)
+                };
+            } else {
+                state.deck = deckCardNames;
+            }
 
             // Resources
             if (this.resourceZone.count > 0) {

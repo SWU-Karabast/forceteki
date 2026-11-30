@@ -35,5 +35,11 @@ export enum GameCommand {
     ToggleOptionSetting = 'toggleOptionSetting',
 }
 
-/** The lobby commands a spectator's client may send. A spectator has no `game` event, and any other command is ignored. */
-export const spectatorCommands: ReadonlySet<string> = new Set<string>([LobbyCommand.RetransmitGameMessages]);
+/**
+ * The lobby commands a spectator's client may send, each with the `Lobby` method that answers it for a spectator. A
+ * spectator's commands have their own methods, so what a spectator is sent follows the handler its request came in on. A
+ * spectator has no `game` event, and any other command is ignored.
+ */
+export const spectatorCommands: ReadonlyMap<string, string> = new Map<LobbyCommand, string>([
+    [LobbyCommand.RetransmitGameMessages, 'retransmitGameMessagesToSpectator'],
+]);

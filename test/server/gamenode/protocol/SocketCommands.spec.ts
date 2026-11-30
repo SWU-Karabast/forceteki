@@ -1,6 +1,6 @@
 import { Game } from '../../../../server/game/core/Game';
 import { Lobby } from '../../../../server/gamenode/Lobby';
-import { GameCommand, LobbyCommand } from '../../../../server/gamenode/SocketCommands';
+import { GameCommand, LobbyCommand, spectatorCommands } from '../../../../server/gamenode/SocketCommands';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import type { IServerIntegrationContextRef } from '../../../helpers/server/ServerIntegrationHelper';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -113,6 +113,14 @@ describe('Socket commands', function () {
             const notMethods = Object.values(LobbyCommand).filter((command) => typeof Reflect.get(Lobby.prototype, command) !== 'function');
 
             expect(notMethods).toEqual([]);
+        });
+
+        it('answer each spectator command with a method of Lobby, and only lobby commands', function () {
+            const notMethods = [...spectatorCommands.values()].filter((method) => typeof Reflect.get(Lobby.prototype, method) !== 'function');
+            const notLobbyCommands = [...spectatorCommands.keys()].filter((command) => !Object.values<string>(LobbyCommand).includes(command));
+
+            expect(notMethods).toEqual([]);
+            expect(notLobbyCommands).toEqual([]);
         });
 
         it('name only methods of Game', function () {
