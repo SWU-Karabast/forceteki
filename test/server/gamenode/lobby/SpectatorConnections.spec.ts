@@ -1,5 +1,6 @@
 import { RematchMode } from '../../../../server/game/core/Constants';
-import { Lobby, LobbySettingKeys } from '../../../../server/gamenode/Lobby';
+import { Lobby } from '../../../../server/gamenode/Lobby';
+import { LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { ITestClientOptions, TestClient } from '../../../helpers/server/TestClient';

@@ -63,14 +63,7 @@ describe('GameServer lobby API', function () {
                 expect(response.body.errors).toBeDefined();
             });
 
-            it('rejects an unrecognised game format', async function () {
-                const response = await harness.api
-                    .post('/api/create-lobby')
-                    .send(createLobbyBody({ format: 'not-a-real-format' }));
-
-                expect(response.status).toBe(400);
-                expect(response.body.success).toBe(false);
-            });
+            // an unrecognised format, and the other fields of the match configuration: `protocol/MatchConfiguration`
 
             it('refuses to let a user create a second lobby while already in one', async function () {
                 const user = harness.anonymousUser();

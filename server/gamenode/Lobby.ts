@@ -4,7 +4,7 @@ import type Socket from '../socket';
 import { Contract } from '../game/core/utils/Contract';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
 import type { ICommandRejection } from './SocketCommands';
-import { CommandRejectedError, CommandRejectionReason, commandRejectedEvent, GameCommand, LobbyCommand, rejectCommandUnless, spectatorCommands } from './SocketCommands';
+import { CommandRejectedError, CommandRejectionReason, commandRejectedEvent, GameCommand, LobbyCommand, LobbySettingKeys, rejectCommandUnless, spectatorCommands } from './SocketCommands';
 import { logger } from '../logger';
 import { GameChat } from '../game/core/chat/GameChat';
 import { SpectatorView } from './SpectatorView';
@@ -16,7 +16,7 @@ import type { CardDataGetter } from '../utils/cardData/CardDataGetter';
 import { Deck } from '../utils/deck/Deck';
 import { DeckValidator } from '../utils/deck/DeckValidator';
 import type { IDeckValidationFailures, IDeckValidationProperties, ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
+import { DecklistSection, DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
 import type { GameConfiguration } from '../game/core/GameInterfaces';
 import type { GameServer } from './GameServer';
 import { CosmeticsService } from '../utils/cosmetics/CosmeticsService';
@@ -68,12 +68,6 @@ export interface ISpectatorSummary {
 
     /** Spectators connected now. One inside the reconnect grace window is not counted. */
     count: number;
-}
-
-/** The lobby settings its owner may change with the `updateSetting` command, each a boolean. */
-export enum LobbySettingKeys {
-    RequestUndo = 'requestUndo',
-    AllowSpectators = 'allowSpectators',
 }
 
 enum Bo3SetEndedReason {
@@ -1145,18 +1139,17 @@ export class Lobby {
             'sideboarding is not allowed before game 2 of a best-of-three set'
         );
 
-        const source = args[0]; // [<'Deck'|'Sideboard>'<cardID>]
+        const source = args[0];
         const cardId = args[1];
 
-        rejectCommandUnless(source === 'Deck' || source === 'Sideboard', CommandRejectionReason.InvalidArguments, 'the list is neither the deck nor the sideboard');
+        rejectCommandUnless(EnumHelpers.isEnumValue(source, DecklistSection), CommandRejectionReason.InvalidArguments, 'the list is neither the deck nor the sideboard');
 
         const user = this.getUser(socket.user.getId());
         const userDeck = user.deck;
-        const decklist = userDeck.getDecklist();
-        const fromList = source === 'Deck' ? decklist.deck : decklist.sideboard;
-        rejectCommandUnless(fromList?.some((entry) => entry.id === cardId && entry.count > 0) ?? false, CommandRejectionReason.InvalidArguments, 'the card has no copy in that list');
+        rejectCommandUnless(userDeck != null, CommandRejectionReason.NotAllowed, 'the sender has no deck');
+        rejectCommandUnless(userDeck.hasCopyIn(source, cardId), CommandRejectionReason.InvalidArguments, 'the card has no copy in that list');
 
-        if (source === 'Deck') {
+        if (source === DecklistSection.Deck) {
             userDeck.moveToSideboard(cardId);
         } else {
             userDeck.moveToDeck(cardId);
@@ -1714,7 +1707,8 @@ export class Lobby {
      * client sending something the server cannot use is not an error of the server's. `detail` is for the log only.
      */
     private rejectCommand(socket: Socket, command: unknown, reason: CommandRejectionReason, detail: string): void {
-        const rejection: ICommandRejection = { command: String(command).substring(0, 64), reason };
+        // a client may send anything as the command, including an object that cannot be turned into a string
+        const rejection: ICommandRejection = { command: typeof command === 'string' ? command.substring(0, 64) : `<${typeof command}>`, reason };
 
         logger.warn(`Lobby: refused command '${rejection.command}' (${reason}): ${detail}`, { lobbyId: this.id, userId: socket.user.getId() });
         socket.send(commandRejectedEvent, rejection);

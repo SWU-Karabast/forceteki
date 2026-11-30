@@ -1,6 +1,7 @@
 import { RematchMode } from '../../../../server/game/core/Constants';
 import type { ISerializedMessage } from '../../../../server/game/Interfaces';
-import { LobbySettingKeys } from '../../../../server/gamenode/Lobby';
+import { LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
+import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
@@ -83,7 +84,7 @@ describe('Spectator identity', function () {
                 const { harness } = contextRef;
                 const { owner, guest } = await harness.createLobbyWithGuestAsync(alice, bob, { isPrivate: true });
                 // both players hold the default deck, which is exactly the minimum size, so moving a card out shrinks it below
-                await guest.updateDeckAsync('Deck', harness.decklists.validDecklist().deck[0].id);
+                await guest.updateDeckAsync(DecklistSection.Deck, harness.decklists.validDecklist().deck[0].id);
                 await owner.setReadyStatusAsync(true);
                 await guest.setReadyStatusAsync(true);
 

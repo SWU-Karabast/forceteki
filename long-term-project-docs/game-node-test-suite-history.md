@@ -850,6 +850,22 @@ and the real `DynamoDBService` are sound but need headers, a shared fixture, a m
 against the fake as well. None was changed; the decks, cosmetics and database-layer areas say what each needs, and the
 fragility register lists their couplings. The counts were brought up to date. 868 → 945 non-game specs.
 
+### Protocol surface — steps a to c (2026-11-19 to 2026-11-30)
+
+On branch `ammayberry1/gameserver-protocol-tests`, cut from `main` after the game-timer area merged (#3169).
+
+- *a (2026-11-19):* read the dispatchers, the client and the local security documents, and wrote the area's plan and its
+  definition of done (rows P1 to P14). A throwaway probe re-verified open finding #3. The owner took three decisions: the
+  server keeps its own tables of legal match configurations; a refused command gets an error event; and the client
+  contract is covered by separate work on the captured states (a note on what they do not cover yet went to their author).
+- *b (2026-11-19):* the command lists moved out of `Lobby` into `server/gamenode/SocketCommands.ts` as enums, the captured
+  states derived their list of game commands from them, and `TestClient`'s commands named them; the `protocol/` area, with
+  `SocketCommands` replacing `SocketCommandAllowlist`. 4 → 9 specs there, 11 pending.
+- *c (2026-11-30, after the merge below):* every command's entry filled in, the refusals' first half
+  (`CommandArguments`) and the match configuration (`MatchConfiguration`); `LobbySettingKeys` exported. A throwaway probe
+  found the lobby-name half of #3, and reading `toggleOptionSetting` found a security item, held privately (V-40). The
+  coverage run found no unlisted gap. 1,223 → 1,243 non-game specs.
+
 ### Merged with `main` (2026-11-30)
 
 `main` @ `5626c6d93` was merged into the protocol-surface branch between its steps b and c. It had two conflicts:
@@ -900,19 +916,22 @@ step. The fixes:
 
   A command refuses what a client sent by throwing `CommandRejectedError` (`rejectCommandUnless`, in `SocketCommands.ts`).
   The argument checks of `setReadyStatus`, `sendChatMessage`, `typingState`, `requestRematch`, `updateDeck` (which now
-  also checks that the card has a copy in the list it moves from), `updateSetting`, `submitReport`, `reportScreenResolution`,
-  the game log's indices and game chat's message moved from `Contract` to it. Every other error is the server's own: it
+  also checks that the card has a copy in the list it moves from), `updateSetting` and `submitReport` moved from
+  `Contract` to it. Three were not `Contract` checks before: `reportScreenResolution`'s payload was a warning and a return,
+  the game log's indices were not checked at all, and game chat's message was dropped silently. Every other error is the server's own: it
   sends nothing and is still logged as an error. The best-of-three commands' state checks stay `Contract`, for that area.
 - **`resetActionTimer` removed** (row P12, the last of #11): the game channel refuses it as an unknown command.
   `TestClient.resetActionTimerAsync` went with it, as did its line in `ActionTimerPauses`.
 - **Dead code:** `enter-queue`'s 500 for an `enterQueue` that failed, since it never did; `enterQueue` returns nothing now.
 
 The test side: `TestClient.rejections` reads the event, and `watchServerLog` (`test/helpers/server/ServerLog.ts`) spies
-the log's warnings and errors (a fragility-register row). `protocol/SocketCommands` asserts the event and the warning for
-unknown commands, the spectator's refusals, P12, P15 and a command name cut to 64 characters. `protocol/CommandArguments`
-does so for 16 refused commands. `protocol/MatchConfiguration` covers each lobby and each format and pool with no lobby.
+the log's warnings and errors (a fragility-register row). `protocol/SocketCommands` asserted the event (and, for most, the
+warning) for unknown commands, the spectator's refusals, P12, P15 and a command name cut to 64 characters;
+`protocol/CommandArguments` the event and the warning for 16 refused commands; `protocol/MatchConfiguration` each lobby and
+each format and pool with no lobby. Step e moved the refusals into one file and re-ran the breaks below against it.
 
-Each spec was run against a deliberate break of its fix and failed:
+Each spec was run against a deliberate break of its fix and failed. These counts were taken before the last spec of the
+step (a spectator's invalid indices) was added; step e's are below.
 
 | Break | Failures |
 |---|---|
@@ -923,6 +942,75 @@ Each spec was run against a deliberate break of its fix and failed:
 The coverage run, repeated, found no unlisted gap: the only new uncovered lines are `onGameMessage`'s check that a game
 command names a method of `Game` (unreachable while P1 holds) and the refusal of a best-of-three rematch other than a new
 set (the best-of-three area's). 1,243 → 1,278 non-game specs.
+
+### Protocol surface step e — independent review (2026-11-30)
+
+A separate agent (Claude Opus 5.5, extra-high effort) reviewed the branch against `main`, read-only, with two throwaway
+probes and a coverage run; it found no breaking bug. The owner decided its open questions the same day. The review also
+raised a security item, held privately (V-41), which the owner acknowledged; it is not part of this area.
+
+**Checked, not a problem.** The review read the client as showing spectators a chat box, whose typing would now log
+warnings. In a browser (a public quick match and a private lobby with spectators allowed, each watched by a signed-in
+spectator, as production requires), the spectator saw no chat box. A spectator is sent no lobby state during a game, so
+the client cannot tell that the lobby is private, treats the players as anonymous, and hides the input. Nothing was
+changed for it.
+
+**Fixed:**
+
+- A command that is not a string (an object that cannot be turned into a string) was logged as a server error with no
+  rejection, and on the game channel recorded as a game error. It is now refused as an unknown command, named by its type.
+- `updateDeck` repeated `Deck`'s own check, building the whole decklist each time. `Deck.hasCopyIn` (with the new
+  `DecklistSection` enum for the two lists) serves both, and a player with no deck yet is refused (`notAllowed`) rather
+  than causing an error.
+- `LobbySettingKeys` moved to `SocketCommands.ts`, with the rest of what a client may send.
+
+**Specs:**
+
+- P11 for lobbies was checked against the server's own table, so a wrong entry changed which specs existed but failed
+  none. `MatchConfiguration` now writes decision 1's tables out and checks both routes over the wire: every queue and
+  lobby they list, and every other combination of format, card pool and best-of mode refused by each route (67 specs).
+- P10's format check on `create-lobby` now asserts that the 400 names the field; `GameServerLobbyApi`'s weaker spec became
+  a pointer to it.
+- `concedeBo3` is sent after a set's first game, where the client sends it.
+- The refusals are in one file, `CommandRejections` (P5's second half, P6, P7, P12 and P15; it replaced
+  `CommandArguments`), with one assertion that checks the event and the warning for each. The spectator's list is checked
+  in any order. `TestClient.ownLobbyEntry` replaced two copies of the same helper.
+- `ChatPermissions`' spec of a typing state that is not a boolean read a lobby state the refusal never sent, so it could
+  not fail; it became a pointer to `CommandRejections`.
+- The P15 spec sends its card click with `clickCardAsync`, and P1's check says what would remove the need for it.
+
+**Decided by the owner:**
+
+- Two refusals send no event:
+  - chat and typing from a player who may not chat, which the client already disables;
+  - `reportScreenResolution` with no game, an answer to a request made at a game's start.
+
+  They are recorded as exceptions to P7 and P15.
+- Limited with the next set's pool, which the client offered until forceteki-client #912 and neither table lists, is
+  follow-up work after this area's PR.
+
+**Documents:**
+
+- The plan's tracked text came close to describing two security items. It now cites them by number only.
+- The plan also gained:
+  - P7's exceptions and held commands;
+  - the waived `create-lobby` catch;
+  - the step d commit;
+  - the new harness dependencies;
+  - two fragility rows;
+  - corrections to the record above.
+
+**The breaks, re-run** against the final specs (`SocketCommands`, `CommandRejections`, `MatchConfiguration`; 107 specs):
+
+| Break | Failures |
+|---|---|
+| No event sent | 25 |
+| Refusals logged as errors | 25 |
+| `create-lobby`'s new checks removed | 18 |
+| The lobby table drifts (Premier gains the unlimited pool, Open loses best of three) | 3 |
+| A non-string command named with `String()` | 1 |
+
+1,278 → 1,307 non-game specs.
 
 ## The account-auth PR
 

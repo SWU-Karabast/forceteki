@@ -10,7 +10,7 @@ import type { IGetSnapshotSettings, IQuickSnapshotSettings } from '../../../serv
 import type { PlayerReportType } from '../../../server/game/Interfaces';
 import type { IQueueMatchmakingStatus } from '../../../server/gamenode/MatchmakingRules';
 import type { IUserProfileDataEntity } from '../../../server/services/DynamoDBInterfaces';
-import type { ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
+import type { DecklistSection, ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
 import { mintSessionToken, sessionCookie, signInClaims } from './AuthTokens';
 import type { IChatEntry } from './ChatEntries';
 import { toChatEntries } from './ChatEntries';
@@ -19,8 +19,7 @@ import { FakeIoSocket } from './FakeIoSocket';
 import type { RouteMethod } from './RouteRecorder';
 import type { ITestUserPayload, ServerTestHarness } from './ServerTestHarness';
 import { isSuccessfulSocketAuth } from '../../../server/gamenode/GameServer';
-import type { LobbySettingKeys } from '../../../server/gamenode/Lobby';
-import type { ICommandRejection } from '../../../server/gamenode/SocketCommands';
+import type { ICommandRejection, LobbySettingKeys } from '../../../server/gamenode/SocketCommands';
 import { commandRejectedEvent, GameCommand, LobbyCommand } from '../../../server/gamenode/SocketCommands';
 import type { ISpectatorSeat } from '../../../server/gamenode/SpectatorView';
 import { SpectatorView } from '../../../server/gamenode/SpectatorView';
@@ -394,7 +393,7 @@ export class TestClient {
         await this.socket.simulateClientEmit('game', command, ...args);
     }
 
-    // ---- Lobby commands: one per entry in `Lobby`'s lobby allowlist, sent as the real client sends it ----
+    // ---- Lobby commands: one per `LobbyCommand`, sent as the real client sends it ----
 
     /** `sendChatMessage`: a message in the lobby chat (`SetUp`). */
     public async sendChatMessageAsync(message: string): Promise<void> {
@@ -421,8 +420,8 @@ export class TestClient {
         await this.sendLobbyMessageAsync(LobbyCommand.StartGameAsync);
     }
 
-    /** `updateDeck`: moves a card between the deck and the sideboard, from game 2 of a set (`Deck`). */
-    public async updateDeckAsync(list: 'Deck' | 'Sideboard', cardId: string): Promise<void> {
+    /** `updateDeck`: moves a copy of a card out of `list` into the other one, from game 2 of a set (`Deck`). */
+    public async updateDeckAsync(list: DecklistSection, cardId: string): Promise<void> {
         await this.sendLobbyMessageAsync(LobbyCommand.UpdateDeck, list, cardId);
     }
 
@@ -474,7 +473,7 @@ export class TestClient {
         await this.sendLobbyMessageAsync(LobbyCommand.RetransmitGameMessages, startIndex, endIndex);
     }
 
-    // ---- Game commands: one per entry in `Lobby`'s game allowlist ----
+    // ---- Game commands: one per `GameCommand` ----
 
     /** `chat`: a message in the game chat (`ChatDrawer`). */
     public async sendGameChatAsync(message: string): Promise<void> {
@@ -592,6 +591,11 @@ export class TestClient {
     /** The most recent `lobbystate` payload received, or `undefined` if none yet. */
     public get lobbyState(): any | undefined {
         return this.lastPayload('lobbystate');
+    }
+
+    /** This player's own entry in their latest lobby state: the one that carries their full deck and its errors. */
+    public get ownLobbyEntry(): any | undefined {
+        return this.lobbyState?.users?.find((user: { id: string }) => user.id === this.id);
     }
 
     /** The most recent `gamestate` payload received, or `undefined` if none yet. */

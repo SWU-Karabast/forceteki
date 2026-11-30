@@ -1,24 +1,58 @@
 import { CardPool, GamesToWinMode, SwuGameFormat } from '../../../../server/game/core/Constants';
-import { lobbyFormatKeys, queueFormatKeys } from '../../../../server/gamenode/MatchConfigurations';
+import type { IQueueFormatKey } from '../../../../server/gamenode/QueueHandler';
 import { premierBestOfOne } from '../../../helpers/server/MatchConfigs';
 import { expectMatched, queueClientAsync } from '../../../helpers/server/QueueClients';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 
-/** Every format and card pool `create-lobby` refuses, with any best-of mode: those its table of lobbies does not list. */
-const formatsAndPoolsWithNoLobby = Object.values(SwuGameFormat).flatMap((format) => Object.values(CardPool)
-    .filter((cardPool) => !lobbyFormatKeys.some((lobby) => lobby.format === format && lobby.cardPool === cardPool))
-    .map((cardPool) => ({ format, cardPool })));
+/** Every combination of format, card pool and best-of mode a table allows, written out for a spec to check against. */
+function combinations(table: { format: SwuGameFormat; cardPools: CardPool[]; gamesToWinModes: GamesToWinMode[] }[]): IQueueFormatKey[] {
+    return table.flatMap(({ format, cardPools, gamesToWinModes }) =>
+        cardPools.flatMap((cardPool) => gamesToWinModes.map((gamesToWinMode) => ({ format, cardPool, gamesToWinMode }))));
+}
+
+const bothModes = [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree];
+
+/** The queues there are to be, as the protocol-surface area's decision 1 has them (the client's `QueueFormatConfigs`). */
+const expectedQueues = combinations([
+    { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current], gamesToWinModes: [GamesToWinMode.BestOfOne] },
+]);
 
 /**
- * The match configuration a client sends to `create-lobby` and `enter-queue`: that each field is checked on both routes
- * (the protocol-surface area's row P10), and that each route allows exactly the combinations of format, card pool and
- * best-of mode its table lists (P11). The combinations the queue refuses are in `GameServerMatchmaking`, an unknown format
- * on `create-lobby` in `GameServerLobbyApi`, and the feature flag a Faux Suns lobby also needs in `FeatureFlags`.
+ * The lobbies there are to be, as decision 1 has them: the client's `LobbyFormatConfigs`, with the next set's pool also
+ * allowed for Premier and Eternal.
+ */
+const expectedLobbies = combinations([
+    { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.Open, cardPools: [CardPool.Unlimited], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.Unlimited], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.FauxSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: bothModes },
+]);
+
+/** Every combination of format, card pool and best-of mode `expected` does not list. */
+function combinationsNotIn(expected: IQueueFormatKey[]): IQueueFormatKey[] {
+    return Object.values(SwuGameFormat).flatMap((format) => Object.values(CardPool).flatMap((cardPool) => Object.values(GamesToWinMode)
+        .map((gamesToWinMode) => ({ format, cardPool, gamesToWinMode }))))
+        .filter((candidate) => !expected.some((listed) =>
+            listed.format === candidate.format && listed.cardPool === candidate.cardPool && listed.gamesToWinMode === candidate.gamesToWinMode));
+}
+
+const describeCombination = ({ format, cardPool, gamesToWinMode }: IQueueFormatKey) => `${format} / ${cardPool} / ${gamesToWinMode}`;
+
+/**
+ * The match configuration a client sends to `create-lobby` and `enter-queue`: that each field is checked (the
+ * protocol-surface area's row P10), and that each route allows exactly the combinations of format, card pool and best-of
+ * mode decision 1 has for it, and refuses every other (P11). The tables are written out here rather than read from the
+ * server, so a change to either table fails a spec until decision 1 is changed with it. A Faux Suns lobby also needs its
+ * feature flag, so `FeatureFlags` creates those.
  */
 describe('Match configuration', function () {
     serverIntegration(function (contextRef) {
         describe('a field the server cannot use', function () {
             const createLobbyRefusals: { field: string; body: Record<string, unknown>; message: string }[] = [
+                { field: 'an unknown format', body: { format: 'sealed' }, message: 'Invalid game format \'sealed\'' },
                 { field: 'an unknown card pool', body: { cardPool: 'everything' }, message: 'Invalid card pool \'everything\'' },
                 { field: 'an unknown best-of mode', body: { gamesToWinMode: 'bestOfFive' }, message: 'Invalid games to win mode \'bestOfFive\'' },
                 { field: 'no best-of mode', body: { gamesToWinMode: undefined }, message: 'Invalid games to win mode \'undefined\'' },
@@ -44,38 +78,30 @@ describe('Match configuration', function () {
                 });
             }
 
-            it('is refused by enter-queue: the format', async function () {
-                const { harness } = contextRef;
-                const client = harness.createClient();
+            const enterQueueRefusals: { field: string; body: Record<string, unknown>; message: string }[] = [
+                { field: 'an unknown format', body: { format: 'sealed' }, message: 'Invalid game format \'sealed\'' },
+                { field: 'an unknown card pool', body: { cardPool: 'everything' }, message: 'Invalid card pool \'everything\'' },
+            ];
+            for (const refusal of enterQueueRefusals) {
+                it(`is refused by enter-queue: ${refusal.field}`, async function () {
+                    const { harness } = contextRef;
+                    const client = harness.createClient();
 
-                const response = await client.requestAsync('post', '/api/enter-queue', {
-                    ...premierBestOfOne,
-                    format: 'sealed',
-                    deck: harness.decklists.validDecklist(),
+                    const response = await client.requestAsync('post', '/api/enter-queue', {
+                        ...premierBestOfOne,
+                        deck: harness.decklists.validDecklist(),
+                        ...refusal.body,
+                    });
+
+                    expect(response.status).toBe(400);
+                    expect(response.body).toEqual({ success: false, message: refusal.message });
                 });
-
-                expect(response.status).toBe(400);
-                expect(response.body).toEqual({ success: false, message: 'Invalid game format \'sealed\'' });
-            });
-
-            it('is refused by enter-queue: the card pool', async function () {
-                const { harness } = contextRef;
-                const client = harness.createClient();
-
-                const response = await client.requestAsync('post', '/api/enter-queue', {
-                    ...premierBestOfOne,
-                    cardPool: 'everything',
-                    deck: harness.decklists.validDecklist(),
-                });
-
-                expect(response.status).toBe(400);
-                expect(response.body).toEqual({ success: false, message: 'Invalid card pool \'everything\'' });
-            });
+            }
         });
 
-        describe('each queue the server lists', function () {
-            for (const queue of queueFormatKeys) {
-                it(`matches two players in ${queue.format} / ${queue.cardPool} / ${queue.gamesToWinMode}`, async function () {
+        describe('each queue decided on', function () {
+            for (const queue of expectedQueues) {
+                it(`matches two players: ${describeCombination(queue)}`, async function () {
                     const { harness } = contextRef;
                     // only signed-in players may queue for a best-of-three match
                     const options = { authenticated: queue.gamesToWinMode === GamesToWinMode.BestOfThree };
@@ -91,10 +117,23 @@ describe('Match configuration', function () {
             }
         });
 
-        describe('each lobby the server lists', function () {
-            // a Faux Suns lobby also needs its feature flag, which `FeatureFlags` turns on to create one
-            for (const lobby of lobbyFormatKeys.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns)) {
-                it(`can be created: ${lobby.format} / ${lobby.cardPool} / ${lobby.gamesToWinMode}`, async function () {
+        describe('any other queue', function () {
+            for (const combination of combinationsNotIn(expectedQueues)) {
+                it(`is refused by enter-queue: ${describeCombination(combination)}`, async function () {
+                    const { harness } = contextRef;
+                    const client = harness.createClient();
+
+                    const response = await client.enterQueueAsync({ ...combination, deck: harness.decklists.validDecklist() });
+
+                    expect(response.status).toBe(400);
+                    expect(response.body).toEqual({ success: false, message: 'There is no matchmaking queue for that format, card pool and best-of mode' });
+                });
+            }
+        });
+
+        describe('each lobby decided on', function () {
+            for (const lobby of expectedLobbies.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns)) {
+                it(`can be created: ${describeCombination(lobby)}`, async function () {
                     const { harness } = contextRef;
 
                     const owner = await harness.openLobbyAsync({}, { isPrivate: true, config: lobby, deck: harness.decklists.validDecklist(lobby) });
@@ -106,16 +145,14 @@ describe('Match configuration', function () {
             }
         });
 
-        describe('a lobby the server does not list', function () {
-            for (const { format, cardPool } of formatsAndPoolsWithNoLobby) {
-                it(`is refused by create-lobby: ${format} / ${cardPool}`, async function () {
+        describe('any other lobby', function () {
+            for (const combination of combinationsNotIn(expectedLobbies)) {
+                it(`is refused by create-lobby: ${describeCombination(combination)}`, async function () {
                     const { harness } = contextRef;
                     const client = harness.createClient();
 
                     const response = await client.createLobbyAsync({
-                        format,
-                        cardPool,
-                        gamesToWinMode: GamesToWinMode.BestOfOne,
+                        ...combination,
                         deck: harness.decklists.validDecklist(),
                         lobbyName: harness.uniqueLobbyName(),
                         isPrivate: true,

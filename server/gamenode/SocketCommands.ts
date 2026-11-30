@@ -35,6 +35,12 @@ export enum GameCommand {
     ToggleOptionSetting = 'toggleOptionSetting',
 }
 
+/** The lobby settings a lobby's owner may change with the `updateSetting` command, each a boolean. */
+export enum LobbySettingKeys {
+    RequestUndo = 'requestUndo',
+    AllowSpectators = 'allowSpectators',
+}
+
 /**
  * The lobby commands a spectator's client may send, each with the `Lobby` method that answers it for a spectator. A
  * spectator's commands have their own methods, so what a spectator is sent follows the handler its request came in on. A
