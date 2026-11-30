@@ -2,7 +2,7 @@ import type { AbilityContext } from './core/ability/AbilityContext';
 import type { TriggeredAbilityContext } from './core/ability/TriggeredAbilityContext';
 import type { GameSystem } from './core/gameSystem/GameSystem';
 import type { Card } from './core/card/Card';
-import type { Aspect, DamageModificationType, Duration, RelativePlayerFilter, StandardTriggeredAbilityType, SwuGameFormat, Trait } from './core/Constants';
+import type { Aspect, DamageModificationType, Duration, GameErrorSeverity, RelativePlayerFilter, StandardTriggeredAbilityType, SwuGameFormat, Trait } from './core/Constants';
 import { type RelativePlayer, type CardType, type EventName, type PhaseName, type ZoneFilter, type KeywordName, type AbilityType, type CardTypeFilter } from './core/Constants';
 import type { GameEvent } from './core/event/GameEvent';
 import type { IActionTargetResolver, IActionTargetsResolver, ICardTargetResolver, ITriggeredAbilityTargetResolver, ITriggeredAbilityTargetsResolver } from './TargetInterfaces';
@@ -173,6 +173,20 @@ export interface IAbilityProps<TContext extends AbilityContext> {
     gainAbilitySource?: Card;
 
     printedAbility?: boolean;
+
+    /**
+     * Set when this ability is how a lasting effect created by this card applies to the card the ability is on (e.g.
+     * "for this phase, prevent all damage that would be dealt to that unit"). The ability is not one of that card's
+     * abilities: it is held by the lasting effect rather than added to the card, so the card losing all abilities
+     * doesn't remove it and it can't be copied.
+     */
+    lastingEffectSource?: Card;
+
+    /**
+     * Set with `lastingEffectSource`: the player who created the lasting effect. The ability is resolved by the
+     * controller of the card it is on, but chat credits this player with it.
+     */
+    lastingEffectController?: Player;
     cannotTargetFirst?: boolean;
     effect?: string;
     effectArgs?: EffectArg | ((context: TContext) => EffectArg);
@@ -204,7 +218,7 @@ export interface IAbilityPropsWithSystems<TContext extends AbilityContext> exten
  * excess-property checks pass a property that exists in any union member). Nest to combine more than
  * two shapes, e.g. `ExclusiveUnion<A, ExclusiveUnion<B, C>>`.
  */
-type PropsNotIn<T, U> = { [P in Exclude<keyof T, keyof U>]?: never };
+type PropsNotIn<T, U> = Partial<Record<Exclude<keyof T, keyof U>, never>>;
 type ExclusiveUnion<T, U> = (T & PropsNotIn<U, T>) | (U & PropsNotIn<T, U>);
 
 /** Shared properties for the play-cost variants below. */
@@ -379,13 +393,9 @@ export type EffectArg =
   | { id: string; label: string; name: string; facedown: boolean; type: CardType }
   | EffectArg[];
 
-export type WhenType<TSource extends Card = Card> = {
-    [EventNameValue in EventName]?: (event: any, context?: TriggeredAbilityContext<TSource>) => boolean;
-};
+export type WhenType<TSource extends Card = Card> = Partial<Record<EventName, (event: any, context?: TriggeredAbilityContext<TSource>) => boolean>>;
 
-export type WhenTypeOrStandard<TSource extends Card = Card> = WhenType<TSource> & {
-    [StandardTriggeredAbilityTypeValue in StandardTriggeredAbilityType]?: true;
-};
+export type WhenTypeOrStandard<TSource extends Card = Card> = WhenType<TSource> & Partial<Record<StandardTriggeredAbilityType, true>>;
 
 export type IOngoingCardOrPlayerEffect<TTarget extends Card | Player> = TTarget extends Card ? OngoingCardEffect : OngoingPlayerEffect;
 
@@ -459,6 +469,17 @@ export interface ISerializedCapturedCardState {
     owner: ISafeSerializedType<string>;
 }
 
+/**
+ * A deck given by its two ends, for a deck too long to list completely. The cards between the two ends are left out.
+ */
+export interface ISerializedDeckEndsState {
+    /** Cards at the top of the deck, top card first */
+    topCards: ISafeSerializedArrayType<string>;
+
+    /** Cards at the bottom of the deck, below `topCards`, with the last card at the very bottom */
+    bottomCards?: ISafeSerializedArrayType<string>;
+}
+
 /* Serialized state retrieving interfaces */
 export interface ISerializedCardState {
     card: string;
@@ -480,7 +501,8 @@ export interface IPlayerSerializedState {
     base?: ISafeSerializedType<string | ISerializedCardState>;
     leader?: ISafeSerializedType<string | ISerializedCardState>;
     secondLeader?: ISafeSerializedType<string | ISerializedCardState>;
-    deck?: ISafeSerializedType<number> | ISafeSerializedArrayType<string>;
+    /** Either the cards of the deck (top card first), a number of filler cards, or the deck's top and bottom cards */
+    deck?: ISafeSerializedType<number> | ISafeSerializedArrayType<string> | ISerializedDeckEndsState;
     hasInitiative?: ISafeSerializedType<boolean>;
     hasForceToken?: ISafeSerializedType<boolean>;
     credits?: ISafeSerializedType<number>;
@@ -536,6 +558,21 @@ export interface ISerializedReportState {
     viewport?: { width: number; height: number } | null;
     gameFormat: SwuGameFormat;
     matchType: MatchmakingType;
+    gameErrors?: IGameErrorHistory;
+}
+
+/** An error the engine reported while a game was running */
+export interface IGameErrorRecord {
+    timestamp: string;
+    severity: GameErrorSeverity;
+    message: string;
+    stack?: string;
+}
+
+/** The most recent errors of a game, plus how many there were in total */
+export interface IGameErrorHistory {
+    totalCount: number;
+    errors: IGameErrorRecord[];
 }
 
 export interface ISerializedUndoFailureState {
