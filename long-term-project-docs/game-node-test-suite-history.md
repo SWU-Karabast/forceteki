@@ -876,6 +876,54 @@ were not evaluated in this pass.
 capture from #3214 that fails about half the time on `main` too. 945 → 1,223 non-game specs at the merge, and 1,243 after
 the protocol-surface area's step c.
 
+### Protocol surface step d — resolve what it found (2026-11-30)
+
+The owner decided, the same day, that lobbies allow the next set's pool for Premier and Eternal as their queues do; that a
+game command, or a request for the game log, sent while the lobby has no game gets the rejection event (`noGame`, row
+P15); and that the fixes are left uncommitted for them to review and commit. V-40 was acknowledged and is not part of the
+step. The fixes:
+
+- **#3, the lobby half** (rows P10, P11). Both tables of legal combinations now live in
+  `server/gamenode/MatchConfigurations.ts` (`queueFormatKeys` moved there from `QueueHandler`, with `isQueueFormatKey`).
+  The lobby's, `lobbyFormatKeys`, is the client's `LobbyFormatConfigs`, plus the next set's pool for Premier and Eternal,
+  with Faux Suns listed and left to its feature flag. `create-lobby` answers each of these with a 400 rather than a 500 or
+  a deck error:
+  - a lobby name that is missing or not a string (`Invalid lobby name`);
+  - an unknown or missing best-of mode (`Invalid games to win mode '…'`);
+  - any combination its table does not list, Premier with the unlimited pool among them.
+- **The rejection event** (decision 2; rows P6, P7, P15). `Lobby` sends the sender `commandRejected`, carrying
+  `{ command, reason }`, and logs a warning, in three cases on all three channels:
+  - an unknown command (`unknownCommand`; for a spectator, any command but theirs);
+  - a command that refuses what it was sent (`invalidArguments`, or `notAllowed` for the owner's settings, spectators
+    in a public lobby, sideboarding before a set's second game and a rematch the lobby does not offer);
+  - a game command or game-log request with no game (`noGame`).
+
+  A command refuses what a client sent by throwing `CommandRejectedError` (`rejectCommandUnless`, in `SocketCommands.ts`).
+  The argument checks of `setReadyStatus`, `sendChatMessage`, `typingState`, `requestRematch`, `updateDeck` (which now
+  also checks that the card has a copy in the list it moves from), `updateSetting`, `submitReport`, `reportScreenResolution`,
+  the game log's indices and game chat's message moved from `Contract` to it. Every other error is the server's own: it
+  sends nothing and is still logged as an error. The best-of-three commands' state checks stay `Contract`, for that area.
+- **`resetActionTimer` removed** (row P12, the last of #11): the game channel refuses it as an unknown command.
+  `TestClient.resetActionTimerAsync` went with it, as did its line in `ActionTimerPauses`.
+- **Dead code:** `enter-queue`'s 500 for an `enterQueue` that failed, since it never did; `enterQueue` returns nothing now.
+
+The test side: `TestClient.rejections` reads the event, and `watchServerLog` (`test/helpers/server/ServerLog.ts`) spies
+the log's warnings and errors (a fragility-register row). `protocol/SocketCommands` asserts the event and the warning for
+unknown commands, the spectator's refusals, P12, P15 and a command name cut to 64 characters. `protocol/CommandArguments`
+does so for 16 refused commands. `protocol/MatchConfiguration` covers each lobby and each format and pool with no lobby.
+
+Each spec was run against a deliberate break of its fix and failed:
+
+| Break | Failures |
+|---|---|
+| No event sent | 22 |
+| Refusals logged as errors | 20 |
+| `create-lobby`'s new checks removed | 11 |
+
+The coverage run, repeated, found no unlisted gap: the only new uncovered lines are `onGameMessage`'s check that a game
+command names a method of `Game` (unreachable while P1 holds) and the refusal of a best-of-three rematch other than a new
+set (the best-of-three area's). 1,243 → 1,278 non-game specs.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)
@@ -1535,6 +1583,25 @@ The numbers are the plan's *Open findings* numbers.
     the game going on with them waiting, the opponent running out was a draw where the rule gives the waiting player the
     win. Found by the independent review (a probe). *Fixed:* `stop()` resets the flag; covered in `TimedGames` and the
     `ByoyomiTimer` unit spec.
+
+3. **Game-mode configuration was barely validated — fixed: the queue by #3210 (2026-11-24), lobbies in the protocol-surface
+   area's step d (2026-11-30).** `format` and `cardPool` were enum-checked on both routes, but `gamesToWinMode` was never
+   checked and nothing checked that the fields fit together: an unknown best-of mode got a 500 from `create-lobby` and, until
+   #3210, a 200 from `enter-queue`, whose socket then waited in a queue nobody else could join; a missing or non-string
+   lobby name got a 500; Premier or Eternal with the unlimited pool got a deck error; and combinations no client offers, such
+   as Open with the current pool, were accepted. *Fixed:* each route checks its fields and its own table of legal
+   combinations (`server/gamenode/MatchConfigurations.ts`), kept apart from the client's tables (the protocol-surface area's
+   decision 1). Covered in `protocol/MatchConfiguration` and `GameServerMatchmaking`. Queue keys are still
+   `JSON.stringify`-based, built in a fixed order, so the property-order sensitivity is latent.
+
+11. **The inactivity kick and `resetActionTimer` no longer reached the action timer — fixed: the server in the game-timer
+    area's step d (2026-11-09), the client in forceteki-client #881, and the server's no-op in the protocol-surface area's
+    step d (2026-11-30).** Since the byoyomi timer (#2056), nothing called the callback behind the inactivity kick, and
+    `GameActionTimer.shouldFireHandler` always returned true, so a player's messages, `resetActionTimer` included, no
+    longer held the timer off. Decided on 2026-11-06 (the kick is a dead feature) and 2026-11-08 (a player's messages are
+    not to affect the timer). *Fixed:* the kick, the check and its tracking were removed in the game-timer area's step d;
+    the client stopped sending `resetActionTimer`; and the game channel now refuses it as an unknown command. Covered in
+    `ActionTimerPauses` (row T12) and `protocol/SocketCommands` (row P12).
 
 20. **The last player to pass started the regroup phase's resource step without fresh turn time — fixed in the game-timer
     area's step e (2026-11-09).** Consecutive prompts for a player who stays active share their turn time, and the last

@@ -20,7 +20,8 @@ import type { RouteMethod } from './RouteRecorder';
 import type { ITestUserPayload, ServerTestHarness } from './ServerTestHarness';
 import { isSuccessfulSocketAuth } from '../../../server/gamenode/GameServer';
 import type { LobbySettingKeys } from '../../../server/gamenode/Lobby';
-import { GameCommand, LobbyCommand } from '../../../server/gamenode/SocketCommands';
+import type { ICommandRejection } from '../../../server/gamenode/SocketCommands';
+import { commandRejectedEvent, GameCommand, LobbyCommand } from '../../../server/gamenode/SocketCommands';
 import type { ISpectatorSeat } from '../../../server/gamenode/SpectatorView';
 import { SpectatorView } from '../../../server/gamenode/SpectatorView';
 import { AnonymousUser } from '../../../server/utils/user/User';
@@ -473,7 +474,7 @@ export class TestClient {
         await this.sendLobbyMessageAsync(LobbyCommand.RetransmitGameMessages, startIndex, endIndex);
     }
 
-    // ---- Game commands: one per entry in `Lobby`'s game allowlist, plus `resetActionTimer` ----
+    // ---- Game commands: one per entry in `Lobby`'s game allowlist ----
 
     /** `chat`: a message in the game chat (`ChatDrawer`). */
     public async sendGameChatAsync(message: string): Promise<void> {
@@ -552,15 +553,6 @@ export class TestClient {
     /** `toggleOptionSetting`: an in-game option, such as `autoSingleTarget` (`GameOptionsTab`). */
     public async toggleOptionSettingAsync(settingName: string, enabled: boolean): Promise<void> {
         await this.sendGameMessageAsync(GameCommand.ToggleOptionSetting, settingName, enabled);
-    }
-
-    /**
-     * `resetActionTimer`: sent when the bug-report or player-report dialog opens (`CurrentGameTab`). The server ignores it,
-     * as a player's messages do not affect their action timer (open finding #11). Not on the allowlist:
-     * `Lobby.onGameMessage` returns before checking.
-     */
-    public async resetActionTimerAsync(): Promise<void> {
-        await this.sendGameMessageAsync('resetActionTimer');
     }
 
     /** `requeue`: puts this player back in the queue after a quick match ends (`EndGameOptions`, `LobbyConcededPopup`). */
@@ -696,6 +688,11 @@ export class TestClient {
     /** Every `connection_error` message received so far. */
     public get connectionErrors(): string[] {
         return this.receivedEvents('connection_error').map((e) => e.args[0]);
+    }
+
+    /** Every command of this client's the server has refused so far, oldest first (the `commandRejected` event). */
+    public get rejections(): ICommandRejection[] {
+        return this.receivedEvents(commandRejectedEvent).map((e) => e.args[0]);
     }
 
     /** The lobby chat as of this client's latest `lobbystate`, oldest line first: chat messages, alerts and log lines. */
