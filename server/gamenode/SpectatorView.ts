@@ -1,5 +1,7 @@
 import type { ISerializedMessage } from '../game/Interfaces';
-import { ChatObjectType } from '../game/core/Constants';
+import type { CardPool, SwuGameFormat } from '../game/core/Constants';
+import { ChatObjectType, GamesToWinMode } from '../game/core/Constants';
+import type { IClientWinHistory, MatchmakingType } from './Lobby';
 
 /** How a spectator sees one of the players: by seat, never by account. */
 export interface ISpectatorSeat {
@@ -14,6 +16,73 @@ export interface ISpectatorSeat {
 /** The parts of a game a {@link SpectatorView} reads: its players, in seat order. */
 export interface ISpectatedGame {
     getPlayers(): readonly { id: string; name: string }[];
+}
+
+/** The parts of a `gamestate` (from `Game.getState`) that a {@link SpectatorView} rewrites. */
+export interface ISpectatedGameState {
+
+    /** Each player's state, keyed by account id. */
+    players?: Record<string, object>;
+
+    /** The winners' usernames. */
+    winners?: readonly string[];
+}
+
+/** The account a spectator is told a player's state belongs to: the player's seat. */
+export interface ISpectatorUser {
+
+    /** The seat's id (`player-1`), in place of the account id. */
+    id: string;
+
+    /** The seat's name (`Player 1`), in place of the username. */
+    username: string;
+}
+
+/** One player's state in a spectator's `gamestate`: named by seat, with no account fields. */
+export interface ISpectatorPlayerState {
+    name: string;
+    user: ISpectatorUser;
+
+    /** The rest of the player's state, as the players are sent it, with account ids replaced by seat ids. */
+    [field: string]: unknown;
+}
+
+/** A `gamestate` as a spectator is sent it. */
+export interface ISpectatorGameState {
+
+    /** Each player's state, keyed by seat id. */
+    players?: Record<string, ISpectatorPlayerState>;
+
+    /** The winners' seat names (`Player 1`). */
+    winners?: string[];
+
+    /** The rest of the game state, as the players are sent it, with account ids replaced by seat ids. */
+    [field: string]: unknown;
+}
+
+/** The parts of a `lobbystate` (from `Lobby.getLobbyState`) that a {@link SpectatorView} passes on to a spectator. */
+export interface ISpectatedLobbyState {
+    id: string;
+    gameOngoing: boolean;
+    gameType: MatchmakingType;
+    gameFormat: SwuGameFormat;
+    cardPool: CardPool;
+    isPrivate: boolean;
+    winHistory: IClientWinHistory;
+    settings: { allowSpectators: boolean };
+}
+
+/**
+ * A `lobbystate` as a spectator is sent it: the facts its client reads while watching, with `winHistory` by seat
+ * (ids as seat ids, and `playerNames` naming each seat). Nothing else in the lobby state is sent.
+ */
+export interface ISpectatorLobbyState extends ISpectatedLobbyState {
+
+    /** Always empty: a spectator is not sent the lobby's users, but the client reads this without checking it is there. */
+    users: [];
+
+    /** Always empty: a spectator is not sent the lobby chat, but the client reads this without checking it is there. */
+    gameChat: { messages: []; typingState: Record<string, never> };
 }
 
 /**
@@ -57,8 +126,8 @@ export class SpectatorView {
     }
 
     /** A `gamestate` for a spectator, from `Game.getState` for that spectator. */
-    public gameState(state: Record<string, any>): Record<string, any> {
-        const projected = this.withSeatIds(state) as Record<string, any>;
+    public gameState(state: ISpectatedGameState): ISpectatorGameState {
+        const projected = this.withSeatIds(state) as ISpectatorGameState;
 
         for (const [playerId, seat] of this.seatsByPlayerId) {
             const player = projected.players?.[seat.id];
@@ -69,7 +138,7 @@ export class SpectatorView {
         }
 
         if (Array.isArray(state.winners)) {
-            projected.winners = state.winners.map((name: string) => this.seatsByName.get(name)?.name ?? name);
+            projected.winners = state.winners.map((name) => this.seatsByName.get(name)?.name ?? name);
         }
 
         return projected;
@@ -84,9 +153,9 @@ export class SpectatorView {
      * A `lobbystate` for a spectator, from `Lobby.getLobbyState` with no user. A spectator takes no part in the lobby
      * (no decks, no lobby chat, no settings, no rematch), so it is sent only the facts its client reads while
      * watching: whether a game is on and what kind of game it is, and the score so far, by seat. Anything added to
-     * the lobby state reaches a spectator only once it is added here.
+     * the lobby state reaches a spectator only once it is added here and to {@link ISpectatorLobbyState}.
      */
-    public lobbyState(lobbyState: Record<string, any>): Record<string, unknown> {
+    public lobbyState(lobbyState: ISpectatedLobbyState): ISpectatorLobbyState {
         return {
             id: lobbyState.id,
             gameOngoing: lobbyState.gameOngoing,
@@ -95,7 +164,7 @@ export class SpectatorView {
             cardPool: lobbyState.cardPool,
             isPrivate: lobbyState.isPrivate,
             winHistory: this.winHistory(lobbyState.winHistory),
-            settings: { allowSpectators: lobbyState.settings?.allowSpectators },
+            settings: { allowSpectators: lobbyState.settings.allowSpectators },
 
             // the client reads these without checking they are there, so they are sent, empty
             users: [],
@@ -104,13 +173,9 @@ export class SpectatorView {
     }
 
     /** A lobby's `winHistory` with the players by seat: ids as seat ids, and `playerNames` naming each seat. */
-    private winHistory(winHistory: Record<string, any> | undefined): Record<string, any> | undefined {
-        if (!winHistory) {
-            return winHistory;
-        }
-
-        const projected = this.withSeatIds(winHistory) as Record<string, any>;
-        if (projected.playerNames) {
+    private winHistory(winHistory: IClientWinHistory): IClientWinHistory {
+        const projected = this.withSeatIds(winHistory) as IClientWinHistory;
+        if (projected.gamesToWinMode === GamesToWinMode.BestOfThree && projected.playerNames) {
             const seatsById = new Map([...this.seatsByPlayerId.values()].map((seat) => [seat.id, seat]));
             projected.playerNames = Object.fromEntries(
                 Object.keys(projected.playerNames)
