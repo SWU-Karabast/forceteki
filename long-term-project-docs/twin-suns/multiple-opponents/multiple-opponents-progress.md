@@ -11,8 +11,8 @@ only status.
 - Measure the [burn-down](#burn-down) again at each milestone, or whenever a PR moves one of its numbers.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-11-25. The plan is drafted and has been revised after an independent review. No workstream has
-started.
+**Last updated:** 2026-12-01. The plan is drafted, has been revised after an independent review, and has been aligned
+with the Twin Suns test research (#3222), leaving room for Always Two. No workstream has started.
 
 ## Milestones
 
@@ -53,7 +53,8 @@ document; this table holds only its state.
 | MODEL-1 | Once elimination exists, do eliminated players stay in `getPlayers()`, and are they left out of `opponents` and turn order? | Card semantics; the game-flow project | Open. Recommended: they stay, and are skipped. |
 | MODEL-2 | What switch allows a game with more players (a stub format entry, or a game setting), and where does the player count live? | MODEL's first PR; HARNESS; the Twin Suns format project | Open |
 | MODEL-3 | How is `.opponent` retired? | CARDS; the held projects, which inherit the explicit calls | Open. Recommended: an asserting getter, plus explicit single-opponent calls in held areas, and deleting the getter at M3. The call might be named `getSingleOpponent()`, after Faux Suns' `getSingleLeader()`; that precedent is to be re-evaluated with the broader design. |
-| VOCAB-1 | What is the vocabulary? It has four cases (filter, exactly one player, each opponent in turn, the player themself) and covers the types. | CHOICE, TRIGGER, DERIVED, CARDS | Open |
+| MODEL-4 | How are teams modelled? | VOCAB, VISIBILITY, CARDS; the Always Two project | Open. Recommended: a team id on each player, fixed when the game is created, with one player per team outside Always Two. Opponents, teammates and friendliness are derived from it. |
+| VOCAB-1 | What is the vocabulary? It covers the four cases (filter, exactly one player, each opponent in turn, the player themself, with own and friendly named apart), the meanings of "an opponent" in #3222's rulings, and the types. | CHOICE, TRIGGER, DERIVED, CARDS; the Always Two project | Open |
 | VOCAB-2 | Where is a chosen opponent carried? | CARDS; LKI step 3.2 | Open. Recommended: in `context`. |
 | VOCAB-3 | Where do the helpers for card code live? | CARDS; the LKI views | Open. Recommended: on `Player` and `Game`. |
 | VOCAB-4 | What does a resolution that needs exactly one player do when it has more than one candidate, until CHOICE lands? | CHOICE, TRIGGER, DERIVED, CARDS | Open. Recommended: a `Contract` failure. |
@@ -64,14 +65,17 @@ document; this table holds only its state.
 | VISIBILITY-1 | Is hidden information hidden from everyone but the controller, or does each player know different things, including what the log names? | The client project | Open |
 | TRIGGER-2 | When an opponent can trigger an ability, which opponent does it belong to? | DERIVED, CARDS | Open |
 | DERIVED-1 | Can one attack target units of different opponents? | The client project; CARDS | Open; waits on RULES |
+| CARDS-4 | Does the sweep sort the lines that use `RelativePlayer.Self` into own and friendly now, or leave that to the Always Two project? | The Always Two project | Open. Recommended: leave it, because it can't be tested until teams exist. The "enemy" checks are rewritten now. |
 
 ## External gates and coordination
 
 A **gate** blocks the work named. A **coordination point** doesn't block, but the two pieces of work change the same code.
 
-| Item | Kind | Affects | State (2026-11-25) | Where to check |
+| Item | Kind | Affects | State (2026-12-01) | Where to check |
 |---|---|---|---|---|
 | CR v9.0 checked against the repo's v7.0 copy | Gate | The decisions in TRIGGER and DERIVED; CARDS ("your opponent"); Appendix C for the held projects | Not started | RULES |
+| #3222's unconfirmed rulings: R9 (to confirm); R40 and R41 (believed, not officially confirmed) | Gate | CHOICE and TRIGGER (R9); CHOICE and CARDS (R40); DERIVED (R41) | Not confirmed | RULES; #3222's `rulings.md` |
+| #3222, the Twin Suns test research | Coordination | RULES (rulings), VOCAB and CHOICE (the meanings of "an opponent"), HARNESS-2 (engine notes), CARDS (per-set lists) | In review. Link its files from the plan once it merges | #3222 |
 | V-39 | Gate | MODEL's second PR | Held by the maintainers | Maintainers only |
 | LKI step 3.2, the codemod, merged | Gate | CARDS' stage c | Not started | The LKI decisions document, on `ammayberry1/lki-refactor-3` |
 | LKI D-38: how a selector receives its candidate | Coordination | VOCAB and CHOICE (`BaseCardSelector`, `CardTargetResolver`, `matchTarget`, cost adjusters) | Open; option (a) recommended, which ships with the codemod | The same document |
