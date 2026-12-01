@@ -41,3 +41,14 @@ From the maintainer review (2026-11-18):
   upgrades (CR 1.5.4.b); ability ids are opaque and unstable.
 - Wording: a deck pass inside one step (W-22 note), the reveal exception to "cannot link" (§10.3),
   and decision steps that collapse long resolutions (§8.2).
+
+From the SWU Forge feedback (2026-11-19):
+
+- Four block kinds: `control`, `return`, `exhaust` and `ready` (§22.4), so a consumer can count changes of
+  control, returns to hand, and cards exhausted or readied by an ability. Costs that another block
+  already records (an attack, a card's own ability, resources paid) and the regroup phase are not
+  occurrences (§13.2).
+- A block that names a card returned to a hand is written before the move, so the reference survives
+  redaction (W-66).
+- A played event that moves to `discard` is not a discard: `discard` blocks are only for cards discarded
+  from a hand or a deck (§13.1, §22.4).

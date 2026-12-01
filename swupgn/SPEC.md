@@ -1137,11 +1137,16 @@ A block is one point record. There are no open and close pairs: nesting is `pare
 - **[W-52]** A block's `parent` MUST name a block earlier in the file.
 - **[W-53]** A block's `src`, `targets`, `options` and `via` MUST name entities that exist when the block is applied ([W-37]).
 - **[W-54]** A writer MUST write a block only for an event both seats observe, even when one of them cannot see the cards it names. A block's `amount` MUST hold only the quantity its kind's field contract ([§22.4](#224-block-kinds)) defines. A block's `text` MUST NOT name or describe any card or entity other than the ones the block references, so that a reader who knows every entity the block references learns nothing hidden from it. A `name` block is exempt: its `text` is the chosen name, which was announced to both seats, and it MUST hold that name and nothing else.
-- **[W-66]** A block that names a card leaving a hand for a zone whose opponent visibility is `public` (a card played, or discarded from hand) MUST be written after the `set` that moves it, so that the reference survives redaction ([R-09]). A block that names a card leaving a hand face down (into the resource row or a deck) MUST be written before the record that moves it: a `full` file keeps the name, and a `perspective` or `public` file drops it.
+- **[W-66]** A block that names a card leaving a hand for a zone whose opponent visibility is `public` (a card played, or discarded from hand) MUST be written after the `set` that moves it, so that the reference survives redaction ([R-09]). A block that names a card leaving a hand face down (into the resource row or a deck) MUST be written before the record that moves it: a `full` file keeps the name, and a `perspective` or `public` file drops it. A block that names a card entering a hand from a zone whose opponent visibility is `public` (a card returned to its owner's hand) MUST be written before the `set` that moves it: once the card is in a hidden hand, the redactor drops the reference ([R-09]).
 
 > **Note (informative):** A played event therefore moves to `discard` before its `play` block, and
 > resolves from there. Only the boards at step boundaries are states a viewer sees ([§9.4](#94-the-board-at-a-step));
 > where a card sits between two records of one step is not.
+
+> **Note (informative):** A played event that moves to `discard` is not discarded, and neither is
+> a defeated unit or upgrade: none has a `discard` block. That kind is only for cards discarded
+> from a hand or a deck ([§22.4](#224-block-kinds)). A consumer that counts discards counts
+> `discard` blocks, never moves into the `discard` zone.
 
 > **Note (informative):** Block `text` lives only in a `full` file. A redactor removes it from
 > every block except a `name` block, whose `text` is the chosen name ([R-09]), so a `perspective`
@@ -1168,7 +1173,11 @@ generic kind:
 - deploying a leader is a `deploy`, never also an `ability`;
 - a choice that another block records in its `targets` or `options` (the target of an attack, an ability, a play, a search) is not also a `choice`: `choice` is only for a choice no other block records, such as a mode, a yes or no, a number, a player or an order;
 - every triggered ability that resolves is a `trigger`, keyword triggers (Restore, Ambush, Shielded, Bounty and the like) included;
-- cards of a hand revealed to the other seat are a `look` by that seat ([§8.3](#83-looks)), not a `choice`.
+- cards of a hand revealed to the other seat are a `look` by that seat ([§8.3](#83-looks)), not a `choice`;
+- a card that reaches a discard pile because it was played or defeated is in its `play` or `defeat` block, never also in a `discard`;
+- a drawn card is a `draw`, never also a `return`;
+- a captured or rescued card is a `capture` or a `rescue`, never also a `control`;
+- a card exhausted by its own attack, to pay for its own ability, or as a resource paying a cost is not an `exhaust`, and the readying of the regroup phase is not a `ready`: the `attack`, `ability`, `play` and `regroup` blocks record those.
 
 Events of different kinds that happen together are each an occurrence: an attack is an `attack`,
 and its combat damage is a `damage` block under it.
@@ -1677,8 +1686,12 @@ means for the kind where the general meaning of [§13.1](#131-block-fields) is n
 | `defeat` | Entities are defeated. Each event that defeats one or more entities at once is one occurrence. | `targets` | `p`, `src`, `group` | `p`: The seat whose card defeated them. `src`: The card whose damage or ability defeated them. `targets`: What was defeated. `group`: Shared by defeats at the same time. |
 | `capture` | A card is captured. | `p`, `src`, `targets` | `via` | `p`: The seat that controls the captor. `src`: The captor: the unit or base that holds the card. `targets`: The captured cards. `via`: The card whose ability made the capture. |
 | `rescue` | A captured card is rescued. | `p`, `targets` | `src` | `p`: The seat the rescued cards return to. `src`: The card whose ability rescued them. `targets`: The rescued cards. |
+| `control` | Control of cards passes to a seat. Each change of controller is one occurrence, a change back when an effect ends included. | `p`, `targets` | `src`, `group` | `p`: The seat that takes control. `src`: The card whose ability changed it. `targets`: The cards whose controller changed. `group`: Shared by changes of control at the same time. |
+| `return` | Cards are returned to a hand from play, a discard pile or the resource row, by an effect or as a cost. A drawn card is a draw, never also a return. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose hand they return to. `src`: The card whose ability returned them. `targets`: The returned cards. `amount`: The cards returned. `group`: Shared by returns at the same time, such as cards returned to both hands. |
+| `exhaust` | Cards become exhausted because of an ability. Not an occurrence: an attacker exhausted by its attack, a card exhausted to pay for its own ability, resources exhausted to pay a cost, and a card that enters a zone exhausted. An ability that exhausts no card is no exhaust block. | `p`, `src`, `targets` | — | `p`: The seat whose card exhausted them. `src`: The card whose ability exhausted them. `targets`: The cards that became exhausted. |
+| `ready` | Cards become ready because of an ability. The readying of the regroup phase is not an occurrence. An ability that readies no card is no ready block. | `p`, `src`, `targets` | — | `p`: The seat whose card readied them. `src`: The card whose ability readied them. `targets`: The cards that became ready. |
 | `draw` | Cards are drawn. Each draw instruction is one occurrence. A draw from an empty deck draws no card and is no draw block. | `p`, `targets`, `amount` | `src`, `group` | `p`: The drawing seat. `src`: The card whose ability made the draw; absent for the draws of setup and regroup. `targets`: The drawn card entities. `amount`: The cards drawn. `group`: Shared by draws at the same time, such as both seats' regroup draws. |
-| `discard` | Cards are discarded from a hand or a deck. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose cards were discarded. `src`: The card whose ability discarded them. `targets`: The discarded cards. `amount`: The cards discarded. `group`: Shared by discards at the same time. |
+| `discard` | Cards are discarded from a hand or a deck. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose cards were discarded. `src`: The card whose ability discarded them. `targets`: The discarded cards. `amount`: The cards discarded. `group`: Shared by discards at the same time. |
 | `resource` | Cards are put into the resource row. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose resources they become. `src`: The card whose ability resourced them; absent for the resources of setup and regroup. `targets`: The resourced cards. `amount`: The cards resourced. `group`: Shared by resources chosen at the same time, such as at setup. |
 | `search` | A deck is searched. A search is a search block only, never also a look block. | `p`, `src`, `amount` | `targets`, `options` | `p`: The searching seat. `src`: The card whose ability searched. `targets`: The cards chosen. `options`: The cards looked at. `amount`: How many cards were looked at. |
 | `look` | Cards are looked at, other than in a search. | `p`, `targets`, `amount` | `src` | `p`: The seat that looked. `src`: The card whose ability let it look. `targets`: The cards looked at. `amount`: How many cards were looked at. |
