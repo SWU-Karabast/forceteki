@@ -18,6 +18,8 @@ import type { GameServer } from './GameServer';
 import { CosmeticsService } from '../utils/cosmetics/CosmeticsService';
 import type { CardPool } from '../game/core/Constants';
 import type { SwuPgnWriter } from '../game/core/swupgn/SwuPgnWriter';
+import type { ISwuPgnDelivery } from '../utils/statHandlers/SwuPgnDelivery';
+import { buildSwuPgnDelivery } from '../utils/statHandlers/SwuPgnDelivery';
 import {
     AlertType,
     GameEndReason,
@@ -268,6 +270,15 @@ export class Lobby {
     /** The SWU-PGN writer recording the lobby's current game, or null when there is no game or it records none. */
     public get swuPgnWriter(): SwuPgnWriter | null {
         return this.game?.swuPgnWriter ?? null;
+    }
+
+    /**
+     * What to send to the account this user linked on the site at `recipientHost`, for the lobby's current game: null
+     * when there is no game, it records no file, or the user is not one of its players.
+     */
+    public swuPgnDeliveryFor(userId: string, recipientHost: string): ISwuPgnDelivery | null {
+        const player = this.game?.getPlayers().find((candidate) => candidate.id === userId);
+        return player ? buildSwuPgnDelivery(this.game, player, recipientHost) : null;
     }
 
     public get gamesToWinMode(): GamesToWinMode {

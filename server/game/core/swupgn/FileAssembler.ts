@@ -135,6 +135,15 @@ function playerOf(game: Game, seat: Seat): Player {
     return player;
 }
 
+/** The seat a player of the game sits in: the inverse of `playerOf`. */
+export function seatOf(game: Game, player: Player): Seat {
+    const seat = seats.find((candidate) => game.getPlayers()[candidate - 1] === player);
+    if (seat === undefined) {
+        throw new Error(`SWU-PGN: player ${player.id} has no seat in the game`);
+    }
+    return seat;
+}
+
 function buildHeader(game: Game, writer: SwuPgnWriter): Header {
     const result = writer.currentBoard().entities.g?.a.result;
     const resultTag = typeof result === 'string' ? resultTags[result] : undefined;
