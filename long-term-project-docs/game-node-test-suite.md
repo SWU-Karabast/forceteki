@@ -665,11 +665,12 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
    only, leaving Faux Suns to the flag. *Step d (2026-11-30):* both tables are in `server/gamenode/MatchConfigurations.ts`.
    The lobby's is the client's `LobbyFormatConfigs`, with Faux Suns listed (the flag decides who may use it) and, by the
    owner's decision of the same day, the next set's pool allowed for Premier and Eternal as their queues allow it, so that
-   a preview season needs only the client's change. *Follow-up (owner, 2026-11-30):* the client offered Limited with the
-   next set's pool for lobbies until forceteki-client #912 (2026-11-24), and earlier for the Limited queue; neither table
-   lists it, and listing it outside a preview would break (deck validation has no next set for Limited then). Whether to
-   list it while a preview is on, or change the server each preview season, is planned as separate work after this area's
-   PR.
+   a preview season needs only the client's change. *Limited with the next set's pool, decided 2026-12-01:* listed in both
+   tables all year, like Premier's and Eternal's, so that a preview season needs only the client's change (the client
+   offered it until forceteki-client #912, and earlier for the Limited queue). Outside a preview, Limited's next-set pool
+   has no set, so the table lets it through and deck validation refuses every deck with `invalidDeckData`; the owner
+   accepted that, as the client offers the pool only during a preview. The other options were to list it only while a
+   Limited set is in preview, or to change the server each preview season.
 2. **What a client is told when it sends something the server cannot use — decided (2026-11-19): an error event to the
    sender**, even though the client shows nothing for it yet. A new event (its name settled in step b, such as
    `commandRejected`) carrying the command and a fixed reason code (an unknown command, or arguments it cannot use), never
@@ -767,8 +768,8 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
   - *Checked, not a problem:* the review read the client as showing spectators a chat box. In a browser, a spectator saw
     none in a public or a private game, because a spectator is sent no lobby state during a game.
   - *Raised:* V-41, held privately.
-  - *Follow-up:* Limited with the next set's pool (decision 1).
-- **What remains:** the held rows (P3, P4, P7, P13 and P14), and the follow-up in decision 1.
+  - *Follow-up:* Limited with the next set's pool (decision 1), done 2026-12-01 on its own branch.
+- **What remains:** the held rows (P3, P4, P7, P13 and P14).
 - **Not this area's:** what each HTTP route does (its own area), the prompts' own argument checks and undo (area 4).
 
 ### 4. Undo in live games — step a

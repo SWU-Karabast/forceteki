@@ -1,5 +1,6 @@
 import { CardPool, GamesToWinMode, SwuGameFormat } from '../../../../server/game/core/Constants';
 import type { IQueueFormatKey } from '../../../../server/gamenode/QueueHandler';
+import { DeckValidator } from '../../../../server/utils/deck/DeckValidator';
 import { premierBestOfOne } from '../../../helpers/server/MatchConfigs';
 import { expectMatched, queueClientAsync } from '../../../helpers/server/QueueClients';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -12,24 +13,43 @@ function combinations(table: { format: SwuGameFormat; cardPools: CardPool[]; gam
 
 const bothModes = [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree];
 
-/** The queues there are to be, as the protocol-surface area's decision 1 has them (the client's `QueueFormatConfigs`). */
+/**
+ * The queues there are to be, as the protocol-surface area's decision 1 has them: the client's `QueueFormatConfigs`, with
+ * the next set's pool listed for every format all year, so that a preview season needs only the client's change.
+ */
 const expectedQueues = combinations([
     { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
     { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
-    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current], gamesToWinModes: [GamesToWinMode.BestOfOne] },
+    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: [GamesToWinMode.BestOfOne] },
 ]);
 
-/**
- * The lobbies there are to be, as decision 1 has them: the client's `LobbyFormatConfigs`, with the next set's pool also
- * allowed for Premier and Eternal.
- */
+/** The lobbies there are to be, as decision 1 has them: the client's `LobbyFormatConfigs`, with the next set's pool likewise. */
 const expectedLobbies = combinations([
     { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
     { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothModes },
     { format: SwuGameFormat.Open, cardPools: [CardPool.Unlimited], gamesToWinModes: bothModes },
-    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.Unlimited], gamesToWinModes: bothModes },
+    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.NextSet, CardPool.Unlimited], gamesToWinModes: bothModes },
     { format: SwuGameFormat.FauxSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: bothModes },
 ]);
+
+/**
+ * Whether a Limited set is in preview, so that Limited's next-set pool has a set to play. Read from the set catalog only
+ * to choose which of the two states a spec checks: outside a preview, the pool has no set, and deck validation refuses
+ * every deck for it (decided 2026-12-01: listed all year anyway).
+ */
+function isLimitedSetInPreview(): boolean {
+    try {
+        DeckValidator.getLegalSets(SwuGameFormat.Limited, CardPool.NextSet);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Whether no deck can be played in this combination right now, though the tables list it: Limited outside a preview. */
+function hasNoSetToPlay({ format, cardPool }: IQueueFormatKey): boolean {
+    return format === SwuGameFormat.Limited && cardPool === CardPool.NextSet && !isLimitedSetInPreview();
+}
 
 /** Every combination of format, card pool and best-of mode `expected` does not list. */
 function combinationsNotIn(expected: IQueueFormatKey[]): IQueueFormatKey[] {
@@ -46,7 +66,8 @@ const describeCombination = ({ format, cardPool, gamesToWinMode }: IQueueFormatK
  * protocol-surface area's row P10), and that each route allows exactly the combinations of format, card pool and best-of
  * mode decision 1 has for it, and refuses every other (P11). The tables are written out here rather than read from the
  * server, so a change to either table fails a spec until decision 1 is changed with it. A Faux Suns lobby also needs its
- * feature flag, so `FeatureFlags` creates those.
+ * feature flag, so `FeatureFlags` creates those. Outside a Limited preview, Limited's next-set pool has no set, so its
+ * specs check instead that the table lets it through and deck validation refuses the deck.
  */
 describe('Match configuration', function () {
     serverIntegration(function (contextRef) {
@@ -100,7 +121,20 @@ describe('Match configuration', function () {
         });
 
         describe('each queue decided on', function () {
-            for (const queue of expectedQueues) {
+            for (const queue of expectedQueues.filter(hasNoSetToPlay)) {
+                it(`is let through by enter-queue, whose deck check then refuses every deck: ${describeCombination(queue)}`, async function () {
+                    const { harness } = contextRef;
+                    const client = harness.createClient();
+                    const deck = harness.decklists.validDecklist({ format: queue.format, cardPool: CardPool.Current });
+
+                    const response = await client.enterQueueAsync({ ...queue, deck });
+
+                    expect(response.status).toBe(400);
+                    expect(response.body).toEqual({ success: false, errors: jasmine.any(Object) });
+                });
+            }
+
+            for (const queue of expectedQueues.filter((combination) => !hasNoSetToPlay(combination))) {
                 it(`matches two players: ${describeCombination(queue)}`, async function () {
                     const { harness } = contextRef;
                     // only signed-in players may queue for a best-of-three match
@@ -132,7 +166,24 @@ describe('Match configuration', function () {
         });
 
         describe('each lobby decided on', function () {
-            for (const lobby of expectedLobbies.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns)) {
+            for (const lobby of expectedLobbies.filter(hasNoSetToPlay)) {
+                it(`is let through by create-lobby, whose deck check then refuses every deck: ${describeCombination(lobby)}`, async function () {
+                    const { harness } = contextRef;
+                    const client = harness.createClient();
+
+                    const response = await client.createLobbyAsync({
+                        ...lobby,
+                        deck: harness.decklists.validDecklist({ format: lobby.format, cardPool: CardPool.Current }),
+                        lobbyName: harness.uniqueLobbyName(),
+                        isPrivate: true,
+                    });
+
+                    expect(response.status).toBe(400);
+                    expect(response.body).toEqual({ success: false, errors: jasmine.any(Object) });
+                });
+            }
+
+            for (const lobby of expectedLobbies.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns && !hasNoSetToPlay(configuration))) {
                 it(`can be created: ${describeCombination(lobby)}`, async function () {
                     const { harness } = contextRef;
 
