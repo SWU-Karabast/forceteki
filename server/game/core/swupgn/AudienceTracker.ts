@@ -75,14 +75,7 @@ export class AudienceTracker {
             return 'all';
         }
 
-        if (this.state.isKnownToAll(key)) {
-            return 'all';
-        }
-        const seats = new Set<Seat>(this.state.audienceOf(key));
-        if (zone !== 'deck') {
-            seats.add(owner ?? this.seatOf(card.owner));
-        }
-        return [...seats].sort((a, b) => a - b);
+        return this.state.audienceWith(key, zone === 'deck' ? null : owner ?? this.seatOf(card.owner));
     }
 
     /**

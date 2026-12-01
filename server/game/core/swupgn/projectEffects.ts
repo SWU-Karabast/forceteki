@@ -28,20 +28,23 @@ export type CardEntityId = (card: Card) => number | undefined;
 export type CardAudienceOf = (card: Card) => Audience;
 
 /**
- * One entity per lasting or delayed effect while it lasts (W-31), keyed `effect:${uuid}`.
+ * One entity per lasting or delayed effect while it lasts (W-31), keyed by `state.effectKey`.
  * Constant abilities' effects are card state, not entities. A target with no entity is left out of `targets`.
+ * `sources`, when given, gets each entity's source card.
  */
 export function projectEffects(
     game: Game,
     state: SwuPgnWriterState,
     seatOf: SeatOf,
     cardEntityId: CardEntityId,
-    cardAudienceOf: CardAudienceOf
+    cardAudienceOf: CardAudienceOf,
+    sources: Set<Card> | null = null
 ): Record<string, Entity> {
     const entities: Record<string, Entity> = {};
     for (const effect of game.ongoingEffectEngine.effects) {
         if (isRecorded(effect) && effect.source.isCard()) {
-            const key = `effect:${effect.uuid}`;
+            sources?.add(effect.source);
+            const key = state.effectKey(effect.uuid);
             if (!state.hasEntity(key)) {
                 // the audience is the source's at creation (W-31), frozen in state on first sight
                 state.widen(key, cardAudienceOf(effect.source));
@@ -117,7 +120,8 @@ function durationOf(effect: OngoingEffect): string {
  */
 export function abilityUsesOf(card: Card, players: readonly Player[]): AttrValue[] | undefined {
     const uses: AttrValue[] = [];
-    const abilities = new Set(card.getAllAbilitiesForRecording());
+    // an ability listed twice is skipped by `listed`, as is a second ability with the same identifier
+    const abilities = card.getAllAbilitiesForRecording();
     for (const player of players) {
         const seat = seatAmong(players, player);
         if (seat === null) {

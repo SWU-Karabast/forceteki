@@ -1,4 +1,4 @@
-import type { Seat } from '@swupgn/format';
+import type { Audience, Seat } from '@swupgn/format';
 import type { Card } from '../card/Card';
 import type { GameEndReason } from '../Constants';
 import { GameObjectBase } from '../GameObjectBase';
@@ -26,12 +26,24 @@ function seatBit(seat: Seat): number {
     return 1 << (seat - 1);
 }
 
-const seatsInOrder: readonly Seat[] = [1, 2];
+/** The seats in a set of audience bits, ascending; a new array each time, since a board entity owns its `to`. */
+function seatsOfBits(bits: number): Seat[] {
+    const seats: Seat[] = [];
+    if ((bits & 1) !== 0) {
+        seats.push(1);
+    }
+    if ((bits & 2) !== 0) {
+        seats.push(2);
+    }
+    return seats;
+}
 
 @registerState()
 export class SwuPgnWriterState extends GameObjectBase {
     @stateValue() private accessor entityIds = new Map<string, number>();
-    @stateValue() private accessor generations = new Map<string, number>();
+
+    /** Each card's generation, by its uuid index (`indexOf`). */
+    @stateValue() private accessor generations = new Map<number, number>();
 
     /**
      * Each key's audience as bits (1: seat 1, 2: seat 2, 4: everyone): a number, not an array, so a snapshot
@@ -62,7 +74,30 @@ export class SwuPgnWriterState extends GameObjectBase {
      */
     public onRestored: (() => void) | null = null;
 
+    /**
+     * Not state: each card uuid's current key, so `cardKey` builds no string per call. Dropped wherever a generation
+     * changes: `bumpGeneration` (that uuid), `reset` and a snapshot restore (all).
+     */
+    private readonly keyCache = new Map<string, string>();
+
+    /**
+     * Not state: a small number for each uuid the writer has keyed, so the keys a snapshot copies are a few characters
+     * rather than a uuid. Assigned on first sight and kept for the writer's life, `reset` included: a rollback can
+     * restore keys built from it, even from before a baseline restart, so it never forgets or reassigns one.
+     */
+    private readonly uuidIndex = new Map<string, number>();
+
+    private indexOf(uuid: string): number {
+        let index = this.uuidIndex.get(uuid);
+        if (index === undefined) {
+            index = this.uuidIndex.size;
+            this.uuidIndex.set(uuid, index);
+        }
+        return index;
+    }
+
     protected override afterSetState(): void {
+        this.keyCache.clear();
         this.onRestored?.();
     }
 
@@ -74,8 +109,9 @@ export class SwuPgnWriterState extends GameObjectBase {
 
     /** Back to a new game's state: no ids, generations or audiences, nothing written. */
     public reset(): void {
+        this.keyCache.clear();
         this.entityIds = new Map<string, number>();
-        this.generations = new Map<string, number>();
+        this.generations = new Map<number, number>();
         this.audiences = new Map<string, number>();
         this.looks = new Map<string, ISwuPgnLook>();
         this.nextId = 1;
@@ -133,18 +169,44 @@ export class SwuPgnWriterState extends GameObjectBase {
         this.looks.delete(key);
     }
 
+    /** The key of a card's current generation: the same card after it re-entered a deck has another (W-22). */
     public cardKey(card: Card): string {
-        return `${card.uuid}#${this.generations.get(card.uuid) ?? 0}`;
+        const uuid = card.uuid;
+        let key = this.keyCache.get(uuid);
+        if (key === undefined) {
+            const index = this.indexOf(uuid);
+            key = `${index}#${this.generations.get(index) ?? 0}`;
+            this.keyCache.set(uuid, key);
+        }
+        return key;
     }
 
     /** Called each time the card enters a deck, so the card becomes a new entity. */
     public bumpGeneration(card: Card): void {
-        this.generations.set(card.uuid, (this.generations.get(card.uuid) ?? 0) + 1);
+        this.keyCache.delete(card.uuid);
+        const index = this.indexOf(card.uuid);
+        this.generations.set(index, (this.generations.get(index) ?? 0) + 1);
+    }
+
+    /** The key of a lasting or delayed effect's entity (W-31): never equal to a card's key, which holds a `#`. */
+    public effectKey(effectUuid: string): string {
+        return `e${this.indexOf(effectUuid)}`;
     }
 
     public audienceOf(key: string): Seat[] {
+        return seatsOfBits(this.audiences.get(key) ?? 0);
+    }
+
+    /**
+     * The key's audience with `seat` added, as `audienceFor` writes it: `'all'` when it is known to all, otherwise the
+     * seats in ascending order.
+     */
+    public audienceWith(key: string, seat: Seat | null): Audience {
         const bits = this.audiences.get(key) ?? 0;
-        return seatsInOrder.filter((seat) => (bits & seatBit(seat)) !== 0);
+        if ((bits & ALL_BIT) !== 0) {
+            return 'all';
+        }
+        return seatsOfBits(seat === null ? bits : bits | seatBit(seat));
     }
 
     /** Whether the key's audience is `'all'`: shown to everyone, not only to both seats. */

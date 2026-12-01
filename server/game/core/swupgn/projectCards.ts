@@ -72,16 +72,20 @@ export function projectCards(
     }
 }
 
-/** One card's entity in `zone` (what `zoneOfEntity` gave), its `abilityUses` included. */
+/**
+ * One card's entity in `zone` (what `zoneOfEntity` gave), its `abilityUses` included. `parent` is `parentOf(card)`,
+ * when the caller has already read it.
+ */
 export function projectCardEntity(
     card: Card,
     zone: string,
     state: SwuPgnWriterState,
     seatOf: SeatOf,
     abilityUsesOf: AbilityUsesOf,
-    audiences: ICardAudiences
+    audiences: ICardAudiences,
+    parent: ICardParent | null = parentOf(card)
 ): Entity {
-    const entity = projectCard(card, zone, state, seatOf, audiences);
+    const entity = projectCard(card, zone, state, seatOf, audiences, parent);
     const uses = abilityUsesOf(card);
     if (uses !== undefined) {
         entity.a.abilityUses = uses;
@@ -133,7 +137,7 @@ function seat(player: Player, seatOf: SeatOf): Seat {
     return result;
 }
 
-function projectCard(card: Card, zone: string, state: SwuPgnWriterState, seatOf: SeatOf, audiences: ICardAudiences): Entity {
+function projectCard(card: Card, zone: string, state: SwuPgnWriterState, seatOf: SeatOf, audiences: ICardAudiences, parent: ICardParent | null): Entity {
     const owner = seat(card.owner, seatOf);
     const entity: Entity = { zone, owner, a: {} };
 
@@ -143,7 +147,6 @@ function projectCard(card: Card, zone: string, state: SwuPgnWriterState, seatOf:
         entity.controller = controller;
     }
 
-    const parent = parentOf(card);
     if (parent) {
         entity.parent = idOf(parent.card, state);
         entity.rel = parent.rel;
@@ -155,8 +158,14 @@ function projectCard(card: Card, zone: string, state: SwuPgnWriterState, seatOf:
     return entity;
 }
 
+/** The card that holds another on the board, and how. */
+export interface ICardParent {
+    readonly card: Card;
+    readonly rel: 'attached' | 'pilot' | 'captured';
+}
+
 /** The card that holds this one on the board (W-28), and how; null for a card that no card holds. */
-export function parentOf(card: Card): { card: Card; rel: 'attached' | 'pilot' | 'captured' } | null {
+export function parentOf(card: Card): ICardParent | null {
     const zone = card.zone;
     if (zone.name === ZoneName.Capture) {
         // a captor that has left play rescues its captives (CR: immediately), but the engine does so in a later event

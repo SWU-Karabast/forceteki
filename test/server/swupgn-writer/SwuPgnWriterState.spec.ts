@@ -25,12 +25,18 @@ describe('SwuPgnWriterState', function() {
         it('keys a card by uuid and generation', function () {
             const state = new SwuPgnWriterState(contextRef.context.game);
             const card = contextRef.context.battlefieldMarine;
+            const other = contextRef.context.p1Base;
 
             const before = state.cardKey(card);
-            expect(before).toBe(`${card.uuid}#0`);
+            expect(state.cardKey(card)).toBe(before);
+            expect(state.cardKey(other)).not.toBe(before);
             state.bumpGeneration(card);
-            expect(state.cardKey(card)).not.toBe(before);
-            expect(state.cardKey(card)).toBe(`${card.uuid}#1`);
+            const after = state.cardKey(card);
+            expect(after).not.toBe(before);
+            expect(after).not.toBe(state.cardKey(other));
+            state.bumpGeneration(card);
+            expect(state.cardKey(card)).not.toBe(after);
+            expect(state.effectKey(card.uuid)).not.toBe(before);
         });
 
         it('widens an audience as a union and never narrows', function () {

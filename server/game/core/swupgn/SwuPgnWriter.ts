@@ -22,8 +22,11 @@ import { SwuPgnWriterState } from './SwuPgnWriterState';
 import { countSwuPgnWriterStats, swuPgnWriterStats } from './SwuPgnWriterStats';
 
 /**
- * When the writer projects between decision points (W-37). `'flush'` is the default; `'decision'` (decision points
- * only) and `'event'` (after every event window, the upper bound) exist for the CPU benchmark. `'off'` builds no writer.
+ * When the writer projects (W-37). `'decision'`, the default, projects at decision points only: an entity, reveal or
+ * effect that begins and ends inside one step group is not written, which a writer that writes no blocks may do.
+ * `'flush'` also projects at the flush points (a draw, a token created, a reveal, a look), for a writer that writes
+ * blocks naming such entities; `'event'` (after every event window, the upper bound) exists for the CPU benchmark.
+ * `'off'` builds no writer.
  */
 export type SwuPgnWriterMode = 'off' | 'decision' | 'flush' | 'event';
 
@@ -49,6 +52,17 @@ const flushEvents: ReadonlyMap<EventName, LookFilter | null> = new Map([
 ]);
 
 const maxLoggedErrors = 5;
+
+/**
+ * `GameEvent`'s own fields, which never hold a card (its context, window, handlers, replacement and contingent events,
+ * last-known information): event marking skips them. A field renamed here is merely no longer skipped.
+ * `context.source` is marked on its own.
+ */
+const eventBookkeepingKeys: ReadonlySet<string> = new Set([
+    'isMetaEvent', 'condition', 'order', 'isContingent', 'name', '_cardRef', '_lastKnownInformation', 'cleanupHandlers',
+    '_context', 'contingentEventsGenerator', 'handler', 'replacementEventsGenerator', '_preResolutionEffect',
+    'replacementEvents', 'resolutionStatus', '_window', '_replacesEvent', '_eventId'
+]);
 
 function isCardValue(value: unknown): value is Card {
     return typeof value === 'object' && value !== null && typeof (value as { isCard?: unknown }).isCard === 'function' && (value as Card).isCard();
@@ -255,7 +269,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
     }
 
     public onAbilityLimitChanged(card: Card): void {
-        this.guard('ability limit', () => this.projector.markDirty(card));
+        this.guard('ability limit', () => this.projector.markLimitChanged(card));
     }
 
     public onCardExhaustedChanged(card: Card): void {
@@ -445,6 +459,9 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         // enumerable values without building the array; unlike Object.values this also walks inherited enumerable
         // properties, which can only mark more cards
         for (const key in event) {
+            if (eventBookkeepingKeys.has(key)) {
+                continue;
+            }
             const value: unknown = Reflect.get(event, key);
             if (typeof value !== 'object' || value === null) {
                 continue;
@@ -461,17 +478,40 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         }
     }
 
+    /**
+     * Whether the flush points project (`'flush'` mode) or only end their looks (`'decision'` mode). Not state. Specs
+     * of the flush points themselves set it on a writer built in `'decision'` mode; `'event'` mode ignores it.
+     */
+    public projectsAtFlushPoints = false;
+
     private registerFlushPoints(mode: Exclude<SwuPgnWriterMode, 'off'>): void {
-        if (mode === 'decision') {
+        if (mode === 'event') {
+            for (const name of Object.values(EventName)) {
+                const ending = flushEvents.get(name) ?? null;
+                this.game.on(name + ':postResolve', () => this.flushEnding(ending));
+            }
+            this.game.on(SwuPgnEvents.DeckCardsViewed, () => this.flush());
             return;
         }
-        const names = mode === 'event' ? Object.values(EventName) : [...flushEvents.keys()];
-        for (const name of names) {
-            const ending = flushEvents.get(name) ?? null;
-            this.game.on(name + ':postResolve', () => this.flushEnding(ending));
+        this.projectsAtFlushPoints = mode === 'flush';
+        for (const [name, ending] of flushEvents) {
+            this.game.on(name + ':postResolve', () => {
+                if (this.projectsAtFlushPoints) {
+                    this.flushEnding(ending);
+                } else if (ending !== null) {
+                    // no board, but the look still ends at its event: a deck card shuffled away or put back is no longer
+                    // known where it is, so it is no deck entity at the next step (W-24). A look that began and ended
+                    // inside one step group is never written, which a writer that writes no blocks may do (W-37).
+                    this.guard('end of looks', () => this.audiences.endLooks(ending));
+                }
+            });
         }
         // a plain writer-only emit, with no `:postResolve`: the look-move prompt opens after it, so no look ends
-        this.game.on(SwuPgnEvents.DeckCardsViewed, () => this.flush());
+        this.game.on(SwuPgnEvents.DeckCardsViewed, () => {
+            if (this.projectsAtFlushPoints) {
+                this.flush();
+            }
+        });
     }
 
     /** Runs `fn`, counting and logging (capped) any failure: the writer never breaks the game. */

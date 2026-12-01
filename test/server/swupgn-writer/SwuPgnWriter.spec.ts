@@ -164,6 +164,8 @@ describe('SwuPgnWriter', function() {
             });
             const { context } = contextRef;
             const writer = writerOf();
+            // the default 'decision' mode may leave out a card that comes and goes inside one step group (W-37)
+            writer.projectsAtFlushPoints = true;
 
             context.player1.clickCard(context.mosEspaWatermonger);
             const seqsBeforeDraw = steps(writer.records);
