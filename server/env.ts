@@ -33,6 +33,9 @@ const parsedEnv = z
         SWUPGN_WRITER_STATS: z.string().optional(),
         // '1' checks every SWU-PGN writer flush's dirty projection against the full one (a mismatch is a writer error); test-only
         SWUPGN_PROJECTION_CHECK: z.string().optional(),
+        // a folder a development server writes each finished game's SWU-PGN files to, for trying the format out by hand;
+        // ignored unless ENVIRONMENT is 'development' (a `full` file holds both hands)
+        SWUPGN_DEV_DUMP_DIR: z.string().optional(),
     })
     .safeParse(process.env);
 

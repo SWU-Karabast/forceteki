@@ -20,6 +20,7 @@ import type { CardPool } from '../game/core/Constants';
 import type { SwuPgnWriter } from '../game/core/swupgn/SwuPgnWriter';
 import type { ISwuPgnDelivery } from '../utils/statHandlers/SwuPgnDelivery';
 import { buildSwuPgnDelivery } from '../utils/statHandlers/SwuPgnDelivery';
+import { swuPgnDevDumpDir, writeSwuPgnDevDump } from '../utils/statHandlers/SwuPgnDevDump';
 import {
     AlertType,
     GameEndReason,
@@ -2236,6 +2237,11 @@ export class Lobby {
 
         // Record winner based on game mode
         this.recordGameResult(this.gamesToWinMode);
+
+        const swuPgnDumpDir = swuPgnDevDumpDir();
+        if (swuPgnDumpDir) {
+            writeSwuPgnDevDump(game, swuPgnDumpDir);
+        }
 
         // Handle stats and other end-game logic based on game mode
         switch (this.gamesToWinMode) {
