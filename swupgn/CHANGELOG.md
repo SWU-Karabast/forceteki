@@ -52,3 +52,7 @@ From the SWU Forge feedback (2026-11-19):
   redaction (W-66).
 - A played event that moves to `discard` is not a discard: `discard` blocks are only for cards discarded
   from a hand or a deck (§13.1, §22.4).
+- A deck's name, a deck id and a room id stay out of the file. A host that delivers a file to an
+  account a player linked sends that player's own seat, deck name and deck id beside it, and nothing
+  about the other seat (§16.3, H-06). A site that holds both seats' files of a game treats the pair
+  as a `full` file.

@@ -1315,6 +1315,26 @@ resourced is public, and only what they drew, found or resourced is hidden.
 > allowed to know. A face-down card in hand has no public state, so an entity for it could only
 > ever carry its own history, and that history is exactly the leak.
 
+### 16.3 Data that travels beside a file
+
+A host may deliver a player's file to an account that player has linked on another site, so the
+site can file the game under them. The site then needs things a file must not hold ([W-56],
+[W-58]): whose game it is, and which of the player's saved decks was played. An extension cannot
+carry them either, since no extension survives redaction ([W-67]). They travel beside the file, in
+the delivery, and never in it.
+
+- **[H-06]** Data a host sends beside a file to an account a player linked MUST be about that player alone: the seat they played, the name they gave their deck, the id of their deck on the receiving site. It MUST NOT describe another seat: not the name of the opponent's deck, not an id of the opponent's deck or account.
+
+The delivery is authenticated as the player's, which is how the receiving site knows the account
+([§16.1](#161-identifying-data)). The file sent is the `perspective` file of the player's seat
+([H-01]), whose `Visibility` tag names the seat and whose `DECKS` line for that seat is complete,
+so the site can match the deck by its cards when no deck id is sent. `Match` and `GameNumber`
+group the games of a match, so the site needs no room id.
+
+A site that two players of one game have both linked receives both `perspective` files, and
+together they hold what the `full` file holds. Such a site MUST treat the pair as a `full` file:
+it shows neither player what only the other's file holds, except as [H-05] allows.
+
 ---
 
 ## 17. Versioning and extensibility
