@@ -36,3 +36,19 @@ export function canonicalAttrs<T>(attrs: Record<string, T>): Record<string, T> {
     }
     return out;
 }
+
+/**
+ * `attrs` with its keys in canonical order: `attrs` itself when they already are, a copy otherwise. For a caller that
+ * owns `attrs` and would otherwise copy it.
+ */
+export function inCanonicalOrder<T>(attrs: Record<string, T>): Record<string, T> {
+    let last = -1;
+    for (const k in attrs) {
+        const rank = ATTRIBUTE_RANK.get(k);
+        if (rank === undefined || rank < last) {
+            return canonicalAttrs(attrs); // an unregistered name, or out of order
+        }
+        last = rank;
+    }
+    return attrs;
+}

@@ -1,5 +1,5 @@
 import { SwuPgnError } from '../errors.js';
-import { canonicalAttrs } from '../attrOrder.js';
+import { canonicalAttrs, inCanonicalOrder } from '../attrOrder.js';
 import { ZONES } from '../registry.js';
 import type { Attrs, AttrValue, Audience, Board, CreateRecord, Entity, RemoveRecord, RevealRecord, Seat, SetRecord, SwuRecord } from '../generated/types.js';
 
@@ -64,7 +64,7 @@ function attrChanges(prev: Attrs, next: Attrs): Attrs {
             out[k] = null;
         }
     }
-    return canonicalAttrs(out as Record<string, AttrValue>);
+    return inCanonicalOrder(out as Record<string, AttrValue>);
 }
 
 function createRecord(id: string, e: Entity): CreateRecord {
@@ -232,6 +232,9 @@ function orderSets(prev: Board, next: Board, ids: string[]): string[] {
             need(id, String(n));
         }
     }
+    if (before.size === 0) {
+        return ids; // nothing must come first: the visit below would keep `ids` as they are
+    }
     const done = new Set<string>();
     const out: string[] = [];
     const visiting = new Set<string>();
@@ -269,8 +272,9 @@ function orderSets(prev: Board, next: Board, ids: string[]): string[] {
 export function diff(prev: Board, next: Board): SwuRecord[] {
     const prevIds = new Set(Object.keys(prev.entities));
     const nextIds = new Set(Object.keys(next.entities));
-    const created = sortedIds(next).filter((id) => !prevIds.has(id) && !FIXED.includes(id));
-    const common = sortedIds(next).filter((id) => prevIds.has(id));
+    const nextSorted = sortedIds(next);
+    const created = nextSorted.filter((id) => !prevIds.has(id) && !FIXED.includes(id));
+    const common = nextSorted.filter((id) => prevIds.has(id));
     const removed = sortedIds(prev).filter((id) => !nextIds.has(id) && !FIXED.includes(id));
 
     const records: SwuRecord[] = [];
