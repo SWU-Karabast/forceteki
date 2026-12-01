@@ -2,7 +2,7 @@ import type { AbilityContext } from './core/ability/AbilityContext';
 import type { TriggeredAbilityContext } from './core/ability/TriggeredAbilityContext';
 import type { GameSystem } from './core/gameSystem/GameSystem';
 import type { Card } from './core/card/Card';
-import type { Aspect, DamageModificationType, Duration, RelativePlayerFilter, StandardTriggeredAbilityType, SwuGameFormat, Trait } from './core/Constants';
+import type { Aspect, DamageModificationType, Duration, GameErrorSeverity, RelativePlayerFilter, StandardTriggeredAbilityType, SwuGameFormat, Trait } from './core/Constants';
 import { type RelativePlayer, type CardType, type EventName, type PhaseName, type ZoneFilter, type KeywordName, type AbilityType, type CardTypeFilter } from './core/Constants';
 import type { GameEvent } from './core/event/GameEvent';
 import type { IActionTargetResolver, IActionTargetsResolver, ICardTargetResolver, ITriggeredAbilityTargetResolver, ITriggeredAbilityTargetsResolver } from './TargetInterfaces';
@@ -469,6 +469,17 @@ export interface ISerializedCapturedCardState {
     owner: ISafeSerializedType<string>;
 }
 
+/**
+ * A deck given by its two ends, for a deck too long to list completely. The cards between the two ends are left out.
+ */
+export interface ISerializedDeckEndsState {
+    /** Cards at the top of the deck, top card first */
+    topCards: ISafeSerializedArrayType<string>;
+
+    /** Cards at the bottom of the deck, below `topCards`, with the last card at the very bottom */
+    bottomCards?: ISafeSerializedArrayType<string>;
+}
+
 /* Serialized state retrieving interfaces */
 export interface ISerializedCardState {
     card: string;
@@ -490,7 +501,8 @@ export interface IPlayerSerializedState {
     base?: ISafeSerializedType<string | ISerializedCardState>;
     leader?: ISafeSerializedType<string | ISerializedCardState>;
     secondLeader?: ISafeSerializedType<string | ISerializedCardState>;
-    deck?: ISafeSerializedType<number> | ISafeSerializedArrayType<string>;
+    /** Either the cards of the deck (top card first), a number of filler cards, or the deck's top and bottom cards */
+    deck?: ISafeSerializedType<number> | ISafeSerializedArrayType<string> | ISerializedDeckEndsState;
     hasInitiative?: ISafeSerializedType<boolean>;
     hasForceToken?: ISafeSerializedType<boolean>;
     credits?: ISafeSerializedType<number>;
@@ -546,6 +558,21 @@ export interface ISerializedReportState {
     viewport?: { width: number; height: number } | null;
     gameFormat: SwuGameFormat;
     matchType: MatchmakingType;
+    gameErrors?: IGameErrorHistory;
+}
+
+/** An error the engine reported while a game was running */
+export interface IGameErrorRecord {
+    timestamp: string;
+    severity: GameErrorSeverity;
+    message: string;
+    stack?: string;
+}
+
+/** The most recent errors of a game, plus how many there were in total */
+export interface IGameErrorHistory {
+    totalCount: number;
+    errors: IGameErrorRecord[];
 }
 
 export interface ISerializedUndoFailureState {
