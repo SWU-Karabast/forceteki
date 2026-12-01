@@ -1012,6 +1012,18 @@ changed for it.
 
 1,278 → 1,307 non-game specs.
 
+### Protocol surface follow-up — Limited with the next set's pool (2026-12-01)
+
+On branch `ammayberry1/limited-next-set`, after the area merged (#3227). The owner chose to list Limited with the next
+set's pool in both tables all year, the queue (best of one) and lobbies (both modes), as Premier and Eternal already were,
+so that a preview season needs only the client's change. Outside a preview the pool has no set:
+`DeckValidator.getLegalSets` throws for it, deck validation catches that and reports `invalidDeckData`, so every request
+gets past the table and is refused with that 400. The client offers the pool only during a preview. `MatchConfiguration`
+lists it in its written-out tables and checks whichever state the set catalog is in. While a Limited set is in preview,
+the lobbies can be created and the queue matches. Outside one, each route lets the combination through and its deck
+check refuses the deck. Removing the entries fails those three specs. The other options considered were listing it only
+while a Limited set is in preview, or changing the server each preview season.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)

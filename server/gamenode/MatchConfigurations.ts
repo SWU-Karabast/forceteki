@@ -27,29 +27,33 @@ function isOneOf(
 
 const bothBestOfModes = [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree];
 
+// Both tables list every card pool a format can be played in, including the next set's, all year, so that a preview
+// season needs only the client's change: the client offers the next set's pool only while one is in preview. Outside a
+// preview, Premier's and Eternal's next-set pool is the same as their current one, but Limited's has no set at all, so
+// deck validation refuses every deck for it until the next Limited set is in preview.
+
 /**
  * The matchmaking queues that exist: each format with the card pools and best-of modes it can be queued in.
- * `enter-queue` refuses anything else. Keep it in step with the client's `QueueFormatConfigs` (`forceteki-client`,
- * `_constants/constants.ts`), which decides what the quick match page offers.
+ * `enter-queue` refuses anything else. The client's `QueueFormatConfigs` (`forceteki-client`, `_constants/constants.ts`)
+ * decides what the quick match page offers, which must be a subset of this.
  */
 export const queueFormatKeys = combinationsOf([
     { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
-    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current], gamesToWinModes: [GamesToWinMode.BestOfOne] },
+    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: [GamesToWinMode.BestOfOne] },
 ]);
 
 /**
  * The custom lobbies a player may create: each format with the card pools and best-of modes it can be played in.
- * `create-lobby` refuses anything else. Keep it in step with the client's `LobbyFormatConfigs` (`forceteki-client`,
- * `_constants/constants.ts`), which decides what the create-lobby form offers. Premier and Eternal also allow the next
- * set's card pool, as their queues do, so that a preview season needs only the client's change. A Faux Suns lobby also
- * needs the `fauxSunsAccess` feature flag.
+ * `create-lobby` refuses anything else. The client's `LobbyFormatConfigs` (`forceteki-client`, `_constants/constants.ts`)
+ * decides what the create-lobby form offers, which must be a subset of this. A Faux Suns lobby also needs the
+ * `fauxSunsAccess` feature flag.
  */
 export const lobbyFormatKeys = combinationsOf([
     { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.Open, cardPools: [CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
-    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
+    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.NextSet, CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.FauxSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
 ]);
 
