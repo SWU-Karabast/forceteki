@@ -36,21 +36,20 @@ export default class SabineWrenLiberatorOfKrownest extends NonLeaderUnitCard {
                     .filter((event) => event.name === EventName.OnCardDiscarded)
                     .map((event) => event.card);
 
+                const costDiff = discardedCards.length < 2
+                    ? null
+                    : Math.abs(discardedCards[0].cost - discardedCards[1].cost);
+
                 return {
-                    title: 'Deal damage to a unit equal to the difference in those cards\' costs',
+                    title: `Deal ${costDiff ?? 0} damage to a unit`,
                     optional: true,
                     targetResolver: {
                         cardTypeFilter: WildcardCardType.Unit,
-                        immediateEffect: AbilityHelper.immediateEffects.damage(() => {
-                            if (discardedCards.length < 2) {
-                                return { target: null, amount: 0 };
-                            }
-
-                            const [card1, card2] = discardedCards;
-                            const costDiff = Math.abs(card1.cost - card2.cost);
-
-                            return { amount: costDiff };
-                        })
+                        immediateEffect: AbilityHelper.immediateEffects.damage(() => (
+                            costDiff === null
+                                ? { target: null, amount: 0 }
+                                : { amount: costDiff }
+                        ))
                     }
                 };
             },
