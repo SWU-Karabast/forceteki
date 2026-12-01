@@ -1,0 +1,422 @@
+import { RematchMode } from '../../../../server/game/core/Constants';
+import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
+import { CommandRejectionReason, GameCommand, LobbyCommand, LobbySettingKeys, spectatorCommands } from '../../../../server/gamenode/SocketCommands';
+import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
+import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
+import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
+import type { IServerLogWatch } from '../../../helpers/server/ServerLog';
+import { watchServerLog } from '../../../helpers/server/ServerLog';
+import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
+import type { TestClient } from '../../../helpers/server/TestClient';
+
+/**
+ * Expects the server to have refused exactly these of the sender's commands, in any order: the sender is sent the
+ * `commandRejected` event for each, and each is logged as a warning, never as an error (a client's mistake is not the
+ * server's).
+ */
+function expectRefused(sender: TestClient, log: IServerLogWatch, expected: ICommandRejection[]): void {
+    expect(sender.rejections).toEqual(jasmine.arrayWithExactContents(expected));
+    expect(log.errors).not.toHaveBeenCalled();
+    for (const { command, reason } of expected) {
+        expect(log.warnings).toHaveBeenCalledWith(jasmine.stringContaining(`refused command '${command}' (${reason})`), jasmine.anything());
+    }
+}
+
+/** The number of events each client has received so far. */
+function eventCounts(clients: TestClient[]): number[] {
+    return clients.map((client) => client.receivedEvents().length);
+}
+
+/** The two players of a lobby: `owner` made it, `guest` joined it. */
+interface IPlayers {
+    owner: TestClient;
+    guest: TestClient;
+}
+
+/** A command sent with arguments it cannot use, or by a player who may not send it. */
+interface IRefusedCommand {
+
+    /** The command and what is wrong with it, as the spec's name says them. */
+    sent: string;
+    command: LobbyCommand | GameCommand;
+    reason: CommandRejectionReason;
+
+    /** The players, in a lobby in the state in which the client sends the command. */
+    setUpAsync: (harness: ServerTestHarness) => Promise<IPlayers>;
+
+    /** The player who sends it. Default the owner. */
+    sender?: (players: IPlayers) => TestClient;
+    sendAsync: (sender: TestClient) => Promise<void>;
+
+    /** What a client can see that the command would have changed, read before it is sent and expected unchanged after. */
+    read: (players: IPlayers) => unknown;
+}
+
+/** A private lobby before its first game, so chat is open to both players. The guest has no deck yet. */
+async function privateLobbyAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    return await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+}
+
+/** A private best-of-three lobby before its first game. */
+async function bestOfThreeLobbyAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    return await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true, config: premierBestOfThree });
+}
+
+/** A public lobby before its first game. */
+async function publicLobbyAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    return await harness.createLobbyWithGuestAsync();
+}
+
+/** A private best-of-one lobby whose game is running. */
+async function runningGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    return await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+}
+
+/** A private best-of-one lobby whose game has just ended, the guest having conceded. */
+async function endedGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+    await players.guest.concedeAsync();
+    return players;
+}
+
+/**
+ * The set-ups before any game. A refused lobby command sends no lobby state, so in these the other player then makes a
+ * change of their own (their ready status), which sends everyone the lobby state again: what a spec reads next is then
+ * the server's state, not the last one it happened to send. During or after a game the specs read what they are sent.
+ */
+const beforeAnyGame = new Set([privateLobbyAsync, bestOfThreeLobbyAsync, publicLobbyAsync]);
+
+const refusedCommands: IRefusedCommand[] = [
+    {
+        sent: 'setReadyStatus with something other than a boolean',
+        command: LobbyCommand.SetReadyStatus,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.SetReadyStatus, 'yes'),
+        read: ({ owner }) => owner.ownLobbyEntry.ready,
+    },
+    {
+        sent: 'sendChatMessage with something other than a string',
+        command: LobbyCommand.SendChatMessage,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.SendChatMessage, 42),
+        read: ({ owner, guest }) => guest.lobbyChatFrom(owner),
+    },
+    {
+        sent: 'typingState with something other than a boolean',
+        command: LobbyCommand.TypingState,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.TypingState, 'yes'),
+        read: ({ guest }) => guest.lobbyState.gameChat.typingState,
+    },
+    {
+        sent: 'updateSetting naming a setting the lobby does not have',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.UpdateSetting, 'gameFormat', true),
+        read: ({ guest }) => guest.lobbyState.settings,
+    },
+    {
+        sent: 'updateSetting with a value of the wrong type',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.UpdateSetting, LobbySettingKeys.AllowSpectators, 'yes'),
+        read: ({ guest }) => guest.lobbyState.settings,
+    },
+    {
+        sent: 'updateSetting from the player who does not own the lobby',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: privateLobbyAsync,
+        sender: ({ guest }) => guest,
+        sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.RequestUndo, !sender.lobbyState.settings.requestUndo),
+        read: ({ owner }) => owner.lobbyState.settings,
+    },
+    {
+        sent: 'updateSetting turning spectators off in a public lobby',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: publicLobbyAsync,
+        sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.AllowSpectators, false),
+        read: ({ guest }) => guest.lobbyState.settings,
+    },
+    {
+        sent: 'updateDeck naming a list other than the deck or the sideboard',
+        command: LobbyCommand.UpdateDeck,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.UpdateDeck, 'Discard', sender.ownLobbyEntry.deck.deck[0].id),
+        read: ({ owner }) => owner.ownLobbyEntry.deck,
+    },
+    {
+        sent: 'updateDeck naming a card that is not in the deck',
+        command: LobbyCommand.UpdateDeck,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.updateDeckAsync(DecklistSection.Deck, 'not-a-card'),
+        read: ({ owner }) => owner.ownLobbyEntry.deck,
+    },
+    {
+        sent: 'updateDeck from a player who has no deck yet',
+        command: LobbyCommand.UpdateDeck,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: privateLobbyAsync,
+        sender: ({ guest }) => guest,
+        sendAsync: (sender) => sender.updateDeckAsync(DecklistSection.Deck, 'SOR_005'),
+        read: ({ guest }) => guest.ownLobbyEntry.deck,
+    },
+    {
+        sent: 'updateDeck before the second game of a best-of-three set',
+        command: LobbyCommand.UpdateDeck,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: bestOfThreeLobbyAsync,
+        sendAsync: (sender) => sender.updateDeckAsync(DecklistSection.Deck, sender.ownLobbyEntry.deck.deck[0].id),
+        read: ({ owner }) => owner.ownLobbyEntry.deck,
+    },
+    {
+        sent: 'requestRematch with a mode that does not exist',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: endedGameAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.RequestRematch, 'bestOfFive'),
+        read: ({ guest }) => guest.lobbyState.rematchRequest,
+    },
+    {
+        sent: 'requestRematch for a new best-of-three set after a best-of-one game',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedGameAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.NewBo3),
+        read: ({ guest }) => guest.lobbyState.rematchRequest,
+    },
+    {
+        sent: 'submitReport naming a kind of report that does not exist',
+        command: LobbyCommand.SubmitReport,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.SubmitReport, 'praise', 'a lovely game'),
+        read: ({ owner }) => [...owner.receivedEvents('bugReportResult'), ...owner.receivedEvents('playerReportResult')],
+    },
+    {
+        sent: 'retransmitGameMessages with indices that are not whole numbers',
+        command: LobbyCommand.RetransmitGameMessages,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.RetransmitGameMessages, 'first', 'last'),
+        read: ({ owner }) => owner.receivedEvents('retransmitResponse'),
+    },
+    {
+        sent: 'reportScreenResolution with something other than two positive whole numbers',
+        command: LobbyCommand.ReportScreenResolution,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.ReportScreenResolution, { width: -1, height: 'tall' }),
+        // the command only writes a log line, so nothing a client can see could change
+        read: () => undefined,
+    },
+    {
+        sent: 'chat with something other than a string',
+        command: GameCommand.Chat,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.Chat, { text: 'hello' }),
+        read: ({ owner, guest }) => guest.gameChatFrom(owner),
+    },
+];
+
+/** Every lobby command as a player's client sends it, so that one sent from a spectator would take effect if let through. */
+const sendLikeAPlayer: Record<LobbyCommand, (client: TestClient) => Promise<void>> = {
+    [LobbyCommand.ConcedeBo3]: (client) => client.concedeBo3Async(),
+    [LobbyCommand.MuteChat]: (client) => client.muteChatAsync(),
+    [LobbyCommand.ProceedToNextBo3Game]: (client) => client.proceedToNextBo3GameAsync(),
+    [LobbyCommand.Rematch]: (client) => client.rematchAsync(),
+    [LobbyCommand.ReportScreenResolution]: (client) => client.reportScreenResolutionAsync(1920, 1080),
+    [LobbyCommand.RequestRematch]: (client) => client.requestRematchAsync(RematchMode.Regular),
+    [LobbyCommand.RetransmitGameMessages]: (client) => client.retransmitGameMessagesAsync(0, 1),
+    [LobbyCommand.SendChatMessage]: (client) => client.sendChatMessageAsync('hello'),
+    [LobbyCommand.SetReadyStatus]: (client) => client.setReadyStatusAsync(true),
+    [LobbyCommand.StartGameAsync]: (client) => client.startGameAsync(),
+    [LobbyCommand.SubmitReport]: (client) => client.submitBugReportAsync('a bug'),
+    [LobbyCommand.TypingState]: (client) => client.typingStateAsync(true),
+    [LobbyCommand.UpdateDeck]: (client) => client.updateDeckAsync(DecklistSection.Deck, 'SOR_005'),
+    [LobbyCommand.UpdateSetting]: (client) => client.updateSettingAsync(LobbySettingKeys.AllowSpectators, false),
+};
+
+/**
+ * What the server does with a command it cannot use: the sender is sent the `commandRejected` event naming the command
+ * (cut to 64 characters) and why, the refusal is logged as a warning and never as an error, and nothing else changes; nobody
+ * else is sent anything. The protocol-surface area's rows P5 (a spectator's other commands), P6 (a command the channel does
+ * not know), P7 (arguments a command cannot use, or a sender who may not send it), P12 and P15. The engine's own checks on a
+ * prompt's arguments are not this area's, and one game command's are held (V-40).
+ */
+describe('Command rejections', function () {
+    serverIntegration(function (contextRef) {
+        describe('a command the channel does not know', function () {
+            it('is refused on the lobby channel, even when it names a server-internal method, and nobody else is sent anything', async function () {
+                const { owner, guest } = await contextRef.harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+                const guestEvents = guest.receivedEvents().length;
+                const log = watchServerLog();
+
+                // would empty the lobby's user list if it ran
+                await owner.sendLobbyMessageAsync('cleanLobby');
+
+                expectRefused(owner, log, [{ command: 'cleanLobby', reason: CommandRejectionReason.UnknownCommand }]);
+                expect(guest.receivedEvents().length).toBe(guestEvents);
+
+                await guest.sendChatMessageAsync('still here');
+                expect(owner.lobbyChatFrom(guest)).toEqual(['still here']);
+            });
+
+            it('is refused on the game channel, even when it names a server-internal method, and nobody else is sent anything', async function () {
+                const { first: player, second: opponent } = await contextRef.harness.startQuickGameAsync();
+                const opponentEvents = opponent.receivedEvents().length;
+                const log = watchServerLog();
+
+                // would add to an arbitrary field on the player and log "sets allowlistProbe to ..." if it ran
+                await player.sendGameMessageAsync('changeStat', 'allowlistProbe', 5);
+
+                expectRefused(player, log, [{ command: 'changeStat', reason: CommandRejectionReason.UnknownCommand }]);
+                expect(opponent.receivedEvents().length).toBe(opponentEvents);
+            });
+
+            it('includes resetActionTimer, which the client no longer sends', async function () {
+                const { first: player, second: opponent } = await contextRef.harness.startQuickGameAsync();
+                const opponentEvents = opponent.receivedEvents().length;
+                const log = watchServerLog();
+
+                await player.sendGameMessageAsync('resetActionTimer');
+
+                expectRefused(player, log, [{ command: 'resetActionTimer', reason: CommandRejectionReason.UnknownCommand }]);
+                expect(opponent.receivedEvents().length).toBe(opponentEvents);
+            });
+
+            it('is named to the sender cut to 64 characters', async function () {
+                const { first: player } = await contextRef.harness.startQuickGameAsync();
+                const log = watchServerLog();
+
+                await player.sendGameMessageAsync('x'.repeat(1_000));
+
+                expectRefused(player, log, [{ command: 'x'.repeat(64), reason: CommandRejectionReason.UnknownCommand }]);
+            });
+
+            it('is named by its type when it is not a string, on either channel', async function () {
+                const { first: player } = await contextRef.harness.startQuickGameAsync();
+                const log = watchServerLog();
+                // an object whose \`toString\` is not a function cannot be turned into a string at all
+                const notAString = { toString: 'not a function' };
+
+                await player.socket.simulateClientEmit('lobby', notAString);
+                await player.socket.simulateClientEmit('game', notAString);
+
+                const refused = { command: '<object>', reason: CommandRejectionReason.UnknownCommand };
+                expectRefused(player, log, [refused, refused]);
+            });
+        });
+
+        describe('from a spectator', function () {
+            /** A live game, with the two players through the setup, and a spectator watching it. */
+            async function watchedGameAsync() {
+                const { harness } = contextRef;
+                const { lobbyId, owner, guest } = await harness.startLiveGameAsync();
+                await harness.playThroughSetupAsync(owner, guest);
+                const spectator = harness.createClient({ authenticated: true });
+                expect((await spectator.spectateGameAsync(lobbyId)).status).toBe(200);
+                await spectator.connectAsync({ spectator: true });
+                return { owner, guest, spectator };
+            }
+
+            it('refuses every other lobby command, and one naming a server-internal method, changing nothing', async function () {
+                const { owner, guest, spectator } = await watchedGameAsync();
+                const before = eventCounts([owner, guest]);
+                const log = watchServerLog();
+
+                const refused: string[] = [];
+                for (const [command, send] of Object.entries(sendLikeAPlayer)) {
+                    if (!spectatorCommands.has(command)) {
+                        await send(spectator);
+                        refused.push(command);
+                    }
+                }
+                // would empty the lobby's user list if it ran
+                await spectator.sendLobbyMessageAsync('cleanLobby');
+                refused.push('cleanLobby');
+
+                expectRefused(spectator, log, refused.map((command) => ({ command, reason: CommandRejectionReason.UnknownCommand })));
+                expect(eventCounts([owner, guest])).toEqual(before);
+                expect(owner.gameState.winners).toEqual([]);
+            });
+
+            it('refuses retransmitGameMessages with indices that are not whole numbers', async function () {
+                const { owner, spectator } = await watchedGameAsync();
+                const ownerEvents = owner.receivedEvents().length;
+                const log = watchServerLog();
+
+                await spectator.sendLobbyMessageAsync(LobbyCommand.RetransmitGameMessages, 'first', 'last');
+
+                expectRefused(spectator, log, [{ command: LobbyCommand.RetransmitGameMessages, reason: CommandRejectionReason.InvalidArguments }]);
+                expect(spectator.receivedEvents('retransmitResponse')).toEqual([]);
+                expect(owner.receivedEvents().length).toBe(ownerEvents);
+            });
+
+            it('has no game channel, so a game command is dropped before it reaches the server', async function () {
+                const { owner, guest, spectator } = await watchedGameAsync();
+                const before = eventCounts([owner, guest, spectator]);
+
+                for (const command of Object.values(GameCommand)) {
+                    await spectator.sendGameMessageAsync(command);
+                }
+
+                expect(eventCounts([owner, guest, spectator])).toEqual(before);
+                expect(owner.gameState.winners).toEqual([]);
+            });
+        });
+
+        describe('a command for a game, sent while the lobby has none', function () {
+            it('is refused, changing nothing: a game command, or a request for the game log', async function () {
+                const { owner, guest } = await contextRef.harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+                const log = watchServerLog();
+
+                await owner.concedeAsync();
+                await owner.clickCardAsync('Card_1');
+                await owner.retransmitGameMessagesAsync(0, 10);
+
+                expectRefused(owner, log, [GameCommand.Concede, GameCommand.CardClicked, LobbyCommand.RetransmitGameMessages]
+                    .map((command) => ({ command, reason: CommandRejectionReason.NoGame })));
+                expect(guest.rejections).toEqual([]);
+                for (const client of [owner, guest]) {
+                    expect(client.receivedEvents('gamestate')).withContext(client.id)
+                        .toEqual([]);
+                    expect(client.receivedEvents('retransmitResponse')).withContext(client.id)
+                        .toEqual([]);
+                    expect(client.lobbyState.gameOngoing).withContext(client.id)
+                        .toBeFalse();
+                }
+            });
+        });
+
+        describe('a command the server cannot use', function () {
+            for (const refused of refusedCommands) {
+                it(`is refused, changing nothing: ${refused.sent}`, async function () {
+                    const players = await refused.setUpAsync(contextRef.harness);
+                    const sender = refused.sender?.(players) ?? players.owner;
+                    const other = sender === players.owner ? players.guest : players.owner;
+                    const before = refused.read(players);
+                    const log = watchServerLog();
+
+                    await refused.sendAsync(sender);
+                    if (beforeAnyGame.has(refused.setUpAsync)) {
+                        await other.setReadyStatusAsync(!other.ownLobbyEntry.ready);
+                    }
+
+                    expectRefused(sender, log, [{ command: refused.command, reason: refused.reason }]);
+                    expect(other.rejections).toEqual([]);
+                    expect(refused.read(players)).toEqual(before);
+                });
+            }
+        });
+    });
+});

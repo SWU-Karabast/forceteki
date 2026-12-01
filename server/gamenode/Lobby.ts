@@ -3,6 +3,8 @@ import { v4 as uuid, v4 as uuidv4 } from 'uuid';
 import type Socket from '../socket';
 import { Contract } from '../game/core/utils/Contract';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
+import type { ICommandRejection } from './SocketCommands';
+import { CommandRejectedError, CommandRejectionReason, commandRejectedEvent, GameCommand, LobbyCommand, LobbySettingKeys, rejectCommandUnless, spectatorCommands } from './SocketCommands';
 import { logger } from '../logger';
 import { GameChat } from '../game/core/chat/GameChat';
 import { SpectatorView } from './SpectatorView';
@@ -14,7 +16,7 @@ import type { CardDataGetter } from '../utils/cardData/CardDataGetter';
 import { Deck } from '../utils/deck/Deck';
 import { DeckValidator } from '../utils/deck/DeckValidator';
 import type { IDeckValidationFailures, IDeckValidationProperties, ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
+import { DecklistSection, DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
 import type { GameConfiguration } from '../game/core/GameInterfaces';
 import type { GameServer } from './GameServer';
 import { CosmeticsService } from '../utils/cosmetics/CosmeticsService';
@@ -66,11 +68,6 @@ export interface ISpectatorSummary {
 
     /** Spectators connected now. One inside the reconnect grace window is not counted. */
     count: number;
-}
-
-enum LobbySettingKeys {
-    RequestUndo = 'requestUndo',
-    AllowSpectators = 'allowSpectators',
 }
 
 enum Bo3SetEndedReason {
@@ -764,7 +761,7 @@ export class Lobby {
     }
 
     private async setReadyStatus(socket: Socket, ...args) {
-        Contract.assertTrue(args.length === 1 && typeof args[0] === 'boolean', 'Ready status arguments aren\'t boolean or present');
+        rejectCommandUnless(args.length === 1 && typeof args[0] === 'boolean', CommandRejectionReason.InvalidArguments, 'the ready status is not a boolean');
         const currentUser = this.users.find((u) => u.id === socket.user.getId());
         if (!currentUser) {
             return;
@@ -831,7 +828,7 @@ export class Lobby {
     private sendChatMessage(socket: Socket, ...args) {
         const existingUser = this.users.find((u) => u.id === socket.user.getId());
         Contract.assertNotNullLike(existingUser, `Unable to find user with id ${socket.user.getId()} in lobby ${this.id}`);
-        Contract.assertTrue(args.length === 1 && typeof args[0] === 'string', 'Chat message arguments are not present or not of type string');
+        rejectCommandUnless(args.length === 1 && typeof args[0] === 'string', CommandRejectionReason.InvalidArguments, 'the chat message is not a string');
         if (!existingUser || !this.checkUserCanChat(existingUser.id, 'lobby chat message')) {
             return;
         }
@@ -846,19 +843,21 @@ export class Lobby {
     }
 
     private requestRematch(socket: Socket, ...args: any[]): void {
-        Contract.assertTrue(args.length === 1, 'Expected rematch mode argument but argument length is: ' + args.length);
-
-        // Convert and validate the mode is a valid RematchMode value (throws if invalid)
-        const mode = EnumHelpers.checkConvertToEnum(args[0], RematchMode)[0];
+        rejectCommandUnless(args.length === 1 && EnumHelpers.isEnumValue(args[0], RematchMode), CommandRejectionReason.InvalidArguments, 'not a rematch mode');
+        const mode: RematchMode = args[0];
 
         // Validate mode transitions based on current game mode
         switch (this.gamesToWinMode) {
             case GamesToWinMode.BestOfOne:
-                Contract.assertTrue(mode === RematchMode.Regular || mode === RematchMode.Reset || mode === RematchMode.Bo1ConvertToBo3);
+                rejectCommandUnless(
+                    mode === RematchMode.Regular || mode === RematchMode.Reset || mode === RematchMode.Bo1ConvertToBo3,
+                    CommandRejectionReason.NotAllowed,
+                    'that kind of rematch is not offered after a best-of-one game'
+                );
                 break;
             case GamesToWinMode.BestOfThree:
                 // Bo3 mode - only NewBo3 is allowed for rematch (regular/reset should use proceedToNextBo3Game)
-                Contract.assertTrue(mode === RematchMode.NewBo3);
+                rejectCommandUnless(mode === RematchMode.NewBo3, CommandRejectionReason.NotAllowed, 'only a new set is offered after a best-of-three set');
                 break;
             default:
                 Contract.fail(`Unknown games to win mode: ${this.gamesToWinMode}`);
@@ -1134,20 +1133,23 @@ export class Lobby {
 
     private updateDeck(socket: Socket, ...args) {
         // Sideboarding is only allowed after game 1 in a Bo3 set
-        Contract.assertFalse(
-            this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber <= 1,
-            'Sideboarding is not allowed before game 2 in a Bo3 set'
+        rejectCommandUnless(
+            !(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber <= 1),
+            CommandRejectionReason.NotAllowed,
+            'sideboarding is not allowed before game 2 of a best-of-three set'
         );
 
-        const source = args[0]; // [<'Deck'|'Sideboard>'<cardID>]
+        const source = args[0];
         const cardId = args[1];
 
-        Contract.assertTrue(source === 'Deck' || source === 'Sideboard', `source isn't 'Deck' or 'Sideboard' but ${source}`);
+        rejectCommandUnless(EnumHelpers.isEnumValue(source, DecklistSection), CommandRejectionReason.InvalidArguments, 'the list is neither the deck nor the sideboard');
 
         const user = this.getUser(socket.user.getId());
         const userDeck = user.deck;
+        rejectCommandUnless(userDeck != null, CommandRejectionReason.NotAllowed, 'the sender has no deck');
+        rejectCommandUnless(userDeck.hasCopyIn(source, cardId), CommandRejectionReason.InvalidArguments, 'the card has no copy in that list');
 
-        if (source === 'Deck') {
+        if (source === DecklistSection.Deck) {
             userDeck.moveToSideboard(cardId);
         } else {
             userDeck.moveToDeck(cardId);
@@ -1167,7 +1169,7 @@ export class Lobby {
     }
 
     private typingState(socket: Socket, isTyping: boolean) {
-        Contract.assertTrue(typeof isTyping === 'boolean', 'Typing state argument is not a boolean');
+        rejectCommandUnless(typeof isTyping === 'boolean', CommandRejectionReason.InvalidArguments, 'the typing state is not a boolean');
 
         const userId = socket.user.getId();
         if (isTyping && !this.checkUserCanChat(userId, 'typing state')) {
@@ -1681,63 +1683,43 @@ export class Lobby {
         };
     }
 
-    /**
-     * What a spectator's client may ask of the lobby, by the command name it sends, and the Lobby method that answers
-     * it. A spectator's commands have their own methods, so what a spectator is sent follows the handler its request
-     * came in on.
-     */
-    private static readonly allowedSpectatorCommands = new Map([
-        ['retransmitGameMessages', 'retransmitGameMessagesToSpectator'],
-    ]);
-
-    /** Lobby methods a player's client may invoke by name. Everything else on Lobby is server-internal. */
-    private static readonly allowedLobbyCommands = new Set([
-        'concedeBo3',
-        'muteChat',
-        'proceedToNextBo3Game',
-        'rematch',
-        'reportScreenResolution',
-        'requestRematch',
-        'retransmitGameMessages',
-        'sendChatMessage',
-        'setReadyStatus',
-        'startGameAsync',
-        'submitReport',
-        'typingState',
-        'updateDeck',
-        'updateSetting',
-    ]);
-
-    /** Game methods a player's client may invoke by name, including the commands the engine puts on prompt buttons. */
-    private static readonly allowedGameCommands = new Set([
-        'cardClicked',
-        'chat',
-        'concede',
-        'menuButton',
-        'perCardMenuButton',
-        'rollbackToSnapshot',
-        'statefulPromptResults',
-        'toggleOptionSetting',
-    ]);
-
     private async onSpectatorLobbyMessage(socket: Socket, command: string, ...args): Promise<void> {
         try {
-            const method = Lobby.allowedSpectatorCommands.get(command);
+            const method = spectatorCommands.get(command);
             if (!method || typeof this[method] !== 'function') {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a spectator command');
                 return;
             }
 
             await this[method](socket, ...args);
         } catch (error) {
+            if (error instanceof CommandRejectedError) {
+                this.rejectCommand(socket, command, error.reason, error.message);
+                return;
+            }
+
             logger.error('Lobby: error processing spectator lobby message', { error: { message: error.message, stack: error.stack }, lobbyId: this.id });
         }
+    }
+
+    /**
+     * Tells the sender that their command was refused, with the {@link commandRejectedEvent}, and logs it as a warning: a
+     * client sending something the server cannot use is not an error of the server's. `detail` is for the log only.
+     */
+    private rejectCommand(socket: Socket, command: unknown, reason: CommandRejectionReason, detail: string): void {
+        // a client may send anything as the command, including an object that cannot be turned into a string
+        const rejection: ICommandRejection = { command: typeof command === 'string' ? command.substring(0, 64) : `<${typeof command}>`, reason };
+
+        logger.warn(`Lobby: refused command '${rejection.command}' (${reason}): ${detail}`, { lobbyId: this.id, userId: socket.user.getId() });
+        socket.send(commandRejectedEvent, rejection);
     }
 
     private async onLobbyMessage(socket: Socket, command: string, ...args): Promise<void> {
         const start = process.hrtime.bigint();
         try {
-            if (!Lobby.allowedLobbyCommands.has(command) || typeof this[command] !== 'function') {
-                throw new Error(`Incorrect command or command format expected function but got: ${command}`);
+            if (!EnumHelpers.isEnumValue(command, LobbyCommand) || typeof this[command] !== 'function') {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a lobby command');
+                return;
             }
 
             this.updateUserLastActivity(socket.user.getId());
@@ -1757,6 +1739,11 @@ export class Lobby {
                 });
             }
         } catch (error) {
+            if (error instanceof CommandRejectedError) {
+                this.rejectCommand(socket, command, error.reason, error.message);
+                return;
+            }
+
             logger.error('Lobby: error processing lobby message', { error: { message: error.message, stack: error.stack }, lobbyId: this.id });
         }
     }
@@ -1767,29 +1754,35 @@ export class Lobby {
         try {
             this.gameMessageErrorCount = 0;
 
+            if (!EnumHelpers.isEnumValue(command, GameCommand)) {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a game command');
+                return;
+            }
+
             if (!this.game) {
+                this.rejectCommand(socket, command, CommandRejectionReason.NoGame, 'the lobby has no game');
                 return;
             }
 
             this.updateUserLastActivity(socket.user.getId());
 
-            // A player's messages do not affect their action timer. Clients still send this when a report dialog opens, so
-            // it is accepted and ignored until they stop.
-            if (command === 'resetActionTimer') {
-                return;
-            }
-
             // if (command === 'leavegame') {
             //     return this.onLeaveGame(socket);
             // }
 
-            if (!Lobby.allowedGameCommands.has(command) || typeof this.game[command] !== 'function') {
-                logger.warn(`Lobby: ignoring unknown game command '${String(command).substring(0, 64)}'`, { lobbyId: this.id, userId: socket.user.getId() });
+            if (typeof this.game[command] !== 'function') {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a method of the game');
                 return;
             }
 
-            if (command === 'chat' && (typeof args[0] !== 'string' || !this.checkUserCanChat(socket.user.getId(), 'game chat message'))) {
-                return;
+            if (command === GameCommand.Chat) {
+                if (typeof args[0] !== 'string') {
+                    this.rejectCommand(socket, command, CommandRejectionReason.InvalidArguments, 'the message is not a string');
+                    return;
+                }
+                if (!this.checkUserCanChat(socket.user.getId(), 'game chat message')) {
+                    return;
+                }
             }
 
             await this.game[command](socket.user.getId(), ...args);
@@ -2596,9 +2589,8 @@ export class Lobby {
         endIndex: number,
         view: (messages: ISerializedMessage[]) => ISerializedMessage[]
     ): void {
-        if (!this.game) {
-            return;
-        }
+        rejectCommandUnless(this.game != null, CommandRejectionReason.NoGame, 'the lobby has no game');
+        rejectCommandUnless(Number.isInteger(startIndex) && Number.isInteger(endIndex), CommandRejectionReason.InvalidArguments, 'the indices are not whole numbers');
 
         const allMessages = this.game.messages;
         const totalCount = allMessages.length;
@@ -2629,13 +2621,13 @@ export class Lobby {
 
     private updateSetting(socket: Socket, ...args: any[]): void {
         // Expect the rematch mode to be passed as the first argument: 'reset' or 'regular'
-        Contract.assertTrue(args.length === 2, 'Expected setting name and value arguments but argument length is: ' + args.length);
+        rejectCommandUnless(args.length === 2, CommandRejectionReason.InvalidArguments, 'expected a setting name and a value');
         const settingName = args[0];
         const settingValue = args[1];
-        Contract.assertTrue(typeof settingName === 'string', 'Invalid setting argument, expected string name but received: ' + settingName);
+        rejectCommandUnless(typeof settingName === 'string', CommandRejectionReason.InvalidArguments, 'the setting name is not a string');
 
         const user = this.getUser(socket.user.getId());
-        Contract.assertTrue(user.id === this.lobbyOwnerId, `User ${user.id} attempted to change lobby settings but is not the lobby owner (${this.lobbyOwnerId})`);
+        rejectCommandUnless(user.id === this.lobbyOwnerId, CommandRejectionReason.NotAllowed, 'only the lobby\'s owner may change its settings');
 
         switch (settingName) {
             case LobbySettingKeys.RequestUndo:
@@ -2644,20 +2636,20 @@ export class Lobby {
                 this.gameChat.addAlert(AlertType.Warning, `{0} has ${settingValue ? 'enabled' : 'disabled'} undo confirmation`, this.lobbyChatPlayer(user));
                 break;
             case LobbySettingKeys.AllowSpectators:
-                Contract.assertTrue(this.isPrivate, 'The allowSpectators setting can only be changed in private lobbies');
+                rejectCommandUnless(this.isPrivate, CommandRejectionReason.NotAllowed, 'spectators can be turned off only in a private lobby');
                 this.assertSettingType(settingName, settingValue, 'boolean');
                 this.allowSpectators = settingValue;
                 this.gameChat.addAlert(AlertType.Warning, `{0} has ${settingValue ? 'enabled' : 'disabled'} spectation`, this.lobbyChatPlayer(user));
                 break;
             default:
-                Contract.fail(`Unknown setting name: ${settingName}`);
+                throw new CommandRejectedError(CommandRejectionReason.InvalidArguments, 'not a lobby setting');
         }
 
         this.sendLobbyState();
     }
 
     private assertSettingType(settingName: string, settingValue: any, expectedType: string): void {
-        Contract.assertTrue(typeof settingValue === expectedType, `Invalid setting value for ${settingName}, expected ${expectedType} but received: ` + settingValue);
+        rejectCommandUnless(typeof settingValue === expectedType, CommandRejectionReason.InvalidArguments, `the value of ${settingName} is not a ${expectedType}`);
     }
 
     /**
@@ -2695,12 +2687,7 @@ export class Lobby {
             !Number.isInteger(width) || !Number.isInteger(height) ||
             width <= 0 || height <= 0
         ) {
-            logger.warn('Lobby: received invalid screen resolution payload', {
-                lobbyId: this.id,
-                userId,
-                payload,
-            });
-            return;
+            throw new CommandRejectedError(CommandRejectionReason.InvalidArguments, 'the screen resolution is not two positive whole numbers');
         }
 
         logger.info(`[Lobby] Player screen resolution at game start: ${width}x${height}`, {
@@ -2713,10 +2700,7 @@ export class Lobby {
     }
 
     private async submitReport(socket: Socket, ...args: any[]): Promise<void> {
-        Contract.assertTrue(
-            args[0] === 'bugReport' || args[0] === 'playerReport',
-            `Invalid report type: expected 'bug' or 'player' but received '${args[0]}'`
-        );
+        rejectCommandUnless(EnumHelpers.isEnumValue(args[0], ReportType), CommandRejectionReason.InvalidArguments, 'not a kind of report');
         const reportType = args[0] as ReportType;
         const reportMessage = args[1];
         const playerReportType = Object.values(PlayerReportType).includes(args[2]) ? args[2] as PlayerReportType : null;
