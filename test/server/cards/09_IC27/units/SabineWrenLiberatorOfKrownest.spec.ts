@@ -25,9 +25,10 @@ describe('Sabine Wren, Liberator of Krownest', function () {
                     expect(context.player1).toHavePrompt('Select one');
                     context.player1.clickPrompt('Your deck');
 
-                    // Discarded cards are Battlefield Marine and Home One, Alliance Flagship
+                    // Discarded cards are Battlefield Marine and Reinforcement Walker
                     expect(context.getChatLogs(2)).toContain('player1 uses Sabine Wren to discard Battlefield Marine and Reinforcement Walker from their deck');
 
+                    expect(context.player1).toHavePrompt('Deal 6 damage to a unit');
                     expect(context.player1).toBeAbleToSelectExactly([context.ezraBridger, context.sabineWren, context.homeOne]);
                     context.player1.clickCard(context.homeOne);
 
@@ -46,9 +47,10 @@ describe('Sabine Wren, Liberator of Krownest', function () {
                     expect(context.player1).toHavePrompt('Select one');
                     context.player1.clickPrompt('Opponent\'s deck');
 
-                    // Discarded cards are Battlefield Marine and Home One, Alliance Flagship
+                    // Discarded cards are Green Squadron A-Wing and Rogue Squadron Skirmisher
                     expect(context.getChatLogs(2)).toContain('player1 uses Sabine Wren to discard Green Squadron A-Wing and Rogue Squadron Skirmisher from player2\'s deck');
 
+                    expect(context.player1).toHavePrompt('Deal 4 damage to a unit');
                     expect(context.player1).toBeAbleToSelectExactly([context.ezraBridger, context.sabineWren, context.homeOne]);
                     context.player1.clickCard(context.homeOne);
 
@@ -67,9 +69,10 @@ describe('Sabine Wren, Liberator of Krownest', function () {
                     expect(context.player1).toHavePrompt('Select one');
                     context.player1.clickPrompt('Your deck');
 
-                    // Discarded cards are Battlefield Marine and Home One, Alliance Flagship
+                    // Discarded cards are Battlefield Marine and Reinforcement Walker
                     expect(context.getChatLogs(2)).toContain('player1 uses Sabine Wren to discard Battlefield Marine and Reinforcement Walker from their deck');
 
+                    expect(context.player1).toHavePrompt('Deal 6 damage to a unit');
                     expect(context.player1).toHaveEnabledPromptButton('Pass');
                     context.player1.clickPrompt('Pass');
 
