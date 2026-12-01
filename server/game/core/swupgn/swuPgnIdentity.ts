@@ -51,15 +51,17 @@ export function idSecretStartupError(env: NodeJS.ProcessEnv): string | undefined
 /**
  * Opaque, stable id for the MATCH a game belongs to.
  *
- * Derived from the lobby id rather than carrying it, for the same reason player names are
- * hashed: a replay is a shareable artifact and should not export the host's internal
- * identifiers. It is deliberately NOT salted per game -- the whole point is that every game of
- * one Bo3 produces the SAME value, so a file that travels on its own can still say which match
- * it came from. Lobby ids are UUIDs, so an unsalted hash is not meaningfully guessable.
+ * Derived from the id the lobby gives the match (`IGameMatch.id`) rather than carrying it, for
+ * the same reason player names are hashed: a replay is a shareable artifact and should not
+ * export the host's internal identifiers. It is deliberately NOT salted per game -- the whole
+ * point is that every game of one Bo3 produces the SAME value, so a file that travels on its own
+ * can still say which match it came from. The lobby's match ids are UUIDs made for this alone
+ * (a lobby can host several matches, so its own id would not tell them apart), so an unsalted
+ * hash is not meaningfully guessable.
  */
-export function anonymizedMatchId(lobbyId: string): string {
+export function anonymizedMatchId(matchId: string): string {
     const digest = createHash('sha256')
-        .update(`swupgn-match:${lobbyId}`)
+        .update(`swupgn-match:${matchId}`)
         .digest('hex');
     return `sha256:${digest}`;
 }

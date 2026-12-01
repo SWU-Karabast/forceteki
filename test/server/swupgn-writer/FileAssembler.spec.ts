@@ -108,6 +108,9 @@ describe('SWU-PGN file assembly', function() {
                 expect(header.P1Id).toMatch(/^sha256:[0-9a-f]{64}$/);
                 expect(header.P2Id).toMatch(/^sha256:[0-9a-f]{64}$/);
                 expect(header.GameId).toMatch(/^sha256:[0-9a-f]{64}$/);
+                // a game no lobby started belongs to no match
+                expect(header.Match).toBeUndefined();
+                expect(header.GameNumber).toBeUndefined();
                 expect(header.P1).toBe('Player 1');
                 expect(header.P2).toBe('Player 2');
                 expect(header.Engine).toMatch(/^forceteki@[!-~]+$/);

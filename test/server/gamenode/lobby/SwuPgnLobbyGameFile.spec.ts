@@ -3,9 +3,11 @@ import { parse } from '@swupgn/format';
 import { validate } from '@swupgn/format/validate';
 import type { SwuPgnFileView, SwuPgnWriter } from '../../../../server/game/core/swupgn/SwuPgnWriter';
 import type { ISwuDbFormatCardEntry, ISwuDbFormatDecklist } from '../../../../server/utils/deck/DeckInterfaces';
+import { RematchMode } from '../../../../server/game/core/Constants';
 import { Lobby } from '../../../../server/gamenode/Lobby';
-import { premierBestOfOne } from '../../../helpers/server/MatchConfigs';
+import { premierBestOfOne, premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
+import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { TestClient } from '../../../helpers/server/TestClient';
 
 /**
@@ -139,6 +141,76 @@ describe('SWU-PGN file of a lobby game', function () {
             expect(full.header.WriterErrors).withContext('writer errors')
                 .toBeUndefined();
             expect(writer.errors).toBe(0);
+
+            // a best-of-one game is a match of one game, and every view says so: the tags survive redaction (R-11)
+            expect(full.header.Match).toMatch(/^sha256:[0-9a-f]{64}$/);
+            for (const view of views) {
+                const header = parse(writer.fileFor(view)).header;
+                expect(header.Match).withContext(`Match in view ${view}`)
+                    .toBe(full.header.Match);
+                expect(header.GameNumber).withContext(`GameNumber in view ${view}`)
+                    .toBe('1');
+            }
+        });
+
+        /** The `Match` and `GameNumber` tags of the game this client is in, from its `full` file. */
+        function matchTagsOf(harness: ServerTestHarness, client: TestClient): { match: string; gameNumber: string } {
+            const writer = harness.server.testSwuPgnWriterFor(client.id);
+            if (!writer) {
+                throw new Error(`no SWU-PGN writer for the game of ${client.id}`);
+            }
+            const header = parse(writer.fileFor('full')).header;
+            return { match: header.Match, gameNumber: header.GameNumber };
+        }
+
+        it('gives the games of a best-of-three set one Match and counts them in GameNumber', async function () {
+            const { harness } = contextRef;
+            const { first, second } = await harness.startQuickGameAsync({ authenticated: true }, { authenticated: true }, premierBestOfThree);
+            const game1 = matchTagsOf(harness, first);
+            expect(game1.match).toMatch(/^sha256:[0-9a-f]{64}$/);
+            expect(game1.gameNumber).toBe('1');
+
+            await first.concedeAsync();
+            await first.proceedToNextBo3GameAsync();
+            await second.proceedToNextBo3GameAsync();
+            await first.setReadyStatusAsync(true);
+            await second.setReadyStatusAsync(true);
+
+            expect(matchTagsOf(harness, first)).toEqual({ match: game1.match, gameNumber: '2' });
+        });
+
+        it('gives a best-of-one rematch a Match of its own', async function () {
+            const { harness } = contextRef;
+            const { owner, guest } = await harness.startLiveGameAsync();
+            const game1 = matchTagsOf(harness, owner);
+            expect(game1.gameNumber).toBe('1');
+
+            await guest.concedeAsync();
+            await owner.requestRematchAsync(RematchMode.Regular);
+            await guest.rematchAsync();
+            await owner.setReadyStatusAsync(true);
+            await guest.setReadyStatusAsync(true);
+            await owner.startGameAsync();
+
+            const game2 = matchTagsOf(harness, owner);
+            expect(game2.match).toMatch(/^sha256:[0-9a-f]{64}$/);
+            expect(game2.match).not.toBe(game1.match);
+            expect(game2.gameNumber).toBe('1');
+        });
+
+        it('keeps the Match of a best-of-one game that the players turn into a best of three', async function () {
+            const { harness } = contextRef;
+            const { owner, guest } = await harness.startLiveGameAsync();
+            const game1 = matchTagsOf(harness, owner);
+
+            await guest.concedeAsync();
+            await owner.requestRematchAsync(RematchMode.Bo1ConvertToBo3);
+            await guest.rematchAsync();
+            // the second game of a set starts once both seats are ready
+            await owner.setReadyStatusAsync(true);
+            await guest.setReadyStatusAsync(true);
+
+            expect(matchTagsOf(harness, owner)).toEqual({ match: game1.match, gameNumber: '2' });
         });
     });
 });

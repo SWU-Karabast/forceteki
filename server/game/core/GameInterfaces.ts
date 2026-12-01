@@ -12,6 +12,16 @@ import type { UndoMode } from './snapshot/SnapshotManager';
 import type { IScheduler } from '../../utils/IScheduler';
 import { Contract } from './utils/Contract';
 
+/** The match (a series of games, such as a best of three) a game is part of, and which game of it the game is. */
+export interface IGameMatch {
+
+    /** The host's own id for the match. Never published: the SWU-PGN writer hashes it into the `Match` tag. */
+    id: string;
+
+    /** 1 for the first game of the match. */
+    gameNumber: number;
+}
+
 export interface GameConfiguration {
     id: string;
     owner: string;
@@ -37,6 +47,9 @@ export interface GameConfiguration {
 
     /** Player ID who gets to choose who starts with initiative, or undefined for random selection */
     preselectedFirstPlayerId?: string;
+
+    /** The match this game is part of. A lobby gives one to every game it starts; a test game has none. */
+    match?: IGameMatch;
 
     /** Callback to forfeit a Bo3 set when a player times out during a game. Only provided for Bo3 matches. */
     onBo3SetForfeit?: (losingPlayerId: string, game: Game) => void;

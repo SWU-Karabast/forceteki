@@ -8,7 +8,7 @@ import type { Game } from '../Game';
 import type { Player } from '../Player';
 import { cardIdOf } from './SwuPgnCardIds';
 import type { SwuPgnWriter } from './SwuPgnWriter';
-import { anonymizedGameId, anonymizePlayerLabel, saltedPlayerId } from './swuPgnIdentity';
+import { anonymizedGameId, anonymizedMatchId, anonymizePlayerLabel, saltedPlayerId } from './swuPgnIdentity';
 
 /** Bumped when the writer's output changes without a change of format (SPEC §5.2: diagnostic only, [W-09]). */
 const writerRevision = 1;
@@ -162,6 +162,10 @@ function buildHeader(game: Game, writer: SwuPgnWriter): Header {
     // the reason the writer captured at the first game end: a later `endGame` call changes `Game.gameEndReason`, not the result
     header.Reason = resultTag ? gameEndReasonString(writer.gameEndReason ?? undefined) : 'Not finished';
     header.Rounds = String(game.roundNumber);
+    if (game.match) {
+        header.Match = anonymizedMatchId(game.match.id);
+        header.GameNumber = String(game.match.gameNumber);
+    }
     if (resultTag && game.finishedAt) {
         header.EndDate = game.finishedAt.toISOString();
     }

@@ -187,6 +187,14 @@ export class Lobby {
     private statsUpdateStatus = new Map<string, Map<StatsSource, IStatsMessageFormat>>();
 
     private winHistory: IGameWinHistory;
+
+    /**
+     * This lobby's own id for the match being played: one game for a best of one, the whole set for a best of three.
+     * It changes when a game numbered 1 starts ({@link startGameAsync}), so a best of one that the players turn into a
+     * best of three keeps it, and its game stays the first of the set.
+     * Given to each game for the SWU-PGN `Match` tag, which holds only a hash of it; never sent to a client.
+     */
+    private matchId = uuidv4();
     private bo3NextGameConfirmedBy?: Set<string>;
     private bo3TransitionTask?: IScheduledTask;
     private bo3LobbyReadyTimer?: SimpleActionTimer;
@@ -285,6 +293,11 @@ export class Lobby {
             (this.matchmakingType === MatchmakingType.Quick || this.matchmakingType === MatchmakingType.PublicLobby) &&
             this.config.actionTimersEnabled
         );
+    }
+
+    /** Which game of its match the next game to start is: always 1 in a best of one. */
+    private get nextGameNumber(): number {
+        return this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree ? this.winHistory.currentGameNumber : 1;
     }
 
     private setBo1History(winnerId?: string): void {
@@ -1400,6 +1413,11 @@ export class Lobby {
             this.rematchRequest = null;
             this.statsUpdateStatus.clear();
 
+            // a game numbered 1 opens a new match; the later games of a best of three stay in it
+            if (this.nextGameNumber === 1) {
+                this.matchId = uuidv4();
+            }
+
             const game = new Game(this.buildGameSettings(), { router: this });
             this.replaceGame(game);
 
@@ -1620,6 +1638,7 @@ export class Lobby {
             legalCardTitles: this.deckValidator.getLegalCardTitles(this.gameFormat, this.cardPool),
             useActionTimer: this.useActionTimers,
             preselectedFirstPlayerId: this.determineFirstPlayer(),
+            match: { id: this.matchId, gameNumber: this.nextGameNumber },
             pushUpdate: () => this.sendGameState(this.game),
             scheduler: this.scheduler,
             onBo3SetForfeit: this.gamesToWinMode === GamesToWinMode.BestOfThree

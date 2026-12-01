@@ -74,7 +74,7 @@ import { DisplayCardsBasicPrompt } from './gameSteps/prompts/DisplayCardsBasicPr
 import { PassDelayPrompt } from './gameSteps/prompts/PassDelayPrompt';
 import type { IPassDelayPromptProperties } from './gameSteps/prompts/PassDelayPrompt';
 import { validateGameConfiguration, validateGameOptions } from './GameInterfaces';
-import type { GameConfiguration, GameOptions, ICurrentlyResolving } from './GameInterfaces';
+import type { GameConfiguration, GameOptions, ICurrentlyResolving, IGameMatch } from './GameInterfaces';
 import type { GameObjectBase } from './GameObjectBase';
 import { Helpers } from './utils/Helpers';
 import type { CostAdjuster } from './cost/CostAdjuster';
@@ -397,6 +397,9 @@ export class Game extends EventEmitter {
     public readonly animations: AnimationRecorder;
     public pipeline: GamePipeline;
     public id: string;
+
+    /** The match this game is part of, when its lobby gave it one. */
+    public readonly match?: IGameMatch;
     public allowSpectators: boolean;
     private freeUndoLimit: UndoLimit;
     public owner: string;
@@ -482,6 +485,7 @@ export class Game extends EventEmitter {
         this.animations = new AnimationRecorder(this, buildAnimationDescriptors());
         this.pipeline = new GamePipeline();
         this.id = details.id;
+        this.match = details.match;
         this.allowSpectators = details.allowSpectators;
 
         this.freeUndoLimit = details.undoMode === UndoMode.Request
