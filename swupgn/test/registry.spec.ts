@@ -55,7 +55,7 @@ describe('registry', function () {
 
     it('block kinds are exactly design 5.2', function () {
         expect(names(BLOCK_KINDS)).toEqual((
-            'play deploy attack ability trigger damage heal defeat capture rescue draw discard resource search look choice name shuffle pass initiative mulligan regroup gameEnd'
+            'play deploy attack ability trigger damage heal defeat capture rescue control return exhaust ready draw discard resource search look choice name shuffle pass initiative mulligan regroup gameEnd'
         ).split(' '));
     });
 
@@ -82,7 +82,11 @@ describe('registry', function () {
         expect(contract('pass')).toEqual({ p: 'required' });
         expect(contract('regroup')).toEqual({});
         expect(contract('name')).toEqual({ p: 'required', src: 'required', text: 'required' });
-        for (const counted of ['resource', 'discard', 'shuffle']) {
+        expect(contract('control')).toEqual({ p: 'required', src: 'optional', targets: 'required', group: 'optional' });
+        expect(contract('return')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
+        expect(contract('exhaust')).toEqual({ p: 'required', src: 'required', targets: 'required' });
+        expect(contract('ready')).toEqual({ p: 'required', src: 'required', targets: 'required' });
+        for (const counted of ['resource', 'discard', 'shuffle', 'return']) {
             expect(contract(counted).amount).toBe('required', counted);
         }
     });

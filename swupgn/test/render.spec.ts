@@ -53,6 +53,21 @@ describe('render', () => {
         expect(lines).toContain('   a. x_nested.');
     });
 
+    it('renders control, return, exhaust and ready blocks', () => {
+        const file = load('tiny.full');
+        file.records.push({ t: 'block', id: 99, kind: 'control', p: 2, src: 5, targets: [5] });
+        file.records.push({ t: 'block', id: 100, kind: 'return', p: 1, src: 5, targets: [5], amount: 1 });
+        file.records.push({ t: 'block', id: 101, kind: 'return', p: 2, amount: 2 });
+        file.records.push({ t: 'block', id: 102, kind: 'exhaust', p: 1, src: 5, targets: [5] });
+        file.records.push({ t: 'block', id: 103, kind: 'ready', p: 1, src: 5, targets: [5] });
+        const text = render(file);
+        expect(text).toContain('Player 2 takes control of Battlefield Marine with Battlefield Marine.');
+        expect(text).toContain('Battlefield Marine is returned to Player 1\'s hand by Battlefield Marine.');
+        expect(text).toContain('2 cards are returned to Player 2\'s hand.');
+        expect(text).toContain('Battlefield Marine is exhausted by Battlefield Marine.');
+        expect(text).toContain('Battlefield Marine is readied by Battlefield Marine.');
+    });
+
     it('falls back to the card id, then to "a card"', () => {
         const file = load('tiny.full');
         file.cards = file.cards.filter((c) => c.id !== 'SOR#095');

@@ -103,6 +103,21 @@ export function render(file: SwuPgnFile): string {
             case 'rescue':
                 s = `${subject} rescues ${targets ?? 'a card'}`;
                 break;
+            case 'control':
+                s = `${subject} takes control of ${targets ?? 'a card'}${src ? ` with ${src}` : ''}`;
+                break;
+            case 'return': {
+                const many = (b.targets?.length ?? n ?? 1) > 1;
+                const what = targets ?? (n === undefined ? 'A card' : plural(n, 'card', 'cards'));
+                s = `${what} ${many ? 'are' : 'is'} returned to ${who ? `${who}'s` : 'a'} hand${src ? ` by ${src}` : ''}`;
+                break;
+            }
+            case 'exhaust':
+                s = `${targets ?? 'A card'} ${b.targets && b.targets.length > 1 ? 'are' : 'is'} exhausted${src ? ` by ${src}` : ''}`;
+                break;
+            case 'ready':
+                s = `${targets ?? 'A card'} ${b.targets && b.targets.length > 1 ? 'are' : 'is'} readied${src ? ` by ${src}` : ''}`;
+                break;
             case 'draw':
                 s = `${subject} draws ${cards()}`;
                 break;

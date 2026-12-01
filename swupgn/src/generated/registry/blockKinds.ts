@@ -226,6 +226,90 @@ export const blockKinds = [
         }
     },
     {
+        "name": "control",
+        "meaning": "Control of cards passes to a seat. Each change of controller is one occurrence, a change back when an effect ends included.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat that takes control."
+            },
+            "src": {
+                "use": "optional",
+                "meaning": "The card whose ability changed it."
+            },
+            "targets": {
+                "use": "required",
+                "meaning": "The cards whose controller changed."
+            },
+            "group": {
+                "use": "optional",
+                "meaning": "Shared by changes of control at the same time."
+            }
+        }
+    },
+    {
+        "name": "return",
+        "meaning": "Cards are returned to a hand from play, a discard pile or the resource row, by an effect or as a cost. A drawn card is a draw, never also a return.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat whose hand they return to."
+            },
+            "src": {
+                "use": "optional",
+                "meaning": "The card whose ability returned them."
+            },
+            "targets": {
+                "use": "required",
+                "meaning": "The returned cards."
+            },
+            "amount": {
+                "use": "required",
+                "meaning": "The cards returned."
+            },
+            "group": {
+                "use": "optional",
+                "meaning": "Shared by returns at the same time, such as cards returned to both hands."
+            }
+        }
+    },
+    {
+        "name": "exhaust",
+        "meaning": "Cards become exhausted because of an ability. Not an occurrence: an attacker exhausted by its attack, a card exhausted to pay for its own ability, resources exhausted to pay a cost, and a card that enters a zone exhausted. An ability that exhausts no card is no exhaust block.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat whose card exhausted them."
+            },
+            "src": {
+                "use": "required",
+                "meaning": "The card whose ability exhausted them."
+            },
+            "targets": {
+                "use": "required",
+                "meaning": "The cards that became exhausted."
+            }
+        }
+    },
+    {
+        "name": "ready",
+        "meaning": "Cards become ready because of an ability. The readying of the regroup phase is not an occurrence. An ability that readies no card is no ready block.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat whose card readied them."
+            },
+            "src": {
+                "use": "required",
+                "meaning": "The card whose ability readied them."
+            },
+            "targets": {
+                "use": "required",
+                "meaning": "The cards that became ready."
+            }
+        }
+    },
+    {
         "name": "draw",
         "meaning": "Cards are drawn. Each draw instruction is one occurrence. A draw from an empty deck draws no card and is no draw block.",
         "fields": {
@@ -253,7 +337,7 @@ export const blockKinds = [
     },
     {
         "name": "discard",
-        "meaning": "Cards are discarded from a hand or a deck.",
+        "meaning": "Cards are discarded from a hand or a deck. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded.",
         "fields": {
             "p": {
                 "use": "required",
