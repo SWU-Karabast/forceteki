@@ -338,6 +338,34 @@ describe('conformance vectors', function () {
                         }
                     });
 
+                    if (profile === 'full') {
+                        it('has a return block, written before the move, for every card returned to a hand (W-65, W-66)', function () {
+                            const from = ['ground', 'space', 'discard', 'resource'];
+                            const zones = new Map<unknown, string>();
+                            let named = new Set<unknown>();
+                            const issues: string[] = [];
+                            for (const l of jsonLines(parsed, 'RECORDS')) {
+                                const r = l.value;
+                                if (r.t === 'step') {
+                                    named = new Set();
+                                } else if (r.t === 'block' && r.kind === 'return') {
+                                    for (const e of (r.targets as unknown[] | undefined) ?? []) {
+                                        if (zones.get(e) === 'hand') {
+                                            issues.push(`${file}:${l.line}: the return block names ${String(e)} after it moved`);
+                                        }
+                                        named.add(e);
+                                    }
+                                } else if ((r.t === 'create' || r.t === 'set') && typeof r.zone === 'string') {
+                                    if (r.t === 'set' && r.zone === 'hand' && from.includes(zones.get(r.e) ?? '') && !named.has(r.e)) {
+                                        issues.push(`${file}:${l.line}: ${String(r.e)} returns to a hand with no return block before it`);
+                                    }
+                                    zones.set(r.e, r.zone);
+                                }
+                            }
+                            expect(issues).toEqual([]);
+                        });
+                    }
+
                     it('has a boards.jsonl with the board at every step', function () {
                         const text = fs.readFileSync(path.join(vectorsDir, `${vector.name}.${profile}.boards.jsonl`), 'utf8');
                         expect(text.endsWith('\n')).toBe(true, 'boards.jsonl ends with LF');
