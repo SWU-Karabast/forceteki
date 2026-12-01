@@ -72,8 +72,9 @@ Three rules writers get wrong:
   ([W-65](SPEC.md#132-block-kinds)), or may write none.
 - **Hosts serve players only their own perspective file.** Never serve a player the `full` file
   or the other seat's file during a game. The host rules are H-01, H-02, H-03 and H-05 in
-  [§10.1](SPEC.md#101-the-visibility-header) and H-04 (keyed player ids) in
-  [§16.1](SPEC.md#161-identifying-data). Redaction is why serving perspective files is safe; see
+  [§10.1](SPEC.md#101-the-visibility-header), H-04 (keyed player ids) in
+  [§16.1](SPEC.md#161-identifying-data) and H-06 (what may travel beside a file) in
+  [§16.3](SPEC.md#163-data-that-travels-beside-a-file). Redaction is why serving perspective files is safe; see
   [§11](SPEC.md#11-redaction) and [§16](SPEC.md#16-privacy-considerations).
 
 `redact` throws `not-full` if given a file that is not `full`.
