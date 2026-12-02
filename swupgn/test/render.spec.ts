@@ -25,7 +25,10 @@ describe('render', () => {
             for (const profile of v.profiles.filter((p) => p !== 'full')) {
                 const file = load(`${v.name}.${profile}`);
                 const own = new Set(file.cards.map((c) => c.id));
-                const ownNames = file.cards.map((c) => c.name);
+                // a `name` block's text is the name a seat said aloud, public in every profile ([W-54])
+                const spoken = file.records.filter((r) => r.t === 'block' && r.kind === 'name')
+                    .map((r) => (r as { text?: string }).text);
+                const ownNames = [...file.cards.map((c) => c.name), ...spoken];
                 const text = render(file);
                 for (const c of full.cards) {
                     if (own.has(c.id)) {
