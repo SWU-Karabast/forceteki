@@ -21,6 +21,12 @@ export class ActionWindow extends UiPrompt {
     private readonly actionNumber: number;
     private readonly activePlayer: Player;
     private readonly prevPlayerPassed: boolean;
+
+    /** Whether the action before this window's was a pass: a pass now ends the action phase. */
+    public get previousPlayerPassed(): boolean {
+        return this.prevPlayerPassed;
+    }
+
     private readonly setPassStatus: (passed: boolean) => boolean;
     private readonly snapshotManager: SnapshotManager;
 

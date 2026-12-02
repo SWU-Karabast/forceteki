@@ -96,7 +96,9 @@ describe('BoardProjector card and token entities', function() {
                 expect(upgrade.rel).toBe('attached');
                 expect(upgrade.zone).toBe('ground');
                 expect(attr(context.academyTraining, 'kind')).toBe('upgrade');
-                expect(has(context.academyTraining, 'power')).toBeFalse();
+                // on an upgrade, power and hp are what it gives its host: Academy Training is +2/+2
+                expect(attr(context.academyTraining, 'power')).toBe(2);
+                expect(attr(context.academyTraining, 'hp')).toBe(2);
                 expect(has(context.academyTraining, 'damage')).toBeFalse();
             });
 
@@ -228,7 +230,9 @@ describe('BoardProjector card and token entities', function() {
                 expect(attached.parent).toBe(idOf(context.allianceXwing));
                 expect(attached.rel).toBe('pilot');
                 expect(attr(context.paigeTico, 'kind')).toBe('upgrade');
-                expect(has(context.paigeTico, 'power')).toBeFalse();
+                // as a pilot she gives +2/+2, her upgrade stats, not the 3/2 she has as a unit
+                expect(attr(context.paigeTico, 'power')).toBe(2);
+                expect(attr(context.paigeTico, 'hp')).toBe(2);
 
                 context.player1.clickCard(context.eject);
                 context.player1.clickCard(context.paigeTico);

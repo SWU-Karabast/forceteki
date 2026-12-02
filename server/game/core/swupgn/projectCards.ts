@@ -292,6 +292,14 @@ function attributesOf(card: Card): Attrs {
     } else if (card.isBase()) {
         a.damage = card.damage;
         a.hp = card.getHp();
+    } else if (card.canBeInPlay() && card.isInPlay() && card.isAttached()) {
+        // on an attached card, power and hp are what it gives its host, not a total (registry rows `power`, `hp`)
+        const power: unknown = card.printedUpgradePower;
+        const hp: unknown = card.printedUpgradeHp;
+        if (typeof power === 'number' && typeof hp === 'number') {
+            a.power = power;
+            a.hp = hp;
+        }
     }
 
     if (isUnit || isUpgrade) {

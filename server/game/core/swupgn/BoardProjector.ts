@@ -3,7 +3,7 @@ import type { Attack } from '../attack/Attack';
 import type { Card } from '../card/Card';
 import type { Game } from '../Game';
 import type { Player } from '../Player';
-import { PhaseName, ZoneName } from '../Constants';
+import { PhaseName, SwuGameFormat, ZoneName } from '../Constants';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import type { AudienceTracker, LookFilter } from './AudienceTracker';
 import type { SwuPgnWriterState } from './SwuPgnWriterState';
@@ -11,6 +11,7 @@ import type { ICardAudiences, SeatOf } from './projectCards';
 import { assignPlaces, cardAudience, parentOf, projectCardEntity, projectCards, projectedCardId, seatAmong, zoneOfEntity } from './projectCards';
 import { abilityUsesOf, projectEffects } from './projectEffects';
 import { countSwuPgnWriterStats, swuPgnWriterStats } from './SwuPgnWriterStats';
+import { cardIdOf } from './SwuPgnCardIds';
 import { sameValue } from './diffBoards';
 
 /** A card's entity as the last projection that read the card wrote it, with what decides whether it can be reused. */
@@ -55,6 +56,9 @@ interface ICachedCard {
 export class BoardProjector {
     private readonly cache = new Map<Card, ICachedCard>();
     private readonly dirty = new Set<Card>();
+
+    /** Each seat's deck as it was last read, and the `deckOrder` written for it: a deck that did not change keeps its array. */
+    private readonly deckOrders = new Map<Player, { cards: readonly Card[]; ids: string[] }>();
     private rereadAll = true;
     private lastEffectChange = -1;
     private lastAttack: Attack | null = null;
@@ -246,6 +250,8 @@ export class BoardProjector {
             changed?.add(cached.idKey);
         });
 
+        this.addTurnState(entities.g, seatOf, (card) => this.cache.get(card)?.id);
+
         this.dirty.clear();
         this.rereadAll = false;
         this.lastEffectChange = effectChange;
@@ -323,6 +329,7 @@ export class BoardProjector {
         assignPlaces(this.game.allCards, entityOf, (_card, entity, pos) => {
             entity.a.pos = pos;
         });
+        this.addTurnState(entities.g, seatOf, (card) => projectedCardId(card, this.state, entities));
         this.addEffects(entities, seatOf, audiences);
         return { seq: null, entities };
     }
@@ -513,6 +520,55 @@ export class BoardProjector {
         return { a };
     }
 
+    /**
+     * What `g` holds that needs the card entities' ids or the action window: whether the last action was a pass, the
+     * attack being resolved, and the plan and blast counters of a format that has them. Added in registry order.
+     */
+    private addTurnState(g: Entity, seatOf: SeatOf, idOf: (card: Card) => number | undefined): void {
+        const game = this.game;
+        if (game.currentPhase === PhaseName.Action && game.currentActionWindow?.previousPlayerPassed === true) {
+            const passed = seatOf(game.actionPhaseActivePlayer?.opponent ?? null);
+            if (passed !== null) {
+                g.a.lastPass = passed;
+            }
+        }
+        const attack = game.currentAttack ?? null;
+        // an attacker that has left play is no longer attacking, though the engine is still resolving what it began
+        if (attack !== null && EnumHelpers.isArena(attack.attacker.zoneName)) {
+            const attacker = idOf(attack.attacker);
+            if (attacker !== undefined) {
+                g.a.attacker = attacker;
+            }
+            const targets = attack.getAllTargets();
+            const defender = targets.length > 0 ? idOf(targets[0]) : undefined;
+            if (defender !== undefined) {
+                g.a.defender = defender;
+            }
+        }
+        if (game.format === SwuGameFormat.FauxSuns) {
+            const plan = seatOf(game.planCounterClaimedByPlayer);
+            if (plan !== null) {
+                g.a.plan = plan;
+            }
+            const blast = seatOf(game.blastCounterClaimedByPlayer);
+            if (blast !== null) {
+                g.a.blast = blast;
+            }
+        }
+    }
+
+    /** The seat's deck as card ids, top first (`deckOrder`, W-69). Only a `full` file keeps it: the redactor drops it. */
+    private deckOrderOf(player: Player): string[] {
+        const deck = player.drawDeck;
+        const last = this.deckOrders.get(player);
+        if (last !== undefined && last.cards.length === deck.length && last.cards.every((card, i) => card === deck[i])) {
+            return last.ids;
+        }
+        const ids = deck.map((card) => cardIdOf(card));
+        this.deckOrders.set(player, { cards: [...deck], ids });
+        return ids;
+    }
+
     private projectSeat(player: Player | undefined): Entity {
         const a: Attrs = {};
         if (player) {
@@ -524,6 +580,7 @@ export class BoardProjector {
             if (player.hasTheForce) {
                 a.force = true;
             }
+            a.deckOrder = this.deckOrderOf(player);
         }
         return { a };
     }

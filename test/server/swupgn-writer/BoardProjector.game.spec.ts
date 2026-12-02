@@ -88,6 +88,37 @@ describe('BoardProjector game and seat entities', function() {
             expect(attr('p2', 'handCount')).toBe(p2.hand.length);
         });
 
+        it('writes each deck top first, and follows it as cards are drawn (deckOrder, W-69)', function () {
+            const { context } = contextRef;
+            // read straight from the engine's deck and set ids, not through the writer's own card ids
+            const idsOf = (player: { drawDeck: readonly { setId: { set: string; number: number } }[] }) =>
+                player.drawDeck.map((card) => `${card.setId.set}#${String(card.setId.number).padStart(3, '0')}`);
+            const [p1, p2] = context.game.getPlayers();
+
+            expect(idsOf(p1).length).toBe(2);
+            expect(attr('p1', 'deckOrder')).toEqual(idsOf(p1));
+            expect(attr('p2', 'deckOrder')).toEqual(idsOf(p2));
+
+            context.player1.passAction();
+            context.player2.passAction();
+            expect(idsOf(p1).length).toBe(0);
+            expect(attr('p1', 'deckOrder')).toEqual([]);
+            expect(attr('p2', 'deckOrder')).toEqual(idsOf(p2));
+        });
+
+        it('says whose pass was the last action, until another action follows it', function () {
+            const { context } = contextRef;
+            expect(has('g', 'lastPass')).toBeFalse();
+
+            context.player1.passAction();
+            expect(attr('g', 'active')).toBe(2);
+            expect(attr('g', 'lastPass')).toBe(1);
+
+            context.player2.clickCard(context.pykeSentinel);
+            expect(attr('g', 'active')).toBe(1);
+            expect(has('g', 'lastPass')).toBeFalse();
+        });
+
         it('projects credits and the Force when present', function () {
             expect(attr('p1', 'credits')).toBe(2);
             expect(attr('p1', 'force')).toBeTrue();
