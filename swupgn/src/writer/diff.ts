@@ -87,16 +87,20 @@ function revealRecord(id: string, prev: Entity, next: Entity): RevealRecord | un
     }
     const gained = prev.card === undefined && next.card !== undefined;
     if (next.card === undefined) {
-        if (!deepEqual(prev.to, next.to)) {
+        if (deepEqual(prev.to, next.to)) {
+            return undefined;
+        }
+        // an effect has no card: a reveal with none widens its audience ([W-31], [A-09])
+        if (next.a.kind !== 'effect') {
             fail(`entity ${id} changes its audience without a card; a reveal needs a card`);
         }
-        return undefined;
     }
+    const card = next.card === undefined ? {} : { card: next.card };
     if (prev.to === 'all' && next.to !== 'all') {
         fail(`entity ${id} narrows its audience from "all"; applying records can only widen an audience`);
     }
     if (entersPublicZone(prev, next) && next.to !== undefined) {
-        return { t: 'reveal', e: Number(id), card: next.card, to: next.to === 'all' ? 'all' : [...next.to].sort((x, y) => x - y) };
+        return { t: 'reveal', e: Number(id), ...card, to: next.to === 'all' ? 'all' : [...next.to].sort((x, y) => x - y) };
     }
     if (next.to === undefined) {
         if (gained) {
@@ -124,7 +128,7 @@ function revealRecord(id: string, prev: Entity, next: Entity): RevealRecord | un
         const widened = added.length > 0 ? added : after;
         to = [...widened].sort((x, y) => x - y);
     }
-    return { t: 'reveal', e: Number(id), card: next.card, to };
+    return { t: 'reveal', e: Number(id), ...card, to };
 }
 
 function setRecord(id: string, prev: Entity, next: Entity): SetRecord | undefined {

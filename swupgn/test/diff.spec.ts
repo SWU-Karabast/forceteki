@@ -195,6 +195,12 @@ describe('diff', () => {
         const other = board({ 1: { zone: 'hand', owner: 1, card: 'SOR#002', to: 'all', a: {} } });
         const lost = board({ 1: { zone: 'hand', owner: 1, a: {} } });
         expect(codeOf(() => diff(wide, narrow))).toBe('unreachable-board');
+
+        // an effect has no card, and its audience widens with its source's ([W-31]): a reveal with no card
+        const effect = (to: Board['entities'][string]['to']): Board => ({ seq: null, entities: { ...emptyBoard().entities, 7: { owner: 1, to, a: { kind: 'effect', duration: 'phase', text: 'Costs 1 less' } } } });
+        expect(diff(effect([1]), effect('all'))).toEqual([{ t: 'reveal', e: 7, to: 'all' }]);
+        expect(apply([...diff(emptyBoard(), effect([1])), ...diff(effect([1]), effect('all'))])).toEqual(effect('all'));
+        expect(codeOf(() => diff(effect('all'), effect([1])))).toBe('unreachable-board');
         expect(codeOf(() => diff(wide, other))).toBe('unreachable-board');
         expect(codeOf(() => diff(wide, lost))).toBe('unreachable-board');
         expect(() => diff(wide, narrow)).toThrowError(/narrow/);

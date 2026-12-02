@@ -201,6 +201,6 @@ export const errorCodes = [
         "code": "unreachable-board",
         "severity": "fatal",
         "scope": "api",
-        "condition": "diff was given boards that no record sequence can connect: an audience narrows, a known card changes, an audience changes without a card, or a parent changes zone while keeping a child."
+        "condition": "diff was given boards that no record sequence can connect: an audience narrows, a known card changes, an audience changes without a card on an entity that is not an effect, or a parent changes zone while keeping a child."
     }
 ];
