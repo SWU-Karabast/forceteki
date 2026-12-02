@@ -130,6 +130,13 @@ export class BlockQueue {
         return block;
     }
 
+    /** Ends every wait: once the game is over, nothing a block waits for (a play, a parent's announcement) can come. */
+    public stopWaiting(): void {
+        for (const block of this.queued) {
+            delete block.draft.waitFor;
+        }
+    }
+
     /** Whether any block waits to be written. */
     public get pending(): boolean {
         return this.queued.length > 0;

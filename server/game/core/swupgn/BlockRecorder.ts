@@ -229,7 +229,10 @@ export class BlockRecorder {
         if (how !== undefined) {
             draft.how = how;
         }
+        // a cost that ended the game was paid for a play that never comes: written now, before the end
+        this.queue.stopWaiting();
         this.queue.add(draft, BlockPlace.AfterMoves);
+        this.flushWanted = true;
     }
 
     public onChoice(context: AbilityContext, player: Player, choice: SwuPgnChoice, value: string): void {
@@ -252,13 +255,13 @@ export class BlockRecorder {
             return;
         }
         const draft: IBlockDraft = { kind: 'choice', p, src, parent };
-        if (parent === null && choice !== SwuPgnChoice.Decline && this.willAnnounce(context)) {
+        if (choice !== SwuPgnChoice.Decline && !this.scopes.has(context) && this.willAnnounce(context)) {
             // made while the ability's targets are chosen, before it is announced: it waits for the ability's block,
-            // within this step group, and is its child
+            // within this step group, and is its child, not a child of the play or attack the ability resolves inside
             draft.waitFor = () => this.scopes.has(context);
             draft.waitLimit = 0;
             draft.finalize = (late) => {
-                late.parent ??= this.scopes.get(context) ?? null;
+                late.parent = this.scopes.get(context) ?? late.parent ?? null;
             };
         }
         switch (choice) {
@@ -354,14 +357,23 @@ export class BlockRecorder {
         this.exhaustChanges = [];
     }
 
-    /** A delayed effect resolves: a trigger of the card that created it, which encloses what it does. */
+    /**
+     * A delayed effect resolves: a trigger of the card that created it, which encloses what it does, and belongs to
+     * the event that fired it when that event has a block (the start of the regroup phase).
+     */
     public onDelayedEffect(context: AbilityContext): void {
         const p = this.seat(context.player);
         const src = this.sourceOf(context);
         if (p === undefined || src === undefined) {
             return;
         }
-        const block = this.queue.add({ kind: 'trigger', p, src }, BlockPlace.BeforeMoves);
+        const draft: IBlockDraft = { kind: 'trigger', p, src };
+        const fired: unknown = context.events;
+        const cause = Array.isArray(fired) ? fired.map((event: GameEvent) => this.eventBlocks.get(event)).find((block) => block !== undefined) : undefined;
+        if (cause !== undefined) {
+            draft.parent = cause;
+        }
+        const block = this.queue.add(draft, BlockPlace.BeforeMoves);
         this.scopes.set(context, block);
     }
 
@@ -429,7 +441,8 @@ export class BlockRecorder {
                 break;
             case EventName.OnPhaseStarted:
                 if (field(event, 'phase') === PhaseName.Regroup) {
-                    this.put({ kind: 'regroup' }, BlockPlace.AfterMoves);
+                    // what the start of the regroup phase triggers belongs to it, and is written after it
+                    this.eventBlocks.set(event, this.put({ kind: 'regroup' }, BlockPlace.AfterMoves));
                 }
                 break;
             default:
@@ -550,6 +563,18 @@ export class BlockRecorder {
         const block = this.queue.add(draft, BlockPlace.BeforeMoves);
         this.scopes.set(context, block);
         return block;
+    }
+
+    /** Whether the ability of `context` is still being resolved: its resolver is the current one or encloses it. */
+    private isResolving(context: AbilityContext): boolean {
+        let resolver = this.game.currentAbilityResolver;
+        for (let depth = 0; resolver && depth < maxScopeDepth; depth++) {
+            if (resolver.context === context) {
+                return true;
+            }
+            resolver = resolver.outerResolver;
+        }
+        return false;
     }
 
     /** Whether the ability `context` resolves will get a `trigger` or `ability` block once it is initiated. */
@@ -1129,7 +1154,10 @@ export class BlockRecorder {
             // a cost paid for a card before it is played waits for the play block, its parent
             const waitsForPlay = context !== null && draft.parent === null && context.ability?.isPlayCardAbility() === true;
             if (waitsForPlay) {
-                draft.waitFor = () => draft.parent !== null && draft.parent !== undefined;
+                // through every decision of the payment (credits, a cost adjuster's choice), until the play is written or
+                // abandoned; a card it names that leaves the board still ends the wait (W-24, W-25)
+                draft.waitFor = () => (draft.parent !== null && draft.parent !== undefined) || !this.isResolving(context);
+                draft.waitLimit = Number.POSITIVE_INFINITY;
             } else if (draft.parent !== null && draft.parent.draft.waitFor !== undefined && draft.waitFor === undefined && this.queue.isWaiting(draft.parent)) {
                 // under a block that waits: written when that block is, after it
                 draft.waitFor = draft.parent.draft.waitFor;

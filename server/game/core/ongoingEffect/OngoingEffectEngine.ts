@@ -388,17 +388,22 @@ export class OngoingEffectEngine extends GameObjectBase {
                     // TODO Ensure the below line doesn't break anything for a CardTargetSystem delayed effect
                     properties.immediateEffect.setDefaultTargetFn(() => targets);
 
+                    // the writer is told before the events are made, so what making them records is inside the effect
+                    const hasLegalTarget = properties.immediateEffect.hasLegalTarget(context);
+                    if (hasLegalTarget) {
+                        this.game.swuPgnWriter?.onDelayedEffect(context);
+                    }
+
                     const actionEvents = [];
                     properties.immediateEffect.queueGenerateEventGameSteps(actionEvents, context);
                     properties.limit.increment(context.player);
 
-                    if (properties.immediateEffect.hasLegalTarget(context)) {
+                    if (hasLegalTarget) {
                         const messageArgs: MsgArg[] = [context.player, ' uses a delayed effect applied by ', context.source, ' to '];
                         const [effectMessage, effectArgs] = properties.immediateEffect.getEffectMessage(context);
                         messageArgs.push({ format: effectMessage, args: effectArgs });
 
                         this.game.addMessage(`{${[...Array(messageArgs.length).keys()].join('}{')}}`, ...messageArgs);
-                        this.game.swuPgnWriter?.onDelayedEffect(context);
                     }
 
                     this.game.queueSimpleStep(() => this.game.openEventWindow(actionEvents), 'openDelayedActionsWindow');

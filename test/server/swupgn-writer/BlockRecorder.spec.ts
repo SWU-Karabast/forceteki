@@ -516,9 +516,93 @@ describe('SWU-PGN blocks', function() {
             context.player1.clickCard(context.kraytDragon);
             context.player1.clickPrompt('The opponent discards a card');
 
+            const trigger = only('trigger');
             const discard = only('discard');
-            expect(discard).toEqual(jasmine.objectContaining({ p: 2, src: idOf(context.k2so), amount: 0, parent: only('trigger').id }));
+            expect(discard).toEqual(jasmine.objectContaining({ p: 2, src: idOf(context.k2so), amount: 0, parent: trigger.id }));
             expect(discard.targets).toBeUndefined();
+            // the option was chosen before the trigger was announced, inside the attack: it is the trigger's child, after it
+            const choice = only('choice');
+            expect(choice).toEqual(jasmine.objectContaining({ p: 1, parent: trigger.id, text: 'The opponent discards a card' }));
+            expect(choice.id).toBeGreaterThan(trigger.id);
+        });
+
+        it('writes a delayed effect that the regroup phase sets off after the regroup block, as its child', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: ['zorii-bliss#valiant-smuggler'],
+                    hand: [],
+                    deck: ['battlefield-marine', 'wampa', 'pyke-sentinel']
+                },
+                player2: { hand: ['vanquish'] }
+            });
+            const { context } = contextRef;
+            writer = blockWriterOf(contextRef);
+            context.ignoreUnresolvedActionPhasePrompts = true;
+
+            // Zorii draws on attack and has a card discarded at the start of the regroup phase, from a hand left empty
+            context.player1.clickCard(context.zoriiBliss);
+            context.player1.clickCard(context.p2Base);
+            context.player2.clickCard(context.vanquish);
+            context.player2.clickCard(context.zoriiBliss);
+            context.player1.clickCard(context.battlefieldMarine);
+            context.moveToRegroupPhase();
+
+            const regroup = only('regroup');
+            const discard = only('discard');
+            const trigger = blocks('trigger').find((block) => block.id === discard.parent);
+            expect(trigger).toEqual(jasmine.objectContaining({ p: 1, src: idOf(context.zoriiBliss), parent: regroup.id }));
+            expect(discard).toEqual(jasmine.objectContaining({ amount: 0 }));
+        });
+
+        it('holds a cost paid over several decisions until its play block', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    leader: 'hera-syndulla#spectre-two',
+                    hand: ['the-marauder#a-new-home'],
+                    groundArena: ['super-battle-droid', 'r2d2#artooooooooo'],
+                    spaceArena: [{ card: 'vuutun-palaa#droid-control-ship', damage: 6 }],
+                    resources: 3
+                }
+            });
+            const { context } = contextRef;
+            writer = blockWriterOf(contextRef);
+
+            // The Marauder's damage is paid first, then Vuutun Palaa's exhaust, then the play
+            context.player1.clickCard(context.theMarauder);
+            context.player1.clickCard(context.superBattleDroid);
+            context.player1.clickCard(context.r2d2);
+            context.player1.clickPrompt('Done');
+            context.player1.clickCard(context.superBattleDroid);
+            context.player1.clickCard(context.r2d2);
+            context.player1.clickPrompt('Done');
+
+            const play = only('play');
+            const damage = blocks('damage').find((block) => block.src === idOf(context.theMarauder));
+            expect(damage).toEqual(jasmine.objectContaining({ p: 1, parent: play.id }));
+        });
+
+        it('writes what an ability did before the end of the game it caused', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    base: { card: 'dagobah-swamp', damage: 28 },
+                    hand: ['for-a-cause-i-believe-in'],
+                    deck: ['battlefield-marine', 'echo-base-defender', 'specforce-soldier', 'regional-sympathizers']
+                },
+                player2: { groundArena: ['saw-gerrera#extremist'] }
+            });
+            const { context } = contextRef;
+            writer = blockWriterOf(contextRef);
+            context.ignoreUnresolvedActionPhasePrompts = true;
+
+            // Saw Gerrera makes the event cost 2 damage to its player's base, which ends the game
+            context.player1.clickCard(context.forACauseIBelieveIn);
+
+            const damage = only('damage');
+            const end = only('gameEnd');
+            expect(damage.id).toBeLessThan(end.id);
         });
 
         it('writes the choice of whose triggers resolve first, and groups a seat\'s triggers that waited together', async function () {
