@@ -170,6 +170,41 @@ describe('validate', function () {
         expect(report.issues.map((i) => [i.code, i.line])).toEqual([['seq-order', 25], ['seq-order', 27]]);
     });
 
+    it('bad-pos: at a step the entities of one zone, seat and parent hold the places 0 to n-1, one each', function () {
+        const hand = (e: number, pos?: number) => `{"t":"create","e":${e},"zone":"hand","owner":1,"card":"SOR#095","to":[1]${pos === undefined ? '' : `,"a":{"pos":${pos}}`}}`;
+        // a repeated place, reported once though it lasts over two steps; then repaired
+        const repeated = file([hand(1, 0), hand(2, 0), '{"t":"step","seq":0}', '{"t":"step","seq":1}', '{"t":"set","e":2,"a":{"pos":1}}', '{"t":"step","seq":2}']);
+        expect(validate(repeated).issues.map((i) => [i.code, i.line])).toEqual([['bad-pos', at(repeated, '"seq":0')]]);
+        // a gap, and an entity of the group with no place at all
+        expect(codes(validate(file([hand(1, 0), hand(2, 2), '{"t":"step","seq":0}'])).issues)).toEqual(['bad-pos']);
+        expect(codes(validate(file([hand(1, 0), hand(2), '{"t":"step","seq":0}'])).issues)).toEqual(['bad-pos']);
+        // between two steps places may repeat; a group with no pos at all is not checked; seats and zones are separate groups
+        const fine = file([hand(1, 0), hand(2, 0), '{"t":"set","e":2,"a":{"pos":1}}',
+            '{"t":"create","e":3,"zone":"hand","owner":2,"card":"SOR#130","to":[2],"a":{"pos":0}}',
+            '{"t":"create","e":4,"zone":"discard","owner":1,"card":"SOR#095"}', '{"t":"create","e":5,"zone":"discard","owner":1,"card":"SOR#095"}',
+            '{"t":"step","seq":0}']);
+        expect(validate(fine).issues).toEqual([]);
+    });
+
+    it('profile: no deckOrder outside a full file, and no place for a card in a zone the viewer cannot see into', function () {
+        const decks = `
+%%% DECKS
+{"p":1,"leaders":["SOR#005"],"base":"SOR#026","complete":true,"main":[["SOR#095",3]]}
+{"p":2,"leaders":["SOR#010"],"base":"SOR#029","complete":false,"main":[["SOR#130"]]}
+`;
+        const text = file([
+            '{"t":"set","e":"p1","a":{"deckOrder":["SOR#095"]}}',
+            '{"t":"create","e":1,"zone":"hand","owner":2,"card":"SOR#130","to":"all","a":{"pos":0}}',
+            '{"t":"create","e":2,"zone":"hand","owner":1,"card":"SOR#095","to":[1],"a":{"pos":0}}',
+            '{"t":"set","e":1,"zone":"ground","a":{"pos":0}}',
+            '{"t":"set","e":1,"zone":"hand","a":{"pos":null}}',
+            '{"t":"step","seq":0}',
+        ], { head: HEADER('', 'perspective:1'), decks });
+        expect(validate(text).issues.map((i) => [i.code, i.line])).toEqual([
+            ['profile', at(text, 'deckOrder')], ['profile', at(text, '"e":1,"zone":"hand","owner":2')],
+        ]);
+    });
+
     it('parent-rel: reported once on the record that causes it, and for zone mismatches', function () {
         const report = validate(file([
             '{"t":"create","e":1,"zone":"ground","owner":1,"card":"SOR#095"}',

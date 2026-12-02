@@ -54,6 +54,7 @@
         { "file": "negative/reused-id.swupgn", "code": "reused-id", "line": 34 },
         { "file": "negative/parent-rel.swupgn", "code": "parent-rel", "line": 37 },
         { "file": "negative/seq-order.swupgn", "code": "seq-order", "line": 35 },
+        { "file": "negative/bad-pos.swupgn", "code": "bad-pos", "line": 34 },
         { "file": "negative/bad-zone.swupgn", "code": "bad-zone", "line": 33 },
         { "file": "negative/bad-relation.swupgn", "code": "bad-relation", "line": 37 },
         { "file": "negative/profile.swupgn", "code": "profile", "line": 19 },

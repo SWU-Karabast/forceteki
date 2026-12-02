@@ -93,6 +93,14 @@ record's meaning depends on a game rule. So a reader can rebuild the board at an
 without knowing the rules and without a card database. A reader can also tell the game as a
 story, from narrative records that sit beside the board records but never change the board.
 
+**The goal is a complete record.** A file should hold everything a viewer or another tool needs to
+recreate the game and to understand what happened in it: where every card was and in what order,
+what was played, which abilities and triggers resolved, which effects were in force, and how it
+ended, all without knowing a rule of the game. A tool may add its own knowledge of the rules to
+explain more; it should never need them to follow the game. Where this version lets a writer leave
+something out, the file says so by what it holds: a file with no blocks records no narrative
+([W-65]), and a file with no `pos` records no order ([W-68]).
+
 The format covers the two-player game. Multiplayer formats are out of scope.
 
 - **[W-01]** A writer MUST NOT write a game with more than two players.
@@ -507,7 +515,7 @@ An entity is anything on the board a reader tracks:
 - every card outside a deck: in a hand, the resource row, an arena, the discard pile, the base zone, captured, or set aside
 - every token (Shield, Experience, Advantage, Weakness, Beast, Credit and the like) while it exists
 - every base and every leader
-- every lasting or delayed effect a writer records ([W-31])
+- every lasting or delayed effect, while it lasts ([W-31])
 - the game (`"g"`) and the two seats (`"p1"`, `"p2"`)
 
 An entity that begins and ends within one step group may be left out of a file ([W-37]).
@@ -560,6 +568,8 @@ registry row). A type written `seat|null` may also be `null` in a `set`, which d
 - `public`: may be shown for any entity whose identity the viewer knows, and is public game state
   while that identity is public.
 - `identity`: shown only for an entity whose identity the viewer knows.
+- `full`: only a `full` file holds it. It is state no seat was shown (the order of a deck), so a
+  redactor never copies it ([§11.1](#111-state)).
 - An attribute name that is not in the registry, including every `x_` extension
   ([§17.2](#172-extensions)), is `identity` in a `full` file, and is never written to a
   `perspective` or `public` file ([W-67]).
@@ -594,10 +604,10 @@ ability different ids.
 it applies to in its `targets`. "Give each friendly Trooper unit Raid 1 for this phase" is one
 effect entity whose `targets` are the Troopers, not one entity per Trooper.
 
-- **[W-31]** A writer SHOULD create an entity for every lasting or delayed effect while it lasts. A writer that creates one MUST give it `kind` `effect`, no `zone`, and a `to`, and MUST remove it when the effect ends. The effect's `to` MUST be the audience of its `src` card's identity when the effect is created ([§10.2](#102-audience-and-knowledge)): `"all"` when the source is public.
+- **[W-31]** A writer MUST create an entity for every lasting or delayed effect while it lasts, MUST give it `kind` `effect`, no `zone`, and a `to`, and MUST remove it when the effect ends. So a board with no effect entity is a board with no lasting or delayed effect in force. An effect that begins and ends within one step group may be left out ([W-37]). The effect's `to` MUST be the audience of its `src` card's identity when the effect is created ([§10.2](#102-audience-and-knowledge)): `"all"` when the source is public.
 
-> **Note (informative):** What an effect does to the board is required whether or not the effect is
-> recorded: [W-33] keeps `power`, `hp`, `keywords`, `traits` and `blank` current. Effect entities
+> **Note (informative):** What an effect does to the board is in the attributes it changes: [W-33]
+> keeps `power`, `hp`, `keywords`, `traits` and `blank` current. Effect entities
 > add who caused it and until when. An effect's audience is fixed when it is created, so an effect
 > whose source was hidden then stays hidden after the source is revealed ([§23](#23-open-issues)).
 
@@ -610,6 +620,36 @@ effect entity whose `targets` are the Troopers, not one entity per Trooper.
 An absent attribute has no value in the file: either it has none in the game (`g.active` outside
 the action phase), or the writer does not record it ([W-62] is a SHOULD).
 
+**Order within a zone.** `pos` is an entity's place among the entities that share its zone, its
+seat (its `controller`, or its `owner` when it has none) and its `parent`. Those entities are one
+**group**: a seat's ground arena, its resource row, its hand, its discard pile, the upgrades on one
+unit, the cards one unit holds captured. In a group of n entities the places are 0 to n−1, one
+each.
+
+- In a **row** (an arena, the resource row, a hand, the base zone, set aside, the cards under one
+  parent), place 0 is the entity the platform shows first, and the rest follow in the order it
+  shows them.
+- In a **pile** (the discard pile, and deck cards while someone looks at them), place 0 is the
+  bottom card and place n−1 is the top.
+
+- **[W-68]** A writer that writes `pos` on any entity MUST write it on every card and token entity that has a `zone`, and MUST keep it current ([W-32]): at every step, the n entities of each group hold the places 0 to n−1, one each. When an entity leaves a group, the entities after it move down a place, and the writer writes each of those changes. A writer MAY write no `pos` at all; a reader of such a file may show each group in any order.
+
+> **Note (informative):** Only the board at a step is normative ([§8.2](#82-order-and-steps)), so
+> between two steps places may repeat or leave gaps while a writer moves entities one record at a
+> time. A reader that shows a group sorts its entities by `pos` at the step it shows.
+
+**Deck order.** A seat's `deckOrder` is its whole deck as card ids, top card first. It is the one
+attribute of class `full`: no seat is shown the order of a deck, so only a `full` file holds it.
+
+- **[W-69]** A writer that writes `deckOrder` MUST write it on both seats before the first `step`, and MUST keep it current ([W-32]) through every draw, search, shuffle and card put into a deck, so that at every step it lists exactly the cards in that deck, top first, and its length equals the seat's `deckCount`. A writer MAY write no `deckOrder` at all.
+
+**What a deck holds** needs no attribute. In a `full` file, and in a seat's own `perspective`
+file, every card that seat owns outside its deck is an entity whose `card` the file holds
+([§7.1](#71-what-is-an-entity)). So at every step the seat's deck holds exactly the cards of its
+complete `DECKS` line's `main` ([§12.1](#121-decks)) less the cards of the entities that seat owns
+outside zone `deck`, tokens, leaders and the base left out. A reader shows "what is left in the
+deck" from that, without any rule of the game.
+
 ### 7.4 What the board covers
 
 Every part of the game state that the Comprehensive Rules define as game state is on the board.
@@ -620,6 +660,9 @@ This table says where. The attribute names are the registry's ([§22](#22-regist
 | Round, phase, active seat, initiative and whether it was taken | `g` attributes `round`, `phase`, `active`, `initiative`, `initiativeTaken` |
 | Who won | `g.result` |
 | Deck and hand sizes | seat attributes `deckCount`, `handCount` |
+| The order of the cards in each arena, row, hand and pile | `pos` on each card and token ([W-68]) |
+| What is left in a deck | the seat's complete `DECKS` line less its entities outside the deck ([§7.3](#73-attributes)) |
+| The order of a deck | the seat's `deckOrder`, in a `full` file ([W-69]) |
 | Credits and the Force | seat attributes `credits`, `force` |
 | Each card's zone, owner and controller | the fixed fields `zone`, `owner`, `controller` |
 | Damage, exhausted, current power and HP, keywords, traits | the same-named attributes |
@@ -630,7 +673,7 @@ This table says where. The attribute names are the registry's ([§22](#22-regist
 | Captured cards | entities with that `parent` (the captor) and `rel` `captured` |
 | Leaders, deployed or not, either side up, two per seat or one | leader entities with `deployed`, `onStartingSide`, `exhausted`, `epicActionUsed` |
 | A base's Epic Action | the base's `epicActionUsed` |
-| Lasting and delayed effects | their results in the attributes above, and effect entities ([§7.3](#73-attributes)), which a writer SHOULD write ([W-31]) |
+| Lasting and delayed effects | their results in the attributes above, and effect entities ([§7.3](#73-attributes), [W-31]) |
 | Limited-use abilities | `abilityUses` on the card |
 | Lost abilities, an ability-made leader unit, a copy | `blank`, `leaderUnit`, `copyOf` |
 | A resource entering exhausted | the resource entity's `exhausted` when it is created or moved there |
@@ -796,6 +839,7 @@ Every step is reached by applying the file from the start. There are no snapshot
 - **[V-12]** A validator MUST report these warnings: `writer-errors` when `WriterErrors` is above zero; `newer-minor` when the file's minor version is above its own; `unknown-type` for a record whose `t` it does not know and that does not begin with `x_`; `unknown-section` for a section it does not know whose name does not begin with `X_`; `dangling-annotation` for an annotation whose `seq` names no step in the file.
 - **[V-13]** A validator MAY stop listing issues after a cap of at least 1000. It then reports `too-many-issues` once. The level still counts every issue, listed or not.
 - **[V-14]** A validator MUST report `parent-rel` on the record that causes an entity to break [W-28]: after it, the entity's parent is not in `ground`, `space` or `base`, or its `zone` does not match its parent's. A condition that lasts is reported once, on that record.
+- **[V-17]** A validator MUST report `bad-pos` on a `step` at which the entities of one group ([§7.3](#73-attributes)) do not hold the places 0 to n−1, one each, when at least one of them carries `pos`. A condition that lasts is reported once, on the first such `step`. A group no entity of which carries `pos` is not checked: a `perspective` or `public` file holds no place for a group its viewer cannot see into ([R-18]).
 - **[V-15]** When an issue code other than `schema` covers the condition a line breaks (a `CARDS` line without a `name` is `card-index`; a `create` with `parent` and no `rel` is `parent-rel`), a validator MUST report that code and MUST NOT also report `schema` for the same line and condition.
 
 > **Note (informative):** The registries are additive ([§17](#17-versioning-and-extensibility)): a
@@ -882,6 +926,14 @@ it enters a zone whose opponent visibility is `public`. The audience in the file
 losing track is a property of V's view, which the redactor keeps ([R-17]). In a `public` file
 every hand is hidden, and the cards known in it are those whose audience is `"all"`.
 
+**Places.** V sees the place (`pos`) of an entity only where V can **see into** its zone: any zone
+of V's own seat except `deck`, and for the other seat the zones whose opponent visibility is
+`anonymous` or `public`. So V sees the order of its own hand and of both resource rows, arenas and
+discard piles, and of the face-down cards in the opponent's resource row. V never sees where a
+card sits in a hand that is not V's, even a card V knows, and never the place of a deck card:
+which card of a hidden hand was played, and whether it was drawn early or late, is exactly what
+that order would tell ([R-18]).
+
 A card in a hidden hand is never named by a block or a `ref` attribute of a `perspective` or
 `public` file, even when V knows it: the redactor drops such references ([R-09], [§11.1](#111-state)).
 A block that names a card the viewer should see leave the hand comes after the move ([W-66]).
@@ -926,7 +978,9 @@ of `"all"`):
 - a `create` with no `card` that is not an effect carries only attributes marked face-down in the attribute registry ([§22.1](#221-attributes)); and a `set` of such an entity, until a `reveal` gives it a `card`, writes only those attributes.
 - the header holds only tags that [§5.1](#51-required-tags) and [§5.2](#52-optional-tags) define ([W-67]);
 - a `create` or `set` carries in `a` only attributes the attribute registry ([§22.1](#221-attributes)) lists, on every entity, `"g"`, `"p1"` and `"p2"` included ([W-67]);
-- a `block` carries `text` only when its kind is `name` ([R-09]).
+- a `block` carries `text` only when its kind is `name` ([R-09]);
+- no `create` or `set` carries an attribute of class `full` (`deckOrder`);
+- a `create` or `set` gives `pos` a value only to an entity that, after the record, is in a zone the viewer can see into ([§10.3](#103-what-a-viewer-can-track), [R-18]).
 
 A file whose `Visibility` is `full` has no profile rules beyond the rest of this document.
 
@@ -996,6 +1050,15 @@ never written `null`: the viewer's board never held it.
 ([§7.3](#73-attributes)). They are the only attributes an anonymous entity carries. Unregistered
 attributes, including every `x_` extension, are not face-down.
 
+**Full-only attributes.** In every `create` and `set` it emits, the redactor leaves out each
+attribute of class `full` (`deckOrder`). It is left out, never written `null`: the viewer's board
+never held it.
+
+**Place.** `pos` is not copied like other attributes. The **shown place** of an entity is its
+`pos` on the `full` board when V can see into its zone ([§10.3](#103-what-a-viewer-can-track)),
+and nothing otherwise. The redactor writes `pos` so that the viewer's board holds exactly the
+shown place of every entity it holds ([R-18]).
+
 ### 11.2 The steps
 
 For each record of the `full` file, the redactor applies it to its `full` board, runs step 0, and
@@ -1019,6 +1082,7 @@ leaves.
   - **`DECKS`:** keep V's own line unchanged except that `order` is removed. Rewrite the opponent's line (in a `public` file, both lines) as partial: keep `p`, `leaders` and `base`; set `complete` to `false`; remove `sideboard` and `order`; and set `main` to one `[id]` entry for each distinct card id that the output's `create` and `reveal` records give to an entity whose `owner` is that seat, leaving out `TOKEN:` ids and the line's own `leaders` and `base`, in the order the output first gives each.
   - **`CARDS`:** keep the `full` file's lines, in their order, whose `id` appears in the output's header, `DECKS` or `RECORDS` (a `card` field or a `copyOf` attribute).
 
+- **[R-18]** Place ([§11.1](#111-state)). Every `create` the steps above emit, for a known or an anonymous entity, carries `pos` with the entity's shown place after the record, and no `pos` when it has none. Every `set` that step 7 emits carries `pos` exactly when the entity's shown place after the record differs from its shown place before it: the new place, or `null` when the entity has no shown place any more (a known card that moved into a hand that is not V's). Whatever `pos` the `full` record itself carries is otherwise ignored, so a `set` that only moves a card within a hand that is not V's emits nothing.
 - **[R-12]** A redactor MUST refuse a file whose `Visibility` is not `full` (`not-full`). It MUST NOT redact a file that was already redacted.
 - **[R-13]** A redactor MUST NOT copy into its output a record whose `t` it does not know, the `STORY` section, the `ANNOTATIONS` section, or a section it does not know.
 - **[R-14]** Every entity id in the output MUST be a fresh id as [§11.1](#111-state) defines it, so the output's ids are 1, 2, 3, … in order of first use, and no output id is used for two entities.
@@ -1069,7 +1133,9 @@ One line per seat. Its exact shape is the schema's `deckLine` definition.
 
 > **Note (informative):** A partial list has no counts because one physical copy can appear as two
 > entities to a viewer (it went into the deck and came out again), so any count would be a guess.
-> Deck order after setup is not tracked.
+> The order of a deck after setup is the seat's `deckOrder` attribute, in a `full` file whose
+> writer records it ([W-69]). What a deck holds, without its order, follows from the complete line
+> and the board ([§7.3](#73-attributes)).
 
 ### 12.2 `CARDS`
 
@@ -1304,7 +1370,8 @@ Each way a game record could leak is closed by a rule of this document:
 - **How long a card sat in hand.** The opponent's hand is a count, not a list of entities ([§10.3](#103-what-a-viewer-can-track)). A viewer cannot follow one hidden card through the rounds. Only a card the viewer already knows stays an entity in the opponent's hand, and only until a card leaves that hand face down.
 - **Which known card left a hidden hand.** When any card leaves a hand the viewer cannot see face down (into the resource row or a deck), the viewer loses track of every card it knew in that hand, and each is removed from the file ([R-17], [W-63]). Removing only the card that left would name it. It applies even when the card was revealed to the viewer a moment before. No block or `ref` attribute names a card in a hidden hand ([R-09], [§11.1](#111-state)), so a block written before the move cannot name the card either ([W-66]). A forgotten card comes back, as a fresh entity, only once the viewer sees it again ([W-43], [W-44]).
 - **Ids that carry history.** Entity ids carry no information and are renumbered by order of first use ([R-14]); a card that comes back from the deck is a new entity ([W-22]). Ids are per file: an id in one profile's file says nothing about the same id in another's ([§6.2](#62-entity-ids)), so two players' files cannot be joined to rebuild both hands.
-- **The seed, the deck order, the opponent's deck list and sideboard, and names of unseen cards.** `Seed` is dropped, `order` is dropped, the opponent's `DECKS` line lists only cards the file reveals, and `CARDS` keeps only ids the file uses ([R-11]). A validator checks each of these against the file itself ([§10.4](#104-profile-rules)): a deck list that names an unrevealed card, a `CARDS` line justified only by a record the viewer cannot apply, and an attribute such as `copyOf` or `cost` on an entity the viewer knows only as a face-down card are `profile` errors.
+- **Where a card sat in a hidden hand.** A viewer is given no place for a card in a hand that is not its own, known or not, and a card that moves into such a hand loses the place it had ([R-18]). So the place a played card came from, and how long it had been held, stay with its owner.
+- **The seed, the deck order, the opponent's deck list and sideboard, and names of unseen cards.** `Seed` is dropped, `order` and `deckOrder` are dropped, the opponent's `DECKS` line lists only cards the file reveals, and `CARDS` keeps only ids the file uses ([R-11]). A validator checks each of these against the file itself ([§10.4](#104-profile-rules)): a deck list that names an unrevealed card, a `CARDS` line justified only by a record the viewer cannot apply, and an attribute such as `copyOf` or `cost` on an entity the viewer knows only as a face-down card are `profile` errors.
 - **Extensions.** An extension header tag, an unregistered attribute (every `x_` attribute, on every entity, `"g"`, `"p1"` and `"p2"` included), an extension record and an extension section are never copied, whatever they hold ([W-67], [R-11], [R-13]). Their meaning is the writer's, so a redactor cannot tell whether a value was shown to the viewer. A validator reports an unregistered header tag or attribute in a `perspective` or `public` file as `profile` ([§10.4](#104-profile-rules)).
 - **Notes and prose.** `STORY` and `ANNOTATIONS` of a `full` file are not copied ([R-13]).
 
@@ -1562,6 +1629,7 @@ code registry.
 | `reused-id` | error | a file | A create uses an id that was retired. |
 | `parent-rel` | error | a file | parent and rel are not present together, or, after a record applies, an entity's parent is not in ground, space or base, or the entity's zone does not match its parent's. |
 | `seq-order` | error | a file | Step seq values do not count 0, 1, 2, … in file order with no gap. |
+| `bad-pos` | error | a file | At a step, the entities of one zone, seat and parent do not hold the places 0 to n-1, one each, though at least one of them carries pos. |
 | `bad-zone` | error | a file | A zone name is not in the registry. |
 | `bad-relation` | error | a file | A relation name is not in the registry. |
 | `profile` | error | a file | The file breaks the rules of its Visibility profile. |
@@ -1621,7 +1689,9 @@ registry field `faceDown`, absent meaning no.
 | `handCount` | `count` | public | no | seat | Cards in hand, known or not. | 4.7 |
 | `credits` | `count` | public | no | seat | Credit tokens. | 7.5.x (Credits) |
 | `force` | `bool` | public | no | seat | Whether the seat has the Force. | 8.x (the Force) |
+| `deckOrder` | `string[]` | full | no | seat | The seat's deck as card ids, top card first, current at every step. Only in a full file. | 4.6 |
 | `kind` | `string` | identity | no | card | unit, upgrade, event, leader, base or token; effect on effect entities. | 3 |
+| `pos` | `count` | public | yes | card | The entity's place among the entities that share its zone, its seat and its parent: 0 is the first, and n such entities hold the places 0 to n-1. In a row (an arena, the resource row, a hand, the cards under one parent) the first is the one the platform shows first. In a pile (the discard pile, deck cards being looked at) 0 is the bottom card. Shown only where the viewer can see into the zone. | — |
 | `exhausted` | `bool` | public | yes | unit, leader, resource | Exhausted (true) or ready (false). Upgrades are neither ready nor exhausted, so a card attached as an upgrade or a pilot never carries it. | 1.5.4 |
 | `damage` | `count` | public | no | unit, base | Damage on it. | 1.9 |
 | `power` | `int` | public | no | unit | Current power, after every effect. | 3.x |
@@ -1753,7 +1823,9 @@ In release order.
 - **Steps finer than a decision.** `Steps` `event` is reserved for a granularity finer than one decision ([§8.2](#82-order-and-steps)). Which points inside a decision it marks is not yet defined.
 - **Snapshots for seeking.** 0.1 has none ([§9.4](#94-the-board-at-a-step)). A later minor version may add a `snapshot` record so a viewer can seek without applying from the start.
 - **Effect audiences.** An effect entity's `to` is fixed when it is created ([W-31]). An effect whose source is revealed later stays hidden from the seat that did not know the source.
-- **Deck positions.** Only the starting deck order of a `full` file is recorded. Where a card goes when it is put into a deck (top, bottom, shuffled) is not board state in 0.1.
+- **A seat's own deck order in its own file.** `deckOrder` is in a `full` file only ([W-69]), which a player gets only when every seat agrees ([H-05]). A player who wants to study their own draws after a game, without the opponent's hand, has no file for it yet: it would be a `perspective` file that keeps its own seat's `deckOrder`, served only once the game is over.
+- **Cards a seat knows in a deck.** A deck card is an entity only while someone looks at it ([§7.1](#71-what-is-an-entity)), and it has no place a `perspective` file shows ([R-18]). A seat that looked at the top of its deck and put the cards back in an order it chose knows its next draws; its file does not say so.
+- **What a choice chose.** A `choice` block says who chose and, for a choice among cards, which ([§22.4](#224-block-kinds)). The label of a chosen mode ("deal 2 damage", "top of the deck") is `text`, which a redactor removes ([R-09]), so a `perspective` or `public` file holds the result of the choice on the board but not its name.
 - **Multiplayer.** Games with more than two players are out of scope ([§1](#1-introduction-and-terminology)).
 
 ---

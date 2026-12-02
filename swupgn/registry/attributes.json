@@ -100,6 +100,16 @@
         "cr": "8.x (the Force)"
     },
     {
+        "name": "deckOrder",
+        "type": "string[]",
+        "class": "full",
+        "on": [
+            "seat"
+        ],
+        "meaning": "The seat's deck as card ids, top card first, current at every step. Only in a full file.",
+        "cr": "4.6"
+    },
+    {
         "name": "kind",
         "type": "string",
         "class": "identity",
@@ -108,6 +118,16 @@
         ],
         "meaning": "unit, upgrade, event, leader, base or token; effect on effect entities.",
         "cr": "3"
+    },
+    {
+        "name": "pos",
+        "type": "count",
+        "class": "public",
+        "on": [
+            "card"
+        ],
+        "meaning": "The entity's place among the entities that share its zone, its seat and its parent: 0 is the first, and n such entities hold the places 0 to n-1. In a row (an arena, the resource row, a hand, the cards under one parent) the first is the one the platform shows first. In a pile (the discard pile, deck cards being looked at) 0 is the bottom card. Shown only where the viewer can see into the zone.",
+        "faceDown": true
     },
     {
         "name": "exhausted",

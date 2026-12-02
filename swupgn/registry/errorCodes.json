@@ -125,6 +125,11 @@
         "condition": "Step seq values do not count 0, 1, 2, … in file order with no gap."
     },
     {
+        "code": "bad-pos",
+        "severity": "error",
+        "condition": "At a step, the entities of one zone, seat and parent do not hold the places 0 to n-1, one each, though at least one of them carries pos."
+    },
+    {
         "code": "bad-zone",
         "severity": "error",
         "condition": "A zone name is not in the registry."

@@ -4,10 +4,13 @@ import { relations } from './generated/registry/relations.js';
 import { blockKinds } from './generated/registry/blockKinds.js';
 import { errorCodes } from './generated/registry/errorCodes.js';
 
+/** `public` and `identity` are SPEC §7.3's classes; `full` marks an attribute only a `full` file holds. */
+export type AttributeClass = 'public' | 'identity' | 'full';
+
 export interface AttributeDef {
     name: string;
     type: string;
-    class: 'public' | 'identity';
+    class: AttributeClass;
     on: string[];
     meaning: string;
     cr?: string;
@@ -76,7 +79,7 @@ export function isRegisteredHeaderTag(tag: string): boolean {
     return REGISTERED_TAGS.has(tag);
 }
 
-const ATTRIBUTE_CLASSES: ReadonlyMap<string, 'public' | 'identity'> = new Map(ATTRIBUTES.map((a) => [a.name, a.class]));
+const ATTRIBUTE_CLASSES: ReadonlyMap<string, AttributeClass> = new Map(ATTRIBUTES.map((a) => [a.name, a.class]));
 
 /** Whether an attribute name is in the attribute registry. Every `x_` extension and every unknown name is not. */
 export function isRegisteredAttribute(name: string): boolean {
@@ -90,7 +93,22 @@ export function isFaceDownAttribute(name: string): boolean {
     return FACE_DOWN.has(name);
 }
 
+const ZONE_DEFS: ReadonlyMap<string, ZoneDef> = new Map(ZONES.map((z) => [z.name, z]));
+
+/**
+ * Whether a viewer can see into a zone of a seat, and so sees the place (`pos`) of each entity there (SPEC §10.3):
+ * any zone that is not count-only for it. `viewer` is null for the public. A zone the registry does not list is
+ * count-only, and an entity with no zone has no place.
+ */
+export function seesInto(zone: string | undefined, seat: number | undefined, viewer: number | null): boolean {
+    const def = zone === undefined ? undefined : ZONE_DEFS.get(zone);
+    if (def === undefined) {
+        return false;
+    }
+    return (viewer !== null && seat === viewer ? def.ownerSees : def.opponentSees) !== 'count';
+}
+
 /** The visibility class of an attribute. Unregistered names (including every x_ extension) are identity. */
-export function attributeClass(name: string): 'public' | 'identity' {
+export function attributeClass(name: string): AttributeClass {
     return ATTRIBUTE_CLASSES.get(name) ?? 'identity';
 }
