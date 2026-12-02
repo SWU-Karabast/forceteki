@@ -70,5 +70,7 @@ For a complete record (2026-12-02), from the port of the forceteki-client replay
   order, follows from the seat's complete `DECKS` line and the board, and §7.3 says how.
 - Effect entities are required, no longer recommended (W-31): a board with no effect entity has no
   lasting or delayed effect in force.
+- A new vector, `zone-order`, holds a game with every place recorded and both decks' order, in all
+  four profiles, and a new negative file covers `bad-pos`.
 - Open issues (§23) now list what is still missing: the label of a chosen mode, the cards a seat
   knows in a deck, and a seat's own deck order in its own file.

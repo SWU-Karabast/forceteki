@@ -152,7 +152,7 @@ function holds(to: unknown, seat: number | null): boolean {
 
 describe('conformance vectors', function () {
     it('the manifest lists vectors and negative files', function () {
-        expect(manifest.vectors.map((v) => v.name)).toEqual(['tiny', 'attachments', 'effects-and-uses', 'known-in-hand', 'hand-loss-x', 'hand-loss-u']);
+        expect(manifest.vectors.map((v) => v.name)).toEqual(['tiny', 'attachments', 'effects-and-uses', 'known-in-hand', 'hand-loss-x', 'hand-loss-u', 'zone-order']);
         for (const v of manifest.vectors) {
             expect(v.profiles).toEqual(['full', 'p1', 'p2', 'public']);
             expect(v.covers.length).toBeGreaterThan(0);
@@ -164,7 +164,7 @@ describe('conformance vectors', function () {
 
     it('the manifest covers every redaction step between its vectors', function () {
         const covered = new Set(manifest.vectors.flatMap((v) => v.covers));
-        const steps = ['[R-01]', '[R-02]', '[R-03]', '[R-04]', '[R-05]', '[R-06]', '[R-07]', '[R-08]', '[R-09]', '[R-10]', '[R-11]', '[R-13]', '[R-14]', '[R-17]'];
+        const steps = ['[R-01]', '[R-02]', '[R-03]', '[R-04]', '[R-05]', '[R-06]', '[R-07]', '[R-08]', '[R-09]', '[R-10]', '[R-11]', '[R-13]', '[R-14]', '[R-17]', '[R-18]'];
         expect(steps.filter((id) => !covered.has(id))).toEqual([]);
     });
 
