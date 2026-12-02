@@ -72,5 +72,7 @@ For a complete record (2026-12-02), from the port of the forceteki-client replay
   lasting or delayed effect in force.
 - A new vector, `zone-order`, holds a game with every place recorded and both decks' order, in all
   four profiles, and a new negative file covers `bad-pos`.
+- The agreement H-05 asks for may be standing: two players in a group that shares its members' games
+  (a team) have agreed for the games they play against each other, with no question per game (§16.3).
 - Open issues (§23) now list what is still missing: the label of a chosen mode, the cards a seat
   knows in a deck, and a seat's own deck order in its own file.
