@@ -60,7 +60,7 @@ From the SWU Forge feedback (2026-11-19):
 From the audit against Comprehensive Rules v9.0 and every card (2026-12-02):
 
 - Privacy: an effect's `text` and `untilText` name nothing but its source and targets, and `Reason`
-  names no card and no person (W-70). A seat is always in the audience of the cards in its own hand
+  names no card and no person (W-70). A seat is always in the audience of its own cards in its hand
   and resource row (W-71).
 - Blocks: three new fields. `by` is the seat that chose when it is not `p`. `how` is the way it
   happened, from a short list per kind (combat, excess or indirect damage; a smuggle, plot or
