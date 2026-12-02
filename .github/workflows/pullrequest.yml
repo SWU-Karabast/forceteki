@@ -85,8 +85,9 @@ jobs:
       - run: npm run test-parallel-undo
 
   # the SWU-PGN writer over every spec: records replay to the writer's board, every view validates, attributes are
-  # registered for their entity, no view names a card its seat was not shown, and each flush's dirty projection
-  # matches the full one (SWUPGN_PROJECTION_CHECK=1)
+  # registered for their entity, no view names a card its seat was not shown, every view's board matches the engine's
+  # own zones at every step, and each flush's dirty projection matches the full one (SWUPGN_PROJECTION_CHECK=1).
+  # Run twice: plainly, and with every spec rolled back and played again (the undo suite)
   test-swupgn-roundtrip:
     if: github.event_name == 'merge_group' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
@@ -108,6 +109,8 @@ jobs:
         run: npm run get-cards
 
       - run: npm run test-swupgn-roundtrip
+
+      - run: npm run test-swupgn-roundtrip-undo
 
   state-captures:
     if: github.event_name == 'merge_group' || github.event.pull_request.draft == false

@@ -84,6 +84,55 @@ describe('SWU-PGN round-trip checker', function() {
             expect(problems).toEqual([]);
         });
 
+        /** The subject with the engine's own state at the last step changed by `change`, as if the writer had misread it. */
+        function withEngine(subject: SwuPgnRoundTripSubject, change: (engine: SwuPgnRoundTripSubject['stepCaptures'][number]['engine']) => void): SwuPgnRoundTripSubject {
+            const captures = subject.stepCaptures.map((capture) => ({ ...capture, engine: structuredClone(capture.engine) }));
+            change(captures[captures.length - 1].engine);
+            return { ...subject, stepCaptures: captures };
+        }
+
+        it('compares every view with the engine\'s own zones: a card\'s damage, in every view of a public zone', async function () {
+            const subject = await subjectOfAGameAsync();
+            expect(subject.stepCaptures.every((capture) => capture.engine !== undefined)).toBeTrue();
+
+            // the Marine p1 played: the engine says it has taken 2 damage, and no view says so
+            const problems = checkSwuPgnSubject(withEngine(subject, (engine) => {
+                expect(engine.groups['ground|1'].length).toBe(1);
+                engine.groups['ground|1'][0].damage = 2;
+            }));
+            expect(problems.length).toBe(4);
+            for (const [i, view] of ['full', '1', '2', 'public'].entries()) {
+                expect(problems[i]).toMatch(new RegExp(`^engine: fileFor\\(${view}\\) .*p1's ground, place 0: damage is 0, the engine has 2`));
+            }
+        });
+
+        it('compares the order of a zone with the engine\'s: two resources the other way round', async function () {
+            const subject = await subjectOfAGameAsync();
+            const problems = checkSwuPgnSubject(withEngine(subject, (engine) => {
+                const row = engine.groups['resource|2'];
+                expect(row.length).toBeGreaterThan(1);
+                // make the two differ, then swap them
+                row[0].exhausted = !row[1].exhausted;
+                [row[0], row[1]] = [row[1], row[0]];
+            }));
+            // every view sees the row and its exhausted cards, the other seat's file included
+            expect(problems.length).toBe(4);
+            for (const problem of problems) {
+                expect(problem).toMatch(/p2's resource, place [01]: /);
+            }
+        });
+
+        it('finds a view that lacks a card the engine holds where its seat can see: the completeness of a seat\'s own file', async function () {
+            const subject = await subjectOfAGameAsync();
+            const problems = checkSwuPgnSubject(withEngine(subject, (engine) => {
+                engine.groups['hand|2'].push({ card: 'SOR#095' });
+            }));
+            // p2's own file and the full file must hold the card; p1's file and the public file hold the hand as a count
+            expect(problems.length).toBe(2);
+            expect(problems[0]).toMatch(/^engine: fileFor\(full\) .*p2's hand has 1 entities, the engine has 2 cards/);
+            expect(problems[1]).toMatch(/^engine: fileFor\(2\) .*p2's hand has 1 entities, the engine has 2 cards/);
+        });
+
         it('skips a game with no writer', function () {
             expect(checkSwuPgnRoundTrip({ swuPgnWriter: null }, new RevealLog())).toEqual([]);
         });

@@ -1,7 +1,8 @@
 // Suite-wide SWU-PGN checks (`SWUPGN_ROUNDTRIP=true`): after a test, the records its writer wrote must replay to the
 // writer's board, at every step as well as at the end, every view must validate, every attribute must be registered for
 // the entity carrying it, no view may name a hidden card its viewer was never shown (by the reveal log at the end, and by
-// the engine's own per-seat state at every step), and the writer must have counted no error.
+// the engine's own per-seat state at every step), every view's board must match the engine's own zones at every step
+// (what is where, in what order, with what damage, power, HP and exhausted state), and the writer must have counted no error.
 
 const { isDeepStrictEqual } = require('util');
 const { ATTRIBUTES, apply, applyRecord, emptyBoard, parse } = require('@swupgn/format');
@@ -159,6 +160,56 @@ function collectShownUuids(value, into) {
  * stops knowing a card that enters a deck (W-22). Captures are keyed by seq: a rollback that writes a step again
  * replaces it and every capture after it.
  */
+/**
+ * The game as the engine itself holds it, read with none of the writer's code: each seat's rows and piles in the order
+ * of the engine's own zone arrays, each card by its set id, and the counts and turn state the board also carries.
+ * A token has no set id here, so it is only marked as one.
+ */
+function engineSnapshotOf(game) {
+    const players = game.getPlayers();
+    const seatOfPlayer = (player) => players.indexOf(player) + 1;
+    const idOf = (card) => (card.isToken() ? null : `${card.setId.set}#${String(card.setId.number).padStart(3, '0')}`);
+    const isHeld = (card) => card.canBeInPlay() && card.isInPlay() && card.isAttached();
+    const groups = {};
+    const seats = {};
+    for (const player of players) {
+        const seat = seatOfPlayer(player);
+        groups[`hand|${seat}`] = player.handZone.cards.map((card) => ({ card: idOf(card) }));
+        groups[`resource|${seat}`] = player.resourceZone.cards.map((card) => ({ card: idOf(card), exhausted: card.exhausted }));
+        groups[`discard|${seat}`] = player.discardZone.cards.map((card) => ({ card: idOf(card) }));
+        // the Force token and Credit tokens sit in the base zone and are counts on the seat, not cards of their own
+        const inBaseZone = player.baseZone?.cards ?? [];
+        const isCounter = (card) => card.isToken() && (card.isForceToken() || card.isCreditToken());
+        groups[`base|${seat}`] = inBaseZone.filter((card) => !isHeld(card) && !isCounter(card)).map((card) => ({ card: idOf(card) }));
+        groups[`ground|${seat}`] = [];
+        groups[`space|${seat}`] = [];
+        seats[seat] = {
+            deckCount: player.drawDeck.length,
+            handCount: player.handZone.cards.length,
+            credits: inBaseZone.filter((card) => card.isToken() && card.isCreditToken()).length,
+            force: inBaseZone.some((card) => card.isToken() && card.isForceToken())
+        };
+    }
+    for (const [zone, arena] of [['ground', game.groundArena], ['space', game.spaceArena]]) {
+        for (const card of arena.cards) {
+            if (!isHeld(card)) {
+                groups[`${zone}|${seatOfPlayer(card.controller)}`].push({
+                    card: idOf(card), damage: card.damage, exhausted: card.exhausted, power: card.getPower(), hp: card.getHp()
+                });
+            }
+        }
+    }
+    return {
+        groups,
+        seats,
+        round: game.roundNumber,
+        phase: game.currentPhase ?? 'setup',
+        // an attacker that has left play has no entity to name
+        attack: game.currentAttack != null && ['groundArena', 'spaceArena'].includes(game.currentAttack.attacker.zoneName),
+        lastPass: game.currentPhase === 'action' && game.currentActionWindow?.previousPlayerPassed === true
+    };
+}
+
 class StepRecorder {
     constructor() {
         /** @type {{ seq: number, board: object, hidden: object[], shown: Record<number, Set<string>>, messageCount: number }[]} */
@@ -214,7 +265,7 @@ class StepRecorder {
         }
         this.enteredPublic.clear();
 
-        this.captures[seq] = { seq, board: game.swuPgnWriter.currentBoard(), hidden, shown, messageCount: messages.length };
+        this.captures[seq] = { seq, board: game.swuPgnWriter.currentBoard(), hidden, shown, messageCount: messages.length, engine: engineSnapshotOf(game) };
     }
 }
 
@@ -252,7 +303,7 @@ function forgetLostTrack(known, before, after, viewerSeat) {
  * @property {{ owner: number, zone: string, card: string, seenBy: number[] }[]} hiddenCards every engine card in a
  *   hand, resource row or deck, with the seats the reveal log says were shown it
  * @property {string[]} [logProblems] problems of the reveal log itself
- * @property {{ seq: number, board: object, hidden: object[], shown: Record<number, Set<string>> }[]} [stepCaptures] the
+ * @property {{ seq: number, board: object, hidden: object[], shown: Record<number, Set<string>>, engine?: { groups: Record<string, Record<string, unknown>[]>, seats: Record<number, Record<string, unknown>>, round: number, phase: string, attack: boolean, lastPass: boolean } }[]} [stepCaptures] the
  *   writer's board and the engine's per-seat oracle at every step (`StepRecorder`); absent when nothing recorded them
  */
 
@@ -549,6 +600,130 @@ function stepLeakProblems(subject) {
     return problems;
 }
 
+const PUBLIC_ZONES = ['discard', 'ground', 'space', 'base'];
+const ARENAS = new Set(['ground', 'space']);
+
+/** The entities of a board that no card holds, by zone and seat, in the order of their places. */
+function boardGroupsOf(board) {
+    const groups = {};
+    for (const entity of Object.values(board.entities)) {
+        if (entity.zone === undefined || entity.parent !== undefined) {
+            continue;
+        }
+        const key = `${entity.zone}|${entity.controller ?? entity.owner}`;
+        (groups[key] ??= []).push(entity);
+    }
+    for (const list of Object.values(groups)) {
+        list.sort((x, y) => (x.a.pos ?? 0) - (y.a.pos ?? 0));
+    }
+    return groups;
+}
+
+/** How one entity differs from the engine's card in the same place, or undefined. `needCard`: the view must name it. */
+function differenceAt(entity, card, zone, needCard) {
+    if (entity.card === undefined) {
+        if (needCard) {
+            return 'has no card';
+        }
+    } else if (card.card === null ? !entity.card.startsWith('TOKEN:') : entity.card !== card.card) {
+        return `is ${entity.card}, the engine has ${card.card ?? 'a token'}`;
+    }
+    const fields = zone === 'resource' ? ['exhausted'] : ARENAS.has(zone) ? ['exhausted', 'damage', 'power', 'hp'] : [];
+    for (const field of fields) {
+        // an entity the view does not know carries only what a face-down card shows
+        if ((entity.card !== undefined || field === 'exhausted') && entity.a[field] !== card[field]) {
+            return `${field} is ${entity.a[field]}, the engine has ${card[field]}`;
+        }
+    }
+    return undefined;
+}
+
+/**
+ * Check 6: at every step, each view's board matches the engine's own zones (`engineSnapshotOf`), which share no code
+ * with the writer's projection. The full file holds every row and pile, in the engine's order, with each card's
+ * damage, power, HP and exhausted state. A seat's file holds the same for the public zones and its own hand and
+ * resources, and the right number of cards in the other seat's hand and resource row. This is also the only check that
+ * a view holds everything its seat was shown, not just nothing more.
+ */
+function engineProblems(subject) {
+    if (subject.stepCaptures === undefined) {
+        return [];
+    }
+    const problems = [];
+    for (const view of VIEWS) {
+        let records;
+        try {
+            records = parse(subject.files[String(view)]).records;
+        } catch (error) {
+            continue;   // reported by the validity check
+        }
+        const board = emptyBoard();
+        const found = [];
+        for (const record of records) {
+            try {
+                applyRecord(board, record);
+            } catch (error) {
+                break;  // reported by the validity check
+            }
+            const engine = record.t === 'step' ? subject.stepCaptures[record.seq]?.engine : undefined;
+            if (engine === undefined) {
+                continue;
+            }
+            const at = (what) => found.push(`step ${record.seq}: ${what}`);
+            const g = board.entities.g.a;
+            if (g.round !== engine.round || g.phase !== engine.phase) {
+                at(`g is round ${g.round} ${g.phase}, the engine is in round ${engine.round} ${engine.phase}`);
+            }
+            if ((g.attacker !== undefined) !== engine.attack && view === 'full') {
+                at(`g.attacker is ${g.attacker}, and the engine ${engine.attack ? 'is' : 'is not'} resolving an attack`);
+            }
+            if ((g.lastPass !== undefined) !== engine.lastPass) {
+                at(`g.lastPass is ${g.lastPass}, and the engine's last action ${engine.lastPass ? 'was' : 'was not'} a pass`);
+            }
+            const groups = boardGroupsOf(board);
+            for (const seat of SEATS) {
+                const counts = board.entities[`p${seat}`].a;
+                for (const name of ['deckCount', 'handCount']) {
+                    if (counts[name] !== engine.seats[seat][name]) {
+                        at(`p${seat}.${name} is ${counts[name]}, the engine has ${engine.seats[seat][name]}`);
+                    }
+                }
+                if ((counts.credits ?? 0) !== engine.seats[seat].credits || (counts.force ?? false) !== engine.seats[seat].force) {
+                    at(`p${seat} has credits ${counts.credits} and force ${counts.force}, the engine has ${engine.seats[seat].credits} and ${engine.seats[seat].force}`);
+                }
+                const own = view === 'full' || view === seat;
+                for (const zone of ['hand', 'resource', ...PUBLIC_ZONES]) {
+                    const cards = engine.groups[`${zone}|${seat}`];
+                    const entities = groups[`${zone}|${seat}`] ?? [];
+                    if (zone === 'hand' && !own) {
+                        // the other seat's hand is a count; the cards the viewer knows there are entities, never more than it
+                        if (entities.length > cards.length) {
+                            at(`p${seat}'s hand has ${entities.length} entities, the engine has ${cards.length} cards`);
+                        }
+                        continue;
+                    }
+                    if (entities.length !== cards.length) {
+                        at(`p${seat}'s ${zone} has ${entities.length} entities, the engine has ${cards.length} cards`);
+                        continue;
+                    }
+                    // a face-down resource is named only to a seat that was shown it; everything else in these zones is
+                    const needCard = zone !== 'resource' || view === 'full';
+                    for (let i = 0; i < cards.length; i++) {
+                        const difference = differenceAt(entities[i], cards[i], zone, needCard);
+                        if (difference !== undefined) {
+                            at(`p${seat}'s ${zone}, place ${i}: ${difference}`);
+                        }
+                    }
+                }
+            }
+        }
+        if (found.length > 0) {
+            problems.push(`engine: fileFor(${view}) does not match the engine's own state: ${listed(found)}`);
+        }
+    }
+    return problems;
+}
+
 /** Check 5: the writer counted no error. */
 function errorProblems(subject) {
     return subject.errors === 0 ? [] : [`errors: the writer counted ${subject.errors} error(s)`];
@@ -567,6 +742,7 @@ function checkSwuPgnSubject(subject) {
         ...registryProblems(subject),
         ...leakProblems(subject),
         ...stepLeakProblems(subject),
+        ...engineProblems(subject),
         ...errorProblems(subject),
         ...(subject.logProblems ?? [])
     ];
