@@ -1,6 +1,6 @@
 import type { SwuPgnFile } from '../generated/types.js';
 import type { FileLines } from '../parse.js';
-import { ATTRIBUTES, attributeClass, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag, seesInto } from '../registry.js';
+import { ATTRIBUTES, attributeClass, blockTextShown, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag, seesInto } from '../registry.js';
 import type { Collector } from './issues.js';
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -62,8 +62,8 @@ export function checkProfile(file: SwuPgnFile, lines: FileLines, out: Collector)
             if (fullOnly.length > 0) {
                 out.add('profile', lines.records[i], `only a full file carries ${fullOnly.join(', ')}`);
             }
-        } else if (rec.t === 'block' && rec.text !== undefined && rec.kind !== 'name') {
-            out.add('profile', lines.records[i], `in a ${what} file only a name block carries text`);
+        } else if (rec.t === 'block' && rec.text !== undefined && blockTextShown(String(rec.kind)) === undefined) {
+            out.add('profile', lines.records[i], `in a ${what} file only a name block and a choice block carry text`);
         }
     });
 

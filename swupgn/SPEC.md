@@ -978,7 +978,7 @@ of `"all"`):
 - a `create` with no `card` that is not an effect carries only attributes marked face-down in the attribute registry ([§22.1](#221-attributes)); and a `set` of such an entity, until a `reveal` gives it a `card`, writes only those attributes.
 - the header holds only tags that [§5.1](#51-required-tags) and [§5.2](#52-optional-tags) define ([W-67]);
 - a `create` or `set` carries in `a` only attributes the attribute registry ([§22.1](#221-attributes)) lists, on every entity, `"g"`, `"p1"` and `"p2"` included ([W-67]);
-- a `block` carries `text` only when its kind is `name` ([R-09]);
+- a `block` carries `text` only when its kind is `name` or `choice` ([R-09]);
 - no `create` or `set` carries an attribute of class `full` (`deckOrder`);
 - a `create` or `set` gives `pos` a value only to an entity that, after the record, is in a zone the viewer can see into ([§10.3](#103-what-a-viewer-can-track), [R-18]).
 
@@ -1075,7 +1075,7 @@ leaves.
 - **[R-06]** Step 6, a `set` that changes the `zone` of an anonymous entity: emit a `remove` of its output id. The entity is then unmaterialized, and step 5 applies to the same `set`.
 - **[R-07]** Step 7, any other `set`: emit it with mapped ids and its attributes mapped as [§11.1](#111-state) says (a dropped reference and its words written `null`; on an effect, only effect attributes; on every entity, `"g"`, `"p1"` and `"p2"` included, no unregistered attribute). For an anonymous entity, drop from `a` every attribute that is not face-down. If nothing is left but `t` and `e`, emit nothing.
 - **[R-08]** Step 8, a `remove`: for an unmaterialized entity, emit nothing. Otherwise emit it with the mapped id.
-- **[R-09]** Step 9, a `block`: keep a reference (`src`, `via`, and each element of `targets` and `options`) only when it names `"g"`, `"p1"`, `"p2"` or an entity known to V that is not, when the block applies, in a `hand` whose seat is not V, mapped. Remove `src` or `via` when it is dropped. Remove `targets` or `options` when no element is left. Remove `text` from every block, whether or not a reference was dropped, except the `text` of a `name` block, which is the chosen name ([W-54]). Emit the block, with its `id`, `kind`, `p`, `amount`, `parent` and `group` unchanged.
+- **[R-09]** Step 9, a `block`: keep a reference (`src`, `via`, and each element of `targets` and `options`) only when it names `"g"`, `"p1"`, `"p2"` or an entity known to V that is not, when the block applies, in a `hand` whose seat is not V, mapped. Remove `src` or `via` when it is dropped. Remove `targets` or `options` when no element is left. Remove `text` from every block, whether or not a reference was dropped, with two exceptions ([W-54]): the `text` of a `name` block, which is the chosen name, always stays; and the `text` of a `choice` block, which is the option chosen, stays when this step dropped none of the block's references. Emit the block, with its `id`, `kind`, `p`, `amount`, `parent` and `group` unchanged.
 - **[R-10]** Step 10, a `step`: emit it unchanged.
 - **[R-11]** Step 11, the rest of the file:
   - **Header:** keep every tag of the `full` file that [§5.1](#51-required-tags) or [§5.2](#52-optional-tags) defines, except `Seed`, with every value unchanged except `Visibility`, which becomes `perspective:V` or `public`. Every other tag, an extension tag or an unknown one, is dropped ([W-67]).
@@ -1093,9 +1093,12 @@ leaves.
 
 > **Note (informative):** Step 9 keeps every block, because that something happened is public ([W-54]);
 > it drops only what the block says about cards the viewer cannot see. Block `text` is dropped from
-> every block but a `name` block, because words can name a card the viewer never saw, and nothing
+> every block but two, because words can name a card the viewer never saw, and nothing
 > in the file lets a redactor or a validator tell whether they do ([W-54] is a promise of the
-> writer, not a check).
+> writer, not a check). A `name` block and a `choice` block keep theirs because what they hold was
+> said aloud to both seats: the name, and the option chosen. A `choice` block still loses its `text`
+> with a dropped reference: the label of a mode is the wording of its source card, and would name a
+> source the viewer cannot see.
 
 > **Note (informative):** If V's own `DECKS` line in the `full` file is not complete, the output
 > cannot meet the `perspective` profile ([§10.4](#104-profile-rules)). A writer that means to
@@ -1197,12 +1200,13 @@ and what each means for that kind, is the kind's **field contract** in the block
 ([§22.4](#224-block-kinds)): each field is **required** or **optional**, and a field the contract
 does not list MUST NOT appear. `id` and `kind` are always required. `text` and `parent` are always
 allowed; `text` is required only where a contract says so (the chosen name of a `name` block).
+The contract also says whether a block's `text` is **shown**: kept outside a `full` file ([R-09]).
 
 A block is one point record. There are no open and close pairs: nesting is `parent`.
 
 - **[W-52]** A block's `parent` MUST name a block earlier in the file.
 - **[W-53]** A block's `src`, `targets`, `options` and `via` MUST name entities that exist when the block is applied ([W-37]).
-- **[W-54]** A writer MUST write a block only for an event both seats observe, even when one of them cannot see the cards it names. A block's `amount` MUST hold only the quantity its kind's field contract ([§22.4](#224-block-kinds)) defines. A block's `text` MUST NOT name or describe any card or entity other than the ones the block references, so that a reader who knows every entity the block references learns nothing hidden from it. A `name` block is exempt: its `text` is the chosen name, which was announced to both seats, and it MUST hold that name and nothing else.
+- **[W-54]** A writer MUST write a block only for an event both seats observe, even when one of them cannot see the cards it names. A block's `amount` MUST hold only the quantity its kind's field contract ([§22.4](#224-block-kinds)) defines. A block's `text` MUST NOT name or describe any card or entity other than the ones the block references, so that a reader who knows every entity the block references learns nothing hidden from it. A `name` block is exempt: its `text` is the chosen name, which was announced to both seats, and it MUST hold that name and nothing else. A `choice` block's `text`, when it has one, MUST be the option chosen in the words both seats were shown (the label of a mode, a yes or a no), and nothing else: it stays in every profile, so it MUST NOT name or describe a card that either seat cannot see.
 - **[W-66]** A block that names a card leaving a hand for a zone whose opponent visibility is `public` (a card played, or discarded from hand) MUST be written after the `set` that moves it, so that the reference survives redaction ([R-09]). A block that names a card leaving a hand face down (into the resource row or a deck) MUST be written before the record that moves it: a `full` file keeps the name, and a `perspective` or `public` file drops it. A block that names a card entering a hand from a zone whose opponent visibility is `public` (a card returned to its owner's hand) MUST be written before the `set` that moves it: once the card is in a hidden hand, the redactor drops the reference ([R-09]).
 
 > **Note (informative):** A played event therefore moves to `discard` before its `play` block, and
@@ -1214,9 +1218,9 @@ A block is one point record. There are no open and close pairs: nesting is `pare
 > from a hand or a deck ([§22.4](#224-block-kinds)). A consumer that counts discards counts
 > `discard` blocks, never moves into the `discard` zone.
 
-> **Note (informative):** Block `text` lives only in a `full` file. A redactor removes it from
-> every block except a `name` block, whose `text` is the chosen name ([R-09]), so a `perspective`
-> or `public` reader shows each block from its kind and fields. A writer still keeps [W-54], for
+> **Note (informative):** Other block `text` lives only in a `full` file. A redactor removes it
+> from every block except a `name` block and a `choice` block ([R-09]), so a `perspective`
+> or `public` reader shows each other block from its kind and fields. A writer still keeps [W-54], for
 > the `full` file and its readers.
 
 Blocks are never state. The board is whatever `create`, `set`, `remove` and `reveal` say.
@@ -1259,7 +1263,7 @@ meets [W-65] meets it too.
 ### 13.3 `STORY`
 
 `STORY` is the game as prose. It is optional, derived from the records, and its wording is
-advisory: no rule depends on it. The same holds for the wording of a block's `text`, except the chosen name a `name` block holds ([W-54]).
+advisory: no rule depends on it. The same holds for the wording of a block's `text`, except the chosen name a `name` block holds and the chosen option a `choice` block holds ([W-54]).
 
 - **[W-55]** A `STORY` MUST NOT hold anything the file's profile hides ([§10](#10-visibility-and-profiles)).
 
@@ -1366,7 +1370,7 @@ Each way a game record could leak is closed by a rule of this document:
 - **Searches and looks.** The cards a seat looks at are temporary deck entities whose `to` is the looking seat, so they are unmaterialized for the opponent ([R-02]); a private `reveal` is not emitted ([R-04]); and the narrative of the search keeps no reference to them ([R-09]).
 - **Blind choices.** A block's `options` that name cards the viewer does not know are dropped ([R-09]).
 - **Effects that name hidden cards.** An effect is materialized for V only when V knows its source ([W-31], [R-02]). A reference attribute (`src`, `targets`) keeps only references to entities V knows, so it cannot name a hidden card or follow an anonymous one across re-ids ([§11.1](#111-state)).
-- **Words that name hidden cards.** When a reference is dropped, the record's `text`, `untilText` and `ability` attributes go with it ([§11.1](#111-state)). A block's `text` is removed from every block but a `name` block, whether or not a reference was dropped, because a block with no reference at all (a `pass`) can still carry words that name a hidden card ([R-09]). `abilityUses` is `identity`-class, so its ability ids are dropped from every entity V does not know ([R-02], [R-05], [R-07]).
+- **Words that name hidden cards.** When a reference is dropped, the record's `text`, `untilText` and `ability` attributes go with it ([§11.1](#111-state)). A block's `text` is removed whether or not a reference was dropped, because a block with no reference at all (a `pass`) can still carry words that name a hidden card ([R-09]). Only two blocks keep theirs: a `name` block, whose `text` is the name announced, and a `choice` block, whose `text` is the option announced, and that one only while none of its references is dropped ([W-54]). `abilityUses` is `identity`-class, so its ability ids are dropped from every entity V does not know ([R-02], [R-05], [R-07]).
 - **How long a card sat in hand.** The opponent's hand is a count, not a list of entities ([§10.3](#103-what-a-viewer-can-track)). A viewer cannot follow one hidden card through the rounds. Only a card the viewer already knows stays an entity in the opponent's hand, and only until a card leaves that hand face down.
 - **Which known card left a hidden hand.** When any card leaves a hand the viewer cannot see face down (into the resource row or a deck), the viewer loses track of every card it knew in that hand, and each is removed from the file ([R-17], [W-63]). Removing only the card that left would name it. It applies even when the card was revealed to the viewer a moment before. No block or `ref` attribute names a card in a hidden hand ([R-09], [§11.1](#111-state)), so a block written before the move cannot name the card either ([W-66]). A forgotten card comes back, as a fresh entity, only once the viewer sees it again ([W-43], [W-44]).
 - **Ids that carry history.** Entity ids carry no information and are renumbered by order of first use ([R-14]); a card that comes back from the deck is a new entity ([W-22]). Ids are per file: an id in one profile's file says nothing about the same id in another's ([§6.2](#62-entity-ids)), so two players' files cannot be joined to rebuild both hands.
@@ -1421,7 +1425,7 @@ What can change, and how:
 - **The envelope** (the syntax, the sections, the six record types, the header rules, the profiles and the redaction algorithm) changes only with the version. In 0.x a minor version MAY change it in a way that breaks older readers. From 2.0 on, only a major version may.
 - **The registries** (attributes, zones, relations, block kinds, set codes) grow by adding rows. A new row needs no new version.
 - **Blocks** are normative in their kind and their fields: the block kind registry gives each kind a field contract ([§13.1](#131-block-fields)), and it grows by adding kinds, like every registry. An existing kind's contract changes only with the version.
-- **The wording** of block `text` and of `STORY` is advisory and never normative. The one exception is a `name` block's `text`, which is the chosen name ([W-54]).
+- **The wording** of block `text` and of `STORY` is advisory and never normative. The exceptions are a `name` block's `text`, which is the chosen name, and a `choice` block's `text`, which is the chosen option ([W-54]).
 
 - **[P-22]** A reader MUST keep attributes it does not know, and MUST accept block kinds, zones, relations and set codes it does not know.
 
@@ -1790,7 +1794,7 @@ means for the kind where the general meaning of [§13.1](#131-block-fields) is n
 | `resource` | Cards are put into the resource row. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose resources they become. `src`: The card whose ability resourced them; absent for the resources of setup and regroup. `targets`: The resourced cards. `amount`: The cards resourced. `group`: Shared by resources chosen at the same time, such as at setup. |
 | `search` | A deck is searched. A search is a search block only, never also a look block. | `p`, `src`, `amount` | `targets`, `options` | `p`: The searching seat. `src`: The card whose ability searched. `targets`: The cards chosen. `options`: The cards looked at. `amount`: How many cards were looked at. |
 | `look` | Cards are looked at, other than in a search. | `p`, `targets`, `amount` | `src` | `p`: The seat that looked. `src`: The card whose ability let it look. `targets`: The cards looked at. `amount`: How many cards were looked at. |
-| `choice` | A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order. | `p` | `src`, `targets`, `options`, `amount`, `group` | `p`: The choosing seat. `src`: The card whose ability asked for the choice. `targets`: What was chosen. `options`: What could have been chosen. `amount`: The number chosen, when the choice is a number. `group`: Shared by blind choices made without seeing each other. |
+| `choice` | A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order. | `p` | `src`, `targets`, `options`, `amount`, `group`, `text` | `p`: The choosing seat. `src`: The card whose ability asked for the choice. `targets`: What was chosen. `options`: What could have been chosen. `amount`: The number chosen, when the choice is a number. `group`: Shared by blind choices made without seeing each other. `text`: The option chosen, in the words both seats were shown (the label of a mode, a yes or a no), and nothing else. |
 | `name` | A name is chosen. | `p`, `src`, `text` | — | `p`: The naming seat. `src`: The card whose ability asked for the name. `text`: The chosen name, and nothing else. |
 | `shuffle` | A deck is shuffled, with or without entities shuffled into it. | `p`, `amount` | `src`, `targets` | `p`: The seat whose deck it is. `src`: The card whose ability shuffled it. `targets`: The entities shuffled into the deck. `amount`: The entities shuffled into the deck: 0 when none were. |
 | `pass` | A seat passes. | `p` | — | `p`: The passing seat. |
@@ -1830,7 +1834,7 @@ In release order.
 - **Effect audiences.** An effect entity's `to` is fixed when it is created ([W-31]). An effect whose source is revealed later stays hidden from the seat that did not know the source.
 - **A seat's own deck order in its own file.** `deckOrder` is in a `full` file only ([W-69]), which a player gets only when every seat agrees ([H-05]). A player who wants to study their own draws after a game, without the opponent's hand, has no file for it yet: it would be a `perspective` file that keeps its own seat's `deckOrder`, served only once the game is over.
 - **Cards a seat knows in a deck.** A deck card is an entity only while someone looks at it ([§7.1](#71-what-is-an-entity)), and it has no place a `perspective` file shows ([R-18]). A seat that looked at the top of its deck and put the cards back in an order it chose knows its next draws; its file does not say so.
-- **What a choice chose.** A `choice` block says who chose and, for a choice among cards, which ([§22.4](#224-block-kinds)). The label of a chosen mode ("deal 2 damage", "top of the deck") is `text`, which a redactor removes ([R-09]), so a `perspective` or `public` file holds the result of the choice on the board but not its name.
+- **What a choice offered.** A `choice` block says who chose, what was chosen (its `text`, or its `targets` for a choice among cards) and, for cards, what could have been chosen (`options`). The labels of the options that were not chosen, and the wording of the question, are not recorded.
 - **Multiplayer.** Games with more than two players are out of scope ([§1](#1-introduction-and-terminology)).
 
 ---
@@ -2041,7 +2045,7 @@ it is revealed:
 {"t":"reveal","e":6,"card":"HMW#218","to":"all"}
 {"t":"set","e":6,"zone":"discard","a":{"kind":"event"}}
 {"t":"block","id":18,"kind":"play","p":1,"src":6,"targets":[10]}
-{"t":"block","id":19,"kind":"choice","p":2,"src":6,"parent":18}
+{"t":"block","id":19,"kind":"choice","p":2,"src":6,"parent":18,"text":"Top of the deck"}
 {"t":"block","id":20,"kind":"defeat","p":1,"src":6,"targets":[12],"parent":18}
 {"t":"remove","e":12}
 {"t":"remove","e":10}

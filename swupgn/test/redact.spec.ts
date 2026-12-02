@@ -248,6 +248,33 @@ describe('redact', function () {
         ]);
     });
 
+    it('[R-09] keeps the option a choice block chose, in every view, unless one of its references was dropped', function () {
+        // tiny: P2 chooses "Top of the deck" for a card in play, and the block's src is known to everyone
+        for (const view of [1, 2, 'public'] as View[]) {
+            const written = serialize(redact(parse(read('tiny.full.swupgn')), view));
+            expect(written.split('\n').filter((l) => l.includes('"kind":"choice"'))
+                .map((l) => JSON.parse(l).text)).withContext(String(view))
+                .toEqual(['Top of the deck']);
+            expect(validate(written).level).toBe('valid');
+        }
+        // the same choice asked by a card only seat 1 can see: its label is that card's wording, so it goes with the reference
+        const hidden = fullFile([...BOARD,
+            { t: 'create', e: 3, zone: 'hand', owner: 1, card: 'SOR#095', to: [1] },
+            { t: 'block', id: 1, kind: 'choice', p: 1, src: 3, text: 'Deal 2 damage' },
+            { t: 'block', id: 2, kind: 'choice', p: 1, text: 'Yes' },
+            { t: 'step', seq: 0 }]);
+        const blocks = (view: View) => redact(hidden, view).records.filter((r) => r.t === 'block');
+        expect(blocks(1)).toEqual([
+            jasmine.objectContaining({ id: 1, src: 3, text: 'Deal 2 damage' }), jasmine.objectContaining({ id: 2, text: 'Yes' }),
+        ]);
+        for (const view of [2, 'public'] as View[]) {
+            const [asked, plain] = blocks(view) as unknown as Record<string, unknown>[];
+            expect(Object.keys(asked).sort()).withContext(String(view))
+                .toEqual(['id', 'kind', 'p', 't']);
+            expect(plain.text).toBe('Yes');
+        }
+    });
+
     it('[R-09] drops the text of a block with no references (a pass block whose text names a hidden card)', function () {
         const lines = read('tiny.full.swupgn').split('\n');
         const i = lines.findIndex((l) => l.includes('"kind":"pass"'));

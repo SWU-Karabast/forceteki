@@ -40,6 +40,9 @@ export const BLOCK_REFERENCE_FIELDS: readonly BlockField[] = ['src', 'targets', 
 
 export interface BlockFieldRule {
     use: 'required' | 'optional';
+
+    /** Only on `text`: whether a redactor keeps it ([R-09]). Absent means it never does. */
+    shown?: 'always' | 'withReferences';
     meaning?: string;
 }
 
@@ -106,6 +109,19 @@ export function seesInto(zone: string | undefined, seat: number | undefined, vie
         return false;
     }
     return (viewer !== null && seat === viewer ? def.ownerSees : def.opponentSees) !== 'count';
+}
+
+const TEXT_SHOWN: ReadonlyMap<string, 'always' | 'withReferences'> = new Map(
+    BLOCK_KINDS.flatMap((k) => (k.fields.text?.shown === undefined ? [] : [[k.name, k.fields.text.shown] as [string, 'always' | 'withReferences']]))
+);
+
+/**
+ * Whether a block of this kind keeps its `text` outside a `full` file ([R-09]): `always` (the chosen name of a `name`
+ * block), `withReferences` (the option of a `choice` block, unless the redactor dropped one of its references), or
+ * undefined for every other kind and every kind the registry does not list.
+ */
+export function blockTextShown(kind: string): 'always' | 'withReferences' | undefined {
+    return TEXT_SHOWN.get(kind);
 }
 
 /** The visibility class of an attribute. Unregistered names (including every x_ extension) are identity. */
