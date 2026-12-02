@@ -81,17 +81,17 @@ describe('registry', function () {
         expect(contract('draw')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
         expect(contract('pass')).toEqual({ p: 'required' });
         expect(contract('regroup')).toEqual({});
-        expect(contract('name')).toEqual({ p: 'required', src: 'required', text: 'required' });
+        expect(contract('name')).toEqual({ p: 'required', src: 'optional', text: 'required' });
         expect(contract('control')).toEqual({ p: 'required', src: 'optional', targets: 'required', group: 'optional' });
         expect(contract('return')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional', how: 'optional' });
         expect(contract('token')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
-        expect(contract('deck')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', how: 'required', group: 'optional' });
+        expect(contract('deck')).toEqual({ p: 'required', src: 'optional', targets: 'optional', amount: 'required', how: 'required', group: 'optional' });
         expect(contract('plan')).toEqual({ p: 'required' });
         expect(contract('blast')).toEqual({ p: 'required' });
         // a seat told to discard from an empty hand has discarded nothing, and still discarded (CR 1.14.6)
         expect(contract('discard').targets).toBe('optional');
-        expect(contract('exhaust')).toEqual({ p: 'required', src: 'required', targets: 'required' });
-        expect(contract('ready')).toEqual({ p: 'required', src: 'required', targets: 'required' });
+        expect(contract('exhaust')).toEqual({ p: 'required', src: 'optional', targets: 'required' });
+        expect(contract('ready')).toEqual({ p: 'required', src: 'optional', targets: 'required' });
         for (const counted of ['resource', 'discard', 'shuffle', 'return']) {
             expect(contract(counted).amount).toBe('required', counted);
         }

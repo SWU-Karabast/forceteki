@@ -120,8 +120,8 @@ export const blockKinds = [
                 "meaning": "The seat that controls the ability."
             },
             "src": {
-                "use": "required",
-                "meaning": "The card (or base) whose ability it is."
+                "use": "optional",
+                "meaning": "The card (or base) whose ability it is. Absent only when that card is no entity when the block is written ([W-72])."
             },
             "targets": {
                 "use": "optional",
@@ -194,8 +194,8 @@ export const blockKinds = [
                 "meaning": "The seat whose card healed it."
             },
             "src": {
-                "use": "required",
-                "meaning": "The card that healed it."
+                "use": "optional",
+                "meaning": "The card that healed it. Absent only when that card is no entity when the block is written ([W-72])."
             },
             "targets": {
                 "use": "required",
@@ -347,8 +347,8 @@ export const blockKinds = [
                 "meaning": "The seat whose card exhausted them."
             },
             "src": {
-                "use": "required",
-                "meaning": "The card whose ability exhausted them."
+                "use": "optional",
+                "meaning": "The card whose ability exhausted them. Absent only when that card is no entity when the block is written ([W-72])."
             },
             "targets": {
                 "use": "required",
@@ -365,8 +365,8 @@ export const blockKinds = [
                 "meaning": "The seat whose card readied them."
             },
             "src": {
-                "use": "required",
-                "meaning": "The card whose ability readied them."
+                "use": "optional",
+                "meaning": "The card whose ability readied them. Absent only when that card is no entity when the block is written ([W-72])."
             },
             "targets": {
                 "use": "required",
@@ -493,8 +493,8 @@ export const blockKinds = [
                 "meaning": "The searching seat."
             },
             "src": {
-                "use": "required",
-                "meaning": "The card whose ability searched."
+                "use": "optional",
+                "meaning": "The card whose ability searched. Absent only when that card is no entity when the block is written ([W-72])."
             },
             "targets": {
                 "use": "optional",
@@ -576,8 +576,8 @@ export const blockKinds = [
                 "meaning": "The naming seat."
             },
             "src": {
-                "use": "required",
-                "meaning": "The card whose ability asked for the name."
+                "use": "optional",
+                "meaning": "The card whose ability asked for the name. Absent only when that card is no entity when the block is written ([W-72])."
             },
             "text": {
                 "use": "required",
@@ -621,12 +621,12 @@ export const blockKinds = [
                 "meaning": "The card whose ability put them there."
             },
             "targets": {
-                "use": "required",
-                "meaning": "The cards, in the order they were put there: of cards put on top, the last is the new top card."
+                "use": "optional",
+                "meaning": "The cards, in the order they were put there: of cards put on top, the last is the new top card. Only a card that is still an entity is named: a card that a look showed at an earlier step is no entity when it is put there ([W-24]), and is counted in `amount` only."
             },
             "amount": {
                 "use": "required",
-                "meaning": "The cards put there."
+                "meaning": "The cards put there, named in `targets` or not."
             },
             "how": {
                 "use": "required",
