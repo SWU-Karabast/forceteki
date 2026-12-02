@@ -76,7 +76,9 @@ describe('BoardProjector effects and ability uses', function() {
                     kind: 'effect',
                     src: idOf(context.boldResistance),
                     targets: [idOf(context.wampa)],
-                    duration: 'phase'
+                    duration: 'phase',
+                    // what the effect does, in the engine's words for it (W-31); it names no card (W-70)
+                    text: 'modify stats'
                 });
 
                 context.moveToRegroupPhase();
@@ -141,7 +143,8 @@ describe('BoardProjector effects and ability uses', function() {
                     kind: 'effect',
                     src: idOf(context.sneakAttack),
                     targets: [idOf(context.battlefieldMarine)],
-                    duration: 'delayed'
+                    duration: 'delayed',
+                    text: 'delayed effect'
                 });
                 expect(delayed[0].owner).toBe(1);
 

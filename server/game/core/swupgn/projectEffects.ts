@@ -45,15 +45,29 @@ export function projectEffects(
         if (isRecorded(effect) && effect.source.isCard()) {
             sources?.add(effect.source);
             const key = state.effectKey(effect.uuid);
-            if (!state.hasEntity(key)) {
-                // the audience is the source's at creation (W-31), frozen in state on first sight
-                state.widen(key, cardAudienceOf(effect.source));
-            }
+            // the audience is the source's (W-31): it widens when more seats come to know the source, and never narrows
+            state.widen(key, cardAudienceOf(effect.source));
             const id = state.entityIdFor(key);
             entities[String(id)] = projectEffect(effect, effect.source, key, seatOf, state, cardEntityId);
         }
     }
     return entities;
+}
+
+const wordsByType = new Map<string, string>();
+
+/**
+ * What the effect does, in words (W-31): the engine's name for the kind of effect, such as `cannot attack` or
+ * `modify stats`. It names no card (W-70).
+ */
+function wordsOf(effect: OngoingEffect): string {
+    const type: string = effect.impl.type;
+    let words = wordsByType.get(type);
+    if (words === undefined) {
+        words = type.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+        wordsByType.set(type, words);
+    }
+    return words;
 }
 
 function isRecorded(effect: OngoingEffect): boolean {
@@ -83,6 +97,7 @@ function projectEffect(effect: OngoingEffect, source: Card, key: string, seatOf:
     }
     a.targets = targetsOf(effect, seatOf, cardEntityId);
     a.duration = durationOf(effect);
+    a.text = wordsOf(effect);
     return { owner: seatOrFail(seatOf, source.controller), to, a };
 }
 
