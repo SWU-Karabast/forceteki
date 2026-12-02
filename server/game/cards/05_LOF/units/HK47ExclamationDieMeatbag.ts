@@ -18,8 +18,11 @@ export default class HK47ExclamationDieMeatbag extends NonLeaderUnitCard {
             title: 'Deal 1 damage to its controller\'s base',
             when: {
                 onCardDefeated: (event, context) => {
+                    // A unit that was in play when it was defeated, not a face-down card defeated as a resource
                     const defeated = cardStates.getLastKnownProperties(event.cardRef);
-                    return defeated.isUnitCard() && defeated.controller !== context.player;
+                    return defeated.isUnit() &&
+                      defeated.wasInPlay() &&
+                      defeated.controller !== context.player;
                 }
             },
             immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({

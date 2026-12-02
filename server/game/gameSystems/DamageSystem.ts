@@ -53,12 +53,24 @@ export interface IAbilityDamageProperties extends IDamagePropertiesBase {
      * been applied to the total amount being distributed.
      */
     ignoreAbilityDamageIncrease?: boolean;
+
+    /**
+     * If true, the ability deals any excess damage somewhere else (e.g. Breach with an Overwhelm unit), so the
+     * target is dealt only enough damage to defeat it (CR 9.0 1.9.11.A). See {@link DamageSystem.getDamageAmountDealtToCard}.
+     */
+    excessDamageRedirected?: boolean;
 }
 
 /** Used for abilities that use the excess damage from another instance of damage (currently just Blizzard Assault AT-AT) */
 export interface IExcessDamageProperties extends IDamagePropertiesBase {
     type: DamageType.Excess;
     sourceEventForExcessDamage: any;
+
+    /** Overrides the excess damage amount, e.g. when a damage modification effect changes it */
+    amount?: number;
+
+    /** The source of the damage, if different from the card that triggered the ability */
+    source?: Card;
 }
 
 /** Used for "standard" Overwhelm when the event will be using the excess damage from a resolved attack damage event */
@@ -100,7 +112,8 @@ export class DamageSystem<TContext extends AbilityContext = AbilityContext, TPro
         amount: null,
         type: DamageType.Ability,
         isIndirect: false,
-        isUnpreventable: false
+        isUnpreventable: false,
+        excessDamageRedirected: false
     };
 
     /**
@@ -120,8 +133,21 @@ export class DamageSystem<TContext extends AbilityContext = AbilityContext, TPro
         return damageSource.card ? [damageSource.card] : [];
     }
 
+    /**
+     * Returns how much damage an `onDamageDealt` event deals to its card, for abilities that care about the amount
+     * (e.g. "when you deal 4 or more damage to a unit or base"). When an effect says where excess damage goes (an
+     * Overwhelm attacker's combat damage, or ability damage with `excessDamageRedirected`), the unit is dealt only
+     * enough damage to defeat it and the excess is dealt by a separate event (CR 9.0 1.9.11.A). Otherwise the unit
+     * is dealt the full amount, even beyond its remaining HP.
+     */
+    public static getDamageAmountDealtToCard(event): number {
+        Contract.assertTrue(event.name === EventName.OnDamageDealt);
+
+        return DamageSystem.getDamageAmountFromEvent(event) - (event.redirectedExcessDamage ?? 0);
+    }
+
     public eventHandler(event): void {
-        const eventDamageAmount = this.getDamageAmountFromEvent(event);
+        const eventDamageAmount = DamageSystem.getDamageAmountFromEvent(event);
 
         event.damageDealt = event.card.addDamage(eventDamageAmount, event.damageSource);
 
@@ -134,7 +160,8 @@ export class DamageSystem<TContext extends AbilityContext = AbilityContext, TPro
         event.availableExcessDamage = eventDamageAmount - event.damageDealt;
     }
 
-    private getDamageAmountFromEvent(event: any): number {
+    /** The amount of damage a damage event deals. Excess and Overwhelm damage events may read it from the event they came from. */
+    public static getDamageAmountFromEvent(event: any): number {
         if (event.amount != null) {
             return event.amount;
         }
@@ -218,11 +245,28 @@ export class DamageSystem<TContext extends AbilityContext = AbilityContext, TPro
 
         Contract.assertTrue(card.canBeDamaged());
 
-        const damageAmount = this.getDamageAmountFromEvent(event);
+        const damageAmount = DamageSystem.getDamageAmountFromEvent(event);
         event.availableExcessDamage = damageAmount - Math.min(damageAmount, card.remainingHp);
 
         // Check if the damage will defeat the card, this can be used by abilities (e.g. Tarfful) to determine if the card will be defeated or not
         event.willDefeat = damageAmount >= card.remainingHp && !card.hasOngoingEffect(EffectName.CannotBeDefeatedByDamage);
+
+        // Recorded at creation because availableExcessDamage is used up once the excess damage resolves (see getDamageAmountDealtToCard)
+        event.redirectedExcessDamage = event.willDefeat && card.isUnit() && this.isExcessDamageRedirected(card, properties)
+            ? damageAmount - card.remainingHp
+            : 0;
+    }
+
+    private isExcessDamageRedirected(card: Card, properties: IDamageProperties): boolean {
+        switch (properties.type) {
+            case DamageType.Combat:
+                // an Overwhelm attacker deals its excess combat damage to the defending player's base
+                return card !== properties.sourceAttack.attacker && properties.sourceAttack.hasOverwhelm();
+            case DamageType.Ability:
+                return !!properties.excessDamageRedirected;
+            default:
+                return false;
+        }
     }
 
     private addAttackDamagePropertiesToEvent(event: any, card: Card, context: TContext, properties: ICombatDamageProperties): void {
@@ -286,13 +330,17 @@ export class DamageSystem<TContext extends AbilityContext = AbilityContext, TPro
     private addExcessDamagePropertiesToEvent(event: any, card: Card, context: TContext, properties: IExcessDamageProperties): void {
         const excessDamageSource: IDamagedOrDefeatedByAbility = {
             type: DamageSourceType.Ability,
-            player: context.player,
-            card: context.source,
+            player: properties.source?.controller ?? context.player,
+            card: properties.source ?? context.source,
             event
         };
 
         event.damageSource = excessDamageSource;
         event.sourceEventForExcessDamage = properties.sourceEventForExcessDamage;
+
+        if (properties.amount != null) {
+            event.amount = properties.amount;
+        }
     }
 
     private addAbilityDamagePropertiesToEvent(event: any, card: Card, context: TContext, properties: IAbilityDamageProperties): void {
@@ -311,6 +359,7 @@ export class DamageSystem<TContext extends AbilityContext = AbilityContext, TPro
         }
 
         event.isIndirect = properties.isIndirect;
+        event.excessDamageRedirected = !!properties.excessDamageRedirected;
         event.damageSource = abilityDamageSource;
 
         Contract.assertNotNullLike(properties.amount);

@@ -3,12 +3,11 @@ import { logger } from '../logger';
 import type { User } from '../utils/user/User';
 import { Contract } from '../game/core/utils/Contract';
 import type { ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { CardPool } from '../game/core/Constants';
-import { GamesToWinMode } from '../game/core/Constants';
-import { SwuGameFormat } from '../game/core/Constants';
+import type { CardPool, GamesToWinMode, SwuGameFormat } from '../game/core/Constants';
 import { MatchmakingCompetitivenessPreference } from '../game/core/Constants';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
 
+import { queueFormatKeys } from './MatchConfigurations';
 import type { IMatchmakingPlayerEntry, IMatchmakingRule } from './MatchmakingRules';
 import { getQueueMatchmakingStatus, MatchmakingRule } from './MatchmakingRules';
 import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
@@ -80,13 +79,8 @@ export class QueueHandler {
         this.queues = new Map<string, QueuedPlayer[]>();
         this.playerPreviousMatch = new Map<string, PreviousMatchEntry>();
 
-        for (const format of Object.values(SwuGameFormat)) {
-            for (const cardPool of Object.values(CardPool)) {
-                for (const gamesToWinMode of Object.values(GamesToWinMode)) {
-                    const key: IQueueFormatKey = { format, cardPool, gamesToWinMode };
-                    this.queues.set(JSON.stringify(key), []);
-                }
-            }
+        for (const key of queueFormatKeys) {
+            this.queues.set(this.queueKeyFor(key), []);
         }
 
         // Cleanup previous match entries periodically
@@ -250,32 +244,28 @@ export class QueueHandler {
         });
     }
 
+    /** Runs on the scheduler, whose guard logs anything this throws, so it does not catch its own errors. */
     private cleanupPreviousMatchEntries() {
-        try {
-            const now = this.scheduler.now();
-            const cooldownMs = QueueHandler.COOLDOWN_INTERVAL_SECONDS * 1000;
-            for (const [userId, matchEntry] of this.playerPreviousMatch.entries()) {
-                if (now - matchEntry.endTimestamp >= cooldownMs) {
-                    this.playerPreviousMatch.delete(userId);
-                }
+        const now = this.scheduler.now();
+        const cooldownMs = QueueHandler.COOLDOWN_INTERVAL_SECONDS * 1000;
+        for (const [userId, matchEntry] of this.playerPreviousMatch.entries()) {
+            if (now - matchEntry.endTimestamp >= cooldownMs) {
+                this.playerPreviousMatch.delete(userId);
             }
-        } catch (error) {
-            logger.error(`QueueHandler: Error cleaning up previous match entries: ${error}`);
         }
     }
 
-    /** Send a heartbeat signal to the FE for all connected clients */
+    /**
+     * Send a heartbeat signal to the FE for all connected clients. Only ever run on the scheduler, whose guard logs
+     * anything this throws, so it does not catch its own errors.
+     */
     public sendHeartbeat() {
-        try {
-            for (const [_queueKey, queue] of this.iterateQueues()) {
-                for (const player of queue) {
-                    if (player.socket) {
-                        this.sendPlayerHeartbeat(player);
-                    }
+        for (const [_queueKey, queue] of this.iterateQueues()) {
+            for (const player of queue) {
+                if (player.socket) {
+                    this.sendPlayerHeartbeat(player);
                 }
             }
-        } catch (error) {
-            logger.error(`QueueHandler: Error sending heartbeat: ${error}`);
         }
     }
 
@@ -309,8 +299,12 @@ export class QueueHandler {
         if (nextAnnouncementAt !== null) {
             this.preferenceAnnouncementTask = this.scheduler.setTimeout(() => {
                 this.preferenceAnnouncementTask = undefined;
-                this.sendHeartbeat();
-                this.scheduleNextPreferenceAnnouncement();
+                try {
+                    this.sendHeartbeat();
+                } finally {
+                    // the next announcement is still due even if this one failed
+                    this.scheduleNextPreferenceAnnouncement();
+                }
             }, nextAnnouncementAt - serverTime, { message: 'QueueHandler: error announcing expanded matchmaking preferences' });
         }
     }
@@ -512,8 +506,13 @@ export class QueueHandler {
         return player.searchStartedAt == null ? undefined : this.scheduler.now() - player.searchStartedAt;
     }
 
+    /** The map key for a queue, built field by field so it does not depend on the order a caller's object has them in. */
+    private queueKeyFor({ format, cardPool, gamesToWinMode }: IQueueFormatKey): string {
+        return JSON.stringify({ format, cardPool, gamesToWinMode });
+    }
+
     private getQueueByFormat(key: IQueueFormatKey): QueuedPlayer[] | null {
-        const queue = this.queues.get(JSON.stringify(key));
+        const queue = this.queues.get(this.queueKeyFor(key));
         Contract.assertNotNullLike(queue, `No queue found for ${this.queueKeyToString(key)}`);
         return queue;
     }

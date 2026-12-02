@@ -3,7 +3,7 @@ import type { Player } from '../../game/core/Player';
 import * as CardHelpers from '../../game/core/card/CardHelpers';
 import { Contract } from '../../game/core/utils/Contract';
 import type { ISwuDbFormatCardEntry, IDecklistInternal, IInternalCardEntry, ILeaderBaseInternal, IDeckListForLoading, ISwuDbFormatDecklist } from './DeckInterfaces';
-import { DeckSource } from './DeckInterfaces';
+import { DecklistSection, DeckSource } from './DeckInterfaces';
 import type { CardDataGetter } from '../cardData/CardDataGetter';
 import { cards } from '../../game/cards/Index';
 import { DeckLinkResolver } from './DeckLinkResolver';
@@ -116,23 +116,23 @@ export class Deck {
         this.sideboard = this.convertCardListToMap(sideboard, allCardIds);
     }
 
+    /** Whether `section` has a copy of the card to move to the other section. */
+    public hasCopyIn(section: DecklistSection, cardId: string): boolean {
+        const counts = section === DecklistSection.Deck ? this.deckCards : this.sideboard;
+        return (counts.get(cardId) ?? 0) > 0;
+    }
+
     public moveToDeck(cardId: string) {
-        const sideboardCount = this.sideboard.get(cardId);
+        Contract.assertTrue(this.hasCopyIn(DecklistSection.Sideboard, cardId), `The sideboard has no copy of '${cardId}' to move to the deck`);
 
-        Contract.assertNotNullLike(sideboardCount, `Card '${cardId}' is not in the decklist`);
-        Contract.assertFalse(sideboardCount === 0, `All copies of '${cardId}' are already in the deck and cannot be moved from sideboard`);
-
-        this.sideboard.set(cardId, sideboardCount - 1);
+        this.sideboard.set(cardId, this.sideboard.get(cardId) - 1);
         this.deckCards.set(cardId, this.deckCards.get(cardId) + 1);
     }
 
     public moveToSideboard(cardId: string) {
-        const deckCount = this.deckCards.get(cardId);
+        Contract.assertTrue(this.hasCopyIn(DecklistSection.Deck, cardId), `The deck has no copy of '${cardId}' to move to the sideboard`);
 
-        Contract.assertNotNullLike(deckCount, `Card '${cardId}' is not in the decklist`);
-        Contract.assertFalse(deckCount === 0, `All copies of '${cardId}' are already in the sideboard and cannot be moved from deck`);
-
-        this.deckCards.set(cardId, deckCount - 1);
+        this.deckCards.set(cardId, this.deckCards.get(cardId) - 1);
         this.sideboard.set(cardId, this.sideboard.get(cardId) + 1);
     }
 

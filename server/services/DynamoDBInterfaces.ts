@@ -97,6 +97,11 @@ export enum TimerVisibility {
     HideAll = 'hideAll',
 }
 
+export enum DateFormat {
+    MMDDYYYY = 'MMDDYYYY',
+    DDMMYYYY = 'DDMMYYYY',
+}
+
 export interface IUserPreferences {
     sound?: {
         muteAllSound?: boolean;
@@ -113,6 +118,10 @@ export interface IUserPreferences {
         muteChat?: boolean;
         cardLanguage?: CardImageLocale;
         timerVisibility?: TimerVisibility;
+
+        // Currently only relevant for moderators: it is used by the mod tools (user management,
+        // server controls). Outside of those, it only affects the username-change cooldown message.
+        dateFormat?: DateFormat;
 
         // Prompt-reduction settings: auto-resolve prompts that have only one sensible outcome.
         // Grouped so future automations (e.g. auto-select opponent for indirect damage,
@@ -171,14 +180,23 @@ export enum ServerRole {
 }
 
 export interface IServerRoleUserEntity {
+
+    /** The user's id, a uuid. */
     id: string;
+
+    /** Who the user is, for whoever reads the stored lists; the server does not use it. */
+    note?: string;
 }
 
-export interface IServerRoleUsersListsEntity {
-    admins: IServerRoleUserEntity[];
-    developers: IServerRoleUserEntity[];
-    moderators: IServerRoleUserEntity[];
-    contributors: IServerRoleUserEntity[];
+/** The users holding each server role, under the role's name (`admin`, `developer`, …). */
+export interface IServerRoleUsersListsEntity extends Record<ServerRole, IServerRoleUserEntity[]> {
+
+    /**
+     * When an admin last changed the lists through the server, as an ISO 8601 datetime, and that admin's id (a uuid).
+     * Absent while the lists have only been edited by hand. Checked by `ServerRoleUsersChangeStampSchema` when written.
+     */
+    updatedAt?: string;
+    updatedById?: string;
 }
 
 /**
@@ -190,6 +208,27 @@ export interface IServerSettingsEntity {
     /** When false, no new games may be created, joined or requeued. In-progress games are unaffected. */
     gamesEnabled: boolean;
     maintenanceMessage?: string;
+    updatedBy?: string;
+    updatedAt?: string;
+}
+
+/**
+ * Who a feature flag is turned on for. Every flag is an entry in the `flags` map of one item
+ * (`FEATURE_FLAG` / `GLOBAL`), keyed by `flag`; each change sets only its own entry, so admins changing
+ * different flags at the same time cannot overwrite each other. Which flags exist is defined in code
+ * (`server/utils/featureFlags/FeatureFlags.ts`); an entry for a flag that is no longer defined is ignored.
+ */
+export interface IFeatureFlagEntity {
+    flag: string;
+
+    /** On for every caller, anonymous ones included. While false, only the roles and users below get it. */
+    enabled: boolean;
+
+    /** On for signed-in users who pass the role check for any of these (an admin passes every one). */
+    roles: ServerRole[];
+
+    /** On for these signed-in users. */
+    userIds: string[];
     updatedBy?: string;
     updatedAt?: string;
 }
@@ -294,6 +333,7 @@ export interface IModActionEntity {
     cancelledAt?: string;
     cancelledById?: string;
     cancelledByUsername?: string;
+    relatedReportId?: string; // set when the action was issued from a player report ticket
 }
 
 export interface IActiveModActionCacheEntry {
@@ -321,4 +361,117 @@ export interface IUsernameChangeEntity {
     source: UsernameChangeSource;
     relatedModActionId?: string; // set when source is ForcedRename or UsernameChangedByModerator
     createdAt: string;
+}
+
+export enum PlayerReportStatus {
+    Open = 'Open',
+    Closed = 'Closed',
+}
+
+/** How a moderator resolved a player report when closing it. */
+export enum PlayerReportOutcome {
+    ActionTaken = 'ActionTaken',
+    NoAction = 'NoAction',
+    FalseReport = 'FalseReport',
+
+    /** The player let their timer run out on purpose; only tracked, no penalty is applied */
+    TimerAbuse = 'TimerAbuse',
+}
+
+/** Which side of a report a player is on, used by the per-player report index. */
+export enum PlayerReportRole {
+    ReportSubmitter = 'ReportSubmitter',
+    ReportedPlayer = 'ReportedPlayer',
+}
+
+export enum PlayerReportLogKind {
+    Chat = 'Chat',
+    Game = 'Game',
+}
+
+export interface IPlayerReportEntity {
+    id: string;
+    createdAt: string;
+    status: PlayerReportStatus;
+
+    reporterId: string;
+    reporterUsername: string;
+    reportedPlayerId: string;
+    reportedPlayerUsername: string;
+
+    /** PlayerReportType chosen by the reporter */
+    offense: string;
+    description: string;
+
+    lobbyId: string;
+    gameId?: string;
+    gameFormat: string;
+    matchType: string;
+    gameStepsSinceLastUndo?: number;
+
+    /** Snapshots at creation time, so the ticket shows them without extra lookups */
+    reportedPlayerPriorReportCount: number;
+
+    /** False reports the reporter filed in the PlayerReportService.RecentFalseReportDays before this one */
+    reporterRecentFalseReportCount: number;
+
+    closedAt?: string;
+    closedById?: string;
+    closedByUsername?: string;
+    outcome?: PlayerReportOutcome;
+    closingNote?: string;
+
+    reopenedAt?: string;
+    reopenedByUsername?: string;
+
+    /** Set when the retention cleanup removed the chat and game logs */
+    logsDeletedAt?: string;
+}
+
+/** Progress of the player report retention cleanup, so each run only looks at new expiry buckets */
+export interface IPlayerReportCleanupCursor {
+
+    /** Last YYYY-MM-DD log expiry bucket that has been processed */
+    lastLogDay: string;
+
+    /** Last YYYY-MM closed-report bucket whose reports have been deleted */
+    lastMetadataMonth: string;
+
+    /** When the cleanup last ran, so a restart can tell whether a weekly run was missed */
+    lastRunAt?: string;
+}
+
+export interface IPlayerReportLogLine {
+    at: string;
+
+    /** Players referenced by the line (the speaker for chat lines), used to highlight a selected player */
+    playerIds: string[];
+    text: string;
+}
+
+export interface IPlayerReportLogEntity {
+    reportId: string;
+    kind: PlayerReportLogKind;
+    lines: IPlayerReportLogLine[];
+
+    /** True when the oldest lines were dropped to stay within the storage limit */
+    truncated: boolean;
+}
+
+/** Lightweight pointer stored under the player's partition so reports by/against a player can be listed. */
+export interface IPlayerReportIndexEntity {
+    reportId: string;
+    playerId: string;
+    role: PlayerReportRole;
+    createdAt: string;
+    offense: string;
+    status: PlayerReportStatus;
+    outcome?: PlayerReportOutcome;
+
+    /**
+     * The match the report was filed in, copied from the report. Lets several reports from one match be grouped
+     * (e.g. counted once for a player) without reading every report record.
+     */
+    lobbyId: string;
+    gameId?: string;
 }
