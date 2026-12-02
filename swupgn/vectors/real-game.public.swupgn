@@ -5,7 +5,7 @@
 [Date "2026-12-02T12:00:00.000Z"]
 [EndDate "2026-12-02T12:40:00.000Z"]
 [CardPool "ASH,HMW,IBH,IC27,JTL,LAW,LOF,SEC,SHD,SOR,TS26,TWI"]
-[Engine "forceteki@b33b5bee0"]
+[Engine "forceteki@e91e0127c"]
 [P1Id "sha256:8849aa57ad283a2eb0d1a026cd1fa670ad8d48cf6b7cb55db80a6ef70960abb8"]
 [P2Id "sha256:d484debd88f2263d58ca8abbccc39bdd155f07d2b6ef472275312d173460ddf1"]
 [P1 "Player 1"]
@@ -163,10 +163,10 @@
 {"t":"set","e":17,"zone":"ground","a":{"pos":0,"exhausted":true,"damage":0,"power":2,"hp":2}}
 {"t":"block","id":28,"kind":"play","p":1,"src":17,"amount":2}
 {"t":"step","seq":16}
-{"t":"block","id":29,"kind":"choice","p":1,"src":17,"parent":28,"text":"Ready a friendly resource"}
-{"t":"block","id":30,"kind":"trigger","p":1,"src":17,"parent":28,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":29,"kind":"trigger","p":1,"src":17,"parent":28,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":30,"kind":"choice","p":1,"src":17,"parent":29,"text":"Ready a friendly resource"}
 {"t":"set","e":6,"a":{"exhausted":false}}
-{"t":"block","id":31,"kind":"ready","p":1,"src":17,"parent":30}
+{"t":"block","id":31,"kind":"ready","p":1,"src":17,"parent":29}
 {"t":"set","e":"g","a":{"active":2}}
 {"t":"step","seq":17}
 {"t":"block","id":32,"kind":"pass","p":2}
@@ -402,11 +402,11 @@
 {"t":"set","e":28,"a":{"pos":2}}
 {"t":"block","id":91,"kind":"defeat","p":1,"targets":[17],"how":"unique"}
 {"t":"step","seq":55}
-{"t":"block","id":92,"kind":"choice","p":1,"src":30,"parent":90,"text":"Exhaust a unit"}
-{"t":"block","id":93,"kind":"trigger","p":1,"src":30,"parent":90,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":92,"kind":"trigger","p":1,"src":30,"parent":90,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":93,"kind":"choice","p":1,"src":30,"parent":92,"text":"Exhaust a unit"}
 {"t":"step","seq":56}
 {"t":"set","e":23,"a":{"exhausted":true}}
-{"t":"block","id":94,"kind":"exhaust","p":1,"src":30,"targets":[23],"parent":93}
+{"t":"block","id":94,"kind":"exhaust","p":1,"src":30,"targets":[23],"parent":92}
 {"t":"set","e":"g","a":{"active":2,"lastPass":null}}
 {"t":"step","seq":57}
 {"t":"step","seq":58}
@@ -436,12 +436,12 @@
 {"t":"set","e":"g","a":{"active":1,"lastPass":2}}
 {"t":"step","seq":62}
 {"t":"block","id":102,"kind":"pass","p":1}
-{"t":"block","id":103,"kind":"trigger","p":1,"src":27}
 {"t":"set","e":"g","a":{"phase":"regroup","active":null,"lastPass":null}}
 {"t":"set","e":30,"a":{"pos":2}}
 {"t":"set","e":28,"zone":"discard","a":{"pos":4,"exhausted":null,"damage":null,"power":null,"hp":null,"keywords":null}}
-{"t":"block","id":104,"kind":"regroup"}
-{"t":"block","id":105,"kind":"defeat","p":1,"src":27,"targets":[28],"how":"effect","parent":103}
+{"t":"block","id":103,"kind":"regroup"}
+{"t":"block","id":104,"kind":"trigger","p":1,"src":27,"parent":103}
+{"t":"block","id":105,"kind":"defeat","p":1,"src":27,"targets":[28],"how":"effect","parent":104}
 {"t":"remove","e":29}
 {"t":"set","e":"p1","a":{"deckCount":10,"handCount":2}}
 {"t":"set","e":"p2","a":{"deckCount":8,"handCount":4}}

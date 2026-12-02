@@ -120,7 +120,7 @@ describe('parse', () => {
                     n++;
                 }
             }
-            expect(n).toBe(32);
+            expect(n).toBe(36);
         });
     });
 
