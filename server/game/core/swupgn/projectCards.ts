@@ -123,24 +123,41 @@ export function assignPlaces(
         }
     }
     for (const zone of placeZones) {
-        const held = zone.cards;
-        const fromTheEnd = zone.name === ZoneName.Deck;
-        for (let i = 0; i < held.length; i++) {
-            const card = held[fromTheEnd ? held.length - 1 - i : i];
-            const entity = entityOf(card);
-            if (entity === undefined) {
-                continue;
-            }
-            // the group of SPEC §7.3: the same zone, seat (controller, or owner) and parent
-            const parent = typeof entity.parent === 'number' ? entity.parent : 0;
-            const group = ((parent * 16) + (zoneCodes.get(entity.zone ?? '') ?? 0)) * 4 + (entity.controller ?? entity.owner ?? 0);
-            const pos = placeCounters.get(group) ?? 0;
-            placeCounters.set(group, pos + 1);
-            if (entity.a.pos !== pos) {
-                place(card, entity, pos);
-            }
+        assignZonePlaces(zone, zone.cards, entityOf, place, placeCounters);
+    }
+}
+
+/**
+ * `assignPlaces` for the cards one engine zone holds (`held`, its `cards` as the caller read them). `counters` holds
+ * how many entities of each group were counted so far, by a number that names the group, and is counted on: empty, it
+ * holds the zone's own groups afterwards. Returns how many of the zone's cards have an entity.
+ */
+export function assignZonePlaces(
+    zone: Zone,
+    held: readonly Card[],
+    entityOf: (card: Card) => Entity | undefined,
+    place: (card: Card, entity: Entity, pos: number) => void,
+    counters: Map<number, number>
+): number {
+    const fromTheEnd = zone.name === ZoneName.Deck;
+    let found = 0;
+    for (let i = 0; i < held.length; i++) {
+        const card = held[fromTheEnd ? held.length - 1 - i : i];
+        const entity = entityOf(card);
+        if (entity === undefined) {
+            continue;
+        }
+        found++;
+        // the group of SPEC §7.3: the same zone, seat (controller, or owner) and parent
+        const parent = typeof entity.parent === 'number' ? entity.parent : 0;
+        const group = ((parent * 16) + (zoneCodes.get(entity.zone ?? '') ?? 0)) * 4 + (entity.controller ?? entity.owner ?? 0);
+        const pos = counters.get(group) ?? 0;
+        counters.set(group, pos + 1);
+        if (entity.a.pos !== pos) {
+            place(card, entity, pos);
         }
     }
+    return found;
 }
 
 /** The card's entity id when `entities` (a board `projectCards` filled) holds it; undefined otherwise, and no id is assigned. */

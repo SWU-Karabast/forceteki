@@ -3,12 +3,13 @@ import type { Attack } from '../attack/Attack';
 import type { Card } from '../card/Card';
 import type { Game } from '../Game';
 import type { Player } from '../Player';
+import type { Zone } from '../../Interfaces';
 import { PhaseName, SwuGameFormat, ZoneName } from '../Constants';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import type { AudienceTracker, LookFilter } from './AudienceTracker';
 import type { SwuPgnWriterState } from './SwuPgnWriterState';
 import type { ICardAudiences, SeatOf } from './projectCards';
-import { assignPlaces, cardAudience, parentOf, projectCardEntity, projectCards, projectedCardId, seatAmong, zoneOfEntity } from './projectCards';
+import { assignPlaces, assignZonePlaces, cardAudience, parentOf, projectCardEntity, projectCards, projectedCardId, seatAmong, zoneOfEntity } from './projectCards';
 import { abilityUsesOf, projectEffects } from './projectEffects';
 import { countSwuPgnWriterStats, swuPgnWriterStats } from './SwuPgnWriterStats';
 import { cardIdOf } from './SwuPgnCardIds';
@@ -22,10 +23,27 @@ interface ICachedCard {
     /** `id` as the board's entity key. */
     readonly idKey: string;
     readonly zone: string;
+
+    /** The engine zone that held the card then: its places are counted again when the card is read again or loses its entity. */
+    readonly engineZone: Zone;
     readonly entity: Entity;
 
     /** The card that held it then: when either changes, so may the other. */
     readonly parent: Card | null;
+}
+
+/** An engine zone that holds card entities, as it was when their places were last counted. */
+interface IPlacedZone {
+    readonly zone: Zone;
+
+    /** The zone's cards then, in its order: a copy, since the engine may change the array it handed out in place. */
+    readonly cards: Card[];
+
+    /** The groups counted then, each by the number that names it. */
+    readonly groups: number[];
+
+    /** A card was read again here, or lost its entity here, since then. */
+    stale: boolean;
 }
 
 /**
@@ -49,6 +67,10 @@ interface ICachedCard {
  * `g`, `p1`, `p2` and the effect entities are re-projected every time (they are cheap); one equal to its last
  * projection keeps that object, so the diff skips it.
  *
+ * Places (`pos`) are read from the engine's zones, since a zone's order changes without its cards being marked. Every
+ * engine zone that holds entities is compared with its cards at the last count on every projection, and counted again
+ * only when they differ or when one of its cards was read again or lost its entity (`assignChangedPlaces`).
+ *
  * Only the cards that have entities, and the marked ones, are visited (`cardsToVisit`): a deck card nobody sees is
  * never touched. A projection that reads every card walks `game.allCards` and rebuilds the cache. `lastChanged` names
  * the entities written anew or removed since the board the writer last committed, so it diffs only those.
@@ -59,6 +81,19 @@ export class BoardProjector {
 
     /** Each seat's deck as it was last read, and the `deckOrder` written for it: a deck that did not change keeps its array. */
     private readonly deckOrders = new Map<Player, { cards: readonly Card[]; ids: string[] }>();
+
+    /** The engine zones that hold card entities, or held one when a card of theirs was last marked. */
+    private readonly placedZones = new Map<Zone, IPlacedZone>();
+
+    /** `placedZones` as a list: every projection walks it. */
+    private placedZoneList: IPlacedZone[] = [];
+
+    /** The engine zone each group of places was last counted in: a group counted in two zones is not counted zone by zone. */
+    private readonly groupZones = new Map<number, Zone>();
+
+    /** A group of places spans two engine zones: every zone is counted on every projection, until the cache is invalidated. */
+    private placesSpanZones = false;
+    private readonly placeCounters = new Map<number, number>();
     private rereadAll = true;
     private lastEffectChange = -1;
     private lastAttack: Attack | null = null;
@@ -147,6 +182,10 @@ export class BoardProjector {
         this.lastAlwaysProjected.clear();
         this.lastEffectSources.clear();
         this.lastEffectIds = [];
+        this.placedZones.clear();
+        this.placedZoneList = [];
+        this.groupZones.clear();
+        this.placesSpanZones = false;
     }
 
     /** `ending` selects the looks that end with this board: their deck cards are left out. */
@@ -206,10 +245,17 @@ export class BoardProjector {
             if (zone === null) {
                 if (cached !== undefined) {
                     this.cache.delete(card);
+                    this.markPlacesStale(cached.engineZone);
                     changed?.add(cached.idKey);
                     cardEntitiesChanged = true;
                 }
                 continue;
+            }
+            // a card with an entity is in a zone (`zoneOfEntity`)
+            const engineZone = card.zone;
+            this.markPlacesStale(engineZone);
+            if (cached !== undefined && cached.engineZone !== engineZone) {
+                this.markPlacesStale(cached.engineZone);
             }
             const key = this.state.cardKey(card);
             const parent = parentOf(card);
@@ -224,7 +270,7 @@ export class BoardProjector {
                 }
             }
             changed?.add(idKey);
-            this.cache.set(card, { key, id, idKey, zone, entity, parent: parent?.card ?? null });
+            this.cache.set(card, { key, id, idKey, zone, engineZone, entity, parent: parent?.card ?? null });
             this.reread.add(card);
             entities[idKey] = entity;
             if (countSwuPgnWriterStats) {
@@ -232,23 +278,7 @@ export class BoardProjector {
             }
         }
 
-        // places are read from the engine's zones on every projection: a card that leaves a zone moves the cards after
-        // it, and the resource row is reordered, without any of those cards being marked
-        assignPlaces(this.cache.keys(), (card) => this.cache.get(card)?.entity, (card, entity, pos) => {
-            if (this.reread.has(card)) {
-                // read anew on this pass, so no earlier board holds this object
-                entity.a.pos = pos;
-                return;
-            }
-            const cached = this.cache.get(card);
-            if (cached === undefined) {
-                return;
-            }
-            const moved: Entity = { ...entity, a: { ...entity.a, pos } };
-            this.cache.set(card, { ...cached, entity: moved });
-            entities[cached.idKey] = moved;
-            changed?.add(cached.idKey);
-        });
+        this.assignChangedPlaces(entities, changed);
 
         this.addTurnState(entities.g, seatOf, (card) => this.cache.get(card)?.id);
 
@@ -267,6 +297,113 @@ export class BoardProjector {
         this.lastEffectIds = effectIds;
         this.keepUnchangedAlwaysProjected(entities, ['g', 'p1', 'p2', ...effectIds], changed);
         return { seq: null, entities };
+    }
+
+    /** A card with an entity was read again in the engine zone, or lost its entity there: its places are counted again. */
+    private markPlacesStale(zone: Zone): void {
+        const placed = this.placedZones.get(zone);
+        if (placed !== undefined) {
+            placed.stale = true;
+            return;
+        }
+        const added: IPlacedZone = { zone, cards: [], groups: [], stale: true };
+        this.placedZones.set(zone, added);
+        this.placedZoneList.push(added);
+    }
+
+    /**
+     * Gives the card entities their places. They are read from the engine's zones on every projection: a card that
+     * leaves a zone moves the cards after it, and the resource row is reordered, without any of those cards being
+     * marked. A zone is counted again when it does not hold the cards it held at its last count in the same order, or
+     * when one of its cards was read again or lost its entity (`markPlacesStale`): an entity's group (its zone, seat
+     * and parent) changes only when its card is read again. The other zones' entities keep their places.
+     *
+     * That counts each zone by itself, which is `assignPlaces` as long as no group has entities in two engine zones.
+     * When one does, every zone is counted together, as `projectFull` counts them.
+     */
+    private assignChangedPlaces(entities: Board['entities'], changed: Set<string> | null): void {
+        const entityOf = (card: Card): Entity | undefined => this.cache.get(card)?.entity;
+        const place = (card: Card, entity: Entity, pos: number): void => {
+            if (this.reread.has(card)) {
+                // read anew on this pass, so no earlier board holds this object
+                entity.a.pos = pos;
+                return;
+            }
+            const cached = this.cache.get(card);
+            if (cached === undefined) {
+                return;
+            }
+            const moved: Entity = { ...entity, a: { ...entity.a, pos } };
+            this.cache.set(card, { ...cached, entity: moved });
+            entities[cached.idKey] = moved;
+            changed?.add(cached.idKey);
+        };
+
+        if (this.placesSpanZones) {
+            assignPlaces(this.cache.keys(), entityOf, place);
+            return;
+        }
+        // the zones that still hold an entity are moved up the list as it is walked
+        const list = this.placedZoneList;
+        let kept = 0;
+        for (const placed of list) {
+            const held = placed.zone.cards;
+            if (placed.stale || !sameCards(placed.cards, held)) {
+                const found = this.countZonePlaces(placed, held, entityOf, place);
+                if (found === null) {
+                    this.placesSpanZones = true;
+                    assignPlaces(this.cache.keys(), entityOf, place);
+                    return;
+                }
+                if (found === 0) {
+                    // it holds no entity: it is listed again when a card is read in it
+                    this.placedZones.delete(placed.zone);
+                    continue;
+                }
+            }
+            list[kept++] = placed;
+        }
+        list.length = kept;
+    }
+
+    /**
+     * Counts the places of one engine zone's entities and remembers what was counted. Returns how many of its cards
+     * have an entity, or null when one of its groups was counted in another zone: then its places are not its own to
+     * count.
+     */
+    private countZonePlaces(
+        placed: IPlacedZone,
+        held: readonly Card[],
+        entityOf: (card: Card) => Entity | undefined,
+        place: (card: Card, entity: Entity, pos: number) => void
+    ): number | null {
+        const { zone, cards, groups } = placed;
+        const counters = this.placeCounters;
+        counters.clear();
+        const found = assignZonePlaces(zone, held, entityOf, place, counters);
+        placed.stale = false;
+
+        for (const group of groups) {
+            if (!counters.has(group) && this.groupZones.get(group) === zone) {
+                this.groupZones.delete(group);
+            }
+        }
+        groups.length = 0;
+        for (const group of counters.keys()) {
+            const other = this.groupZones.get(group);
+            if (other === undefined) {
+                this.groupZones.set(group, zone);
+            } else if (other !== zone) {
+                return null;
+            }
+            groups.push(group);
+        }
+
+        cards.length = held.length;
+        for (let i = 0; i < held.length; i++) {
+            cards[i] = held[i];
+        }
+        return found;
     }
 
     /**
@@ -561,7 +698,7 @@ export class BoardProjector {
     private deckOrderOf(player: Player): string[] {
         const deck = player.drawDeck;
         const last = this.deckOrders.get(player);
-        if (last !== undefined && last.cards.length === deck.length && last.cards.every((card, i) => card === deck[i])) {
+        if (last !== undefined && sameCards(last.cards, deck)) {
             return last.ids;
         }
         const ids = deck.map((card) => cardIdOf(card));
@@ -594,6 +731,19 @@ export class BoardProjector {
  * marks it). The full-suite oracle found no exception. Should one appear, widen this, or the cache keeps the old value.
  */
 const inPlayZones: ReadonlySet<string> = new Set(['ground', 'space', 'base']);
+
+/** The same cards in the same order. */
+function sameCards(a: readonly Card[], b: readonly Card[]): boolean {
+    if (a.length !== b.length) {
+        return false;
+    }
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) {
+            return false;
+        }
+    }
+    return true;
+}
 
 /** In an arena (an upgrade, a pilot, a token on a unit) or a capture zone: a card another card can hold. */
 function canHaveParent(card: Card): boolean {

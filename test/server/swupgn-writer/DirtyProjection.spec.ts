@@ -385,6 +385,31 @@ describe('SWU-PGN dirty-entity projection', function() {
                     .toEqual(exhausted);
                 expectSameProjection(contextRef, 'after the cost');
             });
+
+            it('gives a row the engine reorders its new places, though no card of it is marked', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        resources: ['atst', 'cartel-spacer', 'pyke-sentinel', 'alliance-xwing', 'daring-raid', 'wampa']
+                    }
+                });
+                const { context } = contextRef;
+                const writer = writerOf(contextRef);
+                writer.flush();
+                const before = context.player1.resources.slice();
+
+                // every resource is ready, so rearranging the row changes no card's state and marks none: it only
+                // puts the row in another order (what the engine does before it takes resources at random)
+                context.player1Object.getRandomResources(context.game.getFrameworkContext(), 1);
+                const after = context.player1.resources;
+                expect(before.some((card, i) => card !== after[i])).withContext('the row is in another order')
+                    .toBeTrue();
+
+                writer.flush();
+                expect(reread(contextRef).size).withContext('cards re-read')
+                    .toBe(0);
+                expectSameProjection(contextRef, 'after the row was reordered');
+            });
         });
 
         describe('when entities move, leave and come back', function () {
