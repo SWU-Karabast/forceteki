@@ -297,6 +297,29 @@ describe('redact', function () {
         }
     });
 
+    it('[R-03] an effect hidden with its source is created for the viewer when a reveal widens its audience (W-31)', function () {
+        const full = fullFile([...BOARD,
+            { t: 'create', e: 3, zone: 'hand', owner: 1, card: 'SOR#095', to: [1] },
+            { t: 'create', e: 4, owner: 1, to: [1], a: { kind: 'effect', src: 3, duration: 'phase', text: 'Costs 1 less' } },
+            { t: 'step', seq: 0 },
+            { t: 'reveal', e: 3, card: 'SOR#095', to: 'all' },
+            { t: 'set', e: 3, zone: 'ground', a: { kind: 'unit' } },
+            { t: 'reveal', e: 4, to: 'all' },
+            { t: 'step', seq: 1 }] as SwuRecord[]);
+        expect(validate(serialize(full)).issues).toEqual([]);
+        expect(apply(full.records).entities['4'].to).toBe('all');
+        expect(apply(full.records).entities['4'].card).toBeUndefined();
+        for (const view of [2, 'public'] as View[]) {
+            const written = serialize(redact(full, view));
+            // nothing of the effect before its source is known; then the effect as it is, naming the source
+            expect(written.split('\n').filter((l) => l.includes('"kind":"effect"'))).withContext(String(view))
+                .toEqual(['{"t":"create","e":4,"owner":1,"to":"all","a":{"kind":"effect","src":3,"duration":"phase","text":"Costs 1 less"}}']);
+            expect(validate(written).level).toBe('valid');
+        }
+        // the seat that knew it all along gets the reveal itself, with no card
+        expect(serialize(redact(full, 1))).toContain('{"t":"reveal","e":4,"to":"all"}');
+    });
+
     it('[R-09] drops the text of a block with no references (a pass block whose text names a hidden card)', function () {
         const lines = read('tiny.full.swupgn').split('\n');
         const i = lines.findIndex((l) => l.includes('"kind":"pass"'));

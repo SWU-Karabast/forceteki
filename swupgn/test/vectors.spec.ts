@@ -64,7 +64,7 @@ const KEY_ORDER: Record<string, string[]> = {
     remove: ['t', 'e'],
     reveal: ['t', 'e', 'card', 'to'],
     step: ['t', 'seq', 'ms'],
-    block: ['t', 'id', 'kind', 'p', 'src', 'targets', 'options', 'amount', 'parent', 'via', 'group', 'text'],
+    block: ['t', 'id', 'kind', 'p', 'by', 'src', 'targets', 'options', 'amount', 'how', 'parent', 'via', 'group', 'ability', 'text'],
     deck: ['p', 'leaders', 'base', 'complete', 'main', 'sideboard', 'order'],
     card: ['id', 'name', 'backSideName'],
     annotation: ['seq', 'text', 'nag', 'by', 'id', 'parent'],
@@ -317,7 +317,7 @@ describe('conformance vectors', function () {
                     });
 
                     it('writes every block by its kind\'s field contract (W-64, V-16)', function () {
-                        const fields = ['p', 'src', 'targets', 'options', 'amount', 'via', 'group', 'text'] as const;
+                        const fields = ['p', 'src', 'targets', 'options', 'amount', 'via', 'group', 'text', 'how', 'ability'] as const;
                         for (const l of jsonLines(parsed, 'RECORDS').filter((x) => x.value.t === 'block')) {
                             const kind = BLOCK_KINDS.find((k) => k.name === l.value.kind);
                             expect(kind).toBeDefined(`${file}:${l.line}: every vector block has a registered kind`);

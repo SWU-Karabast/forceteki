@@ -72,7 +72,7 @@ export interface RemoveRecord {
 export interface RevealRecord {
     t: 'reveal';
     e: number;
-    card: CardId;
+    card?: CardId;
     to: Audience;
 }
 export interface StepRecord {

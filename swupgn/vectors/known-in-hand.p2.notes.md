@@ -19,7 +19,7 @@ Review Focus 4 of the SDK plan: a known card bounced back into its owner's hand 
 | 8 | P2 plays Dragon's Might (`HMW#102`) on Vaughn. His When Defeated searches the top 3 of P1's deck, draws one (`SOR#210`), and puts a card from P1's hand on top of P1's deck: the Marine (`remove` of `full` 5, W-24). |
 | 9, 10 | Both pass. Regroup: P1 draws the Marine again, as a new entity `full` 19 (W-22), and `SOR#101`. |
 
-Captain Vaughn puts the card on top of the deck rather than shuffling it in. Putting a card from hand into a deck is not an occurrence of any registered block kind, so no block names it.
+Captain Vaughn puts the card on top of the deck rather than shuffling it in, so it is a `deck` block with `how` `top`, written before the `remove` (W-66). The two cards the search did not take go to the bottom of the deck: a `deck` block with `how` `bottom`. A file that is not P1's keeps both blocks and their `amount`, and loses their `targets`: the Marine is in a hand that is not the viewer's, and the searched cards were never shown to it (R-09).
 
 ## The point of the vector
 
@@ -46,9 +46,9 @@ Each line of `RECORDS` in `known-in-hand.p2.swupgn`, with the step of SPEC §11.
 | 45 | `{"t":"set","e":"p1","a":{"deckCount":25,"handCount":3,"credits":0,"force":false}}` | R-07 set of a known entity (full p1) | 52 |
 | 46 | `{"t":"set","e":"p2","a":{"deckCount":24,"handCount":4,"credits":0,"force":false}}` | R-07 set of a known entity (full p2) | 53 |
 | 47 | `{"t":"create","e":1,"zone":"base","owner":1,"card":"SOR#026","a":{"kind":"base","damage":0,"hp":30}}` | R-01 create, audience "all" holds viewer (full 1) | 54 |
-| 48 | `{"t":"create","e":2,"zone":"base","owner":1,"card":"SOR#005","a":{"kind":"leader","exhausted":false,"deploy…` | R-01 create, audience "all" holds viewer (full 2) | 55 |
+| 48 | `{"t":"create","e":2,"zone":"base","owner":1,"card":"SOR#005","a":{"kind":"leader","exhausted":false,"deployed"…` | R-01 create, audience "all" holds viewer (full 2) | 55 |
 | 49 | `{"t":"create","e":3,"zone":"base","owner":2,"card":"SOR#029","a":{"kind":"base","damage":0,"hp":28}}` | R-01 create, audience "all" holds viewer (full 3) | 56 |
-| 50 | `{"t":"create","e":4,"zone":"base","owner":2,"card":"SOR#010","a":{"kind":"leader","exhausted":false,"deploy…` | R-01 create, audience "all" holds viewer (full 4) | 57 |
+| 50 | `{"t":"create","e":4,"zone":"base","owner":2,"card":"SOR#010","a":{"kind":"leader","exhausted":false,"deployed"…` | R-01 create, audience "all" holds viewer (full 4) | 57 |
 | 51 | `{"t":"block","id":1,"kind":"shuffle","p":1,"amount":0}` | R-09 block 1 (shuffle), every reference kept | 58 |
 | 52 | `{"t":"block","id":2,"kind":"shuffle","p":2,"amount":0}` | R-09 block 2 (shuffle), every reference kept | 59 |
 | 53 | `{"t":"create","e":5,"zone":"hand","owner":2,"card":"TWI#226","to":[2]}` | R-01 create, audience [2] holds viewer (full 8) | 63 |
@@ -111,24 +111,26 @@ Each line of `RECORDS` in `known-in-hand.p2.swupgn`, with the step of SPEC §11.
 | 110 | `{"t":"block","id":19,"kind":"trigger","p":1,"src":14,"parent":17}` | R-09 block 19 (trigger), every reference kept | 120 |
 | 111 | `{"t":"block","id":20,"kind":"search","p":1,"src":14,"amount":3,"parent":19}` | R-09 block 20 (search); targets element dropped (full 16 is unmaterialized); targets removed: no element left; options element dropped (full 16 is unmaterialized); options element dropped (full 17 is unmaterialized); options element dropped (full 18 is unmaterialized); options removed: no element left | 124 |
 | 112 | `{"t":"block","id":21,"kind":"draw","p":1,"src":14,"amount":1,"parent":19}` | R-09 block 21 (draw); targets element dropped (full 16 is unmaterialized); targets removed: no element left | 126 |
-| 113 | `{"t":"remove","e":13}` | R-17 lose track (full 5, the moving card) | 129 |
-| 114 | `{"t":"remove","e":15}` | R-17 lose track (full 7) | 129 |
-| 115 | `{"t":"set","e":"p2","a":{"handCount":1}}` | R-07 set of a known entity (full p2) | 130 |
-| 116 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 131 |
-| 117 | `{"t":"step","seq":8}` | R-10 step | 132 |
-| 118 | `{"t":"block","id":22,"kind":"pass","p":1}` | R-09 block 22 (pass), every reference kept | 133 |
-| 119 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 134 |
-| 120 | `{"t":"step","seq":9}` | R-10 step | 135 |
-| 121 | `{"t":"block","id":23,"kind":"pass","p":2}` | R-09 block 23 (pass), every reference kept | 136 |
-| 122 | `{"t":"block","id":24,"kind":"regroup"}` | R-09 block 24 (regroup), every reference kept | 137 |
-| 123 | `{"t":"create","e":16,"zone":"hand","owner":2,"card":"SOR#132","to":[2]}` | R-01 create, audience [2] holds viewer (full 21) | 140 |
-| 124 | `{"t":"create","e":17,"zone":"hand","owner":2,"card":"SOR#134","to":[2]}` | R-01 create, audience [2] holds viewer (full 22) | 141 |
-| 125 | `{"t":"block","id":25,"kind":"draw","p":1,"amount":2,"parent":24,"group":1}` | R-09 block 25 (draw); targets element dropped (full 19 is unmaterialized); targets element dropped (full 20 is unmaterialized); targets removed: no element left | 142 |
-| 126 | `{"t":"block","id":26,"kind":"draw","p":2,"targets":[16,17],"amount":2,"parent":24,"group":1}` | R-09 block 26 (draw), every reference kept | 143 |
-| 127 | `{"t":"set","e":"p1","a":{"deckCount":23,"handCount":4}}` | R-07 set of a known entity (full p1) | 144 |
-| 128 | `{"t":"set","e":"p2","a":{"deckCount":22,"handCount":3}}` | R-07 set of a known entity (full p2) | 145 |
-| 129 | `{"t":"set","e":"g","a":{"phase":"regroup","active":null}}` | R-07 set of a known entity (full g) | 146 |
-| 130 | `{"t":"step","seq":10}` | R-10 step | 147 |
+| 113 | `{"t":"block","id":22,"kind":"deck","p":1,"src":14,"amount":2,"how":"bottom","parent":19}` | R-09 block 22 (deck); targets element dropped (full 17 is unmaterialized); targets element dropped (full 18 is unmaterialized); targets removed: no element left | 127 |
+| 114 | `{"t":"block","id":23,"kind":"deck","p":1,"src":14,"amount":1,"how":"top","parent":19}` | R-09 block 23 (deck); targets element dropped (full 5 is in a hand that is not the viewer's); targets removed: no element left | 130 |
+| 115 | `{"t":"remove","e":13}` | R-17 lose track (full 5, the moving card) | 131 |
+| 116 | `{"t":"remove","e":15}` | R-17 lose track (full 7) | 131 |
+| 117 | `{"t":"set","e":"p2","a":{"handCount":1}}` | R-07 set of a known entity (full p2) | 132 |
+| 118 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 133 |
+| 119 | `{"t":"step","seq":8}` | R-10 step | 134 |
+| 120 | `{"t":"block","id":24,"kind":"pass","p":1}` | R-09 block 24 (pass), every reference kept | 135 |
+| 121 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 136 |
+| 122 | `{"t":"step","seq":9}` | R-10 step | 137 |
+| 123 | `{"t":"block","id":25,"kind":"pass","p":2}` | R-09 block 25 (pass), every reference kept | 138 |
+| 124 | `{"t":"block","id":26,"kind":"regroup"}` | R-09 block 26 (regroup), every reference kept | 139 |
+| 125 | `{"t":"create","e":16,"zone":"hand","owner":2,"card":"SOR#132","to":[2]}` | R-01 create, audience [2] holds viewer (full 21) | 142 |
+| 126 | `{"t":"create","e":17,"zone":"hand","owner":2,"card":"SOR#134","to":[2]}` | R-01 create, audience [2] holds viewer (full 22) | 143 |
+| 127 | `{"t":"block","id":27,"kind":"draw","p":1,"amount":2,"parent":26,"group":1}` | R-09 block 27 (draw); targets element dropped (full 19 is unmaterialized); targets element dropped (full 20 is unmaterialized); targets removed: no element left | 144 |
+| 128 | `{"t":"block","id":28,"kind":"draw","p":2,"targets":[16,17],"amount":2,"parent":26,"group":1}` | R-09 block 28 (draw), every reference kept | 145 |
+| 129 | `{"t":"set","e":"p1","a":{"deckCount":23,"handCount":4}}` | R-07 set of a known entity (full p1) | 146 |
+| 130 | `{"t":"set","e":"p2","a":{"deckCount":22,"handCount":3}}` | R-07 set of a known entity (full p2) | 147 |
+| 131 | `{"t":"set","e":"g","a":{"phase":"regroup","active":null}}` | R-07 set of a known entity (full g) | 148 |
+| 132 | `{"t":"step","seq":10}` | R-10 step | 149 |
 
 ## `full` records that emit nothing
 
@@ -139,8 +141,8 @@ Each line of `RECORDS` in `known-in-hand.p2.swupgn`, with the step of SPEC §11.
 - `full` line 122: R-02 nothing: full 17 unmaterialized
 - `full` line 123: R-02 nothing: full 18 unmaterialized
 - `full` line 125: R-05 nothing (full 16)
-- `full` line 127: R-08 nothing: unmaterialized (full 17)
-- `full` line 128: R-08 nothing: unmaterialized (full 18)
-- `full` line 129: R-08 nothing: unmaterialized (full 5)
-- `full` line 138: R-02 nothing: full 19 unmaterialized
-- `full` line 139: R-02 nothing: full 20 unmaterialized
+- `full` line 128: R-08 nothing: unmaterialized (full 17)
+- `full` line 129: R-08 nothing: unmaterialized (full 18)
+- `full` line 131: R-08 nothing: unmaterialized (full 5)
+- `full` line 140: R-02 nothing: full 19 unmaterialized
+- `full` line 141: R-02 nothing: full 20 unmaterialized

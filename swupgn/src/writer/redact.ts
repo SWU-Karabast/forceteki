@@ -345,7 +345,7 @@ class Redactor {
         // [R-03] Step 3: a reveal to V.
         const st = this.status.get(key);
         if (st === 'known') {
-            this.emit({ t: 'reveal', e: this.idMap.get(key) as number, card: r.card, to: r.to });
+            this.emit({ t: 'reveal', e: this.idMap.get(key) as number, ...(r.card === undefined ? {} : { card: r.card }), to: r.to });
             return;
         }
         if (st === 'anonymous') {

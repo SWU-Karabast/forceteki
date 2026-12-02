@@ -76,6 +76,11 @@ From the audit against Comprehensive Rules v9.0 and every card (2026-12-02):
   `abilityUses` applies to effects, with one entry per option of a modal ability. `power` and `hp`
   are never below 0. `g.round` is 1 from the start.
 - Effects: `text` is required (W-31). A constant ability is not an effect entity.
+- Two more block kinds, with a block in every vector that has an occurrence: `token` (tokens are
+  created) and `deck` (cards put on the top or the bottom of a deck, in order, written before their
+  `remove`). The player who looked keeps what they put back, in order, in the block of their own file.
+- An effect's audience follows its source: a `reveal` with no `card` widens it (W-31, A-09). An
+  effect whose source is revealed later is no longer hidden for good.
 - The zone registry says which zones are in play. Credit tokens and the Force token are seat
   attributes, not entities. §7.4 lists what is deliberately not on the board.
 

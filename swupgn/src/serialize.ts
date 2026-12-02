@@ -18,7 +18,7 @@ const RECORD_KEYS: Readonly<Record<string, readonly string[]>> = {
     remove: ['e'],
     reveal: ['e', 'card', 'to'],
     step: ['seq', 'ms'],
-    block: ['id', 'kind', 'p', 'src', 'targets', 'options', 'amount', 'parent', 'via', 'group', 'text'],
+    block: ['id', 'kind', 'p', 'by', 'src', 'targets', 'options', 'amount', 'how', 'parent', 'via', 'group', 'ability', 'text'],
 };
 const DECK_KEYS: readonly string[] = ['p', 'leaders', 'base', 'complete', 'main', 'sideboard', 'order'];
 const CARD_KEYS: readonly string[] = ['id', 'name', 'backSideName'];

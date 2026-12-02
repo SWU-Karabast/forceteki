@@ -55,7 +55,7 @@ describe('registry', function () {
 
     it('block kinds are exactly design 5.2', function () {
         expect(names(BLOCK_KINDS)).toEqual((
-            'play deploy attack ability trigger damage heal defeat capture rescue control return exhaust ready draw discard resource search look choice name shuffle pass initiative plan blast mulligan regroup gameEnd'
+            'play deploy attack ability trigger damage heal defeat capture rescue control return exhaust ready token draw discard resource search look choice name shuffle deck pass initiative plan blast mulligan regroup gameEnd'
         ).split(' '));
     });
 
@@ -84,6 +84,8 @@ describe('registry', function () {
         expect(contract('name')).toEqual({ p: 'required', src: 'required', text: 'required' });
         expect(contract('control')).toEqual({ p: 'required', src: 'optional', targets: 'required', group: 'optional' });
         expect(contract('return')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional', how: 'optional' });
+        expect(contract('token')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
+        expect(contract('deck')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', how: 'required', group: 'optional' });
         expect(contract('plan')).toEqual({ p: 'required' });
         expect(contract('blast')).toEqual({ p: 'required' });
         // a seat told to discard from an empty hand has discarded nothing, and still discarded (CR 1.14.6)
@@ -99,7 +101,7 @@ describe('registry', function () {
         const how = Object.fromEntries(BLOCK_KINDS.filter((k) => k.fields.how).map((k) => [k.name, k.fields.how?.values]));
         expect(how).toEqual({
             play: ['smuggle', 'plot', 'piloting'], damage: ['combat', 'excess', 'indirect'], defeat: ['damage', 'unique', 'effect', 'cost'],
-            return: ['random'], discard: ['random'], gameEnd: ['base', 'concede', 'timeout'],
+            return: ['random'], discard: ['random'], deck: ['top', 'bottom'], gameEnd: ['base', 'concede', 'timeout'],
         });
         for (const kind of BLOCK_KINDS) {
             for (const [field, rule] of Object.entries(kind.fields)) {

@@ -373,6 +373,31 @@
         }
     },
     {
+        "name": "token",
+        "meaning": "Tokens are created: units, upgrades given to a unit, or any other token that is an entity. A Credit or the Force gained is not a token block: the seat's attribute shows it.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat that controls the tokens."
+            },
+            "src": {
+                "use": "optional",
+                "meaning": "The card whose ability created them."
+            },
+            "targets": {
+                "use": "required",
+                "meaning": "The tokens created."
+            },
+            "amount": {
+                "use": "required",
+                "meaning": "The tokens created."
+            },
+            "group": {
+                "use": "optional"
+            }
+        }
+    },
+    {
         "name": "draw",
         "meaning": "Cards are drawn. Each draw instruction is one occurrence. A draw from an empty deck draws no card and is no draw block.",
         "fields": {
@@ -578,6 +603,39 @@
             "amount": {
                 "use": "required",
                 "meaning": "The entities shuffled into the deck: 0 when none were."
+            }
+        }
+    },
+    {
+        "name": "deck",
+        "meaning": "Cards are put on the top or the bottom of a deck. Cards shuffled into a deck are a shuffle, and never also this.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat whose deck it is."
+            },
+            "src": {
+                "use": "optional",
+                "meaning": "The card whose ability put them there."
+            },
+            "targets": {
+                "use": "required",
+                "meaning": "The cards, in the order they were put there: of cards put on top, the last is the new top card."
+            },
+            "amount": {
+                "use": "required",
+                "meaning": "The cards put there."
+            },
+            "how": {
+                "use": "required",
+                "values": [
+                    "top",
+                    "bottom"
+                ],
+                "meaning": "Which end of the deck."
+            },
+            "group": {
+                "use": "optional"
             }
         }
     },

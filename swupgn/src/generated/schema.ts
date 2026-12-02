@@ -604,7 +604,6 @@ export const schema = {
             "required": [
                 "t",
                 "e",
-                "card",
                 "to"
             ],
             "additionalProperties": false

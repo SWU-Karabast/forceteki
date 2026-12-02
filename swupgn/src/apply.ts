@@ -164,7 +164,10 @@ export function applyRecord(board: Board, record: SwuRecord, line?: number): voi
                 fail('unknown-entity', `${String(record.e)} cannot be revealed`, at);
             }
             const e = requireEntity(board, record.e, 'entity', at);
-            e.card = record.card;
+            // an effect has no identity: its reveal only widens its audience ([W-31])
+            if (record.card !== undefined) {
+                e.card = record.card;
+            }
             e.to = mergeAudience(e.to, record.to);
             board.entities[String(record.e)] = ordered(e);
             return;

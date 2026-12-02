@@ -319,7 +319,7 @@ produce the same bytes for the same game.
     - `remove`: `e`
     - `reveal`: `e`, `card`, `to`
     - `step`: `seq`, `ms`
-    - `block`: `id`, `kind`, `p`, `src`, `targets`, `options`, `amount`, `parent`, `via`, `group`, `text`
+    - `block`: `id`, `kind`, `p`, `by`, `src`, `targets`, `options`, `amount`, `how`, `parent`, `via`, `group`, `ability`, `text`
   - every `a` object (in a `create`, a `set`, or a board) with its keys in the order of the attribute registry (`registry/attributes.json`), then every unregistered name in ascending order of code points; a `create` with no attributes has no `a` key, never `"a":{}`;
   - `DECKS` lines with keys `p`, `leaders`, `base`, `complete`, `main`, `sideboard`, `order`, one line per seat, seat 1 first; `CARDS` lines with keys `id`, `name`, `backSideName`; annotation lines with keys `seq`, `text`, `nag`, `by`, `id`, `parent`;
   - this layout, line by line ([Appendix B.4](#b4-canonical-layout)):
@@ -613,12 +613,12 @@ ability different ids.
 it applies to in its `targets`. "Give each friendly Trooper unit Raid 1 for this phase" is one
 effect entity whose `targets` are the Troopers, not one entity per Trooper.
 
-- **[W-31]** A writer MUST create an entity for every lasting or delayed effect while it lasts, MUST give it `kind` `effect`, no `zone`, a `to`, and a `text` that says what the effect does, and MUST remove it when the effect ends. So a board with no effect entity is a board with no lasting or delayed effect in force. An effect that begins and ends within one step group may be left out ([W-37]). The effect's `to` MUST be the audience of its `src` card's identity when the effect is created ([§10.2](#102-audience-and-knowledge)): `"all"` when the source is public.
+- **[W-31]** A writer MUST create an entity for every lasting or delayed effect while it lasts, MUST give it `kind` `effect`, no `zone`, a `to`, and a `text` that says what the effect does, and MUST remove it when the effect ends. So a board with no effect entity is a board with no lasting or delayed effect in force. An effect that begins and ends within one step group may be left out ([W-37]). The effect's `to` MUST be the audience of its `src` card's identity when the effect is created ([§10.2](#102-audience-and-knowledge)): `"all"` when the source is public. When more seats come to know the source while the effect lasts, the writer MUST write a `reveal` of the effect, with no `card`, to the seats that now know it.
 
 > **Note (informative):** What an effect does to the board is in the attributes it changes: [W-33]
 > keeps `power`, `hp`, `keywords`, `traits` and `blank` current. Effect entities
-> add who caused it and until when. An effect's audience is fixed when it is created, so an effect
-> whose source was hidden then stays hidden after the source is revealed ([§23](#23-open-issues)).
+> add who caused it and until when. An effect's audience follows its source's: an effect whose
+> source was hidden becomes known to a seat when the source does.
 
 - **[W-70]** The `text` and `untilText` of an effect MUST NOT name or describe any card or entity other than the effect's `src` and `targets`, so that a reader who knows those learns nothing hidden from the words. The `Reason` header tag MUST NOT name a card or a person.
 
@@ -749,7 +749,7 @@ that field. In `a`, each key overwrites that attribute, and a value of `null` de
 - **[W-34]** A `set` with `parent: null` MUST carry `rel: null`.
 - **[W-35]** A `set` whose `parent` is not `null` MUST also carry a `rel` that is not `null`, even when the relation is unchanged.
 
-**`reveal`.** `card` is the entity's identity, and the seats in `to` now know it.
+**`reveal`.** `card` is the entity's identity, and the seats in `to` now know it. An effect has no identity: its `reveal` has no `card`, and only widens the audience of the effect ([W-31]).
 
 **`step`.** `seq` counts the steps ([§8.2](#82-order-and-steps)). `ms` is optional ([§5.5](#55-timing-ms)).
 
@@ -834,7 +834,7 @@ by id. Its exact shape is the schema's `board` definition. Each entity holds its
 - **[A-06]** `create`: add the entity with each field the record gives. A `create` with `card` and no `to` stores `to` `"all"`.
 - **[A-07]** `set`: overwrite each field the record gives. For each key of `a`, replace the attribute's value whole (an array or object is not merged), or delete the attribute when the value is `null`. `controller: null` deletes `controller`. `parent: null` deletes `parent` and `rel`.
 - **[A-08]** `remove`: delete the entity, and retire its id.
-- **[A-09]** `reveal`: set the entity's `card`, and merge `to` into its stored `to`: the merge of anything with `"all"` is `"all"`; otherwise it is the union of the seats, in ascending order.
+- **[A-09]** `reveal`: set the entity's `card` when the record has one (the `reveal` of an effect has none), and merge `to` into its stored `to`: the merge of anything with `"all"` is `"all"`; otherwise it is the union of the seats, in ascending order.
 - **[A-10]** `step`: set the board's `seq`. A `step` changes no entity.
 - **[A-11]** `block`: change nothing.
 - **[A-12]** An applier MUST keep attributes it does not know, `x_` extensions included, and MUST keep zone and relation names it does not know, as written.
@@ -1244,7 +1244,7 @@ A block is one point record. There are no open and close pairs: nesting is `pare
 - **[W-52]** A block's `parent` MUST name a block earlier in the file.
 - **[W-53]** A block's `src`, `targets`, `options` and `via` MUST name entities that exist when the block is applied ([W-37]).
 - **[W-54]** A writer MUST write a block only for an event both seats observe, even when one of them cannot see the cards it names. A block's `amount` MUST hold only the quantity its kind's field contract ([§22.4](#224-block-kinds)) defines. A block's `text` MUST NOT name or describe any card or entity other than the ones the block references, so that a reader who knows every entity the block references learns nothing hidden from it. A `name` block is exempt: its `text` is the chosen name, which was announced to both seats, and it MUST hold that name and nothing else. A `choice` block's `text`, when it has one, MUST be the option chosen in the words both seats were shown (the label of a mode, a yes or a no), and nothing else: it stays in every profile, so it MUST NOT name or describe a card that either seat cannot see.
-- **[W-66]** A block that names a card leaving a hand for a zone whose opponent visibility is `public` (a card played, or discarded from hand) MUST be written after the `set` that moves it, so that the reference survives redaction ([R-09]). A block that names a card leaving a hand face down (into the resource row or a deck) MUST be written before the record that moves it: a `full` file keeps the name, and a `perspective` or `public` file drops it. A block that names a card entering a hand from a zone whose opponent visibility is `public` (a card returned to its owner's hand) MUST be written before the `set` that moves it: once the card is in a hidden hand, the redactor drops the reference ([R-09]).
+- **[W-66]** A block that names a card leaving a hand for a zone whose opponent visibility is `public` (a card played, or discarded from hand) MUST be written after the `set` that moves it, so that the reference survives redaction ([R-09]). A block that names a card leaving a hand face down (into the resource row or a deck) MUST be written before the record that moves it: a `full` file keeps the name, and a `perspective` or `public` file drops it. A `deck` or `shuffle` block MUST be written before the `remove` of each card it names, whatever zone the card leaves: after it the card is no entity ([W-24]). A block that names a card entering a hand from a zone whose opponent visibility is `public` (a card returned to its owner's hand) MUST be written before the `set` that moves it: once the card is in a hidden hand, the redactor drops the reference ([R-09]).
 
 > **Note (informative):** A played event therefore moves to `discard` before its `play` block, and
 > resolves from there. Only the boards at step boundaries are states a viewer sees ([§9.4](#94-the-board-at-a-step));
@@ -1283,6 +1283,8 @@ generic kind:
 - cards of a hand revealed to the other seat are a `look` by that seat ([§8.3](#83-looks)), not a `choice`;
 - a card that reaches a discard pile because it was played or defeated is in its `play` or `defeat` block, never also in a `discard`;
 - a drawn card is a `draw`, never also a `return`;
+- a card put on the top or the bottom of a deck is a `deck`, and a card shuffled into one is a `shuffle`, never both, and never also a `return` or a `discard`;
+- a token that is created is a `token`, whatever block caused it; a Shield given by an event is the event's `play` and a `token` under it;
 - a captured or rescued card is a `capture` or a `rescue`, never also a `control`;
 - gaining or spending the Force, and gaining or spending a Credit token, are changes of the seat's `force` and `credits`, told by the block of the ability or play that did it: neither has a kind of its own;
 - a card exhausted by its own attack, to pay for its own ability, or as a resource paying a cost is not an `exhaust`, and the readying of the regroup phase is not a `ready`: the `attack`, `ability`, `play` and `regroup` blocks record those.
@@ -1811,9 +1813,9 @@ An attached upgrade's or a pilot's `zone` is its parent's zone ([W-28]).
 ### 22.4 Block kinds
 
 Each row is a kind and its field contract ([§13.1](#131-block-fields)). "Required" and "Optional"
-list the fields among `p`, `src`, `targets`, `options`, `amount`, `via`, `group` and `text` that a block of
+list the fields among `p`, `src`, `targets`, `options`, `amount`, `via`, `group`, `how`, `ability` and `text` that a block of
 the kind must and may carry; a field in neither column MUST NOT appear ([W-64]). `id` and `kind`
-are always required. `text` and `parent` are always allowed, and `text` is required only where
+are always required. `text`, `parent` and `by` are always allowed, and `text` is required only where
 the "Required" column lists it. "Fields mean" says what a field
 means for the kind where the general meaning of [§13.1](#131-block-fields) is not enough.
 
@@ -1834,6 +1836,7 @@ means for the kind where the general meaning of [§13.1](#131-block-fields) is n
 | `return` | Cards are returned to a hand from play, a discard pile or the resource row, by an effect or as a cost. A drawn card is a draw, never also a return. | `p`, `targets`, `amount` | `src`, `group`, `how` | `p`: The seat whose hand they return to. `src`: The card whose ability returned them. `targets`: The returned cards. `amount`: The cards returned. `group`: Shared by returns at the same time, such as cards returned to both hands. `how`: random: the cards were picked at random. One of `random`. |
 | `exhaust` | Cards become exhausted because of an ability. Not an occurrence: an attacker exhausted by its attack, a card exhausted to pay for its own ability, resources exhausted to pay a cost, and a card that enters a zone exhausted. An ability that exhausts no card is no exhaust block. | `p`, `src`, `targets` | — | `p`: The seat whose card exhausted them. `src`: The card whose ability exhausted them. `targets`: The cards that became exhausted. |
 | `ready` | Cards become ready because of an ability. The readying of the regroup phase is not an occurrence. An ability that readies no card is no ready block. | `p`, `src`, `targets` | — | `p`: The seat whose card readied them. `src`: The card whose ability readied them. `targets`: The cards that became ready. |
+| `token` | Tokens are created: units, upgrades given to a unit, or any other token that is an entity. A Credit or the Force gained is not a token block: the seat's attribute shows it. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat that controls the tokens. `src`: The card whose ability created them. `targets`: The tokens created. `amount`: The tokens created. |
 | `draw` | Cards are drawn. Each draw instruction is one occurrence. A draw from an empty deck draws no card and is no draw block. | `p`, `targets`, `amount` | `src`, `group` | `p`: The drawing seat. `src`: The card whose ability made the draw; absent for the draws of setup and regroup. `targets`: The drawn card entities. `amount`: The cards drawn. `group`: Shared by draws at the same time, such as both seats' regroup draws. |
 | `discard` | Cards are discarded from a hand or a deck, or a captured card is discarded by an effect. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded. | `p`, `amount` | `src`, `targets`, `group`, `how` | `p`: The seat whose cards were discarded. `src`: The card whose ability discarded them. `targets`: The discarded cards. Absent only when `amount` is 0: a seat told to discard from an empty hand has still discarded (CR 1.14.6). `amount`: The cards discarded. `group`: Shared by discards at the same time. `how`: random: the cards were picked at random. One of `random`. |
 | `resource` | Cards are put into the resource row. The card that replaces a resource played with Smuggle is a resource block too. A seat that resources nothing in the regroup phase has no block. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose resources they become. `src`: The card whose ability resourced them; absent for the resources of setup and regroup. `targets`: The resourced cards. `amount`: The cards resourced. `group`: Shared by resources chosen at the same time, such as at setup. |
@@ -1842,6 +1845,7 @@ means for the kind where the general meaning of [§13.1](#131-block-fields) is n
 | `choice` | A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order. A failed or declined disclose is a choice with `text` No. | `p` | `src`, `targets`, `options`, `amount`, `group`, `text` | `p`: The choosing seat. `src`: The card whose ability asked for the choice. `targets`: What was chosen. `options`: What could have been chosen. `amount`: The number chosen, when the choice is a number. `group`: Shared by blind choices made without seeing each other. `text`: The option chosen, in the words both seats were shown (the label of a mode, a yes or a no), and nothing else. |
 | `name` | A name is chosen. | `p`, `src`, `text` | — | `p`: The naming seat. `src`: The card whose ability asked for the name. `text`: The chosen name, and nothing else. |
 | `shuffle` | A deck is shuffled, with or without entities shuffled into it. | `p`, `amount` | `src`, `targets` | `p`: The seat whose deck it is. `src`: The card whose ability shuffled it. `targets`: The entities shuffled into the deck. `amount`: The entities shuffled into the deck: 0 when none were. |
+| `deck` | Cards are put on the top or the bottom of a deck. Cards shuffled into a deck are a shuffle, and never also this. | `p`, `targets`, `amount`, `how` | `src`, `group` | `p`: The seat whose deck it is. `src`: The card whose ability put them there. `targets`: The cards, in the order they were put there: of cards put on top, the last is the new top card. `amount`: The cards put there. `how`: Which end of the deck. One of `top`, `bottom`. |
 | `pass` | A seat passes. | `p` | — | `p`: The passing seat. |
 | `initiative` | The initiative is taken. | `p` | `src` | `p`: The seat that took it. `src`: The card whose ability gave it. |
 | `plan` | A seat takes the plan counter, in a format that has one. The card it draws and the card it puts on the bottom of its deck are blocks with this block as `parent`. | `p` | — | `p`: The seat that took it. |
@@ -1878,14 +1882,12 @@ In release order.
 
 - **Steps finer than a decision.** `Steps` `event` is reserved for a granularity finer than one decision ([§8.2](#82-order-and-steps)). Which points inside a decision it marks is not yet defined.
 - **Snapshots for seeking.** 0.1 has none ([§9.4](#94-the-board-at-a-step)). A later minor version may add a `snapshot` record so a viewer can seek without applying from the start.
-- **Effect audiences.** An effect entity's `to` is fixed when it is created ([W-31]). An effect whose source is revealed later stays hidden from the seat that did not know the source.
 - **A seat's own deck order in its own file.** `deckOrder` is in a `full` file only ([W-69]), which a player gets only when every seat agrees ([H-05]). A player who wants to study their own draws after a game, without the opponent's hand, has no file for it yet: it would be a `perspective` file that keeps its own seat's `deckOrder`, served only once the game is over.
-- **Cards a seat knows in a deck.** A deck card is an entity only while someone looks at it ([§7.1](#71-what-is-an-entity)), and it has no place a `perspective` file shows ([R-18]). A seat that looked at the top of its deck and put the cards back in an order it chose knows its next draws; its file does not say so.
+- **Cards a seat knows in a deck.** A deck card is an entity only while someone looks at it ([§7.1](#71-what-is-an-entity)), and it has no place a `perspective` file shows ([R-18]). What a seat knows of a deck is in the narrative: the `deck` block of the cards it put back names them, in order, in that seat's file ([§22.4](#224-block-kinds)), until a `shuffle`. No board state holds that knowledge, so a file with no blocks does not have it.
 - **What a choice offered.** A `choice` block says who chose, what was chosen (its `text`, or its `targets` for a choice among cards) and, for cards, what could have been chosen (`options`). The labels of the options that were not chosen, and the wording of the question, are not recorded.
 - **What an effect does.** An effect entity says who caused it, what it applies to and until when, and its `text` says what it does in words ([W-31]). There is no registry of what effects do (a cost changed, a play allowed, an attack forbidden), so a program cannot read it.
 - **What a seat still knows after it loses track.** When a card leaves a hidden hand face down, a viewer forgets every card it knew there ([R-17]). A human who had seen those cards would still know they were somewhere in that hand; the file does not say so.
 - **A trigger from a hidden hand.** A block that names a card in a hand that is not the viewer's loses that reference, even when the card was shown to everyone to pay for or to cause the ability ([R-09]).
-- **Blocks for a token made and for a card put into a deck.** A token is visible as its `create`, and a card that enters a deck as its `remove`; no block kind says which ability made the token, or whether the card went on top or on the bottom.
 - **Multiplayer.** Games with more than two players are out of scope ([§1](#1-introduction-and-terminology)). The plan and blast counters of the Twin Suns rules are recorded for two-seat games that use them (`g.plan`, `g.blast`).
 
 ---
@@ -1988,12 +1990,14 @@ mulligans, which both seats answer at once, and the opening resources.
 {"t":"set","e":9,"zone":"discard","a":{"kind":"event"}}
 {"t":"block","id":15,"kind":"play","p":2,"src":9,"targets":[8]}
 {"t":"create","e":12,"zone":"ground","owner":2,"parent":8,"rel":"attached","card":"TOKEN:shield#8752877738","a":{"kind":"token"}}
+{"t":"block","id":16,"kind":"token","p":2,"src":9,"targets":[12],"amount":1,"parent":15}
 {"t":"create","e":13,"zone":"deck","owner":2,"card":"SOR#200","to":[2]}
 {"t":"create","e":14,"zone":"deck","owner":2,"card":"SOR#202","to":[2]}
 {"t":"create","e":15,"zone":"deck","owner":2,"card":"SOR#212","to":[2]}
-{"t":"block","id":16,"kind":"search","p":2,"src":9,"targets":[15],"options":[13,14,15],"amount":3,"parent":15}
+{"t":"block","id":17,"kind":"search","p":2,"src":9,"targets":[15],"options":[13,14,15],"amount":3,"parent":15}
 {"t":"set","e":15,"zone":"hand"}
-{"t":"block","id":17,"kind":"draw","p":2,"src":9,"targets":[15],"amount":1,"parent":15}
+{"t":"block","id":18,"kind":"draw","p":2,"src":9,"targets":[15],"amount":1,"parent":15}
+{"t":"block","id":19,"kind":"deck","p":2,"src":9,"targets":[13,14],"amount":2,"how":"bottom","parent":15}
 {"t":"remove","e":13}
 {"t":"remove","e":14}
 {"t":"set","e":"p2","a":{"deckCount":44}}
@@ -2001,31 +2005,32 @@ mulligans, which both seats answer at once, and the opening resources.
 {"t":"step","seq":6}
 {"t":"reveal","e":6,"card":"HMW#218","to":"all"}
 {"t":"set","e":6,"zone":"discard","a":{"kind":"event"}}
-{"t":"block","id":18,"kind":"play","p":1,"src":6,"targets":[8]}
-{"t":"block","id":19,"kind":"choice","p":2,"src":6,"parent":18,"text":"Top of the deck"}
-{"t":"block","id":20,"kind":"defeat","p":1,"src":6,"targets":[12],"parent":18}
+{"t":"block","id":20,"kind":"play","p":1,"src":6,"targets":[8]}
+{"t":"block","id":21,"kind":"choice","p":2,"src":6,"parent":20,"text":"Top of the deck"}
+{"t":"block","id":22,"kind":"defeat","p":1,"src":6,"targets":[12],"parent":20}
 {"t":"remove","e":12}
+{"t":"block","id":23,"kind":"deck","p":2,"src":6,"targets":[8],"amount":1,"how":"top","parent":20}
 {"t":"remove","e":8}
 {"t":"set","e":"p1","a":{"handCount":0}}
 {"t":"set","e":"p2","a":{"deckCount":45}}
 {"t":"set","e":"g","a":{"active":2}}
 {"t":"step","seq":7}
-{"t":"block","id":21,"kind":"pass","p":2}
+{"t":"block","id":24,"kind":"pass","p":2}
 {"t":"set","e":"g","a":{"active":1}}
 {"t":"step","seq":8}
-{"t":"block","id":22,"kind":"pass","p":1}
-{"t":"block","id":23,"kind":"regroup"}
+{"t":"block","id":25,"kind":"pass","p":1}
+{"t":"block","id":26,"kind":"regroup"}
 {"t":"create","e":16,"zone":"hand","owner":1,"card":"SOR#210","to":[1]}
 {"t":"create","e":17,"zone":"hand","owner":1,"card":"SOR#211","to":[1]}
 {"t":"create","e":18,"zone":"hand","owner":2,"card":"SOR#201","to":[2]}
 {"t":"create","e":19,"zone":"hand","owner":2,"card":"SOR#214","to":[2]}
-{"t":"block","id":24,"kind":"draw","p":1,"targets":[16,17],"amount":2,"parent":23,"group":1}
-{"t":"block","id":25,"kind":"draw","p":2,"targets":[18,19],"amount":2,"parent":23,"group":1}
+{"t":"block","id":27,"kind":"draw","p":1,"targets":[16,17],"amount":2,"parent":26,"group":1}
+{"t":"block","id":28,"kind":"draw","p":2,"targets":[18,19],"amount":2,"parent":26,"group":1}
 {"t":"set","e":"p1","a":{"deckCount":42,"handCount":2}}
 {"t":"set","e":"p2","a":{"deckCount":43,"handCount":3}}
 {"t":"set","e":"g","a":{"phase":"regroup","active":null}}
 {"t":"step","seq":9}
-{"t":"block","id":26,"kind":"resource","p":1,"targets":[16],"amount":1,"parent":23}
+{"t":"block","id":29,"kind":"resource","p":1,"targets":[16],"amount":1,"parent":26}
 {"t":"set","e":16,"zone":"resource","a":{"exhausted":true}}
 {"t":"set","e":"p1","a":{"handCount":1}}
 {"t":"step","seq":10}
@@ -2088,36 +2093,39 @@ it is revealed:
 {"t":"set","e":11,"zone":"discard","a":{"kind":"event"}}
 {"t":"block","id":15,"kind":"play","p":2,"src":11,"targets":[10]}
 {"t":"create","e":12,"zone":"ground","owner":2,"parent":10,"rel":"attached","card":"TOKEN:shield#8752877738","a":{"kind":"token"}}
-{"t":"block","id":16,"kind":"search","p":2,"src":11,"amount":3,"parent":15}
-{"t":"block","id":17,"kind":"draw","p":2,"src":11,"amount":1,"parent":15}
+{"t":"block","id":16,"kind":"token","p":2,"src":11,"targets":[12],"amount":1,"parent":15}
+{"t":"block","id":17,"kind":"search","p":2,"src":11,"amount":3,"parent":15}
+{"t":"block","id":18,"kind":"draw","p":2,"src":11,"amount":1,"parent":15}
+{"t":"block","id":19,"kind":"deck","p":2,"src":11,"amount":2,"how":"bottom","parent":15}
 {"t":"set","e":"p2","a":{"deckCount":44}}
 {"t":"set","e":"g","a":{"active":1}}
 {"t":"step","seq":6}
 {"t":"reveal","e":6,"card":"HMW#218","to":"all"}
 {"t":"set","e":6,"zone":"discard","a":{"kind":"event"}}
-{"t":"block","id":18,"kind":"play","p":1,"src":6,"targets":[10]}
-{"t":"block","id":19,"kind":"choice","p":2,"src":6,"parent":18,"text":"Top of the deck"}
-{"t":"block","id":20,"kind":"defeat","p":1,"src":6,"targets":[12],"parent":18}
+{"t":"block","id":20,"kind":"play","p":1,"src":6,"targets":[10]}
+{"t":"block","id":21,"kind":"choice","p":2,"src":6,"parent":20,"text":"Top of the deck"}
+{"t":"block","id":22,"kind":"defeat","p":1,"src":6,"targets":[12],"parent":20}
 {"t":"remove","e":12}
+{"t":"block","id":23,"kind":"deck","p":2,"src":6,"targets":[10],"amount":1,"how":"top","parent":20}
 {"t":"remove","e":10}
 {"t":"set","e":"p1","a":{"handCount":0}}
 {"t":"set","e":"p2","a":{"deckCount":45}}
 {"t":"set","e":"g","a":{"active":2}}
 {"t":"step","seq":7}
-{"t":"block","id":21,"kind":"pass","p":2}
+{"t":"block","id":24,"kind":"pass","p":2}
 {"t":"set","e":"g","a":{"active":1}}
 {"t":"step","seq":8}
-{"t":"block","id":22,"kind":"pass","p":1}
-{"t":"block","id":23,"kind":"regroup"}
+{"t":"block","id":25,"kind":"pass","p":1}
+{"t":"block","id":26,"kind":"regroup"}
 {"t":"create","e":13,"zone":"hand","owner":1,"card":"SOR#210","to":[1]}
 {"t":"create","e":14,"zone":"hand","owner":1,"card":"SOR#211","to":[1]}
-{"t":"block","id":24,"kind":"draw","p":1,"targets":[13,14],"amount":2,"parent":23,"group":1}
-{"t":"block","id":25,"kind":"draw","p":2,"amount":2,"parent":23,"group":1}
+{"t":"block","id":27,"kind":"draw","p":1,"targets":[13,14],"amount":2,"parent":26,"group":1}
+{"t":"block","id":28,"kind":"draw","p":2,"amount":2,"parent":26,"group":1}
 {"t":"set","e":"p1","a":{"deckCount":42,"handCount":2}}
 {"t":"set","e":"p2","a":{"deckCount":43,"handCount":3}}
 {"t":"set","e":"g","a":{"phase":"regroup","active":null}}
 {"t":"step","seq":9}
-{"t":"block","id":26,"kind":"resource","p":1,"targets":[13],"amount":1,"parent":23}
+{"t":"block","id":29,"kind":"resource","p":1,"targets":[13],"amount":1,"parent":26}
 {"t":"set","e":13,"zone":"resource","a":{"exhausted":true}}
 {"t":"set","e":"p1","a":{"handCount":1}}
 {"t":"step","seq":10}
