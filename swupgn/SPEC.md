@@ -1402,6 +1402,11 @@ A site that two players of one game have both linked receives both `perspective`
 together they hold what the `full` file holds. Such a site MUST treat the pair as a `full` file:
 it shows neither player what only the other's file holds, except as [H-05] allows.
 
+The agreement [H-05] asks for need not be asked game by game. It may be given once and stand: two
+players who have both joined a group whose members share their games with each other (a team)
+have agreed, for every game they play against each other while both belong to it. A site need not
+ask them again, and the agreement ends when either leaves the group.
+
 ---
 
 ## 17. Versioning and extensibility
