@@ -24,6 +24,9 @@ export interface ZoneDef {
     meaning: string;
     ownerSees: 'known' | 'count';
     opponentSees: 'count' | 'anonymous' | 'public';
+
+    /** Whether the zone is an in-play zone (CR 4.9.1). */
+    inPlay: boolean;
 }
 
 export interface RelationDef {
@@ -33,7 +36,7 @@ export interface RelationDef {
 }
 
 /** The block fields a kind's contract governs. `id` and `kind` are always required; `text` and `parent` are always allowed, and `text` is required only where a contract says so. */
-export type BlockField = 'p' | 'src' | 'targets' | 'options' | 'amount' | 'via' | 'group' | 'text';
+export type BlockField = 'p' | 'src' | 'targets' | 'options' | 'amount' | 'via' | 'group' | 'text' | 'how' | 'ability';
 
 /** The fields that hold entity references, which a redactor may drop ([R-09]). */
 export const BLOCK_REFERENCE_FIELDS: readonly BlockField[] = ['src', 'targets', 'options', 'via'];
@@ -43,6 +46,9 @@ export interface BlockFieldRule {
 
     /** Only on `text`: whether a redactor keeps it ([R-09]). Absent means it never does. */
     shown?: 'always' | 'withReferences';
+
+    /** Only on `how`: the values the field may hold for this kind. */
+    values?: string[];
     meaning?: string;
 }
 

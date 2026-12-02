@@ -679,6 +679,17 @@ export const schema = {
                 },
                 "text": {
                     "type": "string"
+                },
+                "by": {
+                    "$ref": "#/$defs/seat"
+                },
+                "how": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "ability": {
+                    "type": "string",
+                    "minLength": 1
                 }
             },
             "required": [

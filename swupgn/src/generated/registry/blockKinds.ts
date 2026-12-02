@@ -3,7 +3,7 @@
 export const blockKinds = [
     {
         "name": "play",
-        "meaning": "A card is played.",
+        "meaning": "A card is played. A play with no `via` and no `parent` is the seat's action for the turn; one an ability allowed carries the `via` or the `parent` of that ability. A cost paid some other way (a unit defeated, damage taken, a card exhausted) is its own block with this block as `parent`. An event played from a discard pile is a play like any other.",
         "fields": {
             "p": {
                 "use": "required",
@@ -19,11 +19,20 @@ export const blockKinds = [
             },
             "amount": {
                 "use": "optional",
-                "meaning": "The resources paid."
+                "meaning": "The resources paid, after every modifier and penalty: 0 for a card played for free."
             },
             "via": {
                 "use": "optional",
                 "meaning": "The card whose ability let it be played."
+            },
+            "how": {
+                "use": "optional",
+                "values": [
+                    "smuggle",
+                    "plot",
+                    "piloting"
+                ],
+                "meaning": "The way it was played, when it was not the ordinary one: from the resource row (smuggle), from the resource row when a leader deployed (plot), or as a pilot upgrade (piloting)."
             }
         }
     },
@@ -47,7 +56,7 @@ export const blockKinds = [
     },
     {
         "name": "attack",
-        "meaning": "A unit attacks.",
+        "meaning": "A unit attacks. When the attacker is replaced during the attack, the attack that goes on is a second attack block whose `parent` is the first.",
         "fields": {
             "p": {
                 "use": "required",
@@ -69,7 +78,7 @@ export const blockKinds = [
     },
     {
         "name": "ability",
-        "meaning": "An action ability is used, or an Epic Action other than deploying a leader. One use is one occurrence.",
+        "meaning": "An action ability is used, or an Epic Action other than deploying a leader. One use is one occurrence. Using the Force this way is the ability block; the seat's `force` shows the token spent.",
         "fields": {
             "p": {
                 "use": "required",
@@ -86,12 +95,25 @@ export const blockKinds = [
             "via": {
                 "use": "optional",
                 "meaning": "The card that granted the ability."
+            },
+            "amount": {
+                "use": "optional",
+                "meaning": "The resources paid to use it."
+            },
+            "ability": {
+                "use": "optional",
+                "meaning": "The writer's id for the ability, the one `abilityUses` and an effect's `ability` carry."
+            },
+            "text": {
+                "use": "optional",
+                "shown": "withReferences",
+                "meaning": "The name of the ability, as the source card gives it (Epic Action, the keyword, a few words of its text), and nothing else."
             }
         }
     },
     {
         "name": "trigger",
-        "meaning": "A triggered ability resolves, keyword triggers (Restore, Ambush, Shielded, Bounty and the like) included. Each resolution is one occurrence.",
+        "meaning": "A triggered ability resolves, keyword triggers (Restore, Ambush, Shielded, Bounty and the like) included. Each resolution is one occurrence. A delayed effect that resolves is a trigger whose `src` is the card that created the effect. A triggered ability a seat may decline, and declines, is a `choice` with `text` No and no trigger.",
         "fields": {
             "p": {
                 "use": "required",
@@ -108,12 +130,25 @@ export const blockKinds = [
             "via": {
                 "use": "optional",
                 "meaning": "The card that granted the ability."
+            },
+            "ability": {
+                "use": "optional",
+                "meaning": "The writer's id for the ability, the one `abilityUses` and an effect's `ability` carry."
+            },
+            "group": {
+                "use": "optional",
+                "meaning": "Shared by the triggers of one seat that were waiting together, in the order that seat chose."
+            },
+            "text": {
+                "use": "optional",
+                "shown": "withReferences",
+                "meaning": "The name of the ability: its timing word or keyword (When Played, On Attack, Ambush, Restore), and nothing else."
             }
         }
     },
     {
         "name": "damage",
-        "meaning": "Damage is dealt. One occurrence is one amount of damage dealt at once to one or more targets.",
+        "meaning": "Damage is dealt. One occurrence is one amount of damage dealt at once to one or more targets. Damage that is wholly prevented is a block with `amount` 0, and what prevented it (a Shield defeated) is a block with this block as `parent`.",
         "fields": {
             "p": {
                 "use": "optional",
@@ -134,12 +169,25 @@ export const blockKinds = [
             "group": {
                 "use": "optional",
                 "meaning": "Shared by damage dealt at the same time, such as combat damage."
+            },
+            "via": {
+                "use": "optional",
+                "meaning": "A second card responsible for the damage, when an ability of one card deals damage that another is the source of (CR 1.18.2.b)."
+            },
+            "how": {
+                "use": "optional",
+                "values": [
+                    "combat",
+                    "excess",
+                    "indirect"
+                ],
+                "meaning": "combat: dealt by an attacker or a defender in combat. excess: combat damage beyond the defender's HP, dealt to the base (Overwhelm). indirect: indirect damage, which the damaged seat divides; that seat is `by`."
             }
         }
     },
     {
         "name": "heal",
-        "meaning": "Damage is healed.",
+        "meaning": "Damage is healed. A heal that removes no damage is not a heal.",
         "fields": {
             "p": {
                 "use": "required",
@@ -169,7 +217,7 @@ export const blockKinds = [
         "fields": {
             "p": {
                 "use": "optional",
-                "meaning": "The seat whose card defeated them."
+                "meaning": "The seat responsible for the defeat by CR 1.18.1. Absent only when no seat is: a defeat by a rule of the game, or by an effect that ends."
             },
             "src": {
                 "use": "optional",
@@ -182,6 +230,16 @@ export const blockKinds = [
             "group": {
                 "use": "optional",
                 "meaning": "Shared by defeats at the same time."
+            },
+            "how": {
+                "use": "optional",
+                "values": [
+                    "damage",
+                    "unique",
+                    "effect",
+                    "cost"
+                ],
+                "meaning": "damage: its HP was reduced to 0. unique: the uniqueness rule. effect: an ability said to defeat it. cost: it was defeated to pay a cost."
             }
         }
     },
@@ -270,6 +328,13 @@ export const blockKinds = [
             "group": {
                 "use": "optional",
                 "meaning": "Shared by returns at the same time, such as cards returned to both hands."
+            },
+            "how": {
+                "use": "optional",
+                "values": [
+                    "random"
+                ],
+                "meaning": "random: the cards were picked at random."
             }
         }
     },
@@ -337,7 +402,7 @@ export const blockKinds = [
     },
     {
         "name": "discard",
-        "meaning": "Cards are discarded from a hand or a deck. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded.",
+        "meaning": "Cards are discarded from a hand or a deck, or a captured card is discarded by an effect. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded.",
         "fields": {
             "p": {
                 "use": "required",
@@ -348,8 +413,8 @@ export const blockKinds = [
                 "meaning": "The card whose ability discarded them."
             },
             "targets": {
-                "use": "required",
-                "meaning": "The discarded cards."
+                "use": "optional",
+                "meaning": "The discarded cards. Absent only when `amount` is 0: a seat told to discard from an empty hand has still discarded (CR 1.14.6)."
             },
             "amount": {
                 "use": "required",
@@ -358,12 +423,19 @@ export const blockKinds = [
             "group": {
                 "use": "optional",
                 "meaning": "Shared by discards at the same time."
+            },
+            "how": {
+                "use": "optional",
+                "values": [
+                    "random"
+                ],
+                "meaning": "random: the cards were picked at random."
             }
         }
     },
     {
         "name": "resource",
-        "meaning": "Cards are put into the resource row.",
+        "meaning": "Cards are put into the resource row. The card that replaces a resource played with Smuggle is a resource block too. A seat that resources nothing in the regroup phase has no block.",
         "fields": {
             "p": {
                 "use": "required",
@@ -415,7 +487,7 @@ export const blockKinds = [
     },
     {
         "name": "look",
-        "meaning": "Cards are looked at, other than in a search.",
+        "meaning": "Cards are looked at, other than in a search. A card shown to the other seat as it is drawn, and a card shown and then not played, are looks by the seat that saw them. Cards revealed to both seats at once are one look block for each seat.",
         "fields": {
             "p": {
                 "use": "required",
@@ -437,7 +509,7 @@ export const blockKinds = [
     },
     {
         "name": "choice",
-        "meaning": "A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order.",
+        "meaning": "A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order. A failed or declined disclose is a choice with `text` No.",
         "fields": {
             "p": {
                 "use": "required",
@@ -536,6 +608,26 @@ export const blockKinds = [
         }
     },
     {
+        "name": "plan",
+        "meaning": "A seat takes the plan counter, in a format that has one. The card it draws and the card it puts on the bottom of its deck are blocks with this block as `parent`.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat that took it."
+            }
+        }
+    },
+    {
+        "name": "blast",
+        "meaning": "A seat takes the blast counter, in a format that has one. The damage it deals is a damage block with this block as `parent`.",
+        "fields": {
+            "p": {
+                "use": "required",
+                "meaning": "The seat that took it."
+            }
+        }
+    },
+    {
         "name": "mulligan",
         "meaning": "A mulligan decision.",
         "fields": {
@@ -551,7 +643,7 @@ export const blockKinds = [
     },
     {
         "name": "regroup",
-        "meaning": "The regroup phase happens.",
+        "meaning": "The regroup phase happens. Its records follow the phase: the draws, then the resources, then the readying (CR 5.5.1).",
         "fields": {}
     },
     {
@@ -561,6 +653,15 @@ export const blockKinds = [
             "p": {
                 "use": "optional",
                 "meaning": "The winning seat; absent for a draw."
+            },
+            "how": {
+                "use": "optional",
+                "values": [
+                    "base",
+                    "concede",
+                    "timeout"
+                ],
+                "meaning": "How the game ended: a base was defeated, a seat conceded, or a seat ran out of time."
             }
         }
     }

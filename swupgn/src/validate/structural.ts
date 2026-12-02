@@ -17,7 +17,7 @@ const RELATION_NAMES: ReadonlySet<string> = new Set(RELATIONS.map((r) => r.name)
 const FIXED_IDS: ReadonlySet<unknown> = new Set(['g', 'p1', 'p2']);
 const PARENT_ZONES: ReadonlySet<string> = new Set(['ground', 'space', 'base']);
 const REFERENCE_FIELDS = ['src', 'via', 'targets', 'options'];
-const BLOCK_ALWAYS = new Set(['t', 'id', 'kind', 'text', 'parent']);
+const BLOCK_ALWAYS = new Set(['t', 'id', 'kind', 'text', 'parent', 'by']);
 
 export function isObject(v: unknown): v is Record<string, unknown> {
     return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -107,6 +107,9 @@ function checkBlockFields(rec: Record<string, unknown>, visibility: string, line
     for (const [field, rule] of Object.entries(def.fields)) {
         if (rule.use === 'required' && !has(rec, field) && (visibility === 'full' || !REFERENCE_FIELDS.includes(field))) {
             problems.push(`${field} is required by ${def.name}`);
+        }
+        if (rule.values !== undefined && has(rec, field) && !rule.values.includes(rec[field] as string)) {
+            problems.push(`${field} of ${def.name} is one of ${rule.values.join(', ')}`);
         }
     }
     if (problems.length > 0) {

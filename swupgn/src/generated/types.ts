@@ -93,6 +93,9 @@ export interface BlockRecord {
     via?: EntityId;
     group?: number;
     text?: string;
+    by?: Seat;
+    how?: string;
+    ability?: string;
 }
 /**
  * One DECKS line (design 4.2).

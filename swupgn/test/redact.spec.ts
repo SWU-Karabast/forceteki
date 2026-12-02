@@ -275,6 +275,28 @@ describe('redact', function () {
         }
     });
 
+    it('[R-09] keeps by and how, keeps the name of an ability whose source the viewer knows, and drops ability and text with a dropped reference', function () {
+        const full = fullFile([...BOARD,
+            { t: 'create', e: 3, zone: 'ground', owner: 1, card: 'SOR#095', a: { kind: 'unit' } },
+            { t: 'create', e: 4, zone: 'hand', owner: 1, card: 'SOR#046', to: [1] },
+            { t: 'block', id: 1, kind: 'trigger', p: 1, src: 3, ability: 'whenPlayed', text: 'When Played' },
+            { t: 'block', id: 2, kind: 'trigger', p: 1, src: 4, ability: 'fromHand', text: 'From hand' },
+            { t: 'block', id: 3, kind: 'discard', p: 2, amount: 0, by: 1, how: 'random' },
+            { t: 'step', seq: 0 }] as SwuRecord[]);
+        const blocks = (view: View) => redact(full, view).records.filter((r) => r.t === 'block') as unknown as Record<string, unknown>[];
+        for (const view of [1, 2, 'public'] as View[]) {
+            const [known, hidden, discard] = blocks(view);
+            expect(known).withContext(String(view))
+                .toEqual(jasmine.objectContaining({ ability: 'whenPlayed', text: 'When Played' }));
+            expect(discard).toEqual({ t: 'block', id: 3, kind: 'discard', p: 2, amount: 0, by: 1, how: 'random' });
+            if (view === 1) {
+                expect(hidden).toEqual(jasmine.objectContaining({ ability: 'fromHand', text: 'From hand' }));
+            } else {
+                expect(Object.keys(hidden).sort()).toEqual(['id', 'kind', 'p', 't']);
+            }
+        }
+    });
+
     it('[R-09] drops the text of a block with no references (a pass block whose text names a hidden card)', function () {
         const lines = read('tiny.full.swupgn').split('\n');
         const i = lines.findIndex((l) => l.includes('"kind":"pass"'));

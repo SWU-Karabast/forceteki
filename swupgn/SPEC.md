@@ -360,7 +360,7 @@ A count is base-10 digits with no sign, space or exponent.
 | `P1Leader`, `P2Leader` | card ids joined by `,` | The seat's leaders. One id, or two for a two-leader deck, in the order of the seat's `DECKS` `leaders`. |
 | `P1Base`, `P2Base` | card id | The seat's base. |
 | `Result` | `P1`, `P2`, `Draw` or `Incomplete` | Who won. Case-sensitive. A game that did not end is `Incomplete`. |
-| `Reason` | any | How the game ended, in words, such as `"Base destroyed"`. An open vocabulary: show it, never branch on it. |
+| `Reason` | any | How the game ended, in words, such as `"Base destroyed"`. An open vocabulary: show it, never branch on it. It names no card and no person ([W-70]); a `gameEnd` block's `how` is the form a program reads ([§22.4](#224-block-kinds)). |
 | `Rounds` | count | How many rounds were started. For an `Incomplete` game, the round it stopped in. |
 
 - **[W-08]** A writer MUST write every tag of the table above, each in its format.
@@ -373,7 +373,7 @@ A count is base-10 digits with no sign, space or exponent.
 | `EndDate` | RFC 3339 | When the game ended. Absent for an unfinished game. |
 | `Format` | any | The tournament format, such as `"premier"`. Case is not standardised. An open vocabulary. |
 | `Match` | `sha256:` and 64 lowercase hex digits | An opaque id for the match (a series of games, such as a best of three) this game belongs to, the same for every game of the match. |
-| `GameNumber` | count, 1 or more | Which game of that match this is. Meaningless without `Match`. |
+| `GameNumber` | count, 1 or more | Which game of that match this is. Meaningless without `Match`. A drawn game that is played again takes the next number. |
 | `Undos` | count | How many times a player took a decision back ([§8.2](#82-order-and-steps)). Absent means none. |
 | `Seed` | any | The random seed the game ran on. `full` files only ([§5.3](#53-provenance-engine-and-seed)). |
 | `WriterRevision` | count, 1 or more | Which revision of its writer produced the file. Scoped to the product named in `Engine`. Diagnostic only. |
@@ -513,7 +513,7 @@ Block ids and entity ids are separate: block 5 and entity 5 are unrelated.
 An entity is anything on the board a reader tracks:
 
 - every card outside a deck: in a hand, the resource row, an arena, the discard pile, the base zone, captured, or set aside
-- every token (Shield, Experience, Advantage, Weakness, Beast, Credit and the like) while it exists
+- every token (Shield, Experience, Advantage, Weakness, Beast and the like) while it exists, except Credit tokens and the Force token: those are the seat's `credits` and `force` attributes, and are not entities
 - every base and every leader
 - every lasting or delayed effect, while it lasts ([W-31])
 - the game (`"g"`) and the two seats (`"p1"`, `"p2"`)
@@ -522,7 +522,9 @@ An entity that begins and ends within one step group may be left out of a file (
 
 A card in a deck is not an entity. A deck is the seat's `deckCount` attribute. One exception: a
 deck card becomes a temporary entity in zone `deck` while someone looks at it or it is revealed
-(a search, "look at the top card").
+(a search, "look at the top card"). An effect that keeps the top card of a deck revealed keeps that
+card an entity for as long as it is the top card and the effect lasts: when another card becomes
+the top card, the writer removes the old entity and creates the new one.
 
 - **[W-24]** When a card enters a deck, a writer MUST remove its entity. When a temporary deck entity goes back unseen, or its deck is shuffled, the writer MUST remove it.
 - **[W-25]** When a token leaves play, a writer MUST remove its entity.
@@ -591,7 +593,14 @@ version. An attribute that is not in the registry is never face-down.
 **Kinds.** A card or token entity's `kind` attribute says what it is now: `unit`, `upgrade`,
 `event`, `leader`, `base` or `token`. An effect entity has `kind` `effect`. A leader's `kind` stays
 `leader` on either side, deployed or not, and while it is attached as a pilot: `deployed` and its
-`parent` and `rel` say the rest.
+`parent` and `rel` say the rest. A token's `kind` is `token` wherever it is and whatever it does: a
+token unit in an arena, a token upgrade on a unit. Every other card keeps the `kind` of its card
+type in every zone, the resource row included.
+
+The registry's "On" column says which entities an attribute applies to, by what the entity is doing
+rather than by its `kind`: `unit` is a card or token in an arena that no card holds, `upgrade` is one
+attached to another, `resource` is one in the resource row, `leader` and `base` are cards of that
+kind, and `card` is any of them.
 
 **Effects.** A lasting or delayed effect is an entity with `kind` `effect` and no `zone`. Its
 `controller` (or its `owner`, when `controller` is absent) is the seat that controls the effect.
@@ -604,12 +613,23 @@ ability different ids.
 it applies to in its `targets`. "Give each friendly Trooper unit Raid 1 for this phase" is one
 effect entity whose `targets` are the Troopers, not one entity per Trooper.
 
-- **[W-31]** A writer MUST create an entity for every lasting or delayed effect while it lasts, MUST give it `kind` `effect`, no `zone`, and a `to`, and MUST remove it when the effect ends. So a board with no effect entity is a board with no lasting or delayed effect in force. An effect that begins and ends within one step group may be left out ([W-37]). The effect's `to` MUST be the audience of its `src` card's identity when the effect is created ([§10.2](#102-audience-and-knowledge)): `"all"` when the source is public.
+- **[W-31]** A writer MUST create an entity for every lasting or delayed effect while it lasts, MUST give it `kind` `effect`, no `zone`, a `to`, and a `text` that says what the effect does, and MUST remove it when the effect ends. So a board with no effect entity is a board with no lasting or delayed effect in force. An effect that begins and ends within one step group may be left out ([W-37]). The effect's `to` MUST be the audience of its `src` card's identity when the effect is created ([§10.2](#102-audience-and-knowledge)): `"all"` when the source is public.
 
 > **Note (informative):** What an effect does to the board is in the attributes it changes: [W-33]
 > keeps `power`, `hp`, `keywords`, `traits` and `blank` current. Effect entities
 > add who caused it and until when. An effect's audience is fixed when it is created, so an effect
 > whose source was hidden then stays hidden after the source is revealed ([§23](#23-open-issues)).
+
+- **[W-70]** The `text` and `untilText` of an effect MUST NOT name or describe any card or entity other than the effect's `src` and `targets`, so that a reader who knows those learns nothing hidden from the words. The `Reason` header tag MUST NOT name a card or a person.
+
+An effect whose source is no longer on the board carries no `src`. A constant ability is not an
+effect entity: what it does shows in the attributes it changes ([W-33]), and the rest is the text
+of its card. An effect that gives a keyword, a trait or a stat to cards that are not entities (the
+cards of a deck) says so in its `text`.
+
+> **Note (informative):** What an effect does when it changes no attribute (a cost that changes, a
+> play that is allowed, an attack that is forbidden, some abilities lost and not others) is recorded
+> in words only. A registry of what effects do is an open issue ([§23](#23-open-issues)).
 
 **Keeping attributes current.**
 
@@ -681,6 +701,19 @@ This table says where. The attribute names are the registry's ([§22](#22-regist
 | Who has seen a hidden card | the `to` of `create` and `reveal` ([§10.2](#102-audience-and-knowledge)) |
 | A card named by an ability | a block of kind `name` with `text` ([§13](#13-narrative-blocks-and-story)) |
 | Blind choices and simultaneous resolutions | blocks sharing a `group` |
+| Whether the last action was a pass | `g.lastPass` |
+| An attack being resolved when a seat is asked something | `g.attacker` and `g.defender` |
+| The plan and blast counters, in a format that has them | `g.plan` and `g.blast` |
+| What an upgrade gives its host | `power` and `hp` on the upgrade |
+| Which zones are in play | the zone registry's "In play" column ([§22.2](#222-zones)) |
+
+**Not on the board.** Some things a rules engine tracks are deliberately not recorded, and a tool
+that needs them brings its own rules or card data: whether a card is unique; whether a deck is legal
+for its format, and the procedure of a match (banned or unavailable decks, the match score); what a
+card may be attached to; which side of the table an arena is drawn on; what a card looked like the
+moment before it left play (its last known information); and which constant ability gives a card a
+value. Whether something happened earlier in a phase or a round ("if you attacked this phase", "the
+first time each round") is not state either: a tool reads it from the earlier steps and blocks.
 
 > **Note (informative):** A leader whose deployed side is a different card (one that deploys as a
 > Vehicle, for instance) is one entity. Its `CARDS` line carries the back side's name as
@@ -733,7 +766,7 @@ two steps, a file holds what that board needs and what its blocks name.
 
 - **[W-37]** A record MAY refer only to entities that exist when it applies: a writer that names an entity in a block or a record writes its `create` first. A writer MAY leave out an entity, a `reveal` or an effect that begins and ends within one step group (a card drawn and discarded in one decision, a token created and defeated in one action, a look that starts and ends inside one action, "+2 power for this attack"), unless a block it writes references it. A drawn card that a writer creates MUST be created in, or moved to (when it is already a temporary deck entity), its owner's `hand`, with a `to` that holds its owner.
 - **[W-38]** The first `step` MUST have `seq` 0, and each later `step` MUST have the `seq` of the one before plus one.
-- **[W-39]** A writer MUST write `step` 0 at the first decision of the game, in setup: the starting board (the game, the seats, the bases and the leaders, with `g.phase` `setup`) and everything that happens before that decision come before it. Each later decision of setup (who takes the initiative, the mulligans, the opening resources) gets a `step` like any other decision.
+- **[W-39]** A writer MUST write `step` 0 at the first decision of the game, in setup: the starting board (the game, the seats, the bases and the leaders, with `g.phase` `setup`) and everything that happens before that decision come before it. Each later decision of setup (who takes the initiative, the mulligans, the opening resources) gets a `step` like any other decision, when the platform asks a seat to make it. A platform that settles who has the initiative without asking a seat writes `g.initiative` before `step` 0.
 - **[W-40]** A writer SHOULD end `RECORDS` with a `step`.
 
 > **Note (informative):** Leaving something out fails safe: a viewer sees less, never more. A file
@@ -884,6 +917,7 @@ A seat V is **in** an audience when the audience is `"all"`, or is a list that h
 `public` file there is no viewer, and no seat is in an audience unless it is `"all"`.
 
 - **[W-43]** A writer MUST give each `create` with a `card` a `to` that holds exactly the seats that know the identity when the entity is created, and each `reveal` a `to` that holds every seat that sees the card at that moment, whether or not the seat already knows it.
+- **[W-71]** While an entity is in a zone that its own seat sees as `known` ([§10.3](#103-what-a-viewer-can-track)), that seat MUST be in its audience: the writer puts the seat in the `to` of the `create`, or writes a `reveal` to it when the entity moves there or its controller changes. A card put into the resource row straight from a deck, and a face-down resource whose control changes, are revealed to the seat that now controls them: a seat may look at its own resources at any time (CR 1.7.3).
 - **[W-44]** Before an entity is in `ground`, `space`, `discard`, `base`, `captured` or `setAside`, a writer MUST make its audience `"all"`: by its `create`, or by a `reveal` written before the `set` that moves it there. A card that moves there from a zone whose opponent visibility is not `public` (`hand`, `deck`, `resource`, or a zone not in the registry) needs that `reveal` even when its audience is already `"all"`, because a seat that lost track of it ([§10.3](#103-what-a-viewer-can-track)) sees it again.
 
 For a viewer V, an entity is **known** once V is in its audience. A known entity stays known
@@ -1075,7 +1109,7 @@ leaves.
 - **[R-06]** Step 6, a `set` that changes the `zone` of an anonymous entity: emit a `remove` of its output id. The entity is then unmaterialized, and step 5 applies to the same `set`.
 - **[R-07]** Step 7, any other `set`: emit it with mapped ids and its attributes mapped as [§11.1](#111-state) says (a dropped reference and its words written `null`; on an effect, only effect attributes; on every entity, `"g"`, `"p1"` and `"p2"` included, no unregistered attribute). For an anonymous entity, drop from `a` every attribute that is not face-down. If nothing is left but `t` and `e`, emit nothing.
 - **[R-08]** Step 8, a `remove`: for an unmaterialized entity, emit nothing. Otherwise emit it with the mapped id.
-- **[R-09]** Step 9, a `block`: keep a reference (`src`, `via`, and each element of `targets` and `options`) only when it names `"g"`, `"p1"`, `"p2"` or an entity known to V that is not, when the block applies, in a `hand` whose seat is not V, mapped. Remove `src` or `via` when it is dropped. Remove `targets` or `options` when no element is left. Remove `text` from every block, whether or not a reference was dropped, with two exceptions ([W-54]): the `text` of a `name` block, which is the chosen name, always stays; and the `text` of a `choice` block, which is the option chosen, stays when this step dropped none of the block's references. Emit the block, with its `id`, `kind`, `p`, `amount`, `parent` and `group` unchanged.
+- **[R-09]** Step 9, a `block`: keep a reference (`src`, `via`, and each element of `targets` and `options`) only when it names `"g"`, `"p1"`, `"p2"` or an entity known to V that is not, when the block applies, in a `hand` whose seat is not V, mapped. Remove `src` or `via` when it is dropped. Remove `targets` or `options` when no element is left. Remove `text` from every block, whether or not a reference was dropped, with two exceptions ([W-54]): the `text` of a `name` block, which is the chosen name, always stays; and the `text` of a `choice` block, which is the option chosen, stays when this step dropped none of the block's references. Remove `ability` when this step dropped any of the block's references: it is the writer's name for words on the source card. Emit the block, with its `id`, `kind`, `p`, `by`, `how`, `amount`, `parent` and `group` unchanged.
 - **[R-10]** Step 10, a `step`: emit it unchanged.
 - **[R-11]** Step 11, the rest of the file:
   - **Header:** keep every tag of the `full` file that [§5.1](#51-required-tags) or [§5.2](#52-optional-tags) defines, except `Seed`, with every value unchanged except `Visibility`, which becomes `perspective:V` or `public`. Every other tag, an extension tag or an unknown one, is dropped ([W-67]).
@@ -1194,11 +1228,14 @@ and draws from them. Only its `text` is for a human.
 | `via` | entity id | The card that caused an ability to be used, or granted it. |
 | `group` | integer | Blocks with the same `group` happened at the same time (combat damage, CR 6.3.5), or were blind choices made without seeing each other (CR 7.1.4a). |
 | `text` | string | Words for a human, such as the name of a triggered ability. |
+| `by` | seat | The seat that chose, when it is not `p`: the opponent who picks which unit is defeated, the seat that divides indirect damage, the seat that chooses a discard from another hand. |
+| `how` | string | The way it happened, from the short list the kind's contract gives: `combat` damage, a `smuggle` play, a `random` discard. |
+| `ability` | string | The writer's id for the ability, the same one `abilityUses` and an effect's `ability` carry, so a tool can tie a block to a limited use or to the effect it made. Opaque, and never branched on. |
 
 The table gives each field's general meaning. Which fields a block of a registered kind carries,
 and what each means for that kind, is the kind's **field contract** in the block kind registry
 ([§22.4](#224-block-kinds)): each field is **required** or **optional**, and a field the contract
-does not list MUST NOT appear. `id` and `kind` are always required. `text` and `parent` are always
+does not list MUST NOT appear. `id` and `kind` are always required. `text`, `parent` and `by` are always
 allowed; `text` is required only where a contract says so (the chosen name of a `name` block).
 The contract also says whether a block's `text` is **shown**: kept outside a `full` file ([R-09]).
 
@@ -1247,6 +1284,7 @@ generic kind:
 - a card that reaches a discard pile because it was played or defeated is in its `play` or `defeat` block, never also in a `discard`;
 - a drawn card is a `draw`, never also a `return`;
 - a captured or rescued card is a `capture` or a `rescue`, never also a `control`;
+- gaining or spending the Force, and gaining or spending a Credit token, are changes of the seat's `force` and `credits`, told by the block of the ability or play that did it: neither has a kind of its own;
 - a card exhausted by its own attack, to pay for its own ability, or as a resource paying a cost is not an `exhaust`, and the readying of the regroup phase is not a `ready`: the `attack`, `ability`, `play` and `regroup` blocks record those.
 
 Events of different kinds that happen together are each an occurrence: an attack is an `attack`,
@@ -1254,7 +1292,7 @@ and its combat damage is a `damage` block under it.
 
 - **[W-64]** A writer MUST write every block of a registered kind by that kind's field contract ([§22.4](#224-block-kinds)): with every required field, with only the fields the contract lists (and `id`, `kind`, `text`, `parent`), and with each field meaning what the contract says. A required reference field (`src`, `via`, `targets`, `options`) is required in a `full` file; in a `perspective` or `public` file it is absent when the redactor dropped it ([R-09]). A required `p`, `amount` or `text` is required in every profile.
 - **[W-65]** A writer that writes any block in a file MUST write a block of the matching kind for every occurrence, in the recorded game, of every registered kind. A writer MAY write no block at all. Blocks of an unregistered kind ([§17.2](#172-extensions)) are free: a writer need not write one for every occurrence.
-- **[V-16]** A validator MUST report `block-fields` on a block of a registered kind that lacks a field its contract requires, or that carries a field the contract does not list. In a file whose `Visibility` is not `full`, it MUST NOT report a missing `src`, `via`, `targets` or `options`.
+- **[V-16]** A validator MUST report `block-fields` on a block of a registered kind that lacks a field its contract requires, or that carries a field the contract does not list, or whose `how` is not one of the values the contract gives. In a file whose `Visibility` is not `full`, it MUST NOT report a missing `src`, `via`, `targets` or `options`.
 
 A validator cannot check [W-65]: knowing which events a game had takes the rules. Because the
 redactor keeps every block ([R-09]), a `perspective` or `public` file made from a `full` file that
@@ -1377,6 +1415,8 @@ Each way a game record could leak is closed by a rule of this document:
 - **Where a card sat in a hidden hand.** A viewer is given no place for a card in a hand that is not its own, known or not, and a card that moves into such a hand loses the place it had ([R-18]). So the place a played card came from, and how long it had been held, stay with its owner.
 - **The seed, the deck order, the opponent's deck list and sideboard, and names of unseen cards.** `Seed` is dropped, `order` and `deckOrder` are dropped, the opponent's `DECKS` line lists only cards the file reveals, and `CARDS` keeps only ids the file uses ([R-11]). A validator checks each of these against the file itself ([§10.4](#104-profile-rules)): a deck list that names an unrevealed card, a `CARDS` line justified only by a record the viewer cannot apply, and an attribute such as `copyOf` or `cost` on an entity the viewer knows only as a face-down card are `profile` errors.
 - **Extensions.** An extension header tag, an unregistered attribute (every `x_` attribute, on every entity, `"g"`, `"p1"` and `"p2"` included), an extension record and an extension section are never copied, whatever they hold ([W-67], [R-11], [R-13]). Their meaning is the writer's, so a redactor cannot tell whether a value was shown to the viewer. A validator reports an unregistered header tag or attribute in a `perspective` or `public` file as `profile` ([§10.4](#104-profile-rules)).
+- **Words on effects and in the header.** An effect's `text` and `untilText` name nothing but its source and targets, and go with a dropped reference ([W-70], [§11.1](#111-state)). `Reason` names no card and no person ([W-70]).
+- **A card hidden from its own controller.** A seat is always in the audience of the cards in its own hand and resource row, so its file never shows one of them face down ([W-71]).
 - **Notes and prose.** `STORY` and `ANNOTATIONS` of a `full` file are not copied ([R-13]).
 
 A block of an unseen action is kept, without its references: that the opponent drew, searched or
@@ -1688,12 +1728,17 @@ registry field `faceDown`, absent meaning no.
 <!-- registry:attributes -->
 | Name | Type | Class | Face down | On | Meaning | CR |
 |---|---|---|---|---|---|---|
-| `round` | `count` | public | no | game | The current round number (0 during setup). | 5.1 |
+| `round` | `count` | public | no | game | The current round number. Setup belongs to round 1, so it is 1 from the start of a file. | 5.1 |
 | `phase` | `string` | public | no | game | setup, action or regroup. | 5.1 |
 | `active` | `seat\|null` | public | no | game | Whose turn it is in the action phase; null otherwise. | 5.3 |
 | `initiative` | `seat` | public | no | game | Who holds the initiative counter. | 1.16.1, 5.4.1.b |
 | `initiativeTaken` | `bool` | public | no | game | Whether initiative was taken this round. | 1.16.1 |
 | `result` | `string` | public | no | game | p1, p2 or draw, once the game is over. | 5.6 |
+| `lastPass` | `seat\|null` | public | no | game | The seat whose pass was the last action of this action phase, when no other action has followed it; null otherwise. A pass that follows it, or the initiative taken after it, ends the phase. | 1.15.5, 1.15.6 |
+| `attacker` | `ref` | public | no | game | The unit that is attacking, while an attack is being resolved at a step; absent otherwise. | 6.3 |
+| `defender` | `ref` | public | no | game | The unit or base being attacked, while an attack is being resolved at a step; absent otherwise. | 6.3 |
+| `plan` | `seat\|null` | public | no | game | The seat that took the plan counter this round, in a format that has one; null while it is available. | 12.5 |
+| `blast` | `seat\|null` | public | no | game | The seat that took the blast counter this round, in a format that has one; null while it is available. | 12.5 |
 | `deckCount` | `count` | public | no | seat | Cards in the deck. | 4.6 |
 | `handCount` | `count` | public | no | seat | Cards in hand, known or not. | 4.7 |
 | `credits` | `count` | public | no | seat | Credit tokens. | 7.5.x (Credits) |
@@ -1703,27 +1748,27 @@ registry field `faceDown`, absent meaning no.
 | `pos` | `count` | public | yes | card | The entity's place among the entities that share its zone, its seat and its parent: 0 is the first, and n such entities hold the places 0 to n-1. In a row (an arena, the resource row, a hand, the cards under one parent) the first is the one the platform shows first. In a pile (the discard pile, deck cards being looked at) 0 is the bottom card. Shown only where the viewer can see into the zone. | — |
 | `exhausted` | `bool` | public | yes | unit, leader, resource | Exhausted (true) or ready (false). Upgrades are neither ready nor exhausted, so a card attached as an upgrade or a pilot never carries it. | 1.5.4 |
 | `damage` | `count` | public | no | unit, base | Damage on it. | 1.9 |
-| `power` | `int` | public | no | unit | Current power, after every effect. | 3.x |
-| `hp` | `int` | public | no | unit, base | Current max HP, after every effect (remaining = hp - damage). | 3.x |
-| `keywords` | `string[]` | public | no | unit | Current keywords, sorted, each the keyword's name in lower case, stacked as CR 7.5.4 says: a keyword followed by a number once, with the numbers added (raid 2 for Raid 1 given twice); a keyword followed by a cost or by a dash and an ability once per instance, by name alone (smuggle, bounty); any other keyword once, however often it is given (sentinel). | 7.5.4 |
-| `traits` | `string[]` | public | no | unit, upgrade | Current traits, sorted, each as printed in lower case with its spaces (bounty hunter). | 1.16.1 |
+| `power` | `int` | public | no | unit, upgrade | On a unit: current power, after every effect, never below 0. On an upgrade: the power it gives its host (it may be negative), not a total. | 3.x |
+| `hp` | `int` | public | no | unit, base, upgrade | On a unit or base: current max HP, after every effect, never below 0 (remaining = hp - damage). On an upgrade: the HP it gives its host (it may be negative), not a total. | 3.x |
+| `keywords` | `string[]` | public | no | card | Current keywords, sorted, each the keyword's name in lower case, stacked as CR 7.5.4 says: a keyword followed by a number once, with the numbers added (raid 2 for Raid 1 given twice); a keyword followed by a cost or by a dash and an ability once per instance, by name alone (smuggle, bounty); any other keyword once, however often it is given (sentinel). A card that is not a unit in play carries only the keywords that work where it is: smuggle on a resource, piloting or plot on a card in a hand. | 7.5.4 |
+| `traits` | `string[]` | public | no | card | Current traits, sorted, each as printed in lower case with its spaces (bounty hunter). | 1.16.1 |
 | `aspects` | `string[]` | identity | no | card | Aspect icons, one entry per icon. | 2.x |
 | `cost` | `int` | identity | no | card | Printed cost (copy effects: copied cost). | — |
 | `name` | `string` | identity | no | card | The name to show, only when it differs from the CARDS name (copy effects, a leader's other side). | — |
-| `blank` | `bool` | public | no | unit | Has lost all abilities. | 8.14.2 |
+| `blank` | `bool` | public | no | card | Has lost all abilities. On whatever card an effect blanks: a unit, a leader, a base, an event. | 8.14.2 |
 | `leaderUnit` | `bool` | public | no | unit | An ability made it a leader unit. | 3.4.7 |
 | `copyOf` | `string` | public | no | unit | The card id whose printed attributes it now has. | 8.5 |
-| `deployed` | `bool` | public | no | leader | Leader Unit side up. | 3.4 |
+| `deployed` | `bool` | public | no | leader | The leader's unit side is up, whether it was deployed or flipped there by an ability. | 3.4 |
 | `onStartingSide` | `bool` | public | no | leader | Which side of a double-sided leader is up. | 3.4 |
 | `epicActionUsed` | `bool` | public | no | leader, base | Epic Action spent. | 1.16.1 |
 | `defeated` | `bool` | public | no | base | Defeated (also without damage: the Death Star). | 5.6 |
-| `abilityUses` | `object[]` | identity | no | card | One entry per limited ability used at least once: {ability: string, seat, count, per: "phase"\|"round"\|"game", max}. Its ability is opaque, as an effect's ability is. | 7.2.5, 1.16.3 |
+| `abilityUses` | `object[]` | identity | no | card, effect | One entry per limited ability used at least once: {ability: string, seat, count, per: "phase"\|"round"\|"game", max}. Its ability is opaque, as an effect's ability is. An ability whose options are each limited has one entry per option. On an effect: the uses of a limited effect (a discount on the next two cards played). | 7.2.5, 1.16.3 |
 | `src` | `ref` | public | no | effect | The card (or base) whose ability created it. | — |
 | `targets` | `ref[]` | public | no | effect | The entities it applies to (seats allowed: "p1"). | — |
 | `duration` | `string` | public | no | effect | attack, phase, round, whileSourceInPlay, until, delayed or game. | — |
 | `untilText` | `string` | public | no | effect | Words for an until condition. | — |
 | `ability` | `string` | public | no | effect | The writer's id for the ability: opaque, for display only, never branched on. Two writers, or two versions of one writer, may give one ability different ids. | — |
-| `text` | `string` | public | no | effect | The effect in words. | — |
+| `text` | `string` | public | no | effect | What the effect does, in words. Required ([W-31]). | — |
 <!-- /registry:attributes -->
 
 The `abilityUses` attribute holds one object per limited ability that has been used at least once,
@@ -1738,17 +1783,17 @@ other seat, can track when they are not in its audience ([§10.3](#103-what-a-vi
 or `public` (identity revealed to all).
 
 <!-- registry:zones -->
-| Zone | Meaning | Owner sees | Opponent sees |
-|---|---|---|---|
-| `deck` | The draw pile (only temporary looked-at entities). | count | count |
-| `hand` | A hand. | known | count |
-| `resource` | The resource row. | known | anonymous |
-| `ground` | The ground arena. | known | public |
-| `space` | The space arena. | known | public |
-| `discard` | The discard pile. | known | public |
-| `base` | The base zone: base, undeployed leader, Fortify upgrades. | known | public |
-| `captured` | Held under a unit or base (parent is the captor, rel is captured). | known | public |
-| `setAside` | Outside the game. | known | public |
+| Zone | Meaning | Owner sees | Opponent sees | In play |
+|---|---|---|---|---|
+| `deck` | The draw pile (only temporary looked-at entities). | count | count | no |
+| `hand` | A hand. | known | count | no |
+| `resource` | The resource row. | known | anonymous | yes |
+| `ground` | The ground arena. | known | public | yes |
+| `space` | The space arena. | known | public | yes |
+| `discard` | The discard pile. | known | public | no |
+| `base` | The base zone: base, undeployed leader, Fortify upgrades. | known | public | yes |
+| `captured` | Held under a unit or base (parent is the captor, rel is captured). | known | public | no |
+| `setAside` | Outside the game. | known | public | no |
 <!-- /registry:zones -->
 
 An attached upgrade's or a pilot's `zone` is its parent's zone ([W-28]).
@@ -1775,33 +1820,35 @@ means for the kind where the general meaning of [§13.1](#131-block-fields) is n
 <!-- registry:blockKinds -->
 | Kind | Meaning | Required | Optional | Fields mean |
 |---|---|---|---|---|
-| `play` | A card is played. | `p`, `src` | `targets`, `amount`, `via` | `p`: The seat that played it. `src`: The card played. `targets`: What was chosen while playing it, such as an upgrade's host. `amount`: The resources paid. `via`: The card whose ability let it be played. |
+| `play` | A card is played. A play with no `via` and no `parent` is the seat's action for the turn; one an ability allowed carries the `via` or the `parent` of that ability. A cost paid some other way (a unit defeated, damage taken, a card exhausted) is its own block with this block as `parent`. An event played from a discard pile is a play like any other. | `p`, `src` | `targets`, `amount`, `via`, `how` | `p`: The seat that played it. `src`: The card played. `targets`: What was chosen while playing it, such as an upgrade's host. `amount`: The resources paid, after every modifier and penalty: 0 for a card played for free. `via`: The card whose ability let it be played. `how`: The way it was played, when it was not the ordinary one: from the resource row (smuggle), from the resource row when a leader deployed (plot), or as a pilot upgrade (piloting). One of `smuggle`, `plot`, `piloting`. |
 | `deploy` | A leader is deployed. | `p`, `src` | `targets` | `p`: The seat that deployed it. `src`: The leader. `targets`: The unit it deploys onto, when it deploys as an upgrade. |
-| `attack` | A unit attacks. | `p`, `src`, `targets` | `via` | `p`: The attacking seat. `src`: The attacker. `targets`: The defender: the unit or base attacked. `via`: The card whose ability made the attack. |
-| `ability` | An action ability is used, or an Epic Action other than deploying a leader. One use is one occurrence. | `p`, `src` | `targets`, `via` | `p`: The seat that used it. `src`: The card (or base) whose ability it is. `targets`: What it was used on. `via`: The card that granted the ability. |
-| `trigger` | A triggered ability resolves, keyword triggers (Restore, Ambush, Shielded, Bounty and the like) included. Each resolution is one occurrence. | `p`, `src` | `targets`, `via` | `p`: The seat that controls the ability. `src`: The card (or base) whose ability it is. `targets`: What it was used on. `via`: The card that granted the ability. |
-| `damage` | Damage is dealt. One occurrence is one amount of damage dealt at once to one or more targets. | `targets`, `amount` | `p`, `src`, `group` | `p`: The seat whose card dealt it; absent with src. `src`: The card that dealt it; absent only when no card did (a draw from an empty deck). `targets`: What took the damage. `amount`: The damage each target took, after prevention. Damage of different amounts is separate blocks. `group`: Shared by damage dealt at the same time, such as combat damage. |
-| `heal` | Damage is healed. | `p`, `src`, `targets`, `amount` | `group` | `p`: The seat whose card healed it. `src`: The card that healed it. `targets`: What was healed. `amount`: The damage removed from each target. Different amounts are separate blocks. `group`: Shared by healing done at the same time. |
-| `defeat` | Entities are defeated. Each event that defeats one or more entities at once is one occurrence. | `targets` | `p`, `src`, `group` | `p`: The seat whose card defeated them. `src`: The card whose damage or ability defeated them. `targets`: What was defeated. `group`: Shared by defeats at the same time. |
+| `attack` | A unit attacks. When the attacker is replaced during the attack, the attack that goes on is a second attack block whose `parent` is the first. | `p`, `src`, `targets` | `via` | `p`: The attacking seat. `src`: The attacker. `targets`: The defender: the unit or base attacked. `via`: The card whose ability made the attack. |
+| `ability` | An action ability is used, or an Epic Action other than deploying a leader. One use is one occurrence. Using the Force this way is the ability block; the seat's `force` shows the token spent. | `p`, `src` | `targets`, `via`, `amount`, `ability`, `text` | `p`: The seat that used it. `src`: The card (or base) whose ability it is. `targets`: What it was used on. `via`: The card that granted the ability. `amount`: The resources paid to use it. `ability`: The writer's id for the ability, the one `abilityUses` and an effect's `ability` carry. `text`: The name of the ability, as the source card gives it (Epic Action, the keyword, a few words of its text), and nothing else. |
+| `trigger` | A triggered ability resolves, keyword triggers (Restore, Ambush, Shielded, Bounty and the like) included. Each resolution is one occurrence. A delayed effect that resolves is a trigger whose `src` is the card that created the effect. A triggered ability a seat may decline, and declines, is a `choice` with `text` No and no trigger. | `p`, `src` | `targets`, `via`, `ability`, `group`, `text` | `p`: The seat that controls the ability. `src`: The card (or base) whose ability it is. `targets`: What it was used on. `via`: The card that granted the ability. `ability`: The writer's id for the ability, the one `abilityUses` and an effect's `ability` carry. `group`: Shared by the triggers of one seat that were waiting together, in the order that seat chose. `text`: The name of the ability: its timing word or keyword (When Played, On Attack, Ambush, Restore), and nothing else. |
+| `damage` | Damage is dealt. One occurrence is one amount of damage dealt at once to one or more targets. Damage that is wholly prevented is a block with `amount` 0, and what prevented it (a Shield defeated) is a block with this block as `parent`. | `targets`, `amount` | `p`, `src`, `group`, `via`, `how` | `p`: The seat whose card dealt it; absent with src. `src`: The card that dealt it; absent only when no card did (a draw from an empty deck). `targets`: What took the damage. `amount`: The damage each target took, after prevention. Damage of different amounts is separate blocks. `group`: Shared by damage dealt at the same time, such as combat damage. `via`: A second card responsible for the damage, when an ability of one card deals damage that another is the source of (CR 1.18.2.b). `how`: combat: dealt by an attacker or a defender in combat. excess: combat damage beyond the defender's HP, dealt to the base (Overwhelm). indirect: indirect damage, which the damaged seat divides; that seat is `by`. One of `combat`, `excess`, `indirect`. |
+| `heal` | Damage is healed. A heal that removes no damage is not a heal. | `p`, `src`, `targets`, `amount` | `group` | `p`: The seat whose card healed it. `src`: The card that healed it. `targets`: What was healed. `amount`: The damage removed from each target. Different amounts are separate blocks. `group`: Shared by healing done at the same time. |
+| `defeat` | Entities are defeated. Each event that defeats one or more entities at once is one occurrence. | `targets` | `p`, `src`, `group`, `how` | `p`: The seat responsible for the defeat by CR 1.18.1. Absent only when no seat is: a defeat by a rule of the game, or by an effect that ends. `src`: The card whose damage or ability defeated them. `targets`: What was defeated. `group`: Shared by defeats at the same time. `how`: damage: its HP was reduced to 0. unique: the uniqueness rule. effect: an ability said to defeat it. cost: it was defeated to pay a cost. One of `damage`, `unique`, `effect`, `cost`. |
 | `capture` | A card is captured. | `p`, `src`, `targets` | `via` | `p`: The seat that controls the captor. `src`: The captor: the unit or base that holds the card. `targets`: The captured cards. `via`: The card whose ability made the capture. |
 | `rescue` | A captured card is rescued. | `p`, `targets` | `src` | `p`: The seat the rescued cards return to. `src`: The card whose ability rescued them. `targets`: The rescued cards. |
 | `control` | Control of cards passes to a seat. Each change of controller is one occurrence, a change back when an effect ends included. | `p`, `targets` | `src`, `group` | `p`: The seat that takes control. `src`: The card whose ability changed it. `targets`: The cards whose controller changed. `group`: Shared by changes of control at the same time. |
-| `return` | Cards are returned to a hand from play, a discard pile or the resource row, by an effect or as a cost. A drawn card is a draw, never also a return. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose hand they return to. `src`: The card whose ability returned them. `targets`: The returned cards. `amount`: The cards returned. `group`: Shared by returns at the same time, such as cards returned to both hands. |
+| `return` | Cards are returned to a hand from play, a discard pile or the resource row, by an effect or as a cost. A drawn card is a draw, never also a return. | `p`, `targets`, `amount` | `src`, `group`, `how` | `p`: The seat whose hand they return to. `src`: The card whose ability returned them. `targets`: The returned cards. `amount`: The cards returned. `group`: Shared by returns at the same time, such as cards returned to both hands. `how`: random: the cards were picked at random. One of `random`. |
 | `exhaust` | Cards become exhausted because of an ability. Not an occurrence: an attacker exhausted by its attack, a card exhausted to pay for its own ability, resources exhausted to pay a cost, and a card that enters a zone exhausted. An ability that exhausts no card is no exhaust block. | `p`, `src`, `targets` | — | `p`: The seat whose card exhausted them. `src`: The card whose ability exhausted them. `targets`: The cards that became exhausted. |
 | `ready` | Cards become ready because of an ability. The readying of the regroup phase is not an occurrence. An ability that readies no card is no ready block. | `p`, `src`, `targets` | — | `p`: The seat whose card readied them. `src`: The card whose ability readied them. `targets`: The cards that became ready. |
 | `draw` | Cards are drawn. Each draw instruction is one occurrence. A draw from an empty deck draws no card and is no draw block. | `p`, `targets`, `amount` | `src`, `group` | `p`: The drawing seat. `src`: The card whose ability made the draw; absent for the draws of setup and regroup. `targets`: The drawn card entities. `amount`: The cards drawn. `group`: Shared by draws at the same time, such as both seats' regroup draws. |
-| `discard` | Cards are discarded from a hand or a deck. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose cards were discarded. `src`: The card whose ability discarded them. `targets`: The discarded cards. `amount`: The cards discarded. `group`: Shared by discards at the same time. |
-| `resource` | Cards are put into the resource row. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose resources they become. `src`: The card whose ability resourced them; absent for the resources of setup and regroup. `targets`: The resourced cards. `amount`: The cards resourced. `group`: Shared by resources chosen at the same time, such as at setup. |
+| `discard` | Cards are discarded from a hand or a deck, or a captured card is discarded by an effect. A card that reaches a discard pile any other way (an event that was played, a defeated unit or upgrade) is not discarded. | `p`, `amount` | `src`, `targets`, `group`, `how` | `p`: The seat whose cards were discarded. `src`: The card whose ability discarded them. `targets`: The discarded cards. Absent only when `amount` is 0: a seat told to discard from an empty hand has still discarded (CR 1.14.6). `amount`: The cards discarded. `group`: Shared by discards at the same time. `how`: random: the cards were picked at random. One of `random`. |
+| `resource` | Cards are put into the resource row. The card that replaces a resource played with Smuggle is a resource block too. A seat that resources nothing in the regroup phase has no block. | `p`, `targets`, `amount` | `src`, `group` | `p`: The seat whose resources they become. `src`: The card whose ability resourced them; absent for the resources of setup and regroup. `targets`: The resourced cards. `amount`: The cards resourced. `group`: Shared by resources chosen at the same time, such as at setup. |
 | `search` | A deck is searched. A search is a search block only, never also a look block. | `p`, `src`, `amount` | `targets`, `options` | `p`: The searching seat. `src`: The card whose ability searched. `targets`: The cards chosen. `options`: The cards looked at. `amount`: How many cards were looked at. |
-| `look` | Cards are looked at, other than in a search. | `p`, `targets`, `amount` | `src` | `p`: The seat that looked. `src`: The card whose ability let it look. `targets`: The cards looked at. `amount`: How many cards were looked at. |
-| `choice` | A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order. | `p` | `src`, `targets`, `options`, `amount`, `group`, `text` | `p`: The choosing seat. `src`: The card whose ability asked for the choice. `targets`: What was chosen. `options`: What could have been chosen. `amount`: The number chosen, when the choice is a number. `group`: Shared by blind choices made without seeing each other. `text`: The option chosen, in the words both seats were shown (the label of a mode, a yes or a no), and nothing else. |
+| `look` | Cards are looked at, other than in a search. A card shown to the other seat as it is drawn, and a card shown and then not played, are looks by the seat that saw them. Cards revealed to both seats at once are one look block for each seat. | `p`, `targets`, `amount` | `src` | `p`: The seat that looked. `src`: The card whose ability let it look. `targets`: The cards looked at. `amount`: How many cards were looked at. |
+| `choice` | A choice that no other block's targets or options records is made: a mode, a yes or no, a number, a player, an order. A failed or declined disclose is a choice with `text` No. | `p` | `src`, `targets`, `options`, `amount`, `group`, `text` | `p`: The choosing seat. `src`: The card whose ability asked for the choice. `targets`: What was chosen. `options`: What could have been chosen. `amount`: The number chosen, when the choice is a number. `group`: Shared by blind choices made without seeing each other. `text`: The option chosen, in the words both seats were shown (the label of a mode, a yes or a no), and nothing else. |
 | `name` | A name is chosen. | `p`, `src`, `text` | — | `p`: The naming seat. `src`: The card whose ability asked for the name. `text`: The chosen name, and nothing else. |
 | `shuffle` | A deck is shuffled, with or without entities shuffled into it. | `p`, `amount` | `src`, `targets` | `p`: The seat whose deck it is. `src`: The card whose ability shuffled it. `targets`: The entities shuffled into the deck. `amount`: The entities shuffled into the deck: 0 when none were. |
 | `pass` | A seat passes. | `p` | — | `p`: The passing seat. |
 | `initiative` | The initiative is taken. | `p` | `src` | `p`: The seat that took it. `src`: The card whose ability gave it. |
+| `plan` | A seat takes the plan counter, in a format that has one. The card it draws and the card it puts on the bottom of its deck are blocks with this block as `parent`. | `p` | — | `p`: The seat that took it. |
+| `blast` | A seat takes the blast counter, in a format that has one. The damage it deals is a damage block with this block as `parent`. | `p` | — | `p`: The seat that took it. |
 | `mulligan` | A mulligan decision. | `p`, `amount` | — | `p`: The deciding seat. `amount`: The cards shuffled back: 0 when the seat kept its hand. |
-| `regroup` | The regroup phase happens. | — | — | — |
-| `gameEnd` | The game ends. | — | `p` | `p`: The winning seat; absent for a draw. |
+| `regroup` | The regroup phase happens. Its records follow the phase: the draws, then the resources, then the readying (CR 5.5.1). | — | — | — |
+| `gameEnd` | The game ends. | — | `p`, `how` | `p`: The winning seat; absent for a draw. `how`: How the game ended: a base was defeated, a seat conceded, or a seat ran out of time. One of `base`, `concede`, `timeout`. |
 <!-- /registry:blockKinds -->
 
 ### 22.5 Set codes
@@ -1835,7 +1882,11 @@ In release order.
 - **A seat's own deck order in its own file.** `deckOrder` is in a `full` file only ([W-69]), which a player gets only when every seat agrees ([H-05]). A player who wants to study their own draws after a game, without the opponent's hand, has no file for it yet: it would be a `perspective` file that keeps its own seat's `deckOrder`, served only once the game is over.
 - **Cards a seat knows in a deck.** A deck card is an entity only while someone looks at it ([§7.1](#71-what-is-an-entity)), and it has no place a `perspective` file shows ([R-18]). A seat that looked at the top of its deck and put the cards back in an order it chose knows its next draws; its file does not say so.
 - **What a choice offered.** A `choice` block says who chose, what was chosen (its `text`, or its `targets` for a choice among cards) and, for cards, what could have been chosen (`options`). The labels of the options that were not chosen, and the wording of the question, are not recorded.
-- **Multiplayer.** Games with more than two players are out of scope ([§1](#1-introduction-and-terminology)).
+- **What an effect does.** An effect entity says who caused it, what it applies to and until when, and its `text` says what it does in words ([W-31]). There is no registry of what effects do (a cost changed, a play allowed, an attack forbidden), so a program cannot read it.
+- **What a seat still knows after it loses track.** When a card leaves a hidden hand face down, a viewer forgets every card it knew there ([R-17]). A human who had seen those cards would still know they were somewhere in that hand; the file does not say so.
+- **A trigger from a hidden hand.** A block that names a card in a hand that is not the viewer's loses that reference, even when the card was shown to everyone to pay for or to cause the ability ([R-09]).
+- **Blocks for a token made and for a card put into a deck.** A token is visible as its `create`, and a card that enters a deck as its `remove`; no block kind says which ability made the token, or whether the card went on top or on the bottom.
+- **Multiplayer.** Games with more than two players are out of scope ([§1](#1-introduction-and-terminology)). The plan and blast counters of the Twin Suns rules are recorded for two-seat games that use them (`g.plan`, `g.blast`).
 
 ---
 

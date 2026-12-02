@@ -36,8 +36,8 @@ const generators = {
         load('attributes').map((a) => [code(a.name), code(a.type), a.class, a.faceDown ? 'yes' : 'no', a.on.join(', '), a.meaning, a.cr ?? '—'])
     ),
     zones: () => table(
-        ['Zone', 'Meaning', 'Owner sees', 'Opponent sees'],
-        load('zones').map((z) => [code(z.name), z.meaning, z.ownerSees, z.opponentSees])
+        ['Zone', 'Meaning', 'Owner sees', 'Opponent sees', 'In play'],
+        load('zones').map((z) => [code(z.name), z.meaning, z.ownerSees, z.opponentSees, z.inPlay ? 'yes' : 'no'])
     ),
     relations: () => table(
         ['Relation', 'Parent', 'Meaning'],
@@ -48,7 +48,7 @@ const generators = {
         load('blockKinds').map((k) => {
             const fields = Object.entries(k.fields);
             const named = (use) => fields.filter(([, f]) => f.use === use).map(([name]) => code(name)).join(', ') || '—';
-            const meanings = fields.filter(([, f]) => f.meaning).map(([name, f]) => `${code(name)}: ${f.meaning}`).join(' ') || '—';
+            const meanings = fields.filter(([, f]) => f.meaning).map(([name, f]) => `${code(name)}: ${f.meaning}${f.values ? ` One of ${f.values.map(code).join(', ')}.` : ''}`).join(' ') || '—';
             return [code(k.name), k.meaning, named('required'), named('optional'), meanings];
         })
     ),

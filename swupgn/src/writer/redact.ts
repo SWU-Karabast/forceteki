@@ -447,6 +447,10 @@ class Redactor {
         if (shown === undefined || (shown === 'withReferences' && dropped)) {
             gone.add('text');
         }
+        // an ability id is the writer's name for words on the source card, so it goes with a dropped reference too
+        if (dropped) {
+            gone.add('ability');
+        }
         this.emit(Object.fromEntries(Object.entries(out).filter(([k]) => !gone.has(k))) as BlockRecord);
     }
 }

@@ -34,7 +34,7 @@ describe('registry', function () {
 
     it('has every attribute in design 3.2', function () {
         expect(names(ATTRIBUTES)).toEqual((
-            'round phase active initiative initiativeTaken result deckCount handCount credits force deckOrder kind pos exhausted damage power hp keywords traits aspects cost name blank leaderUnit copyOf deployed onStartingSide epicActionUsed defeated abilityUses src targets duration untilText ability text'
+            'round phase active initiative initiativeTaken result lastPass attacker defender plan blast deckCount handCount credits force deckOrder kind pos exhausted damage power hp keywords traits aspects cost name blank leaderUnit copyOf deployed onStartingSide epicActionUsed defeated abilityUses src targets duration untilText ability text'
         ).split(' '));
     });
 
@@ -55,12 +55,12 @@ describe('registry', function () {
 
     it('block kinds are exactly design 5.2', function () {
         expect(names(BLOCK_KINDS)).toEqual((
-            'play deploy attack ability trigger damage heal defeat capture rescue control return exhaust ready draw discard resource search look choice name shuffle pass initiative mulligan regroup gameEnd'
+            'play deploy attack ability trigger damage heal defeat capture rescue control return exhaust ready draw discard resource search look choice name shuffle pass initiative plan blast mulligan regroup gameEnd'
         ).split(' '));
     });
 
     it('every block kind has a field contract over the governed fields only', function () {
-        const governed = ['p', 'src', 'targets', 'options', 'amount', 'via', 'group', 'text'];
+        const governed = ['p', 'src', 'targets', 'options', 'amount', 'via', 'group', 'text', 'how', 'ability'];
         for (const kind of BLOCK_KINDS) {
             expect(kind.fields).toBeDefined(kind.name);
             for (const [field, rule] of Object.entries(kind.fields)) {
@@ -77,18 +77,45 @@ describe('registry', function () {
             return Object.fromEntries(Object.entries(fields).map(([field, rule]) => [field, rule?.use]));
         };
         expect(contract('attack')).toEqual({ p: 'required', src: 'required', targets: 'required', via: 'optional' });
-        expect(contract('damage')).toEqual({ p: 'optional', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
+        expect(contract('damage')).toEqual({ p: 'optional', src: 'optional', targets: 'required', amount: 'required', group: 'optional', via: 'optional', how: 'optional' });
         expect(contract('draw')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
         expect(contract('pass')).toEqual({ p: 'required' });
         expect(contract('regroup')).toEqual({});
         expect(contract('name')).toEqual({ p: 'required', src: 'required', text: 'required' });
         expect(contract('control')).toEqual({ p: 'required', src: 'optional', targets: 'required', group: 'optional' });
-        expect(contract('return')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional' });
+        expect(contract('return')).toEqual({ p: 'required', src: 'optional', targets: 'required', amount: 'required', group: 'optional', how: 'optional' });
+        expect(contract('plan')).toEqual({ p: 'required' });
+        expect(contract('blast')).toEqual({ p: 'required' });
+        // a seat told to discard from an empty hand has discarded nothing, and still discarded (CR 1.14.6)
+        expect(contract('discard').targets).toBe('optional');
         expect(contract('exhaust')).toEqual({ p: 'required', src: 'required', targets: 'required' });
         expect(contract('ready')).toEqual({ p: 'required', src: 'required', targets: 'required' });
         for (const counted of ['resource', 'discard', 'shuffle', 'return']) {
             expect(contract(counted).amount).toBe('required', counted);
         }
+    });
+
+    it('how is a closed list per kind, and only text says whether it is shown', function () {
+        const how = Object.fromEntries(BLOCK_KINDS.filter((k) => k.fields.how).map((k) => [k.name, k.fields.how?.values]));
+        expect(how).toEqual({
+            play: ['smuggle', 'plot', 'piloting'], damage: ['combat', 'excess', 'indirect'], defeat: ['damage', 'unique', 'effect', 'cost'],
+            return: ['random'], discard: ['random'], gameEnd: ['base', 'concede', 'timeout'],
+        });
+        for (const kind of BLOCK_KINDS) {
+            for (const [field, rule] of Object.entries(kind.fields)) {
+                expect(rule?.values === undefined || field === 'how').withContext(`${kind.name}.${field} values`)
+                    .toBeTrue();
+                expect(rule?.shown === undefined || field === 'text').withContext(`${kind.name}.${field} shown`)
+                    .toBeTrue();
+            }
+        }
+        expect(Object.fromEntries(BLOCK_KINDS.filter((k) => k.fields.text?.shown).map((k) => [k.name, k.fields.text?.shown]))).toEqual({
+            ability: 'withReferences', trigger: 'withReferences', choice: 'withReferences', name: 'always',
+        });
+    });
+
+    it('zones say which are in play (CR 4.9.1)', function () {
+        expect(ZONES.filter((z) => z.inPlay).map((z) => z.name)).toEqual(['resource', 'ground', 'space', 'base']);
     });
 
     it('the design 7.1 fixture follows every block contract', function () {
