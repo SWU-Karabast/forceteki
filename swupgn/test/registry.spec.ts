@@ -34,7 +34,7 @@ describe('registry', function () {
 
     it('has every attribute in design 3.2', function () {
         expect(names(ATTRIBUTES)).toEqual((
-            'round phase active initiative initiativeTaken result deckCount handCount credits force kind exhausted damage power hp keywords traits aspects cost name blank leaderUnit copyOf deployed onStartingSide epicActionUsed defeated abilityUses src targets duration untilText ability text'
+            'round phase active initiative initiativeTaken result deckCount handCount credits force deckOrder kind pos exhausted damage power hp keywords traits aspects cost name blank leaderUnit copyOf deployed onStartingSide epicActionUsed defeated abilityUses src targets duration untilText ability text'
         ).split(' '));
     });
 
@@ -144,7 +144,7 @@ describe('registry', function () {
     it('error codes match the plan table', function () {
         const bySeverity = (severity: string) => ERROR_CODES.filter((c) => c.severity === severity && c.scope === undefined).map((c) => c.code);
         expect(bySeverity('fatal')).toEqual('not-swupgn unsupported-major too-large line-too-long too-many-records too-deep bad-header-line bad-escape duplicate-tag missing-tag bad-count duplicate-section record-outside-section bad-json duplicate-key reserved-key'.split(' '));
-        expect(bySeverity('error')).toEqual('schema not-object number-range card-index unknown-entity duplicate-entity reused-id parent-rel seq-order bad-zone bad-relation profile card-not-indexed result-mismatch block-fields'.split(' '));
+        expect(bySeverity('error')).toEqual('schema not-object number-range card-index unknown-entity duplicate-entity reused-id parent-rel seq-order bad-pos bad-zone bad-relation profile card-not-indexed result-mismatch block-fields'.split(' '));
         expect(bySeverity('warning')).toEqual('writer-errors newer-minor unknown-type unknown-section dangling-annotation too-many-issues'.split(' '));
         const notFull = ERROR_CODES.find((c) => c.code === 'not-full');
         expect(notFull?.severity).toBe('fatal');
@@ -156,8 +156,8 @@ describe('registry', function () {
         expect(ERROR_CODES.find((c) => c.code === 'parent-rel')?.condition).toMatch(/ground, space or base/);
     });
 
-    it('only exhausted is face-down: the one attribute an anonymous entity keeps (R-02, R-05, R-07)', function () {
-        expect(ATTRIBUTES.filter((a) => a.faceDown === true).map((a) => a.name)).toEqual(['exhausted']);
+    it('only pos and exhausted are face-down: what an anonymous entity keeps (R-02, R-05, R-07, R-18)', function () {
+        expect(ATTRIBUTES.filter((a) => a.faceDown === true).map((a) => a.name)).toEqual(['pos', 'exhausted']);
         expect(isFaceDownAttribute('exhausted')).toBe(true);
         expect(isFaceDownAttribute('power')).toBe(false);
         expect(isFaceDownAttribute('x_examplewriter_foil')).toBe(false);
@@ -168,5 +168,7 @@ describe('registry', function () {
         expect(attributeClass('damage')).toBe('public');
         expect(attributeClass('aspects')).toBe('identity');
         expect(attributeClass('abilityUses')).toBe('identity');
+        expect(attributeClass('deckOrder')).toBe('full');
+        expect(ATTRIBUTES.filter((a) => a.class === 'full').map((a) => a.name)).toEqual(['deckOrder']);
     });
 });

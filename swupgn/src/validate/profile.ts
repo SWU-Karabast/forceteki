@@ -1,6 +1,6 @@
 import type { SwuPgnFile } from '../generated/types.js';
 import type { FileLines } from '../parse.js';
-import { ATTRIBUTES, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag } from '../registry.js';
+import { ATTRIBUTES, attributeClass, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag, seesInto } from '../registry.js';
 import type { Collector } from './issues.js';
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -58,8 +58,42 @@ export function checkProfile(file: SwuPgnFile, lines: FileLines, out: Collector)
             if (unknown.length > 0) {
                 out.add('profile', lines.records[i], `a ${what} file carries no unregistered attribute (${unknown.join(', ')})`);
             }
+            const fullOnly = Object.keys(rec.a).filter((k) => attributeClass(k) === 'full' && isRegisteredAttribute(k));
+            if (fullOnly.length > 0) {
+                out.add('profile', lines.records[i], `only a full file carries ${fullOnly.join(', ')}`);
+            }
         } else if (rec.t === 'block' && rec.text !== undefined && rec.kind !== 'name') {
             out.add('profile', lines.records[i], `in a ${what} file only a name block carries text`);
+        }
+    });
+
+    // A place (`pos`) is written only where the viewer can see into the entity's zone (SPEC §11.1 Place).
+    const where = new Map<string, { zone?: string; owner?: number; controller?: number }>();
+    file.records.forEach((r, i) => {
+        const rec = r as unknown;
+        if (!isObject(rec) || (rec.t !== 'create' && rec.t !== 'set' && rec.t !== 'remove')) {
+            return;
+        }
+        const key = String(rec.e);
+        if (rec.t === 'remove') {
+            where.delete(key);
+            return;
+        }
+        const at = rec.t === 'create' ? {} : where.get(key) ?? {};
+        if (typeof rec.zone === 'string') {
+            at.zone = rec.zone;
+        }
+        if (typeof rec.owner === 'number') {
+            at.owner = rec.owner;
+        }
+        if (typeof rec.controller === 'number') {
+            at.controller = rec.controller;
+        } else if (rec.controller === null) {
+            delete at.controller;
+        }
+        where.set(key, at);
+        if (isObject(rec.a) && typeof rec.a.pos === 'number' && !seesInto(at.zone, at.controller ?? at.owner, seat)) {
+            out.add('profile', lines.records[i], `a ${what} file gives no place (pos) to an entity in a zone its viewer cannot see into`);
         }
     });
 

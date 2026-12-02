@@ -11,7 +11,7 @@
                 "properties": {
                     "name": { "type": "string", "minLength": 1 },
                     "type": { "type": "string", "enum": ["bool", "int", "count", "string", "string[]", "seat", "seat|null", "ref", "ref[]", "object", "object[]"] },
-                    "class": { "type": "string", "enum": ["public", "identity"] },
+                    "class": { "type": "string", "enum": ["public", "identity", "full"] },
                     "on": {
                         "type": "array",
                         "items": { "type": "string", "enum": ["game", "seat", "card", "unit", "upgrade", "leader", "base", "resource", "effect"] },

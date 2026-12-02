@@ -282,6 +282,94 @@ describe('redact', function () {
         expect(p1.decks[1] as unknown).toEqual({ p: 2, leaders: ['SOR#010'], base: 'SOR#029', complete: false, main: [] });
     });
 
+    describe('places (R-18) and full-only attributes', function () {
+        // Seat 1 holds two cards and plays, takes back and replays one; seat 2 plays one of its two face-down resources.
+        const places: SwuRecord[] = [...BOARD,
+            { t: 'set', e: 'p1', a: { deckCount: 2, handCount: 2, deckOrder: ['SOR#046', 'SOR#095'] } },
+            { t: 'set', e: 'p2', a: { deckCount: 2, handCount: 0, deckOrder: ['SOR#201', 'SOR#130'] } },
+            { t: 'create', e: 3, zone: 'hand', owner: 1, card: 'SOR#095', to: [1], a: { pos: 0 } },
+            { t: 'create', e: 4, zone: 'hand', owner: 1, card: 'SOR#046', to: [1], a: { pos: 1 } },
+            { t: 'create', e: 5, zone: 'resource', owner: 2, card: 'SOR#130', to: [2], a: { pos: 0, exhausted: false } },
+            { t: 'create', e: 6, zone: 'resource', owner: 2, card: 'SOR#201', to: [2], a: { pos: 1, exhausted: false } },
+            { t: 'step', seq: 0 },
+            { t: 'reveal', e: 3, card: 'SOR#095', to: 'all' },
+            { t: 'set', e: 3, zone: 'ground', a: { kind: 'unit', pos: 0 } },
+            { t: 'set', e: 4, a: { pos: 0 } },
+            { t: 'step', seq: 1 },
+            { t: 'set', e: 3, zone: 'hand', a: { pos: 1 } },
+            { t: 'step', seq: 2 },
+            { t: 'reveal', e: 5, card: 'SOR#130', to: 'all' },
+            { t: 'set', e: 5, zone: 'ground', a: { kind: 'unit', pos: 0, exhausted: true } },
+            { t: 'set', e: 6, a: { pos: 0 } },
+            { t: 'step', seq: 3 },
+            { t: 'set', e: 3, zone: 'ground', a: { pos: 0 } },
+            { t: 'set', e: 4, a: { pos: 0 } },
+            { t: 'step', seq: 4 },
+        ];
+        const lines = (view: View): string[] => serialize(redact(fullFile(places), view)).split('\n');
+
+        it('the full file and all three views are valid', function () {
+            expect(validate(serialize(fullFile(places))).issues).toEqual([]);
+            for (const view of [1, 2, 'public'] as View[]) {
+                const report = validate(serialize(redact(fullFile(places), view)));
+                expect(report.issues).withContext(String(view))
+                    .toEqual([]);
+                expect(report.level).withContext(String(view))
+                    .toBe('valid');
+            }
+        });
+
+        it('never copies deckOrder, in a create or a set, and writes no null for it', function () {
+            for (const view of [1, 2, 'public'] as View[]) {
+                const out = lines(view);
+                expect(out.some((l) => l.includes('deckOrder'))).withContext(String(view))
+                    .toBeFalse();
+                expect(out).toContain('{"t":"set","e":"p1","a":{"deckCount":2,"handCount":2}}');
+            }
+        });
+
+        it('gives a face-down resource its place, keeps it when the card is revealed where it lies, and moves the row up', function () {
+            const out = lines(1);
+            // anonymous: no card, its own seat as audience, place and exhausted only
+            expect(out).toContain('{"t":"create","e":5,"zone":"resource","owner":2,"to":[2],"a":{"pos":0,"exhausted":false}}');
+            expect(out).toContain('{"t":"create","e":6,"zone":"resource","owner":2,"to":[2],"a":{"pos":1,"exhausted":false}}');
+            // revealed in place: removed and created again, in the same place ([R-03])
+            const reveal = out.indexOf('{"t":"remove","e":5}');
+            expect(out[reveal + 1]).toBe('{"t":"create","e":7,"zone":"resource","owner":2,"card":"SOR#130","to":"all","a":{"pos":0,"exhausted":false}}');
+            // it moves to place 0 of the arena: the place the viewer's board holds does not change, so the set carries none
+            expect(out[reveal + 2]).toBe('{"t":"set","e":7,"zone":"ground","a":{"kind":"unit","exhausted":true}}');
+            // the other face-down resource moves up: an anonymous entity's place is public
+            expect(out[reveal + 3]).toBe('{"t":"set","e":6,"a":{"pos":0}}');
+        });
+
+        it('gives no place to a card in a hand that is not the viewer\'s: none when it is revealed there, null when it moves in, a place again when it comes out', function () {
+            for (const view of [2, 'public'] as View[]) {
+                const out = lines(view);
+                const id = 5;
+                // revealed while still in seat 1's hand: created with no place, and it had no other attribute
+                expect(out).withContext(String(view))
+                    .toContain(`{"t":"create","e":${id},"zone":"hand","owner":1,"card":"SOR#095","to":"all"}`);
+                // played: its place in the arena is new to the viewer
+                expect(out).toContain(`{"t":"set","e":${id},"zone":"ground","a":{"kind":"unit","pos":0}}`);
+                // taken back into the hand: the place the viewer held is deleted, and the hand place is never written
+                expect(out).toContain(`{"t":"set","e":${id},"zone":"hand","a":{"pos":null}}`);
+                // replayed: a place again
+                expect(out).toContain(`{"t":"set","e":${id},"zone":"ground","a":{"pos":0}}`);
+                // the other hand card's moves within the hidden hand emit nothing
+                expect(out.filter((l) => l.includes('"zone":"hand"')).length).toBe(2);
+            }
+        });
+
+        it('keeps every place of the viewer\'s own hand', function () {
+            const out = lines(1);
+            expect(out).toContain('{"t":"create","e":3,"zone":"hand","owner":1,"card":"SOR#095","to":[1],"a":{"pos":0}}');
+            // hand place 0 to arena place 0: nothing to write for pos
+            expect(out).toContain('{"t":"set","e":3,"zone":"ground","a":{"kind":"unit"}}');
+            expect(out).toContain('{"t":"set","e":4,"a":{"pos":0}}');
+            expect(out).toContain('{"t":"set","e":3,"zone":"hand","a":{"pos":1}}');
+        });
+    });
+
     it('does not change its input', function () {
         const text = read('attachments.full.swupgn');
         const file = parse(text);

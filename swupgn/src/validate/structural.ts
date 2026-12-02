@@ -146,9 +146,48 @@ export function checkRecords(file: SwuPgnFile, lines: FileLines, out: Collector,
     const children = new Map<string, Set<string>>();
     const pairBad = new Set<string>();
     const zoneBad = new Set<string>();
+    const posBad = new Set<string>();
     let prevSeq: number | undefined;
     let resultAtStep: unknown;
     let sawStep = false;
+
+    /** [V-17]: at a step, the entities of one zone, seat and parent hold the places 0 to n-1, when any of them carries `pos`. */
+    const checkPlaces = (line: number | undefined) => {
+        const groups = new Map<string, { n: number; places: unknown[] }>();
+        for (const ent of Object.values(board.entities)) {
+            if (ent.zone === undefined) {
+                continue;
+            }
+            const key = `${ent.zone} of seat ${String(ent.controller ?? ent.owner)}${ent.parent === undefined ? '' : ` under entity ${String(ent.parent)}`}`;
+            let group = groups.get(key);
+            if (!group) {
+                group = { n: 0, places: [] };
+                groups.set(key, group);
+            }
+            group.n++;
+            if (ent.a.pos !== undefined) {
+                group.places.push(ent.a.pos);
+            }
+        }
+        for (const [key, group] of groups) {
+            const seen = new Set(group.places);
+            const bad = group.places.length > 0 && (group.places.length !== group.n || seen.size !== group.n ||
+              group.places.some((p) => typeof p !== 'number' || !Number.isInteger(p) || p < 0 || p >= group.n));
+            if (bad && !posBad.has(key)) {
+                out.add('bad-pos', line, `the ${group.n} entities in ${key} must hold the places 0 to ${group.n - 1}, one each`);
+            }
+            if (bad) {
+                posBad.add(key);
+            } else {
+                posBad.delete(key);
+            }
+        }
+        for (const key of posBad) {
+            if (!groups.has(key)) {
+                posBad.delete(key);
+            }
+        }
+    };
 
     const parentKey = (key: string): string | undefined => {
         const p = Object.prototype.hasOwnProperty.call(board.entities, key) ? board.entities[key].parent : undefined;
@@ -304,6 +343,7 @@ export function checkRecords(file: SwuPgnFile, lines: FileLines, out: Collector,
             }
             if (applied) {
                 resultAtStep = board.entities.g.a.result;
+                checkPlaces(line);
             }
         }
     });

@@ -56,3 +56,21 @@ From the SWU Forge feedback (2026-11-19):
   account a player linked sends that player's own seat, deck name and deck id beside it, and nothing
   about the other seat (§16.3, H-06). A site that holds both seats' files of a game treats the pair
   as a `full` file.
+
+For a complete record (2026-12-02), from the port of the forceteki-client replay viewer:
+
+- The goal is stated in §1: a file should hold everything a tool needs to recreate a game and
+  understand it, without knowing the rules.
+- `pos`: the place of each card and token among the entities of its zone, seat and parent, 0 to
+  n−1 (§7.3, W-68). A writer that writes it writes it everywhere. A redactor gives a viewer a place
+  only where the viewer can see into the zone: never for a card in a hand that is not its own
+  (§10.3, R-18). The validator checks the places at every step (`bad-pos`, V-17).
+- `deckOrder`: a seat's deck, top first, current at every step. It is the first attribute of the
+  new class `full`, which only a `full` file holds (§7.3, W-69). What a deck holds, without its
+  order, follows from the seat's complete `DECKS` line and the board, and §7.3 says how.
+- Effect entities are required, no longer recommended (W-31): a board with no effect entity has no
+  lasting or delayed effect in force.
+- A new vector, `zone-order`, holds a game with every place recorded and both decks' order, in all
+  four profiles, and a new negative file covers `bad-pos`.
+- Open issues (§23) now list what is still missing: the label of a chosen mode, the cards a seat
+  knows in a deck, and a seat's own deck order in its own file.

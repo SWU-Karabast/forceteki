@@ -1,0 +1,142 @@
+[Game "SWU-PGN/0.1"]
+[Visibility "public"]
+[Steps "decision"]
+[GameId "vector-zone-order"]
+[Date "2026-12-02T12:00:00Z"]
+[CardPool "SOR"]
+[Engine "examplewriter@0.1.0"]
+[P1Id "sha256:91f2049e8d2099e727801519bfa488ad5db4edcdde37ed9c8769abe0a10396f1"]
+[P2Id "sha256:23c0c1f42e0c03a276c7a337804026b4f5e2314cf50971e2747dd24100673030"]
+[P1 "Player 1"]
+[P2 "Player 2"]
+[Result "Incomplete"]
+[Reason "Game not finished"]
+[Rounds "2"]
+[P1Leader "SOR#005"]
+[P2Leader "SOR#010"]
+[P1Base "SOR#026"]
+[P2Base "SOR#029"]
+
+%%% DECKS
+{"p":1,"leaders":["SOR#005"],"base":"SOR#026","complete":false,"main":[["SOR#095"],["SOR#060"]]}
+{"p":2,"leaders":["SOR#010"],"base":"SOR#029","complete":false,"main":[["SOR#202"],["SOR#169"]]}
+
+%%% CARDS
+{"id":"SOR#005","name":"Luke Skywalker, Faithful Friend"}
+{"id":"SOR#010","name":"Darth Vader, Dark Lord of the Sith"}
+{"id":"SOR#026","name":"Catacombs of Cadera"}
+{"id":"SOR#029","name":"Administrator's Tower"}
+{"id":"SOR#060","name":"Distant Patroller"}
+{"id":"SOR#095","name":"Battlefield Marine"}
+{"id":"SOR#169","name":"Keep Fighting"}
+{"id":"SOR#202","name":"Cantina Bouncer"}
+
+%%% RECORDS
+{"t":"set","e":"g","a":{"round":1,"phase":"setup","initiative":1,"initiativeTaken":false}}
+{"t":"set","e":"p1","a":{"deckCount":8,"handCount":4,"credits":0,"force":false}}
+{"t":"set","e":"p2","a":{"deckCount":8,"handCount":4,"credits":0,"force":false}}
+{"t":"create","e":1,"zone":"base","owner":1,"card":"SOR#026","a":{"kind":"base","pos":0,"damage":0,"hp":30}}
+{"t":"create","e":2,"zone":"base","owner":1,"card":"SOR#005","a":{"kind":"leader","pos":1,"exhausted":false,"deployed":false,"epicActionUsed":false}}
+{"t":"create","e":3,"zone":"base","owner":2,"card":"SOR#029","a":{"kind":"base","pos":0,"damage":0,"hp":28}}
+{"t":"create","e":4,"zone":"base","owner":2,"card":"SOR#010","a":{"kind":"leader","pos":1,"exhausted":false,"deployed":false,"epicActionUsed":false}}
+{"t":"block","id":1,"kind":"shuffle","p":1,"amount":0}
+{"t":"block","id":2,"kind":"shuffle","p":2,"amount":0}
+{"t":"block","id":3,"kind":"draw","p":1,"amount":4,"group":1}
+{"t":"block","id":4,"kind":"draw","p":2,"amount":4,"group":1}
+{"t":"step","seq":0}
+{"t":"block","id":5,"kind":"mulligan","p":1,"amount":0}
+{"t":"block","id":6,"kind":"mulligan","p":2,"amount":0}
+{"t":"step","seq":1}
+{"t":"block","id":7,"kind":"resource","p":1,"amount":2,"group":2}
+{"t":"block","id":8,"kind":"resource","p":2,"amount":2,"group":2}
+{"t":"create","e":5,"zone":"resource","owner":1,"to":[1],"a":{"pos":0,"exhausted":false}}
+{"t":"create","e":6,"zone":"resource","owner":1,"to":[1],"a":{"pos":1,"exhausted":false}}
+{"t":"create","e":7,"zone":"resource","owner":2,"to":[2],"a":{"pos":0,"exhausted":false}}
+{"t":"create","e":8,"zone":"resource","owner":2,"to":[2],"a":{"pos":1,"exhausted":false}}
+{"t":"set","e":"p1","a":{"handCount":2}}
+{"t":"set","e":"p2","a":{"handCount":2}}
+{"t":"set","e":"g","a":{"phase":"action","active":1}}
+{"t":"step","seq":2}
+{"t":"create","e":9,"zone":"hand","owner":1,"card":"SOR#095","to":"all"}
+{"t":"set","e":9,"zone":"ground","a":{"kind":"unit","pos":0,"exhausted":true,"damage":0,"power":3,"hp":3}}
+{"t":"block","id":9,"kind":"play","p":1,"src":9}
+{"t":"set","e":"p1","a":{"handCount":1}}
+{"t":"set","e":"g","a":{"active":2}}
+{"t":"step","seq":3}
+{"t":"block","id":10,"kind":"pass","p":2}
+{"t":"set","e":"g","a":{"active":1}}
+{"t":"step","seq":4}
+{"t":"create","e":10,"zone":"hand","owner":1,"card":"SOR#060","to":"all"}
+{"t":"set","e":10,"zone":"space","a":{"kind":"unit","pos":0,"exhausted":true,"damage":0,"power":2,"hp":1}}
+{"t":"block","id":11,"kind":"play","p":1,"src":10}
+{"t":"set","e":"p1","a":{"handCount":0}}
+{"t":"set","e":"g","a":{"active":2}}
+{"t":"step","seq":5}
+{"t":"create","e":11,"zone":"hand","owner":2,"card":"SOR#202","to":"all"}
+{"t":"set","e":11,"zone":"ground","a":{"kind":"unit","pos":0,"exhausted":true,"damage":0,"power":3,"hp":5}}
+{"t":"block","id":12,"kind":"play","p":2,"src":11}
+{"t":"block","id":13,"kind":"trigger","p":2,"src":11,"parent":12}
+{"t":"block","id":14,"kind":"return","p":1,"src":11,"targets":[9],"amount":1,"parent":13}
+{"t":"set","e":9,"zone":"hand","a":{"pos":null,"exhausted":null,"damage":null,"power":null,"hp":null}}
+{"t":"set","e":"p1","a":{"handCount":1}}
+{"t":"set","e":"p2","a":{"handCount":1}}
+{"t":"set","e":"g","a":{"active":1}}
+{"t":"step","seq":6}
+{"t":"reveal","e":9,"card":"SOR#095","to":"all"}
+{"t":"set","e":9,"zone":"ground","a":{"pos":0,"exhausted":true,"damage":0,"power":3,"hp":3}}
+{"t":"block","id":15,"kind":"play","p":1,"src":9}
+{"t":"set","e":"p1","a":{"handCount":0}}
+{"t":"set","e":"g","a":{"active":2}}
+{"t":"step","seq":7}
+{"t":"create","e":12,"zone":"hand","owner":2,"card":"SOR#169","to":"all"}
+{"t":"set","e":12,"zone":"discard","a":{"kind":"event","pos":0}}
+{"t":"block","id":16,"kind":"play","p":2,"src":12,"targets":[11]}
+{"t":"block","id":17,"kind":"ready","p":2,"src":12,"targets":[11],"parent":16}
+{"t":"set","e":11,"a":{"exhausted":false}}
+{"t":"set","e":"p2","a":{"handCount":0}}
+{"t":"set","e":"g","a":{"active":1}}
+{"t":"step","seq":8}
+{"t":"block","id":18,"kind":"pass","p":1}
+{"t":"set","e":"g","a":{"active":2}}
+{"t":"step","seq":9}
+{"t":"block","id":19,"kind":"pass","p":2}
+{"t":"block","id":20,"kind":"regroup"}
+{"t":"set","e":9,"a":{"exhausted":false}}
+{"t":"set","e":10,"a":{"exhausted":false}}
+{"t":"block","id":21,"kind":"draw","p":1,"amount":2,"parent":20,"group":3}
+{"t":"block","id":22,"kind":"draw","p":2,"amount":2,"parent":20,"group":3}
+{"t":"set","e":"p1","a":{"deckCount":6,"handCount":2}}
+{"t":"set","e":"p2","a":{"deckCount":6,"handCount":2}}
+{"t":"set","e":"g","a":{"phase":"regroup","active":null}}
+{"t":"step","seq":10}
+{"t":"block","id":23,"kind":"resource","p":1,"amount":1,"parent":20,"group":4}
+{"t":"block","id":24,"kind":"resource","p":2,"amount":1,"parent":20,"group":4}
+{"t":"create","e":13,"zone":"resource","owner":1,"to":[1],"a":{"pos":2,"exhausted":false}}
+{"t":"create","e":14,"zone":"resource","owner":2,"to":[2],"a":{"pos":2,"exhausted":false}}
+{"t":"set","e":"p1","a":{"handCount":1}}
+{"t":"set","e":"p2","a":{"handCount":1}}
+{"t":"set","e":"g","a":{"round":2,"phase":"action","active":1}}
+{"t":"step","seq":11}
+{"t":"create","e":15,"zone":"hand","owner":1,"card":"SOR#095","to":"all"}
+{"t":"set","e":15,"zone":"ground","a":{"kind":"unit","pos":1,"exhausted":true,"damage":0,"power":3,"hp":3}}
+{"t":"block","id":25,"kind":"play","p":1,"src":15}
+{"t":"set","e":"p1","a":{"handCount":0}}
+{"t":"set","e":"g","a":{"active":2}}
+{"t":"step","seq":12}
+{"t":"block","id":26,"kind":"attack","p":2,"src":11,"targets":[1]}
+{"t":"set","e":11,"a":{"exhausted":true}}
+{"t":"block","id":27,"kind":"damage","p":2,"src":11,"targets":[1],"amount":3,"parent":26}
+{"t":"set","e":1,"a":{"damage":3}}
+{"t":"set","e":"g","a":{"active":1}}
+{"t":"step","seq":13}
+{"t":"block","id":28,"kind":"pass","p":1}
+{"t":"set","e":"g","a":{"active":2}}
+{"t":"step","seq":14}
+{"t":"create","e":16,"zone":"hand","owner":2,"card":"SOR#169","to":"all"}
+{"t":"set","e":16,"zone":"discard","a":{"kind":"event","pos":1}}
+{"t":"block","id":29,"kind":"play","p":2,"src":16,"targets":[11]}
+{"t":"block","id":30,"kind":"ready","p":2,"src":16,"targets":[11],"parent":29}
+{"t":"set","e":11,"a":{"exhausted":false}}
+{"t":"set","e":"p2","a":{"handCount":0}}
+{"t":"set","e":"g","a":{"active":1}}
+{"t":"step","seq":15}

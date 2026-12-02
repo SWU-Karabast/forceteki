@@ -2,7 +2,7 @@ import { SwuPgnError } from '../errors.js';
 import { applyRecord, emptyBoard } from '../apply.js';
 import { canonicalAttrs } from '../attrOrder.js';
 import { lineOf } from '../parse.js';
-import { ATTRIBUTES, ZONES, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag } from '../registry.js';
+import { ATTRIBUTES, ZONES, attributeClass, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag, seesInto } from '../registry.js';
 import type {
     Attrs, AttrValue, Audience, BlockRecord, Board, CardLine, CreateRecord, DeckLine, Entity, EntityId, RevealRecord, Seat, SetRecord,
     SwuPgnFile, SwuRecord,
@@ -124,7 +124,8 @@ class Redactor {
      * `text`, `untilText` and `ability` with it. In a `create` a dropped attribute is left out; in a
      * `set` it is written `null`, so the viewer's board deletes the stale value. An attribute the
      * registry does not list (every `x_` extension) is left out on every entity, `g`, `p1` and `p2`
-     * included ([W-67]). On an effect, only `kind` and the attributes registered for effects are kept (§10.4).
+     * included ([W-67]), and so is an attribute only a `full` file holds (`deckOrder`). On an effect, only `kind` and the
+     * attributes registered for effects are kept (§10.4). `pos` is not copied here: the Place rule writes it (`shownPos`).
      */
     private mapAttrs(a: Attrs, entity: Entity, inSet: boolean): Attrs {
         const effect = entity.a.kind === 'effect';
@@ -132,7 +133,7 @@ class Redactor {
         const gone: string[] = [];
         let dropped = false;
         for (const [k, v] of Object.entries(a)) {
-            if (!isRegisteredAttribute(k) || (effect && k !== 'kind' && !EFFECT_ATTRIBUTES.has(k))) {
+            if (!isRegisteredAttribute(k) || attributeClass(k) === 'full' || k === 'pos' || (effect && k !== 'kind' && !EFFECT_ATTRIBUTES.has(k))) {
                 continue;
             }
             if (REF_ATTRIBUTES.has(k) && v !== null) {
@@ -171,11 +172,25 @@ class Redactor {
     private faceDown(a: Attrs | undefined): Attrs {
         const out: Attrs = {};
         for (const [k, v] of Object.entries(a ?? {})) {
-            if (isFaceDownAttribute(k)) {
+            if (isFaceDownAttribute(k) && k !== 'pos') {
                 out[k] = v;
             }
         }
         return canonicalAttrs(out);
+    }
+
+    /**
+     * §11.1 Place: the `pos` the viewer's board holds for an entity, which is its place when V can see into its zone
+     * and nothing otherwise. A known card in a hand that is not V's has no place V may see.
+     */
+    private shownPos(pos: AttrValue | undefined, zone: string | undefined, seat: Seat | undefined): AttrValue | undefined {
+        return pos !== undefined && pos !== null && seesInto(zone, seat, this.viewer) ? pos : undefined;
+    }
+
+    /** The attributes of an emitted `create`, with the entity's `pos` when V sees its place. */
+    private withPlace(a: Attrs, e: Entity): Attrs {
+        const pos = this.shownPos(e.a.pos, e.zone, seatOf(e));
+        return pos === undefined ? a : canonicalAttrs({ ...a, pos });
     }
 
     // ---- emitting --------------------------------------------------------------------------
@@ -197,7 +212,7 @@ class Redactor {
     private emitKnownCreate(key: string, line: number | undefined): void {
         const e = this.entity(key) as Entity;
         const parent = e.parent === undefined ? undefined : this.mappedParent(e.parent, line);
-        const a = this.mapAttrs(e.a, e, false);
+        const a = this.withPlace(this.mapAttrs(e.a, e, false), e);
         const rec: CreateRecord = { t: 'create', e: this.fresh(key), owner: e.owner as Seat };
         Object.assign(rec, fields(e.zone, e.owner, e.controller, parent, e.rel));
         if (e.card !== undefined) {
@@ -217,7 +232,7 @@ class Redactor {
     /** A face-down entity: no card, `to` its own seat, face-down attributes only ([R-02], [R-05]). */
     private emitAnonymousCreate(key: string, e: Entity, line: number | undefined): void {
         const parent = e.parent === undefined ? undefined : this.mappedParent(e.parent, line);
-        const a = this.faceDown(e.a);
+        const a = this.withPlace(this.faceDown(e.a), e);
         const rec: CreateRecord = { t: 'create', e: this.fresh(key), owner: e.owner as Seat };
         Object.assign(rec, fields(e.zone, e.owner, e.controller, parent, e.rel));
         rec.to = [seatOf(e) as Seat];
@@ -239,6 +254,7 @@ class Redactor {
         const before = record.t === 'set' || record.t === 'remove' ? this.entity(key) : undefined;
         const prevZone = before?.zone;
         const prevSeat = before === undefined ? undefined : seatOf(before);
+        const prevShownPos = before === undefined ? undefined : this.shownPos(before.a.pos, prevZone, prevSeat);
 
         applyRecord(this.board, record, line);
 
@@ -257,7 +273,7 @@ class Redactor {
             case 'reveal':
                 return this.reveal(record, line);
             case 'set':
-                return this.set(record, line, prevZone);
+                return this.set(record, line, prevZone, prevShownPos);
             case 'remove':
                 return this.remove(record);
             case 'block':
@@ -301,7 +317,7 @@ class Redactor {
                 out.parent = parent;
             }
             if (r.a !== undefined) {
-                const a = this.mapAttrs(r.a, e, false);
+                const a = this.withPlace(this.mapAttrs(r.a, e, false), e);
                 if (Object.keys(a).length > 0) {
                     out.a = a;
                 } else {
@@ -338,7 +354,7 @@ class Redactor {
         this.emitKnownCreate(key, line);
     }
 
-    private set(r: SetRecord, line: number | undefined, prevZone: string | undefined): void {
+    private set(r: SetRecord, line: number | undefined, prevZone: string | undefined, prevShownPos: AttrValue | undefined): void {
         const key = String(r.e);
         const e = this.entity(key) as Entity;
         if (!FIXED_IDS.has(key) && this.status.get(key) === 'anonymous' && r.zone !== undefined && r.zone !== prevZone) {
@@ -373,11 +389,14 @@ class Redactor {
         if (r.rel !== undefined) {
             out.rel = r.rel;
         }
-        if (r.a !== undefined) {
-            const a = anonymous ? this.faceDown(r.a) : this.mapAttrs(r.a, e, true);
-            if (Object.keys(a).length > 0) {
-                out.a = a;
-            }
+        let a: Attrs = r.a === undefined ? {} : anonymous ? this.faceDown(r.a) : this.mapAttrs(r.a, e, true);
+        // §11.1 Place: the set carries `pos` exactly when the place V sees changes; null when V stops seeing it.
+        const shownPos = FIXED_IDS.has(key) ? undefined : this.shownPos(e.a.pos, e.zone, seatOf(e));
+        if (shownPos !== prevShownPos) {
+            a = canonicalAttrs({ ...a, pos: shownPos ?? null });
+        }
+        if (Object.keys(a).length > 0) {
+            out.a = a;
         }
         if (Object.keys(out).length > 2) {
             this.emit(out);
