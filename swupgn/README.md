@@ -15,9 +15,22 @@ freezes at 2.0, not 1.0 (see [SPEC.md, Status](SPEC.md#status-of-this-document))
 
 ## Install
 
+The package is not published to npm yet. Build it from the `swupgn/format-0.1` branch of
+[forceteki](https://github.com/SWU-Karabast/forceteki), where it is the `swupgn/` workspace, and
+install the tarball:
+
 ```sh
-npm install @swupgn/format
+git clone --branch swupgn/format-0.1 https://github.com/SWU-Karabast/forceteki.git
+cd forceteki
+npm install        # its postinstall builds @swupgn/format
+npm pack -w @swupgn/format --pack-destination <your project>
+cd <your project>
+npm install ./swupgn-format-0.1.0.tgz
 ```
+
+`npm install` in forceteki installs the whole engine's dependencies as well; only the tarball is
+needed afterwards. Note the commit you packed: 0.x versions do not change the version number for
+every change.
 
 The package ships ESM and CommonJS builds with types.
 
