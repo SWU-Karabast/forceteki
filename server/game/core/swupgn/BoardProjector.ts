@@ -8,7 +8,7 @@ import { EnumHelpers } from '../utils/EnumHelpers';
 import type { AudienceTracker, LookFilter } from './AudienceTracker';
 import type { SwuPgnWriterState } from './SwuPgnWriterState';
 import type { ICardAudiences, SeatOf } from './projectCards';
-import { cardAudience, parentOf, projectCardEntity, projectCards, projectedCardId, seatAmong, zoneOfEntity } from './projectCards';
+import { assignPlaces, cardAudience, parentOf, projectCardEntity, projectCards, projectedCardId, seatAmong, zoneOfEntity } from './projectCards';
 import { abilityUsesOf, projectEffects } from './projectEffects';
 import { countSwuPgnWriterStats, swuPgnWriterStats } from './SwuPgnWriterStats';
 import { sameValue } from './diffBoards';
@@ -228,6 +228,24 @@ export class BoardProjector {
             }
         }
 
+        // places are read from the engine's zones on every projection: a card that leaves a zone moves the cards after
+        // it, and the resource row is reordered, without any of those cards being marked
+        assignPlaces(this.cache.keys(), (card) => this.cache.get(card)?.entity, (card, entity, pos) => {
+            if (this.reread.has(card)) {
+                // read anew on this pass, so no earlier board holds this object
+                entity.a.pos = pos;
+                return;
+            }
+            const cached = this.cache.get(card);
+            if (cached === undefined) {
+                return;
+            }
+            const moved: Entity = { ...entity, a: { ...entity.a, pos } };
+            this.cache.set(card, { ...cached, entity: moved });
+            entities[cached.idKey] = moved;
+            changed?.add(cached.idKey);
+        });
+
         this.dirty.clear();
         this.rereadAll = false;
         this.lastEffectChange = effectChange;
@@ -298,6 +316,13 @@ export class BoardProjector {
         const audiences = this.cardAudiences(ending);
         const entities = this.seatAndGameEntities(players, seatOf);
         projectCards(this.game.allCards, this.state, seatOf, (card) => abilityUsesOf(card, players), audiences, entities);
+        const entityOf = (card: Card): Entity | undefined => {
+            const id = projectedCardId(card, this.state, entities);
+            return id === undefined ? undefined : entities[String(id)];
+        };
+        assignPlaces(this.game.allCards, entityOf, (_card, entity, pos) => {
+            entity.a.pos = pos;
+        });
         this.addEffects(entities, seatOf, audiences);
         return { seq: null, entities };
     }

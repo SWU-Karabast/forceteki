@@ -1,5 +1,5 @@
 import type { CardId, DeckLine } from '@swupgn/format';
-import { parse } from '@swupgn/format';
+import { boardAt, parse } from '@swupgn/format';
 import { validate } from '@swupgn/format/validate';
 import type { SwuPgnFileView, SwuPgnWriter } from '../../../../server/game/core/swupgn/SwuPgnWriter';
 import type { ISwuDbFormatCardEntry, ISwuDbFormatDecklist } from '../../../../server/utils/deck/DeckInterfaces';
@@ -141,6 +141,25 @@ describe('SWU-PGN file of a lobby game', function () {
             expect(full.header.WriterErrors).withContext('writer errors')
                 .toBeUndefined();
             expect(writer.errors).toBe(0);
+
+            // every card has its place in its zone (W-68), and a seat's own file holds the order of its own hand only
+            const lastStep = full.records.filter((record) => record.t === 'step').length - 1;
+            const placed = Object.values(boardAt(full, lastStep).entities).filter((entity) => entity.zone !== undefined);
+            expect(placed.length).toBeGreaterThan(4);
+            for (const entity of placed) {
+                expect(typeof entity.a.pos).withContext(`the place of a card in ${entity.zone}`)
+                    .toBe('number');
+            }
+            for (const seat of [1, 2] as const) {
+                const own = parse(writer.fileFor(seat));
+                const hands = Object.values(boardAt(own, lastStep).entities).filter((entity) => entity.zone === 'hand');
+                expect(hands.length).withContext(`seat ${seat} sees its own hand`)
+                    .toBeGreaterThan(0);
+                for (const entity of hands) {
+                    expect(entity.owner).toBe(seat);
+                    expect(typeof entity.a.pos).toBe('number');
+                }
+            }
 
             // a best-of-one game is a match of one game, and every view says so: the tags survive redaction (R-11)
             expect(full.header.Match).toMatch(/^sha256:[0-9a-f]{64}$/);

@@ -2,6 +2,7 @@ import type { Attrs, AttrValue, Audience, Entity, Seat } from '@swupgn/format';
 import type { Card } from '../card/Card';
 import type { Game } from '../Game';
 import type { Player } from '../Player';
+import type { Zone } from '../../Interfaces';
 import { EffectName, ZoneName } from '../Constants';
 import { Contract } from '../utils/Contract';
 import { EnumHelpers } from '../utils/EnumHelpers';
@@ -91,6 +92,55 @@ export function projectCardEntity(
         entity.a.abilityUses = uses;
     }
     return entity;
+}
+
+const zoneCodes: ReadonlyMap<string, number> = new Map(
+    ['deck', 'hand', 'resource', 'ground', 'space', 'discard', 'base', 'captured', 'setAside'].map((name, i) => [name, i + 1])
+);
+
+/** Reused by `assignPlaces`: it runs on every projection, so it allocates nothing of its own. */
+const placeZones = new Set<Zone>();
+const placeCounters = new Map<number, number>();
+
+/**
+ * Gives every card entity its place (`pos`, SPEC §7.3, W-68): its index among the entities that share its zone, its seat
+ * and its parent, in the order the engine holds its zone's cards. A pile counts from the bottom, so the cards of a deck
+ * someone is looking at, which the engine holds top first, are counted from the far end.
+ *
+ * `cards` are the cards that may have an entity on this board and `entityOf` gives it. `place` is called for each
+ * entity whose `pos` is not its place.
+ */
+export function assignPlaces(
+    cards: Iterable<Card>,
+    entityOf: (card: Card) => Entity | undefined,
+    place: (card: Card, entity: Entity, pos: number) => void
+): void {
+    placeZones.clear();
+    placeCounters.clear();
+    for (const card of cards) {
+        if (card.zone !== null && entityOf(card) !== undefined) {
+            placeZones.add(card.zone);
+        }
+    }
+    for (const zone of placeZones) {
+        const held = zone.cards;
+        const fromTheEnd = zone.name === ZoneName.Deck;
+        for (let i = 0; i < held.length; i++) {
+            const card = held[fromTheEnd ? held.length - 1 - i : i];
+            const entity = entityOf(card);
+            if (entity === undefined) {
+                continue;
+            }
+            // the group of SPEC §7.3: the same zone, seat (controller, or owner) and parent
+            const parent = typeof entity.parent === 'number' ? entity.parent : 0;
+            const group = ((parent * 16) + (zoneCodes.get(entity.zone ?? '') ?? 0)) * 4 + (entity.controller ?? entity.owner ?? 0);
+            const pos = placeCounters.get(group) ?? 0;
+            placeCounters.set(group, pos + 1);
+            if (entity.a.pos !== pos) {
+                place(card, entity, pos);
+            }
+        }
+    }
 }
 
 /** The card's entity id when `entities` (a board `projectCards` filled) holds it; undefined otherwise, and no id is assigned. */
@@ -216,7 +266,8 @@ function kindOf(card: Card): string {
  * `cost`, `name`): the engine holds no other state for it there. Zone checks guard the accessors that throw outside their zones.
  */
 function attributesOf(card: Card): Attrs {
-    const a: Attrs = { kind: kindOf(card) };
+    // `pos` is written here to hold its canonical place among the keys; `assignPlaces` gives it its value
+    const a: Attrs = { kind: kindOf(card), pos: 0 };
 
     const isResource = card.zoneName === ZoneName.Resource;
     const isLeader = isLeaderCard(card);
