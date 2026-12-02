@@ -152,7 +152,7 @@ function holds(to: unknown, seat: number | null): boolean {
 
 describe('conformance vectors', function () {
     it('the manifest lists vectors and negative files', function () {
-        expect(manifest.vectors.map((v) => v.name)).toEqual(['tiny', 'attachments', 'effects-and-uses', 'known-in-hand', 'hand-loss-x', 'hand-loss-u', 'zone-order', 'real-game']);
+        expect(manifest.vectors.map((v) => v.name)).toEqual(['tiny', 'attachments', 'effects-and-uses', 'known-in-hand', 'hand-loss-x', 'hand-loss-u', 'zone-order', 'real-game', 'real-game-control']);
         for (const v of manifest.vectors) {
             expect(v.profiles).toEqual(['full', 'p1', 'p2', 'public']);
             expect(v.covers.length).toBeGreaterThan(0);

@@ -5,7 +5,7 @@
 [Date "2026-12-02T12:00:00.000Z"]
 [EndDate "2026-12-02T12:40:00.000Z"]
 [CardPool "ASH,HMW,IBH,IC27,JTL,LAW,LOF,SEC,SHD,SOR,TS26,TWI"]
-[Engine "forceteki@b33b5bee0"]
+[Engine "forceteki@e91e0127c"]
 [P1Id "sha256:8849aa57ad283a2eb0d1a026cd1fa670ad8d48cf6b7cb55db80a6ef70960abb8"]
 [P2Id "sha256:d484debd88f2263d58ca8abbccc39bdd155f07d2b6ef472275312d173460ddf1"]
 [P1 "Player 1"]
@@ -179,10 +179,10 @@
 {"t":"set","e":17,"a":{"pos":2}}
 {"t":"block","id":28,"kind":"play","p":1,"src":7,"amount":2}
 {"t":"step","seq":16}
-{"t":"block","id":29,"kind":"choice","p":1,"src":7,"parent":28,"text":"Ready a friendly resource"}
-{"t":"block","id":30,"kind":"trigger","p":1,"src":7,"parent":28,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":29,"kind":"trigger","p":1,"src":7,"parent":28,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":30,"kind":"choice","p":1,"src":7,"parent":29,"text":"Ready a friendly resource"}
 {"t":"set","e":6,"a":{"exhausted":false}}
-{"t":"block","id":31,"kind":"ready","p":1,"src":7,"targets":[6],"parent":30}
+{"t":"block","id":31,"kind":"ready","p":1,"src":7,"targets":[6],"parent":29}
 {"t":"set","e":"g","a":{"active":2}}
 {"t":"step","seq":17}
 {"t":"block","id":32,"kind":"pass","p":2}
@@ -429,11 +429,11 @@
 {"t":"set","e":27,"a":{"pos":2}}
 {"t":"block","id":91,"kind":"defeat","p":1,"targets":[7],"how":"unique"}
 {"t":"step","seq":55}
-{"t":"block","id":92,"kind":"choice","p":1,"src":23,"parent":90,"text":"Exhaust a unit"}
-{"t":"block","id":93,"kind":"trigger","p":1,"src":23,"parent":90,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":92,"kind":"trigger","p":1,"src":23,"parent":90,"ability":"leia-organa#defiant-princess_triggered_0","text":"When Played"}
+{"t":"block","id":93,"kind":"choice","p":1,"src":23,"parent":92,"text":"Exhaust a unit"}
 {"t":"step","seq":56}
 {"t":"set","e":17,"a":{"exhausted":true}}
-{"t":"block","id":94,"kind":"exhaust","p":1,"src":23,"targets":[17],"parent":93}
+{"t":"block","id":94,"kind":"exhaust","p":1,"src":23,"targets":[17],"parent":92}
 {"t":"set","e":"g","a":{"active":2,"lastPass":null}}
 {"t":"step","seq":57}
 {"t":"step","seq":58}
@@ -463,12 +463,12 @@
 {"t":"set","e":"g","a":{"active":1,"lastPass":2}}
 {"t":"step","seq":62}
 {"t":"block","id":102,"kind":"pass","p":1}
-{"t":"block","id":103,"kind":"trigger","p":1,"src":26}
 {"t":"set","e":"g","a":{"phase":"regroup","active":null,"lastPass":null}}
 {"t":"set","e":23,"a":{"pos":2}}
 {"t":"set","e":27,"zone":"discard","a":{"pos":4,"exhausted":null,"damage":null,"power":null,"hp":null,"keywords":null}}
-{"t":"block","id":104,"kind":"regroup"}
-{"t":"block","id":105,"kind":"defeat","p":1,"src":26,"targets":[27],"how":"effect","parent":103}
+{"t":"block","id":103,"kind":"regroup"}
+{"t":"block","id":104,"kind":"trigger","p":1,"src":26,"parent":103}
+{"t":"block","id":105,"kind":"defeat","p":1,"src":26,"targets":[27],"how":"effect","parent":104}
 {"t":"remove","e":30}
 {"t":"create","e":32,"zone":"hand","owner":1,"card":"TWI#226","to":[1],"a":{"kind":"event","pos":1,"traits":["trick"],"aspects":["cunning"],"cost":3}}
 {"t":"create","e":33,"zone":"hand","owner":1,"card":"SOR#145","to":[1],"a":{"kind":"unit","pos":0,"traits":["droid","rebel"],"aspects":["aggression","heroism"],"cost":4}}

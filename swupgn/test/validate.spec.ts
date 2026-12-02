@@ -68,7 +68,7 @@ describe('validate', function () {
                 n++;
             }
         }
-        expect(n).toBe(32);
+        expect(n).toBe(36);
     });
 
     it('each negative vector reports exactly its manifest code at its line', function () {
