@@ -83,6 +83,15 @@ From the audit against Comprehensive Rules v9.0 and every card (2026-12-02):
   effect whose source is revealed later is no longer hidden for good.
 - The zone registry says which zones are in play. Credit tokens and the Force token are seat
   attributes, not entities. §7.4 lists what is deliberately not on the board.
+- `keywords` outside play: piloting or exploit on a card in a hand; smuggle, plot or exploit on a
+  resource. The row said plot for a hand; Plot is used from the resource row (CR 7.5.19).
+- An ability of a card that left the board at an earlier step (a defeated token's When Defeated,
+  a unit put back into its deck) is written without the reference to that card, and its `parent`
+  leads to the block that last named it (W-72). So `src` is optional on `trigger`, `heal`,
+  `exhaust`, `ready`, `search` and `name`.
+- A `deck` block's `targets` is optional. Cards that a look showed at an earlier step are no longer
+  entities when they are put back, so the block counts them in `amount` and names only the ones
+  that still are.
 
 For a complete record (2026-12-02), from the port of the forceteki-client replay viewer:
 

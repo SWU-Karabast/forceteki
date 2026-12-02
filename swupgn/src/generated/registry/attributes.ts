@@ -235,7 +235,7 @@ export const attributes = [
         "on": [
             "card"
         ],
-        "meaning": "Current keywords, sorted, each the keyword's name in lower case, stacked as CR 7.5.4 says: a keyword followed by a number once, with the numbers added (raid 2 for Raid 1 given twice); a keyword followed by a cost or by a dash and an ability once per instance, by name alone (smuggle, bounty); any other keyword once, however often it is given (sentinel). A card that is not a unit in play carries only the keywords that work where it is: smuggle on a resource, piloting or plot on a card in a hand.",
+        "meaning": "Current keywords, sorted, each the keyword's name in lower case, stacked as CR 7.5.4 says: a keyword followed by a number once, with the numbers added (raid 2 for Raid 1 given twice); a keyword followed by a cost or by a dash and an ability once per instance, by name alone (smuggle, bounty); any other keyword once, however often it is given (sentinel). A card that is not a unit in play carries only the keywords that work where it is: piloting or exploit on a card in a hand; smuggle, plot or exploit on a resource.",
         "cr": "7.5.4"
     },
     {

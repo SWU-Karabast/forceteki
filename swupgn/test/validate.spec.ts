@@ -214,6 +214,9 @@ describe('validate', function () {
         expect(codes(validate(pass(',"how":"random"')).issues)).toEqual(['block-fields']);
         // an empty-hand discard has no targets
         expect(validate(file(['{"t":"block","id":1,"kind":"discard","p":1,"amount":0}', '{"t":"step","seq":0}'])).issues).toEqual([]);
+        // cards put under a deck after the look that showed them ended are counted, not named
+        expect(validate(file(['{"t":"block","id":1,"kind":"deck","p":1,"amount":3,"how":"bottom"}', '{"t":"step","seq":0}'])).issues).toEqual([]);
+        expect(codes(validate(file(['{"t":"block","id":1,"kind":"deck","p":1,"amount":3}', '{"t":"step","seq":0}'])).issues)).toEqual(['block-fields']);
     });
 
     it('parent-rel: reported once on the record that causes it, and for zone mismatches', function () {
