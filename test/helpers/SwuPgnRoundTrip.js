@@ -7,10 +7,11 @@
 const { isDeepStrictEqual } = require('util');
 const { ATTRIBUTES, apply, applyRecord, emptyBoard, parse } = require('@swupgn/format');
 const { validate } = require('@swupgn/format/validate');
-const { EventName, ZoneName } = require('../../server/game/core/Constants.js');
+const { Duration, EffectName, EventName, ZoneName } = require('../../server/game/core/Constants.js');
 const { SwuPgnEvents } = require('../../server/game/core/swupgn/SwuPgnEvents.js');
 const { cardIdOf } = require('../../server/game/core/swupgn/SwuPgnCardIds.js');
 const { seatIn, swuPgnZoneOf } = require('../../server/game/core/swupgn/projectCards.js');
+const { EnumHelpers } = require('../../server/game/core/utils/EnumHelpers.js');
 
 const VIEWS = ['full', 1, 2, 'public'];
 const SEATS = [1, 2];
@@ -170,17 +171,35 @@ function engineSnapshotOf(game) {
     const seatOfPlayer = (player) => players.indexOf(player) + 1;
     const idOf = (card) => (card.isToken() ? null : `${card.setId.set}#${String(card.setId.number).padStart(3, '0')}`);
     const isHeld = (card) => card.canBeInPlay() && card.isInPlay() && card.isAttached();
+    const traitsOf = (card) => [...card.traits].sort();
+    // as the registry's `keywords` row says: lower case, a number after the keywords that have one, sorted
+    const keywordsOf = (card) => card.keywords.map((keyword) => (keyword.hasNumericValue() ? `${keyword.name} ${keyword.value}` : keyword.name)).sort();
+    // the cards a unit holds on the board, each as its relation and card id, sorted: the board orders them by `pos`,
+    // which the other checks cover
+    // A card the harness moved out of play by hand (`moveCard`) is not rescued from, and keeps captives whose capture
+    // zone names it while its own capture zone is a new, empty one: null when the two disagree, and nothing is compared.
+    const captivesNaming = new Map();
+    for (const captive of game.allCards) {
+        if (captive.zoneName === ZoneName.Capture) {
+            const captor = captive.zone.captor;
+            captivesNaming.set(captor, (captivesNaming.get(captor) ?? 0) + 1);
+        }
+    }
+    const heldBy = (card) => (card.capturedUnits.length !== (captivesNaming.get(card) ?? 0) ? null : [
+        ...card.upgrades.map((upgrade) => `${EnumHelpers.isUnitUpgrade(upgrade.type) ? 'pilot' : 'attached'} ${idOf(upgrade) ?? 'token'}`),
+        ...card.capturedUnits.map((captive) => `captured ${idOf(captive)}`)
+    ].sort());
     const groups = {};
     const seats = {};
     for (const player of players) {
         const seat = seatOfPlayer(player);
-        groups[`hand|${seat}`] = player.handZone.cards.map((card) => ({ card: idOf(card) }));
-        groups[`resource|${seat}`] = player.resourceZone.cards.map((card) => ({ card: idOf(card), exhausted: card.exhausted }));
-        groups[`discard|${seat}`] = player.discardZone.cards.map((card) => ({ card: idOf(card) }));
+        groups[`hand|${seat}`] = player.handZone.cards.map((card) => ({ card: idOf(card), traits: traitsOf(card) }));
+        groups[`resource|${seat}`] = player.resourceZone.cards.map((card) => ({ card: idOf(card), exhausted: card.exhausted, traits: traitsOf(card) }));
+        groups[`discard|${seat}`] = player.discardZone.cards.map((card) => ({ card: idOf(card), traits: traitsOf(card) }));
         // the Force token and Credit tokens sit in the base zone and are counts on the seat, not cards of their own
         const inBaseZone = player.baseZone?.cards ?? [];
         const isCounter = (card) => card.isToken() && (card.isForceToken() || card.isCreditToken());
-        groups[`base|${seat}`] = inBaseZone.filter((card) => !isHeld(card) && !isCounter(card)).map((card) => ({ card: idOf(card) }));
+        groups[`base|${seat}`] = inBaseZone.filter((card) => !isHeld(card) && !isCounter(card)).map((card) => ({ card: idOf(card), traits: traitsOf(card) }));
         groups[`ground|${seat}`] = [];
         groups[`space|${seat}`] = [];
         seats[seat] = {
@@ -194,14 +213,30 @@ function engineSnapshotOf(game) {
         for (const card of arena.cards) {
             if (!isHeld(card)) {
                 groups[`${zone}|${seatOfPlayer(card.controller)}`].push({
-                    card: idOf(card), damage: card.damage, exhausted: card.exhausted, power: card.getPower(), hp: card.getHp()
+                    card: idOf(card), damage: card.damage, exhausted: card.exhausted, power: card.getPower(), hp: card.getHp(),
+                    keywords: keywordsOf(card), traits: traitsOf(card), blank: card.isFullyBlanked(), held: heldBy(card)
                 });
             }
         }
     }
+    // the lasting and delayed effects, each as its source's card id and its duration (W-31); an effect of a
+    // constant ability is card state, not an entity
+    const durationName = {
+        [Duration.Custom]: 'until', [Duration.Persistent]: 'game', [Duration.UntilEndOfAttack]: 'attack',
+        [Duration.UntilEndOfPhase]: 'phase', [Duration.UntilEndOfRound]: 'round', [Duration.WhileSourceInPlay]: 'whileSourceInPlay'
+    };
+    const isDelayed = (effect) => effect.impl.type === EffectName.DelayedEffect;
+    // a token that has left play and a card in a deck have no entity (W-24, W-25), so an effect names no source
+    const sourceOf = (card) => ((card.isToken() && !card.isInPlay()) || card.zoneName === ZoneName.Deck ? 'no entity' : idOf(card) ?? 'a token');
+    const effects = game.ongoingEffectEngine.effects
+        .filter((effect) => effect.isEffectActive() && effect.source.isCard())
+        .filter((effect) => isDelayed(effect) || effect.duration !== Duration.Persistent || effect.ongoingEffect.isLastingEffect === true)
+        .map((effect) => `${isDelayed(effect) ? 'delayed' : durationName[effect.duration]} from ${sourceOf(effect.source)}`)
+        .sort();
     return {
         groups,
         seats,
+        effects,
         round: game.roundNumber,
         phase: game.currentPhase ?? 'setup',
         // an attacker that has left play has no entity to name
@@ -606,12 +641,12 @@ const ARENAS = new Set(['ground', 'space']);
 /** The entities of a board that no card holds, by zone and seat, in the order of their places. */
 function boardGroupsOf(board) {
     const groups = {};
-    for (const entity of Object.values(board.entities)) {
+    for (const [id, entity] of Object.entries(board.entities)) {
         if (entity.zone === undefined || entity.parent !== undefined) {
             continue;
         }
         const key = `${entity.zone}|${entity.controller ?? entity.owner}`;
-        (groups[key] ??= []).push(entity);
+        (groups[key] ??= []).push({ id, ...entity });
     }
     for (const list of Object.values(groups)) {
         list.sort((x, y) => (x.a.pos ?? 0) - (y.a.pos ?? 0));
@@ -619,8 +654,24 @@ function boardGroupsOf(board) {
     return groups;
 }
 
+/** For each entity id that holds cards, what it holds, as `heldBy` in `engineSnapshotOf` writes it. */
+function heldOnBoard(board) {
+    const held = {};
+    for (const entity of Object.values(board.entities)) {
+        if (entity.parent !== undefined && entity.a.kind !== 'effect') {
+            (held[entity.parent] ??= []).push(`${entity.rel} ${entity.card === undefined ? 'unknown' : entity.card.startsWith('TOKEN:') ? 'token' : entity.card}`);
+        }
+    }
+    for (const list of Object.values(held)) {
+        list.sort();
+    }
+    return held;
+}
+
+const sameList = (x, y) => JSON.stringify(x ?? []) === JSON.stringify(y ?? []);
+
 /** How one entity differs from the engine's card in the same place, or undefined. `needCard`: the view must name it. */
-function differenceAt(entity, card, zone, needCard) {
+function differenceAt(entity, card, zone, needCard, held) {
     if (entity.card === undefined) {
         if (needCard) {
             return 'has no card';
@@ -635,7 +686,37 @@ function differenceAt(entity, card, zone, needCard) {
             return `${field} is ${entity.a[field]}, the engine has ${card[field]}`;
         }
     }
+    if (entity.card === undefined) {
+        return undefined;
+    }
+    // traits on every card the view names; keywords, blank and held cards on a unit in play
+    const lists = ARENAS.has(zone) ? ['traits', 'keywords'] : ['traits'];
+    for (const field of lists) {
+        if (!sameList(entity.a[field], card[field])) {
+            return `${field} are ${JSON.stringify(entity.a[field] ?? [])}, the engine has ${JSON.stringify(card[field])}`;
+        }
+    }
+    if (ARENAS.has(zone)) {
+        if ((entity.a.blank ?? false) !== card.blank) {
+            return `blank is ${entity.a.blank}, the engine has ${card.blank}`;
+        }
+        if (card.held !== null && !sameList(held[entity.id], card.held)) {
+            return `holds ${JSON.stringify(held[entity.id] ?? [])}, the engine has ${JSON.stringify(card.held)}`;
+        }
+    }
     return undefined;
+}
+
+/** The lasting and delayed effects on a board, as `engineSnapshotOf` writes them. */
+function effectsOnBoard(board) {
+    return Object.values(board.entities)
+        .filter((entity) => entity.a.kind === 'effect')
+        .map((entity) => {
+            const src = entity.a.src === undefined ? undefined : board.entities[entity.a.src];
+            const card = src?.card === undefined ? 'no entity' : src.card.startsWith('TOKEN:') ? 'a token' : src.card;
+            return `${entity.a.duration} from ${card}`;
+        })
+        .sort();
 }
 
 /**
@@ -681,6 +762,10 @@ function engineProblems(subject) {
                 at(`g.lastPass is ${g.lastPass}, and the engine's last action ${engine.lastPass ? 'was' : 'was not'} a pass`);
             }
             const groups = boardGroupsOf(board);
+            const held = heldOnBoard(board);
+            if (view === 'full' && !sameList(effectsOnBoard(board), engine.effects)) {
+                at(`the effects are ${JSON.stringify(effectsOnBoard(board))}, the engine has ${JSON.stringify(engine.effects)}`);
+            }
             for (const seat of SEATS) {
                 const counts = board.entities[`p${seat}`].a;
                 for (const name of ['deckCount', 'handCount']) {
@@ -709,7 +794,7 @@ function engineProblems(subject) {
                     // a face-down resource is named only to a seat that was shown it; everything else in these zones is
                     const needCard = zone !== 'resource' || view === 'full';
                     for (let i = 0; i < cards.length; i++) {
-                        const difference = differenceAt(entities[i], cards[i], zone, needCard);
+                        const difference = differenceAt(entities[i], cards[i], zone, needCard, held);
                         if (difference !== undefined) {
                             at(`p${seat}'s ${zone}, place ${i}: ${difference}`);
                         }
