@@ -28,7 +28,7 @@ The worked example of the specification: SPEC Appendix A reproduces the `RECORDS
 - Step 4, `public`: the reveals to [2] emit nothing. Rebel Assault appears only on its reveal to everyone.
 - Step 6: P2's search cards are `to` [2]. In `p1` and `public` they are unmaterialized: the `search` and `draw` blocks lose `targets` and `options` (R-09), and their `remove` emits nothing (R-08).
 - Step 7: in `p2`, New Tactics was known in P1's hand since step 4, so its `reveal` is emitted with the mapped id (R-03, known branch). Bodhi Rook going into the deck is a `remove` of a card in play, not in a hand, so step 0 does not apply.
-- Step 7: the `choice` block keeps its `src` but loses its `text` ("Top of the deck"), as every block but a `name` block does in a redacted file (R-09). The `full` file keeps it.
+- Step 7: the `choice` block keeps its `src` and its `text` ("Top of the deck"): the option a `choice` block chose was announced to both seats, and it stays in a redacted file while none of the block's references is dropped (R-09, W-54).
 - Step 10: P1's regroup resource is a hand-to-resource move of a card the viewer never knew. In `p2` and `public`, step 0 applies but finds no known card in that hand, so it emits no `remove`; step 5 then creates an anonymous resource.
 
 ## Readings used by every vector
@@ -110,7 +110,7 @@ Each line of `RECORDS` in `tiny.p2.swupgn`, with the step of SPEC §11.2 that pr
 | 115 | `{"t":"reveal","e":10,"card":"HMW#218","to":"all"}` | R-03 reveal of a known entity (full 6) | 133 |
 | 116 | `{"t":"set","e":10,"zone":"discard","a":{"kind":"event"}}` | R-07 set of a known entity (full 6) | 134 |
 | 117 | `{"t":"block","id":18,"kind":"play","p":1,"src":10,"targets":[5]}` | R-09 block 18 (play), every reference kept | 135 |
-| 118 | `{"t":"block","id":19,"kind":"choice","p":2,"src":10,"parent":18}` | R-09 block 19 (choice), every reference kept; `text` removed (not a `name` block) | 136 |
+| 118 | `{"t":"block","id":19,"kind":"choice","p":2,"src":10,"parent":18,"text":"Top of the deck"}` | R-09 block 19 (choice), every reference kept, so its `text` (the option chosen) is kept too | 136 |
 | 119 | `{"t":"block","id":20,"kind":"defeat","p":1,"src":10,"targets":[12],"parent":18}` | R-09 block 20 (defeat), every reference kept | 137 |
 | 120 | `{"t":"remove","e":12}` | R-08 remove (full 12) | 138 |
 | 121 | `{"t":"remove","e":5}` | R-08 remove (full 8) | 139 |

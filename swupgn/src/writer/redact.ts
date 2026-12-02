@@ -2,7 +2,7 @@ import { SwuPgnError } from '../errors.js';
 import { applyRecord, emptyBoard } from '../apply.js';
 import { canonicalAttrs } from '../attrOrder.js';
 import { lineOf } from '../parse.js';
-import { ATTRIBUTES, ZONES, attributeClass, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag, seesInto } from '../registry.js';
+import { ATTRIBUTES, ZONES, attributeClass, blockTextShown, isFaceDownAttribute, isRegisteredAttribute, isRegisteredHeaderTag, seesInto } from '../registry.js';
 import type {
     Attrs, AttrValue, Audience, BlockRecord, Board, CardLine, CreateRecord, DeckLine, Entity, EntityId, RevealRecord, Seat, SetRecord,
     SwuPgnFile, SwuRecord,
@@ -414,10 +414,11 @@ class Redactor {
         }
     }
 
-    /** [R-09] Step 9: every block is kept, with only the references V may follow, mapped, and no `text` unless it is a `name` block's chosen name. */
+    /** [R-09] Step 9: every block is kept, with only the references V may follow, mapped, and no `text` but a `name` block's chosen name and a `choice` block's chosen option. */
     private block(r: BlockRecord): void {
         const out: BlockRecord = { ...r };
         const gone = new Set<string>();
+        let dropped = false;
         for (const f of BLOCK_SINGLE_REFS) {
             const v = r[f];
             if (v !== undefined) {
@@ -425,6 +426,7 @@ class Redactor {
                     out[f] = this.mapped(v);
                 } else {
                     gone.add(f);
+                    dropped = true;
                 }
             }
         }
@@ -432,6 +434,7 @@ class Redactor {
             const v = r[f];
             if (v !== undefined) {
                 const kept = v.filter((x) => this.referable(x));
+                dropped = dropped || kept.length !== v.length;
                 if (kept.length > 0) {
                     out[f] = kept.map((x) => this.mapped(x));
                 } else {
@@ -439,7 +442,9 @@ class Redactor {
                 }
             }
         }
-        if (r.kind !== 'name') {
+        // the chosen name of a `name` block always stays; the option of a `choice` block stays unless a reference went
+        const shown = blockTextShown(r.kind);
+        if (shown === undefined || (shown === 'withReferences' && dropped)) {
             gone.add('text');
         }
         this.emit(Object.fromEntries(Object.entries(out).filter(([k]) => !gone.has(k))) as BlockRecord);

@@ -67,6 +67,7 @@
                             "type": "object",
                             "properties": {
                                 "use": { "type": "string", "enum": ["required", "optional"] },
+                                "shown": { "description": "Only on text: whether a redactor keeps it (R-09). always: in every file. withReferences: unless the redactor dropped one of the block's references. Absent: never.", "type": "string", "enum": ["always", "withReferences"] },
                                 "meaning": { "type": "string", "minLength": 1 }
                             },
                             "required": ["use"],

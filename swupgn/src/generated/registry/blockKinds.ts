@@ -462,6 +462,11 @@ export const blockKinds = [
             "group": {
                 "use": "optional",
                 "meaning": "Shared by blind choices made without seeing each other."
+            },
+            "text": {
+                "use": "optional",
+                "shown": "withReferences",
+                "meaning": "The option chosen, in the words both seats were shown (the label of a mode, a yes or a no), and nothing else."
             }
         }
     },
@@ -479,6 +484,7 @@ export const blockKinds = [
             },
             "text": {
                 "use": "required",
+                "shown": "always",
                 "meaning": "The chosen name, and nothing else."
             }
         }
