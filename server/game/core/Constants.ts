@@ -675,6 +675,13 @@ export enum SubStepCheck {
     All = 'all'
 }
 
+/** The answers to an undo request, as the opponent's prompt names its buttons (`UndoConfirmationPrompt`). */
+export enum UndoRequestAnswer {
+    Allow = 'Allow',
+    Deny = 'Deny',
+    DenyAndBlock = 'Deny and Block Requests',
+}
+
 export enum AlertType {
     Notification = 'notification',
     Warning = 'warning',

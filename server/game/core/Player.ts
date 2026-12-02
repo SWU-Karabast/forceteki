@@ -50,6 +50,7 @@ import { NoopActionTimer } from './actionTimer/NoopActionTimer';
 import type { IByoyomiTimer } from './actionTimer/IByoyomiTimer';
 import { PlayerTimeRemainingStatus } from './actionTimer/IActionTimer';
 import type { IGameStatisticsTrackable } from '../../gameStatistics/GameStatisticsTracker';
+import type { IAvailableSnapshotsState } from './snapshot/SnapshotInterfaces';
 import { QuickUndoAvailableState } from './snapshot/SnapshotInterfaces';
 import type { User } from '../../utils/user/User';
 import { DefeatCreditTokensCostAdjuster } from './cost/DefeatCreditTokensCostAdjuster';
@@ -1268,7 +1269,7 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         return this.baseZone.credits.map((credit) => credit.getSummary(activePlayer));
     }
 
-    private buildAvailableSnapshotsState(isActionPhaseActivePlayer = false) {
+    private buildAvailableSnapshotsState(isActionPhaseActivePlayer = false): IAvailableSnapshotsState | null {
         if (!this.game.isUndoEnabled) {
             return null;
         }

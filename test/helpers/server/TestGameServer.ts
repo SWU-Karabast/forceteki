@@ -1,6 +1,8 @@
 import { GameServer } from '../../../server/gamenode/GameServer';
 import type { IGameNodeConfig } from '../../../server/gamenode/GameNodeConfig';
 import type { Lobby } from '../../../server/gamenode/Lobby';
+import type { UndoMode } from '../../../server/game/core/snapshot/SnapshotManager';
+import type { User } from '../../../server/utils/user/User';
 import type { DeckValidator } from '../../../server/utils/deck/DeckValidator';
 import { UserFactory } from '../../../server/utils/user/UserFactory';
 import { UserProfileCache } from '../../../server/utils/user/UserProfileCache';
@@ -160,6 +162,11 @@ export class TestGameServer extends GameServer {
 
     public get lobbyCount(): number {
         return this.lobbies.size;
+    }
+
+    /** `GameServer.startScriptedGameAsync`, for `ServerTestHarness.startScriptedGameAsync`. */
+    public override async startScriptedGameAsync(setupData: SwuSetupTestOptions, player1: User, player2: User, undoMode: UndoMode): Promise<Lobby> {
+        return await super.startScriptedGameAsync(setupData, player1, player2, undoMode);
     }
 
     /** The lobby this user is in, or `undefined` if they are in none. */

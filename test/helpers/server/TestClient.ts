@@ -3,10 +3,11 @@ import type { Response as SupertestResponse } from 'supertest';
 
 import type { IByoyomiTimer, IMainTimeGrant } from '../../../server/game/core/actionTimer/IByoyomiTimer';
 import type { CardPool, GamesToWinMode, MatchmakingCompetitivenessPreference, RematchMode, SwuGameFormat } from '../../../server/game/core/Constants';
+import type { PhaseName, UndoRequestAnswer } from '../../../server/game/core/Constants';
 import { SnapshotType } from '../../../server/game/core/Constants';
 import type { IButton, IStatefulPromptResults } from '../../../server/game/core/gameSteps/PromptInterfaces';
 import type { PlayerPromptState } from '../../../server/game/core/PlayerPromptState';
-import type { IGetSnapshotSettings, IQuickSnapshotSettings } from '../../../server/game/core/snapshot/SnapshotInterfaces';
+import type { IAvailableSnapshotsState, IGetSnapshotSettings, IPhaseSnapshotSettings, IQuickSnapshotSettings } from '../../../server/game/core/snapshot/SnapshotInterfaces';
 import type { PlayerReportType } from '../../../server/game/Interfaces';
 import type { IQueueMatchmakingStatus } from '../../../server/gamenode/MatchmakingRules';
 import type { IUserProfileDataEntity } from '../../../server/services/DynamoDBInterfaces';
@@ -549,6 +550,20 @@ export class TestClient {
         await this.rollbackToSnapshotAsync(settings);
     }
 
+    /**
+     * `rollbackToSnapshot` as "Advanced Undo" sends it (`CurrentGameTab`, offered in private lobbies): back to the start of
+     * the most recent action or regroup phase.
+     */
+    public async phaseUndoAsync(phaseName: PhaseName.Action | PhaseName.Regroup): Promise<void> {
+        const settings: IPhaseSnapshotSettings = { type: SnapshotType.Phase, phaseName };
+        await this.rollbackToSnapshotAsync(settings);
+    }
+
+    /** Answers the opponent's undo request with one of the prompt's buttons (`menuButton`, through {@link clickButtonAsync}). */
+    public async answerUndoRequestAsync(answer: UndoRequestAnswer): Promise<void> {
+        await this.clickButtonAsync(answer);
+    }
+
     /** `toggleOptionSetting`: an in-game option, such as `autoSingleTarget` (`GameOptionsTab`). */
     public async toggleOptionSettingAsync(settingName: string, enabled: boolean): Promise<void> {
         await this.sendGameMessageAsync(GameCommand.ToggleOptionSetting, settingName, enabled);
@@ -616,6 +631,18 @@ export class TestClient {
     /** The cards in this player's hand, from their latest `gamestate`. */
     public get hand(): IHandCard[] {
         return this.gameState?.players?.[this.id]?.cardPiles?.hand ?? [];
+    }
+
+    /**
+     * What this player is shown of the undo they can make, from their latest `gamestate` (`availableSnapshots`): `null` when
+     * undo is off. Throws if they have not been sent a game state.
+     */
+    public get availableUndo(): IAvailableSnapshotsState | null {
+        const self = this.gameState?.players?.[this.id];
+        if (!self) {
+            throw new Error(`TestClient: user ${this.id} has not been sent a game state with themselves in it`);
+        }
+        return self.availableSnapshots ?? null;
     }
 
     /**

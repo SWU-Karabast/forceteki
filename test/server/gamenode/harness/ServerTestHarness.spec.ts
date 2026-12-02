@@ -1,4 +1,5 @@
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
+import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import { initiativeChooserOf, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
@@ -280,6 +281,23 @@ describe('ServerTestHarness', function () {
                 // the resource step's button is disabled until two cards are chosen
                 await expectAsync(owner.clickButtonAsync('Confirm Resources'))
                     .toBeRejectedWithError(/no enabled 'Confirm Resources' button.*Confirm Resources \(disabled\)/);
+            });
+
+            it('starts a scripted game on the board a spec writes, with each player sent their own side of it', async function () {
+                const { harness } = contextRef;
+
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { hand: ['battlefield-marine'], groundArena: ['wampa'] },
+                    player2: { hand: ['atst'] },
+                });
+
+                expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine']);
+                expect(player2.hand.map((card) => card.name)).toEqual(['AT-ST']);
+                expect(player1.prompt.promptType).toBe(PromptType.ActionWindow);
+                expect(player2.prompt.buttons).toEqual([]);
+                expect(player1.availableUndo?.quickSnapshotAvailable).withContext('free undo by default, with nothing to undo yet')
+                    .toBe(QuickUndoAvailableState.NoSnapshotAvailable);
             });
         });
     });

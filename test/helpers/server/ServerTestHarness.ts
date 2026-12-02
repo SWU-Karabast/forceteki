@@ -1,4 +1,5 @@
 import { PromptType } from '../../../server/game/core/gameSteps/PromptInterfaces';
+import { UndoMode } from '../../../server/game/core/snapshot/SnapshotManager';
 import type { IUser } from '../../../server/Settings';
 import path from 'path';
 import request from 'supertest';
@@ -101,6 +102,20 @@ export function initiativeChooserOf(player1: TestClient, player2: TestClient): {
     }
 
     return { chooser, other: chooser === player1 ? player2 : player1 };
+}
+
+/** What {@link ServerTestHarness.startScriptedGameAsync} can be asked for. */
+export interface IScriptedGameOptions {
+
+    /** The game's undo policy. Default `UndoMode.Free`, as `start-test-game` runs. */
+    undoMode?: UndoMode;
+}
+
+/** The two players of a scripted game, seated as the board's `player1` and `player2`. */
+export interface IScriptedGame {
+    lobbyId: string;
+    player1: TestClient;
+    player2: TestClient;
 }
 
 /** The two players of a game at its first action, from {@link ServerTestHarness.playThroughSetupAsync}. */
@@ -442,6 +457,32 @@ export class ServerTestHarness {
         }
 
         return lobby;
+    }
+
+    /**
+     * A game built from `setup`, a board in the `setupTestAsync` schema, played by two new anonymous clients over real
+     * sockets: the way `start-test-game` builds a test game, but with the spec's own board and players, and with
+     * `options.undoMode` as its undo policy. Use it for a situation a game from its setup would take many moves to reach.
+     * Like a test game, it has no action timers, and the game pushes no state on its own: each player is sent the state after
+     * every command, as in any game.
+     *
+     * Throws, rather than failing an expectation, if either player is not sent the game.
+     */
+    public async startScriptedGameAsync(setup: SwuSetupTestOptions, options: IScriptedGameOptions = {}): Promise<IScriptedGame> {
+        const player1 = this.createClient();
+        const player2 = this.createClient();
+        // the server makes each player's user from their client's identity, as it does for their socket
+        const userOf = (client: TestClient) => this.server.getUserFactory().createAnonymousUserFromQuery({ user: JSON.stringify(client.userPayload()) });
+
+        const lobby = await this.server.startScriptedGameAsync(setup, userOf(player1), userOf(player2), options.undoMode ?? UndoMode.Free);
+        for (const client of [player1, player2]) {
+            await client.connectAsync();
+            if (!client.gameState) {
+                throw new Error(`startScriptedGameAsync: user ${client.id} was not sent the game in lobby ${lobby.id}`);
+            }
+        }
+
+        return { lobbyId: lobby.id, player1, player2 };
     }
 
     /**

@@ -3,7 +3,7 @@
 Status: **in progress.** Phases 0–2.5 and the account-auth guards are merged to `main` and CI-gated (PRs #2934, #2961,
 #2950, #3021, #3117, #3129, #3152 and #3169). The remaining work is split by topic area (core server logic, game timers, stats and so on),
 each taken through the same five steps, from planning to an independent review. The core area, which gates the lobby /
-queue / connection refactor, is finished apart from four checklist rows held for security fixes. Game timers and protocol surface are done.
+queue / connection refactor, is finished apart from four checklist rows held for security fixes. Game timers and protocol surface are done. Undo in live games has finished step b (set up).
 
 This document is the plan: the current state, the decisions in force, the roadmap, and the reference material for working
 on the suite. The working record (what each phase built, what the reviews found, how each merge by other contributors was
@@ -130,7 +130,7 @@ code for anything the plan did not cover; the areas after protocol surface were 
 | 1 | **Core server logic:** connections, lobbies, the queue and matchmaking, spectators, and the harness itself | - | ✅ done (2026-11-06), apart from the held rows |
 | 2 | **Game timers:** the action timer, its warnings and timeouts, and what a player's activity does to it | core | ✅ done (2026-11-09) |
 | 3 | **Protocol surface:** the socket events and command allowlists, what a client is told when it sends something wrong, and the match configuration it sends | core | ✅ done (2026-11-30), apart from the held rows |
-| 4 | **Undo in live games:** the undo policy each lobby runs, its limits, the confirmation flow over the wire, and undo past the end of a game | core; game timers | step a |
+| 4 | **Undo in live games:** the undo policy each lobby runs, its limits, the confirmation flow over the wire, and undo past the end of a game | core; game timers | steps a and b done (2026-12-02); step c next |
 | 5 | **The database layer:** the real `DynamoDBService` against the fake every other spec uses, and the data migrations | core | step a |
 | 6 | **Decks:** deck routes, deck-link resolution, and deck checks in lobbies and at game start | core; the database layer | step a |
 | 7 | **Stats:** game results reported to Karabast, SWUStats and SWUBase | core; decks (the fake's deck tables) | step a |
@@ -192,6 +192,7 @@ should not need to change.
 | `Lobby.prototype` (`addLobbyUserAsync`, `startTestGameAsync` and `cleanLobby` are spied) and `Lobby`'s private `discordDispatcher` (overwritten in `LobbyReports`, the one `eslint-disable`) | specs | listed in the fragility register |
 | `SocketCommands.ts` (`LobbyCommand`, `GameCommand`, `LobbySettingKeys`, `commandRejectedEvent`, `ICommandRejection`) and `DecklistSection` (`DeckInterfaces.ts`) | `TestClient`, `StateCapture` (`GameCommand`), the protocol specs | the client's commands and the rejection event by name, as the server defines them |
 | `server/logger`'s `warn` and `error` (spied) | `watchServerLog` (`ServerLog.ts`) | which level a refusal is logged at; listed in the fragility register |
+| `GameServer.startScriptedGameAsync` (`protected`) and `UserFactory.createAnonymousUserFromQuery` | `TestGameServer`, `ServerTestHarness.startScriptedGameAsync` | a game from a board written in a spec, with users made the way the server makes them |
 
 ### Hazards to know about
 
@@ -772,22 +773,121 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
 - **What remains:** the held rows (P3, P4, P7, P13 and P14).
 - **Not this area's:** what each HTTP route does (its own area), the prompts' own argument checks and undo (area 4).
 
-### 4. Undo in live games — step a
+### 4. Undo in live games — step c
 
-How undo works through the server, as opposed to the engine's rules for which rollbacks need the opponent's approval
-(`test/scenarios/undo`, on the engine harness). Starts from the game-timer area's driver (`playThroughSetupAsync`,
-`quickUndoAsync`).
+How undo works through the server: the policy each lobby runs, what each player is shown of the undo they can make, the
+request and its answer over the wire, the limits, and undo past the end of a game. The engine's rules for which rollbacks
+need the opponent's approval (randomness, revealed information, the opponent's choices) are `test/scenarios/undo`'s, on
+the engine harness; this area checks a representative of each through the server, not the rules themselves. Depends on
+core and game timers (the timers' undo rows T9 to T11 stay there).
 
-- **The policy each lobby runs:** request mode (`UndoMode.Request`) in public and quick lobbies, free undo in private
-  ones; and the owner's `requestUndo` lobby setting (`Lobby.updateSetting`: the owner only, a boolean, announced in the
-  chat).
-- **Limits:** one free undo per game in request mode (`PerGameUndoLimit`), the "Deny and Block Requests" choice after two
-  denials, and a blocked player's requests.
-- **The confirmation flow over the wire:** the request, the opponent's prompt, allowing and denying, the chat lines, and
-  what each client is shown of the undo it can make (`availableSnapshots`, the lobby state's `requestUndo`).
-- **Undo past the end of a game:** the result recorded and then reverted (`Lobby.handleUndoGameEnd`), and the timers (the
-  game-timer area's row T11). Open finding #21 is the best-of-three area's.
-- The local security documents touch this area (V-7, V-34); step a starts from them.
+**What the code does** (read on 2026-12-02):
+
+- *The policy.* `UndoMode` (`SnapshotManager`) is `Request` in public and quick lobbies and `Free` in private ones, set
+  when the lobby is made; the owner's `requestUndo` setting (`Lobby.updateSetting`, a boolean, announced in the lobby
+  chat, shown to the players as `settings.requestUndo` in the lobby state) switches it. The game takes the lobby's mode
+  when it is built (`buildGameSettings`), so a change applies to the next game: `Game.setUndoConfirmationRequired`, which
+  would change a running game, is never called. Test games (`start-test-game`) always run free undo.
+- *Free mode.* Every rollback happens at once, as often as the player likes (`UnlimitedUndoLimit`).
+- *Request mode.* `Game.rollbackToSnapshot` asks for approval when the engine says the rollback needs it, when the player
+  has used their one free undo of the game (`PerGameUndoLimit(1)`, per player), when the open prompt has shown the
+  opponent a choice, or when the opponent has resolved an ability in this timepoint outside the player's own action.
+  Otherwise the rollback happens at once and uses up the free undo.
+- *The request.* The chat says "{0} has requested to undo", and `UndoConfirmationPrompt` asks the opponent "Your opponent
+  would like to undo …" with Allow and Deny, and, once that opponent has denied two requests, Deny and Block Requests.
+  Allowing rolls back ("{0} has rolled back to …"); denying says so in the chat; blocking stops all further requests from
+  that player for the rest of the game. While the prompt is open, the requester's timer is paused (the game-timer area's
+  T9).
+- *What each player is shown* (`Player.buildAvailableSnapshotsState`, in their game state as `availableSnapshots`): their
+  quick undo's state (`QuickUndoAvailableState`: none to undo, free, request, blocked, or waiting on a request), and the
+  number of action and phase snapshots. The client's undo button (`ChatDrawer`) sends `rollbackToSnapshot` with
+  `{ type: 'quick' }`; its "Advanced Undo" (`CurrentGameTab`, private lobbies only) sends `{ type: 'phase', phaseName }`
+  for the start of the action or regroup phase. The game state's `undoEnabled` says whether undo is on at all.
+- *Bookkeeping that survives a rollback:* the free undo used, the opponent's denials and the block are plain fields, not
+  game state, so an undo neither gives back a free undo nor lifts a block.
+- *The end of a game.* A game ended by its rules (a base defeated) can be undone past its end: the rollback reports it and
+  `Lobby.handleUndoGameEnd` reverts the win history the players are shown (best of one: the last winner; best of three:
+  the game's result, the set's end, and the transition timer). A game ended by a concession, a player leaving or a
+  timeout cannot be undone (#3197, `isUndoBlockedByGameEnd`): the players are shown no undo, and a request still open
+  then cannot be allowed. Stats after such an undo are the stats area's; open finding #21 is the best-of-three area's.
+- *A refused undo* (nothing to undo, blocked, the game over) returns false inside the engine: the sender is told nothing,
+  and the game state is sent again as after any game command.
+- *Specs today:* the engine's rules in `test/scenarios/undo` (confirmation, limits, snapshot types, cost-payment
+  recovery). Through the server only the timer specs undo anything (`ActionTimerPauses`, `TimedGames`, `RoundEndMainTime`,
+  all with the quick undo at the first action).
+
+**The local security documents** (read 2026-12-02) touch this area: V-7, V-34, V-37 (fixed in the game-timer area) and
+V-42 (found in this step). Tracked files cite them by number only.
+
+**Definition of done.** Every row below is covered, waived with a reason, or held, and a coverage run over the undo paths
+in `Game.ts`, `Player.ts`, `UndoConfirmationPrompt.js`, `UndoLimit.ts` and `Lobby.ts` (`updateSetting`'s undo setting,
+`handleUndoGameEnd`) finds no unlisted gap. Every row is asserted on the wire.
+
+| Row | Behaviour | Status |
+|---|---|---|
+| U1 | each kind of lobby starts with its policy (request in public and quick lobbies, free in private ones), shown to the players as `settings.requestUndo`, and a rematch keeps it | to do |
+| U2 | the owner's `requestUndo` setting sets the policy of the lobby's next game, in any custom lobby, public ones included (decision 1), as the players are shown it and the lobby chat announces it | to do |
+| U3 | free mode: each quick undo rolls back at once, as often as the player likes, with the chat line | to do |
+| U4 | request mode: a player's first undo that needs no approval rolls back at once; after it, each needs the opponent's approval; each player has their own; a new game gives each a new one | to do |
+| U5 | request mode: an undo the engine says needs approval is a request even when it would be the player's first, one representative through the server (the engine's rules are `test/scenarios/undo`'s) | to do |
+| U6 | the request: the chat line, the opponent's prompt and its buttons, and what each player is shown meanwhile (`waitingForConfirmation`) | to do |
+| U7 | allowing rolls the game back, as both players see it, with the chat line; denying changes nothing but the chat line | to do |
+| U8 | after two denials the opponent is offered Deny and Block Requests; once blocked, the requester is shown `undoRequestsBlocked` and their requests are refused, for the rest of the game, an undo included | to do |
+| U9 | a request while one is open is refused | to do; probe in step c; with U15 |
+| U10 | what each player is shown of the undo they can make (`availableSnapshots`), through each `QuickUndoAvailableState`, and `undoEnabled` | to do |
+| U11 | free mode: the start of the action or regroup phase ("Advanced Undo") rolls back at once | to do |
+| U12 | request mode: a rollback other than the quick undo | held (V-7) |
+| U13 | undo past the end of a game ended by its rules: the game goes on, and the win history the players are shown reverts (best of one and best of three) | to do; needs step b's scripted game |
+| U14 | after a concession, a player leaving or a timeout: no undo is shown, a request is refused, and one already open cannot be allowed | in part (`TimedGames`: the timeout, a player leaving) |
+| U15 | a refused undo (nothing to undo, requests blocked, a request already open, the game over) changes nothing for anyone, and the sender gets the rejection event, `notAllowed` (decision 3) | to do, with step d's fix |
+| U16 | the timers during an undo request and after an undo | covered (the game-timer area's T9 to T11) |
+| U17 | held for a security item | held (V-34) |
+| U19 | `updateSetting` sent while a game is in progress is refused with `notAllowed`, so the lobby state never reports a setting the running game does not have (decision 2; the client offers the settings only in the pre-game lobby) | to do, with step d's fix |
+| U18 | held for a security item | held (V-42) |
+
+**Decisions for the owner** (step a):
+
+1. **Whether the owner of a public custom lobby may turn undo confirmation off — decided (2026-12-02): yes**, as today:
+   the client offers the setting in any custom lobby, and the chat announces it to the guest.
+2. **Whether `updateSetting` is refused while a game is running — decided (2026-12-02): refused**, with `notAllowed`,
+   until the game is over. A change then would not reach the running game, only the next one, while the lobby state
+   reported it at once. The client offers the settings only in the pre-game lobby (its in-game tab says so), so it
+   loses nothing. `Game.setUndoConfirmationRequired`, which would have applied it to the running game, stays unused and
+   goes in step d.
+3. **Whether a refused undo gets the rejection event — decided (2026-12-02): yes**, `notAllowed` (the protocol-surface
+   area's decision 2): nothing to undo, requests blocked, a request already open, or the game over. The client's button
+   is disabled in each, so such a command is a race or a modified client.
+
+**Steps.**
+
+- **a: ✅ done (2026-12-02).** The owner took the three decisions. The step found V-42, held privately, which the owner
+  acknowledged.
+- **b: ✅ done (2026-12-02).**
+  - *Production (behaviour-neutral):*
+    - `GameServer.startTestGame`'s lobby building is now `startScriptedGameAsync(setupData, player1, player2, undoMode)`
+      (`protected`), which `start-test-game` calls with the file's board and the development accounts.
+    - `Lobby.startTestGameAsync` takes the undo mode, still free by default, and the lobby then reports the mode its game
+      runs (a test game's lobby used to report request mode while its game ran free undo).
+    - `IAvailableSnapshotsState` (`SnapshotInterfaces.ts`) types what a player is shown of their undo.
+    - `UndoRequestAnswer` (`Constants.ts`) names the undo prompt's three buttons, which `UndoConfirmationPrompt` now uses.
+  - *A scripted game over the wire:* `harness.startScriptedGameAsync(setup, { undoMode })` builds a lobby's game from a
+    board in the `setupTestAsync` schema, as `start-test-game` does from a file, played by two new anonymous clients over
+    real sockets. Each player's server-side user comes from the same `UserFactory` path as their socket's. Like a test
+    game, it has no action timers and pushes no state on its own; the players are sent the state after each command.
+    Action timers were left out, since this area's timer rows are the game-timer area's.
+  - *The driver:* `TestClient.phaseUndoAsync(phaseName)` ("Advanced Undo"), `answerUndoRequestAsync(answer)`, and the
+    `availableUndo` reader.
+  - *Specs:* the new `undo/` area (with its bullet in `CLAUDE.md`): `UndoRequests` (a free first undo; a request that the
+    opponent allows) and `UndoPolicy` (the policy a public and a private lobby start with); the scripted game's own spec
+    in `ServerTestHarness`.
+  - A fragility-register row for the scripted game.
+- **c:** the rows; then the coverage run.
+- **d:** `updateSetting` refused while a game is in progress (decision 2, U19); the rejection event for a refused undo
+  (decision 3, U9 and U15), which needs the game channel to learn that `Game.rollbackToSnapshot` refused, as it returns
+  false today; `Game.setUndoConfirmationRequired` and `SnapshotManager`'s counterpart removed, unused. Security fixes are
+  the owner's, in their own PRs.
+- **Not this area's:** the engine's rules for which rollbacks need approval (`test/scenarios/undo`), the timers (game
+  timers), stats after an undo (stats), and open finding #21 (best of three).
 
 ### 5. The database layer — step a
 
@@ -1038,6 +1138,7 @@ list exists so none is mistaken for a stable contract when the refactor starts.
 | `SocketCommands` (protocol): *the command lists name only methods of Lobby / Game* | Reads `Lobby.prototype` and `Game.prototype` (row P1), because `Lobby` runs a command by calling the method of the same name | rewrite against whatever dispatches commands after the refactor; a table of handlers would make the check unnecessary |
 | `protocol/CommandRejections`: `watchServerLog` | Spies `logger.warn` and `logger.error` to show that a refused command is logged as a warning and never as an error, and matches the warning's wording (`refused command '<command>' (<reason>)`); depends on the server logging through those two methods of `server/logger` | the operations area's step a, which may give the harness a log capture instead |
 | `protocol/CommandRejections`: the refresh before any game | After a refused lobby command, the other player changes their ready status, so that everyone is sent the lobby state again and the spec reads the server's state; depends on a player being able to change it before a game | another change of the other player's own, if ready changes are ever restricted |
+| `ServerTestHarness.startScriptedGameAsync` (the undo specs) | Builds the game the way `start-test-game` does: `GameStateBuilder` from the engine harness sets up the board, on a no-op scheduler with no action timers and no state pushed on its own; depends on that test-game path and on the board schema `setupTestAsync` takes | follow `start-test-game` if it changes; a spec that needs timers or pushed state uses a game from its setup instead |
 | `DynamoDBService.spec.ts`: the exact commands sent | Asserts update expressions and placeholder names (`#field0`, `:value0`) as well as keys and items | the database layer's step a, which decides what is the contract |
 | `TestGameServer`, `TestClient` and `FakeIoSocket`: `GameServer`'s `protected` constructor, `lobbies`, `httpServer`, `authenticateSocketAsync` and `handleSocketConnectionAsync` | The harness itself is the main consumer of these members (see *What the harness depends on in production* in the Handoff) | re-wire the three helpers to whatever replaces them; the behaviour specs should not change |
 

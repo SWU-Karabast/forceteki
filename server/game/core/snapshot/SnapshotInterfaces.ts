@@ -159,3 +159,15 @@ export enum QuickUndoAvailableState {
     RequestUndoAvailable = 'requestUndoAvailable',
     WaitingForConfirmation = 'waitingForConfirmation',
 }
+
+/**
+ * What a player is shown of the undo they can make, in their game state as `availableSnapshots` (`null` when undo is off).
+ * Once a game has ended in a way that cannot be undone, only `quickSnapshotAvailable` is sent.
+ */
+export interface IAvailableSnapshotsState {
+    quickSnapshotAvailable: QuickUndoAvailableState;
+    startOfCurrentAction?: boolean;
+    actionSnapshots?: number;
+    actionPhaseSnapshots?: number;
+    regroupPhaseSnapshots?: number;
+}

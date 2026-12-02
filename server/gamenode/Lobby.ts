@@ -1394,10 +1394,12 @@ export class Lobby {
         logger.info('Lobby: cleaning lobby', { lobbyId: this.id });
     }
 
+    /** Sets up the lobby's game from `testSetupData`, a board in the `setupTestAsync` schema, with `undoMode` as its undo policy. */
     public async startTestGameAsync(
         testSetupData: any,
         player1Info: Pick<IUser, 'id' | 'username'>,
-        player2Info: Pick<IUser, 'id' | 'username'>
+        player2Info: Pick<IUser, 'id' | 'username'>,
+        undoMode: UndoMode = UndoMode.Free
     ) {
         // cardPool is a lobby setting, not a board-setup option, so it is not passed on to the test harness
         const { cardPool, ...setupData } = testSetupData;
@@ -1422,10 +1424,11 @@ export class Lobby {
             router,
             player1Info,
             player2Info,
-            UndoMode.Free,
+            undoMode,
             legalCardTitles
         );
 
+        this.undoMode = undoMode;
         this.replaceGame(game);
 
         for (const player of this.game.getPlayers()) {
