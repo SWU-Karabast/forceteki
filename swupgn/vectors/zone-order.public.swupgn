@@ -101,8 +101,6 @@
 {"t":"step","seq":9}
 {"t":"block","id":19,"kind":"pass","p":2}
 {"t":"block","id":20,"kind":"regroup"}
-{"t":"set","e":9,"a":{"exhausted":false}}
-{"t":"set","e":10,"a":{"exhausted":false}}
 {"t":"block","id":21,"kind":"draw","p":1,"amount":2,"parent":20,"group":3}
 {"t":"block","id":22,"kind":"draw","p":2,"amount":2,"parent":20,"group":3}
 {"t":"set","e":"p1","a":{"deckCount":6,"handCount":2}}
@@ -111,10 +109,14 @@
 {"t":"step","seq":10}
 {"t":"block","id":23,"kind":"resource","p":1,"amount":1,"parent":20,"group":4}
 {"t":"block","id":24,"kind":"resource","p":2,"amount":1,"parent":20,"group":4}
-{"t":"create","e":13,"zone":"resource","owner":1,"to":[1],"a":{"pos":2,"exhausted":false}}
-{"t":"create","e":14,"zone":"resource","owner":2,"to":[2],"a":{"pos":2,"exhausted":false}}
+{"t":"create","e":13,"zone":"resource","owner":1,"to":[1],"a":{"pos":2,"exhausted":true}}
+{"t":"create","e":14,"zone":"resource","owner":2,"to":[2],"a":{"pos":2,"exhausted":true}}
 {"t":"set","e":"p1","a":{"handCount":1}}
 {"t":"set","e":"p2","a":{"handCount":1}}
+{"t":"set","e":9,"a":{"exhausted":false}}
+{"t":"set","e":10,"a":{"exhausted":false}}
+{"t":"set","e":13,"a":{"exhausted":false}}
+{"t":"set","e":14,"a":{"exhausted":false}}
 {"t":"set","e":"g","a":{"round":2,"phase":"action","active":1}}
 {"t":"step","seq":11}
 {"t":"create","e":15,"zone":"hand","owner":1,"card":"SOR#095","to":"all"}
