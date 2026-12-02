@@ -484,10 +484,12 @@ export abstract class TriggerWindowBase extends BaseStep {
             handlers: [
                 () => {
                     this.resolvePlayerOrder = [activePlayer, activePlayer.opponent];
+                    this.game.swuPgnWriter?.onChosen(activePlayer, activePlayer);
                     this.promptUnresolvedAbilities();
                 },
                 () => {
                     this.resolvePlayerOrder = [activePlayer.opponent, activePlayer];
+                    this.game.swuPgnWriter?.onChosen(activePlayer, activePlayer.opponent);
                     this.promptUnresolvedAbilities();
                 }
             ]

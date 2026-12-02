@@ -3,7 +3,7 @@ import type { Card } from '../card/Card';
 import type { Game } from '../Game';
 import type { Player } from '../Player';
 import type { Zone } from '../../Interfaces';
-import { EffectName, ZoneName } from '../Constants';
+import { EffectName, KeywordName, ZoneName } from '../Constants';
 import { Contract } from '../utils/Contract';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import { cardIdOf } from './SwuPgnCardIds';
@@ -278,9 +278,10 @@ function kindOf(card: Card): string {
 /**
  * The card's attributes, each only on the entities the registry's `on` names: `unit` is a unit in an arena
  * (a deployed leader and a token unit included, an attached pilot not), `upgrade` an attached upgrade,
- * `leader` a leader card in any zone, `base` a base, `resource` a card in the resource row.
- * A card in hand, discard, a capture zone or set aside carries only its identity attributes (`kind`, `aspects`,
- * `cost`, `name`): the engine holds no other state for it there. Zone checks guard the accessors that throw outside their zones.
+ * `leader` a leader card in any zone, `base` a base, `resource` a card in the resource row, `card` any of them.
+ * A card in hand, discard, a capture zone or set aside carries its identity attributes (`kind`, `aspects`, `cost`,
+ * `name`), its traits, the keywords that work where it is and `blank`: the engine holds no other state for it there.
+ * Zone checks guard the accessors that throw outside their zones.
  */
 function attributesOf(card: Card): Attrs {
     // `pos` is written here to hold its canonical place among the keys; `assignPlaces` gives it its value
@@ -300,9 +301,7 @@ function attributesOf(card: Card): Attrs {
         a.damage = card.damage;
         a.power = card.getPower();
         a.hp = card.getHp();
-        // `card.keywords` is already stacked as CR 7.5.4 says (`KeywordHelpers.dedupeKeywords`): numbered ones once with
-        // their sum, cost and dash ones once per instance, others once. The registry's `keywords` row asks for exactly that.
-        const keywords = card.keywords.map((keyword) => (keyword.hasNumericValue() ? `${keyword.name} ${keyword.value}` : keyword.name)).sort();
+        const keywords = keywordsOf(card, null);
         if (keywords.length > 0) {
             a.keywords = keywords;
         }
@@ -319,11 +318,20 @@ function attributesOf(card: Card): Attrs {
         }
     }
 
-    if (isUnit || isUpgrade) {
-        const traits = [...card.traits].sort();
-        if (traits.length > 0) {
-            a.traits = traits;
+    if (!isUnit) {
+        // a card that is not a unit in play carries only the keywords that work where it is (registry row `keywords`)
+        const working = keywordsOutsidePlay.get(card.zoneName);
+        if (working !== undefined && (card.printedKeywords.length > 0 || card.hasOngoingEffect(EffectName.GainKeyword))) {
+            const keywords = keywordsOf(card, working);
+            if (keywords.length > 0) {
+                a.keywords = keywords;
+            }
         }
+    }
+
+    const traits = [...card.traits].sort();
+    if (traits.length > 0) {
+        a.traits = traits;
     }
 
     const aspects = card.aspects;
@@ -339,10 +347,11 @@ function attributesOf(card: Card): Attrs {
         a.name = name;
     }
 
+    // whatever card an effect blanks, in play or not (registry row `blank`)
+    if (card.isFullyBlanked()) {
+        a.blank = true;
+    }
     if (isUnit && card.isUnit()) {
-        if (card.isFullyBlanked()) {
-            a.blank = true;
-        }
         if (card.isLeaderUnit() && !isLeader) {
             a.leaderUnit = true;
         }
@@ -371,6 +380,32 @@ function attributesOf(card: Card): Attrs {
         a.defeated = card.defeated || card.damage >= card.getHp();
     }
     return a;
+}
+
+/**
+ * The keywords that work on a card that is not a unit in play, by the zone it is in. They are the keywords about
+ * playing the card, in the two zones a card is ordinarily played from: Piloting plays it from a hand (CR 7.5.17),
+ * Smuggle and Plot from the resource row (CR 7.5.14, 7.5.19), and Exploit applies while it is played from either
+ * (CR 7.5.16). Every other keyword works only on a unit in play, and no keyword is written in any other zone.
+ */
+const keywordsOutsidePlay: ReadonlyMap<ZoneName, ReadonlySet<KeywordName>> = new Map<ZoneName, ReadonlySet<KeywordName>>([
+    [ZoneName.Hand, new Set([KeywordName.Piloting, KeywordName.Exploit])],
+    [ZoneName.Resource, new Set([KeywordName.Smuggle, KeywordName.Plot, KeywordName.Exploit])],
+]);
+
+/**
+ * The card's `keywords` value: `only` keeps the keywords named in it, null keeps all.
+ * `card.keywords` is already stacked as CR 7.5.4 says (`KeywordHelpers.dedupeKeywords`): numbered ones once with their
+ * sum, cost and dash ones once per instance, others once. The registry's `keywords` row asks for exactly that.
+ */
+function keywordsOf(card: Card, only: ReadonlySet<KeywordName> | null): string[] {
+    const keywords: string[] = [];
+    for (const keyword of card.keywords) {
+        if (only === null || only.has(keyword.name)) {
+            keywords.push(keyword.hasNumericValue() ? `${keyword.name} ${keyword.value}` : keyword.name);
+        }
+    }
+    return keywords.sort();
 }
 
 /** The CARDS line form of a name: `Title, Subtitle`. */

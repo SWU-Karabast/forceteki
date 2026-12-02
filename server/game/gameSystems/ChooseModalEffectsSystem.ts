@@ -8,6 +8,7 @@ import { getTriggerSourceCardSummary } from '../core/gameSteps/abilityWindow/Tri
 import type { Player } from '../core/Player';
 import type { MsgArg } from '../core/chat/GameChat';
 import type { PerChoiceLimit } from '../core/ability/AbilityLimit';
+import { SwuPgnChoice } from '../core/swupgn/ISwuPgnWriterHooks';
 
 export interface IPlayModalCardProperties<TContext extends AbilityContext = AbilityContext> extends ICardTargetSystemProperties {
     amountOfChoices: number;
@@ -85,6 +86,7 @@ export class ChooseModalEffectsSystem<TContext extends AbilityContext = AbilityC
                     title: label,
                     hasLegalEffects: () => this.modalChoiceHasAnyLegalEffect(system, context),
                     handler: () => {
+                        context.game.swuPgnWriter?.onChoice(context, player, SwuPgnChoice.Mode, label);
                         properties.choiceLimit?.increment(context, choiceIds.get(label));
                         this.pushEvent(
                             events,

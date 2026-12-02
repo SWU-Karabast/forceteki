@@ -398,6 +398,7 @@ export class OngoingEffectEngine extends GameObjectBase {
                         messageArgs.push({ format: effectMessage, args: effectArgs });
 
                         this.game.addMessage(`{${[...Array(messageArgs.length).keys()].join('}{')}}`, ...messageArgs);
+                        this.game.swuPgnWriter?.onDelayedEffect(context);
                     }
 
                     this.game.queueSimpleStep(() => this.game.openEventWindow(actionEvents), 'openDelayedActionsWindow');

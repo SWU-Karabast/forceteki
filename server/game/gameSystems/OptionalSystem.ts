@@ -7,6 +7,7 @@ import type { Player } from '../core/Player';
 import type { Card } from '../core/card/Card';
 import type { MsgArg } from '../core/chat/GameChat';
 import { getTriggerSourceCardSummary } from '../core/gameSteps/abilityWindow/TriggerWindowBase';
+import { SwuPgnChoice } from '../core/swupgn/ISwuPgnWriterHooks';
 
 export interface IOptionalSystemProperties<TContext extends AbilityContext = AbilityContext> extends IGameSystemProperties {
     title: string;
@@ -55,7 +56,7 @@ export class OptionalSystem<TContext extends AbilityContext = AbilityContext> ex
                     properties.innerSystem.queueGenerateEventGameSteps(events, context, additionalProperties);
                 }, `queue generate event game steps for ${this.name}`);
             },
-            onPass: () => undefined,
+            onPass: () => context.game.swuPgnWriter?.onChoice(context, context.player, SwuPgnChoice.Decline, ''),
         });
     }
 

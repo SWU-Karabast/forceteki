@@ -13,6 +13,7 @@ import type { IPlayerTargetSystemProperties } from '../core/gameSystem/PlayerTar
 import { PlayerTargetSystem } from '../core/gameSystem/PlayerTargetSystem';
 import type { Player } from '../core/Player';
 import { TextHelper } from '../core/utils/TextHelper';
+import { SwuPgnChoice } from '../core/swupgn/ISwuPgnWriterHooks';
 
 export enum DiscloseMode {
     Any = 'any',
@@ -54,16 +55,20 @@ export class DiscloseAspectsSystem<TContext extends AbilityContext = AbilityCont
                 if (this.canSatisfyDisclose(target, context, additionalProperties)) {
                     this.generateSelectCardSystem(newContext, additionalProperties, generatedEvents)
                         .queueGenerateEventGameSteps(events, newContext);
-                } else if (this.shouldMaskDisclose(context)) {
-                    // A triggered/automatic disclose can't meet the requirement. Resolving instantly would
-                    // leak to the opponent that this player's hand can't satisfy the requirement, so instead
-                    // queue a brief client-driven pause that is indistinguishable from a player who could
-                    // disclose but declined. No disclose event is generated, so any dependent "if you do"
-                    // effect correctly does not resolve.
-                    newContext.game.promptForPassDelay(target, {
-                        source: context.source.name,
-                        activePromptTitle: 'Pausing for Disclose'
-                    });
+                } else {
+                    // the record says "no" for a requirement that could not be met, as for one declined
+                    context.game.swuPgnWriter?.onChoice(context, target, SwuPgnChoice.Decline, '');
+                    if (this.shouldMaskDisclose(context)) {
+                        // A triggered/automatic disclose can't meet the requirement. Resolving instantly would
+                        // leak to the opponent that this player's hand can't satisfy the requirement, so instead
+                        // queue a brief client-driven pause that is indistinguishable from a player who could
+                        // disclose but declined. No disclose event is generated, so any dependent "if you do"
+                        // effect correctly does not resolve.
+                        newContext.game.promptForPassDelay(target, {
+                            source: context.source.name,
+                            activePromptTitle: 'Pausing for Disclose'
+                        });
+                    }
                 }
                 // For a player-initiated disclose the player already chose to use the ability (and was warned
                 // it would have no effect), so we resolve with no effect and no masking pause.
@@ -116,6 +121,13 @@ export class DiscloseAspectsSystem<TContext extends AbilityContext = AbilityCont
         return context.ability?.isTriggeredAbility() === true;
     }
 
+
+    /** The player chose not to disclose: no disclose event resolves. */
+    private declineDisclose(context: TContext, events: GameEvent[]): void {
+        events.forEach((event) => event.cancel());
+        context.game.swuPgnWriter?.onChoice(context, context.player, SwuPgnChoice.Decline, '');
+    }
+
     private generateSelectCardSystem(
         context: TContext,
         additionalProperties: Partial<IDiscloseAspectsProperties> = {},
@@ -138,7 +150,7 @@ export class DiscloseAspectsSystem<TContext extends AbilityContext = AbilityCont
                         useDisplayPrompt: true,
                         interactMode: ViewCardInteractMode.ViewOnly
                     }),
-                    cancelHandler: events ? () => events.forEach((event) => event.cancel()) : null,
+                    cancelHandler: events ? () => this.declineDisclose(context, events) : null,
                     onSelectHandler: (cards) => this.updateEventsWithSelectedCards(events, cards),
                     cancelIfNoTargets: true,
                 });
@@ -160,7 +172,7 @@ export class DiscloseAspectsSystem<TContext extends AbilityContext = AbilityCont
                         useDisplayPrompt: true,
                         interactMode: ViewCardInteractMode.ViewOnly
                     }),
-                    cancelHandler: events ? () => events.forEach((event) => event.cancel()) : null,
+                    cancelHandler: events ? () => this.declineDisclose(context, events) : null,
                     onSelectHandler: (cards) => this.updateEventsWithSelectedCards(events, cards),
                     cancelIfNoTargets: true,
                 });
@@ -181,7 +193,7 @@ export class DiscloseAspectsSystem<TContext extends AbilityContext = AbilityCont
                         useDisplayPrompt: true,
                         interactMode: ViewCardInteractMode.ViewOnly
                     }),
-                    cancelHandler: events ? () => events.forEach((event) => event.cancel()) : null,
+                    cancelHandler: events ? () => this.declineDisclose(context, events) : null,
                     onSelectHandler: (cards) => this.updateEventsWithSelectedCards(events, cards),
                     cancelIfNoTargets: true,
                 });

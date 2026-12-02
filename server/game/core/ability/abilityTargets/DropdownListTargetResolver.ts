@@ -5,6 +5,7 @@ import { TargetResolver } from './TargetResolver';
 import { SelectChoice } from './SelectChoice';
 import type { Player } from '../../Player';
 import { Helpers } from '../../utils/Helpers';
+import { SwuPgnChoice } from '../../swupgn/ISwuPgnWriterHooks';
 
 /** Target resolver for selecting from a list of strings and passing the choice to a GameSystem */
 export class DropdownListTargetResolver extends TargetResolver<IDropdownListTargetResolver<AbilityContext>> {
@@ -36,7 +37,10 @@ export class DropdownListTargetResolver extends TargetResolver<IDropdownListTarg
         if (options.length === 1) {
             this.setTargetResult(context, options[0]);
         } else {
-            const choiceHandler = (choice: string) => this.setTargetResult(context, choice);
+            const choiceHandler = (choice: string) => {
+                this.setTargetResult(context, choice);
+                context.game.swuPgnWriter?.onChoice(context, player, (this.properties.logSelection ?? true) ? SwuPgnChoice.Name : SwuPgnChoice.Option, choice);
+            };
             const activePromptTitleConcrete = typeof this.properties.activePromptTitle === 'function' ? this.properties.activePromptTitle(context) : this.properties.activePromptTitle;
             const promptProperties = Object.assign(this.getDefaultProperties(context), { choiceHandler, options, activePromptTitle: activePromptTitleConcrete });
 

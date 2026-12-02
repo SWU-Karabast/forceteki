@@ -59,6 +59,12 @@ export class SwuPgnWriterState extends GameObjectBase {
     /** The next seq to write; the first step is 0 (W-38). */
     @statePrimitive() public accessor stepSeq = 0;
 
+    /** The next block id: block ids count up from 1, each greater than every one before it (W-23). */
+    @statePrimitive() private accessor nextBlockId = 1;
+
+    /** The next `group` number: one for each set of blocks that happened at the same time. */
+    @statePrimitive() private accessor nextGroup = 1;
+
     /** How the game ended, as of the first `endGame` (the `Reason` tag); null while it has not. An undo past game end clears it. */
     @statePrimitive() public accessor gameEndReason: GameEndReason | null = null;
 
@@ -119,6 +125,18 @@ export class SwuPgnWriterState extends GameObjectBase {
         this.stepSeq = 0;
         this.atStep = false;
         this.gameEndReason = null;
+        this.nextBlockId = 1;
+        this.nextGroup = 1;
+    }
+
+    /** A new block id (W-23). */
+    public takeBlockId(): number {
+        return this.nextBlockId++;
+    }
+
+    /** A new `group` number. */
+    public takeGroup(): number {
+        return this.nextGroup++;
     }
 
     /** Entity id for a key; assigned on first sight and never reused (W-21). */

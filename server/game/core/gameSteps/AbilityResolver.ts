@@ -10,6 +10,7 @@ import type { Player } from '../Player.js';
 import { Helpers } from '../utils/Helpers.js';
 import { Contract } from '../utils/Contract.js';
 import { getTriggerSourceCardSummary } from './abilityWindow/TriggerWindowBase.js';
+import { SwuPgnChoice } from '../swupgn/ISwuPgnWriterHooks';
 
 export interface IPassAbilityHandler {
     buttonText: string;
@@ -114,8 +115,14 @@ export class AbilityResolver extends BaseStepWithPipeline {
             handler: () => {
                 this.cancelled = true;
                 this.resolutionCommitted = true;
+                this.game.swuPgnWriter?.onChoice(this.context, this.passAbilityHandler.playerChoosing, SwuPgnChoice.Decline, '');
             }
         } : null;
+    }
+
+    /** The resolver that was resolving when this one was created: the ability this one resolves inside, if any. */
+    public get outerResolver(): AbilityResolver | null {
+        return this.currentAbilityResolver;
     }
 
     private initialise() {
@@ -151,6 +158,10 @@ export class AbilityResolver extends BaseStepWithPipeline {
         if (this.context.ability.meetsRequirements(this.context, this.ignoredRequirements, true) !== '') {
             this.cancelled = true;
             this.resolutionCommitted = true;
+            if (revealMaskingPlayer) {
+                // the pause above hides whether the player could not or would not: the record says "no" for both
+                this.game.swuPgnWriter?.onChoice(this.context, revealMaskingPlayer, SwuPgnChoice.Decline, '');
+            }
             return;
         }
 
@@ -160,6 +171,7 @@ export class AbilityResolver extends BaseStepWithPipeline {
         if (this.preResolvedOptional === PreResolvedOptionalChoice.Pass) {
             this.cancelled = true;
             this.resolutionCommitted = true;
+            this.game.swuPgnWriter?.onChoice(this.context, this.passAbilityHandler?.playerChoosing ?? this.context.player, SwuPgnChoice.Decline, '');
             return;
         }
 

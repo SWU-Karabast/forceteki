@@ -29,6 +29,7 @@ export class TriggeredAbilityWindow extends TriggerWindowBase {
     protected resolveAbility(context: TriggeredAbilityContext, preResolvedOptional?: PreResolvedOptionalChoice) {
         // Triggered abilities can't be cancelled once they resolve (an optional one is declined via its
         // "Pass" button), so suppress the spurious "Cancel" button that a top-level resolver would show.
+        this.game.swuPgnWriter?.onTriggerPicked(this, context, this.unresolved.get(context.player)?.length ?? 0);
         const resolver = this.game.resolveAbility(context, ['player'], false, preResolvedOptional);
         this.game.queueSimpleStep(() => {
             if (resolver.resolutionCommitted) {

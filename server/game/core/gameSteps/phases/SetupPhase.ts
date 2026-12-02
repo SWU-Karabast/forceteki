@@ -78,9 +78,11 @@ export class SetupPhase extends Phase {
             handlers: [
                 () => {
                     this.game.initiativePlayer = firstPlayer;
+                    this.game.swuPgnWriter?.onChosen(firstPlayer, firstPlayer);
                 },
                 () => {
                     this.game.initiativePlayer = firstPlayer.opponent;
+                    this.game.swuPgnWriter?.onChosen(firstPlayer, firstPlayer.opponent);
                 }
             ]
         });

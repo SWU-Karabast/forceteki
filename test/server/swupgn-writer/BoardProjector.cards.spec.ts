@@ -122,6 +122,24 @@ describe('BoardProjector card and token entities', function() {
                 expect(attr(context.redThree, 'traits')).toEqual(['fighter', 'rebel', 'vehicle']);
             });
 
+            it('gives a card its traits wherever it is', function () {
+                const { context } = contextRef;
+
+                expect(attr(context.battlefieldMarine, 'traits')).withContext('in a hand')
+                    .toEqual(['rebel', 'trooper']);
+                expect(attr(context.cartelSpacer, 'traits')).withContext('in the resource row')
+                    .toEqual(['fighter', 'underworld', 'vehicle']);
+                expect(attr(context.allianceXwing, 'traits')).withContext('in a discard pile')
+                    .toEqual([...context.allianceXwing.traits].sort());
+                expect(attr(context.academyTraining, 'traits')).withContext('attached')
+                    .toEqual(['learned']);
+                expect(attr(context.p1Leader, 'traits')).withContext('a leader that is not deployed')
+                    .toEqual([...context.p1Leader.traits].sort());
+                expect(context.p1Leader.traits.size).toBeGreaterThan(0);
+                expect(attr(context.p1Base, 'traits')).withContext('a base')
+                    .toEqual([...context.p1Base.traits].sort());
+            });
+
             it('gives resources their exhausted state and an owner-only audience', function () {
                 const { context } = contextRef;
                 const [first, second] = context.player1.resources;
@@ -190,6 +208,40 @@ describe('BoardProjector card and token entities', function() {
                 expect(after).not.toBe(before);
                 expect(board.entities[String(after)].zone).toBe('hand');
                 expect(String(before) in board.entities).toBeFalse();
+            });
+        });
+
+        describe('cards that are not units in play', function () {
+            it('writes on a card that is not a unit in play only the keywords that work where it is', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['dagger-squadron-pilot', 'droideka-security', 'tech#source-of-insight', 'wampa'],
+                        groundArena: ['pyke-sentinel'],
+                        resources: ['collections-starhopper', 'armor-of-fortune', 'chopper#spectre-three'],
+                        discard: ['red-three#unstoppable']
+                    }
+                });
+                const { context } = contextRef;
+
+                expect(attr(context.daggerSquadronPilot, 'keywords')).withContext('Piloting in a hand')
+                    .toEqual(['piloting']);
+                expect(attr(context.droidekaSecurity, 'keywords')).withContext('Exploit in a hand, and no Sentinel')
+                    .toEqual(['exploit 2']);
+                expect(has(context.techSourceOfInsight, 'keywords')).withContext('Smuggle in a hand')
+                    .toBeFalse();
+                expect(has(context.wampa, 'keywords')).withContext('Overwhelm in a hand')
+                    .toBeFalse();
+                expect(attr(context.collectionsStarhopper, 'keywords')).withContext('Smuggle in the resource row')
+                    .toEqual(['smuggle']);
+                expect(attr(context.armorOfFortune, 'keywords')).withContext('Plot in the resource row')
+                    .toEqual(['plot']);
+                expect(has(context.chopper, 'keywords')).withContext('Raid in the resource row')
+                    .toBeFalse();
+                expect(has(context.redThree, 'keywords')).withContext('a card in a discard pile')
+                    .toBeFalse();
+                expect(attr(context.pykeSentinel, 'keywords')).withContext('a unit in play')
+                    .toEqual(['sentinel']);
             });
         });
 

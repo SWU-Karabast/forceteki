@@ -188,8 +188,14 @@ export class AttackFlow extends BaseStepWithPipeline {
             waitingPromptTitle: 'Waiting for opponent to choose which unit deals combat damage first',
             choices: [`${this.attack.attacker.title} (attacker)`, `${target.title} (defender)`],
             handlers: [
-                () => onChosen(RelativeDamageTiming.AttackerBeforeDefender, choosingPlayer),
-                () => onChosen(RelativeDamageTiming.DefenderBeforeAttacker, choosingPlayer)
+                () => {
+                    this.game.swuPgnWriter?.onChosen(choosingPlayer, this.attack.attacker, [this.attack.attacker, target]);
+                    onChosen(RelativeDamageTiming.AttackerBeforeDefender, choosingPlayer);
+                },
+                () => {
+                    this.game.swuPgnWriter?.onChosen(choosingPlayer, target, [this.attack.attacker, target]);
+                    onChosen(RelativeDamageTiming.DefenderBeforeAttacker, choosingPlayer);
+                }
             ]
         });
     }

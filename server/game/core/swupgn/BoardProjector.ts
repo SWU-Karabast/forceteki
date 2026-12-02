@@ -30,6 +30,9 @@ interface ICachedCard {
 
     /** The card that held it then: when either changes, so may the other. */
     readonly parent: Card | null;
+
+    /** An ongoing effect applied to it then: outside play, only such a card changes when the effects do. */
+    readonly affected: boolean;
 }
 
 /** An engine zone that holds card entities, as it was when their places were last counted. */
@@ -59,7 +62,8 @@ interface IPlacedZone {
  *   resolved event named it), or it holds or is held by such a card, now or at its last projection,
  * - it is a deck card someone is looking at (its key and entity id change only when it enters a deck, which marks it,
  *   or on a rollback or baseline restart, which invalidate the cache),
- * - it is in play and the ongoing-effect engine changed what it applies since the last projection,
+ * - the ongoing-effect engine changed what it applies since the last projection, and the card is in play, or an
+ *   ongoing effect applies to it now or did when it was last read (Smuggle given to the cards of a resource row),
  * - the cache was invalidated: then every card is.
  * A phase or round change reads no card by itself: what it changes is marked where it changes (readying, limit resets,
  * effects ending). A clean cached card's zone is not read again: a zone change passes the zone hook, which marks it.
@@ -78,6 +82,9 @@ interface IPlacedZone {
 export class BoardProjector {
     private readonly cache = new Map<Card, ICachedCard>();
     private readonly dirty = new Set<Card>();
+
+    /** The id of the entity each card last stopped having. */
+    private readonly retired = new WeakMap<Card, number>();
 
     /** Each seat's deck as it was last read, and the `deckOrder` written for it: a deck that did not change keeps its array. */
     private readonly deckOrders = new Map<Player, { cards: readonly Card[]; ids: string[] }>();
@@ -161,6 +168,21 @@ export class BoardProjector {
         return new Set(this.visitedCards);
     }
 
+    /** The zone (the format's name for it) of the card's entity on the board last projected; undefined when it had none there. */
+    public lastZoneOf(card: Card): string | undefined {
+        return this.cache.get(card)?.zone;
+    }
+
+    /** The id of the card's entity on the board last projected; undefined when it had none there. */
+    public entityIdOf(card: Card): number | undefined {
+        return this.cache.get(card)?.id;
+    }
+
+    /** The id of the entity the card last stopped having, for a block that names a card that has just left the board. */
+    public retiredIdOf(card: Card): number | undefined {
+        return this.retired.get(card);
+    }
+
     /** The card's entity may have changed: read it at the next projection. */
     public markDirty(card: Card): void {
         this.dirty.add(card);
@@ -233,7 +255,7 @@ export class BoardProjector {
             // hook (both mark it), and a rollback or baseline restart invalidates the cache; so its zone is not read again
             if (
                 !all && cached !== undefined && cached.zone !== 'deck' && !this.dirty.has(card) &&
-                !(effectsChanged && inPlayZones.has(cached.zone))
+                !(effectsChanged && (inPlayZones.has(cached.zone) || cached.affected || card.hasAnyOngoingEffect()))
             ) {
                 entities[cached.idKey] = cached.entity;
                 if (countSwuPgnWriterStats) {
@@ -245,6 +267,7 @@ export class BoardProjector {
             if (zone === null) {
                 if (cached !== undefined) {
                     this.cache.delete(card);
+                    this.retired.set(card, cached.id);
                     this.markPlacesStale(cached.engineZone);
                     changed?.add(cached.idKey);
                     cardEntitiesChanged = true;
@@ -270,7 +293,9 @@ export class BoardProjector {
                 }
             }
             changed?.add(idKey);
-            this.cache.set(card, { key, id, idKey, zone, engineZone, entity, parent: parent?.card ?? null });
+            this.cache.set(card, {
+                key, id, idKey, zone, engineZone, entity, parent: parent?.card ?? null, affected: card.hasAnyOngoingEffect()
+            });
             this.reread.add(card);
             entities[idKey] = entity;
             if (countSwuPgnWriterStats) {
@@ -560,15 +585,24 @@ export class BoardProjector {
     }
 
     /**
-     * An attack began or ended: its attacker and targets are read again. Their stats change with no event naming them
-     * (Raid counts only while attacking, `isAttacking()` reads the attack).
+     * An attack began or ended, or its attacker was replaced: its attacker and targets are read again, the ones before
+     * and the ones now. Their stats change with no event naming them (Raid counts only while attacking, `isAttacking()`
+     * reads the attack).
      */
     private markAttackChange(): void {
         const attack: Attack | null = this.game.currentAttack ?? null;
-        if (attack === this.lastAttack) {
+        if (attack === null && this.lastAttack === null) {
             return;
         }
-        const cards: Card[] = attack ? [attack.attacker, ...attack.getAllTargets()] : [];
+        // an attack made during another (an ability's attack) ends before it, and both can end between two projections
+        const cards: Card[] = [];
+        for (let at: Attack | null = attack; at; at = at.previousAttack ?? null) {
+            cards.push(at.attacker, ...at.getAllTargets());
+        }
+        // the same attack with the same cards: nothing began or ended, and its attacker was not replaced
+        if (attack === this.lastAttack && cards.length === this.lastAttackCards.length && cards.every((card, i) => card === this.lastAttackCards[i])) {
+            return;
+        }
         for (const card of [...this.lastAttackCards, ...cards]) {
             this.dirty.add(card);
         }
@@ -724,11 +758,11 @@ export class BoardProjector {
 }
 
 /**
- * The SWU-PGN zones of the arenas and the base zone: the cards an ongoing-effect change makes the projection read again.
- * This assumes that what `attributesOf` writes for a card in hand, discard, the resource row, a capture zone or set
- * aside (identity only: kind, aspects, cost, name, exhausted for a resource) does not change with ongoing effects while
- * the card stays there (an effect such as Clone's printed-attribute override takes hold as the card enters play, which
- * marks it). The full-suite oracle found no exception. Should one appear, widen this, or the cache keeps the old value.
+ * The SWU-PGN zones of the arenas and the base zone: the cards every ongoing-effect change makes the projection read
+ * again. A card anywhere else (in hand, discard, the resource row, a capture zone or set aside) is read again on such a
+ * change only when an ongoing effect applies to it, now or when it was last read: without one it has its printed
+ * traits and keywords and is not blank, and those do not change while it stays where it is (an effect such as Clone's
+ * printed-attribute override takes hold as the card enters play, which marks it).
  */
 const inPlayZones: ReadonlySet<string> = new Set(['ground', 'space', 'base']);
 

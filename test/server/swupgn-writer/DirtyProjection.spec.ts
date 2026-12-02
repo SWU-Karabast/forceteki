@@ -62,6 +62,16 @@ describe('SWU-PGN dirty-entity projection', function() {
         return ids[0];
     }
 
+    /**
+     * For a case that reads what the decision point's flush re-read: a writer that writes blocks projects sooner, after
+     * the event window, so by the decision point there is nothing left to read again.
+     */
+    function onlyAtDecisionPoints(contextRef: SwuTestContextRef): void {
+        if (contextRef.context.game.swuPgnWriter?.writesBlocks) {
+            pending('reads what the decision point re-read; a writer that writes blocks re-reads at the event');
+        }
+    }
+
     /** The cards the last `project()` re-read rather than reused. */
     function reread(contextRef: SwuTestContextRef): ReadonlySet<Card> {
         return writerOf(contextRef).boardProjector.lastReread;
@@ -169,6 +179,7 @@ describe('SWU-PGN dirty-entity projection', function() {
             });
 
             it('agrees after damage from an ability, re-reading the damaged unit but not an untouched one', function () {
+                onlyAtDecisionPoints(contextRef);
                 const { context } = contextRef;
                 context.player1.clickCard(context.daringRaid);
                 context.player1.clickCard(context.atst);
@@ -194,6 +205,7 @@ describe('SWU-PGN dirty-entity projection', function() {
             });
 
             it('agrees after an upgrade is attached, for the parent and the child', function () {
+                onlyAtDecisionPoints(contextRef);
                 const { context } = contextRef;
                 context.player1.clickCard(context.academyTraining);
                 context.player1.clickCard(context.wampa);
@@ -255,6 +267,7 @@ describe('SWU-PGN dirty-entity projection', function() {
             });
 
             it('agrees after a constant aura\'s source enters play, for every friendly unit', async function () {
+                onlyAtDecisionPoints(contextRef);
                 await contextRef.setupTestAsync({
                     phase: 'action',
                     player1: {
@@ -341,6 +354,7 @@ describe('SWU-PGN dirty-entity projection', function() {
             });
 
             it('agrees after a capture', async function () {
+                onlyAtDecisionPoints(contextRef);
                 await contextRef.setupTestAsync({
                     phase: 'action',
                     player1: {
@@ -409,6 +423,74 @@ describe('SWU-PGN dirty-entity projection', function() {
                 expect(reread(contextRef).size).withContext('cards re-read')
                     .toBe(0);
                 expectSameProjection(contextRef, 'after the row was reordered');
+            });
+        });
+
+        describe('when an effect reaches cards that are not in play', function () {
+            function attributeOf(card: Card, name: string): unknown {
+                const board = expectSameProjection(contextRef, `reading ${name} of ${card.internalName}`);
+                return board.entities[String(writerIdOf(contextRef, card))].a[name];
+            }
+
+            it('gives the cards of a resource row the Smuggle an effect gives them, and takes it away with the effect', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['tech#source-of-insight', 'battlefield-marine'],
+                        resources: ['atst', 'cartel-spacer', 'pyke-sentinel', 'alliance-xwing', 'daring-raid', 'wampa']
+                    },
+                    player2: {
+                        hand: ['vanquish']
+                    }
+                });
+                const { context } = contextRef;
+                writerOf(contextRef);
+                const row = context.player1.resources.slice();
+                expect(row.map((card) => attributeOf(card, 'keywords'))).withContext('before Tech')
+                    .toEqual(row.map(() => undefined));
+
+                const played = projectionsDuring(contextRef, () => context.player1.clickCard(context.techSourceOfInsight));
+                expect(context.techSourceOfInsight).toBeInZone('groundArena');
+                expect(row.filter((card) => !played.reread.has(card))).withContext('resources not re-read when Tech arrived')
+                    .toEqual([]);
+                expect(played.reread.has(context.battlefieldMarine)).withContext('the card in hand, which no effect reaches')
+                    .toBeFalse();
+                expect(row.map((card) => attributeOf(card, 'keywords'))).withContext('while Tech is in play')
+                    .toEqual(row.map(() => ['smuggle']));
+
+                const defeated = projectionsDuring(contextRef, () => {
+                    context.player2.clickCard(context.vanquish);
+                    context.player2.clickCard(context.techSourceOfInsight);
+                });
+                expect(context.techSourceOfInsight).toBeInZone('discard');
+                expect(row.filter((card) => !defeated.reread.has(card))).withContext('resources not re-read when Tech left')
+                    .toEqual([]);
+                expect(row.map((card) => attributeOf(card, 'keywords'))).withContext('after Tech left')
+                    .toEqual(row.map(() => undefined));
+            });
+
+            it('marks a card blank in a hand when an effect takes its abilities there', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['galen-erso#youll-never-win'],
+                        leader: 'jyn-erso#resisting-oppression',
+                    },
+                    player2: {
+                        hand: ['wampa', 'battlefield-marine'],
+                        discard: ['atst']
+                    }
+                });
+                const { context } = contextRef;
+                writerOf(contextRef);
+                expect(attributeOf(context.wampa, 'blank')).toBeUndefined();
+
+                context.player1.clickCard(context.galenErso);
+                context.player1.chooseListOption('Wampa');
+
+                expect(attributeOf(context.wampa, 'blank')).toBeTrue();
+                expect(attributeOf(context.battlefieldMarine, 'blank')).toBeUndefined();
+                expect(attributeOf(context.atst, 'blank')).toBeUndefined();
             });
         });
 

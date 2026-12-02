@@ -109,6 +109,11 @@ export abstract class GameObject extends GameObjectBase {
         return result;
     }
 
+    /** Whether any ongoing effect applies to this object now, whatever its type. */
+    public hasAnyOngoingEffect(): boolean {
+        return this._ongoingEffects.length > 0;
+    }
+
     public hasOngoingEffect(type: EffectName): boolean {
         const effects = this._ongoingEffects;
         // eslint-disable-next-line @typescript-eslint/prefer-for-of

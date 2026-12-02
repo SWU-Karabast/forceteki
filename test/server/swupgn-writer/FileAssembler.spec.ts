@@ -211,7 +211,8 @@ describe('SWU-PGN file assembly', function() {
             expect(full.header.Reason).toBe('Base destroyed');
 
             // the game ended mid-attack: the game-end hook writes the step that holds the result right then. The result's
-            // `set` shares its flush with the base's lethal damage, so the step closes that same group.
+            // `set` shares its flush with the base's lethal damage (and, for a writer that writes blocks, the blocks of
+            // that damage and of the game's end), so the step closes that same group.
             const atGameEnd = captured.atGameEnd ?? [];
             expect(atGameEnd.length).withContext('records when the game-end hook returned')
                 .toBeGreaterThan(0);
@@ -219,7 +220,7 @@ describe('SWU-PGN file assembly', function() {
             expect(resultAt).withContext('the set that writes g.result')
                 .toBeGreaterThan(-1);
             const between = atGameEnd.slice(resultAt + 1, atGameEnd.length - 1);
-            expect(between.every((record) => record.t === 'set')).withContext(`records between the result and the step: ${JSON.stringify(between)}`)
+            expect(between.every((record) => record.t === 'set' || record.t === 'block')).withContext(`records between the result and the step: ${JSON.stringify(between)}`)
                 .toBeTrue();
             expect(atGameEnd[atGameEnd.length - 1].t).withContext('the last record at game end')
                 .toBe('step');

@@ -31,7 +31,7 @@
  *
  * Usage: npm run benchmark-swupgn [-- --alternations=5 --workloads=L,A,Arecord,Afile,B,Blobby --modes=... --profile]
  *   --alternations=N      timed runs of each mode per workload (default 5)
- *   --modes=...           which writer modes to time (default all four; `off` is always timed)
+ *   --modes=...           which writer modes to time (default all four; `off` is always timed; `blocks` only by name)
  *   --workloads=...       which workloads to time (default all six; `none` with --profile only profiles)
  *   --profile             also take one `node --cpu-prof` profile of `flush` on workload L and print its top frames
  *
@@ -46,6 +46,8 @@ const path = require('path');
 
 const root = path.resolve(__dirname, '..');
 const allModes = ['off', 'decision', 'flush', 'event'];
+// `blocks` is timed only when asked for by name: the default run stays the four modes above
+const knownModes = [...allModes, 'blocks'];
 
 function argValue(name, fallback) {
     const arg = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -60,8 +62,8 @@ const profile = process.argv.includes('--profile');
 const modes = ['off', ...argValue('modes', allModes.join(',')).split(',')
     .filter((mode) => mode !== 'off')];
 for (const mode of modes) {
-    if (!allModes.includes(mode)) {
-        throw new Error(`unknown mode ${mode}: use ${allModes.join(', ')}`);
+    if (!knownModes.includes(mode)) {
+        throw new Error(`unknown mode ${mode}: use ${knownModes.join(', ')}`);
     }
 }
 

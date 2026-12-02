@@ -6,6 +6,7 @@ import { SelectChoice } from './SelectChoice';
 import type { Player } from '../../Player';
 import { Helpers } from '../../utils/Helpers';
 import { Contract } from '../../utils/Contract';
+import { SwuPgnChoice } from '../../swupgn/ISwuPgnWriterHooks';
 
 /** Target resolver for selecting an integer from a bounded range. */
 export class NumberTargetResolver extends TargetResolver<INumberTargetResolver<AbilityContext>> {
@@ -33,7 +34,10 @@ export class NumberTargetResolver extends TargetResolver<INumberTargetResolver<A
         if (max === min) {
             this.setTargetResult(context, min.toString());
         } else {
-            const choiceHandler = (choice: string) => this.setTargetResult(context, choice);
+            const choiceHandler = (choice: string) => {
+                this.setTargetResult(context, choice);
+                context.game.swuPgnWriter?.onChoice(context, player, (this.properties.logSelection ?? true) ? SwuPgnChoice.Number : SwuPgnChoice.Option, choice);
+            };
             const activePromptTitleConcrete = typeof this.properties.activePromptTitle === 'function' ? this.properties.activePromptTitle(context) : this.properties.activePromptTitle;
             const promptProperties = Object.assign(this.getDefaultProperties(context), { choiceHandler, min, max, activePromptTitle: activePromptTitleConcrete });
 

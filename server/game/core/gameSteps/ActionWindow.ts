@@ -236,6 +236,7 @@ export class ActionWindow extends UiPrompt {
     public pass(showMessage = true) {
         if (showMessage) {
             this.game.addMessage('{0} passes', this.activePlayer);
+            this.game.swuPgnWriter?.onPassed(this.activePlayer);
         }
 
         if (this.prevPlayerPassed) {

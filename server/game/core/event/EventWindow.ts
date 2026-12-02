@@ -301,6 +301,7 @@ export class EventWindow extends BaseStepWithPipeline {
                 this.resolvedEvents.push(event);
             }
         }
+        this.game.swuPgnWriter?.onEventWindowResolved(this.resolvedEvents);
 
         // Run any callbacks deferred from event handlers (e.g. damage-driven defeat checks).
         // These run after every event in this window has resolved so they see the unit's final
@@ -331,6 +332,8 @@ export class EventWindow extends BaseStepWithPipeline {
     }
 
     private postResolutionTriggers() {
+        this.game.swuPgnWriter?.onEventWindowSettled();
+
         // emit the events a second time post-resolution for the sake of potential keywords gained during
         // resolution (such as Ambush) which came online during resolveGameState() and need to register triggers
         for (const event of this.resolvedEvents) {

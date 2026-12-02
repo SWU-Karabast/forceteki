@@ -28,7 +28,7 @@ const parsedEnv = z
         DEBUG_MOD_ACTION_CACHE: z.string().optional(),
         // SWU-PGN writer: 'decision' records every game (a board at each decision point); 'flush' adds the mid-step
         // boards blocks need; 'off' and 'event' exist for the CPU benchmark
-        SWUPGN_WRITER: z.enum(['off', 'decision', 'flush', 'event']).default('decision'),
+        SWUPGN_WRITER: z.enum(['off', 'decision', 'flush', 'event', 'blocks']).default('decision'),
         // SWU-PGN writer work counters for the CPU benchmark ('1' counts them); test-only, never read in production
         SWUPGN_WRITER_STATS: z.string().optional(),
         // '1' checks every SWU-PGN writer flush's dirty projection against the full one (a mismatch is a writer error); test-only

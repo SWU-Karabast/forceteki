@@ -4,6 +4,8 @@ import type { View } from '@swupgn/format/writer';
 import { redact } from '@swupgn/format/writer';
 import { SWUPGN_PROJECTION_CHECK } from '../../../env';
 import { logger } from '../../../logger';
+import type { ILookMoveDeckCardsViewed } from '../../gameSystems/LookMoveDeckCardsTopOrBottomSystem';
+import type { AbilityContext } from '../ability/AbilityContext';
 import type { Card } from '../card/Card';
 import type { GameEndReason, ZoneName } from '../Constants';
 import { EventName } from '../Constants';
@@ -13,10 +15,12 @@ import type { UiPrompt } from '../gameSteps/prompts/UiPrompt';
 import type { Player } from '../Player';
 import type { LookFilter } from './AudienceTracker';
 import { AudienceTracker } from './AudienceTracker';
+import { BlockQueue } from './BlockQueue';
+import { BlockRecorder } from './BlockRecorder';
 import { BoardProjector } from './BoardProjector';
 import { diffBoards, sameValue } from './diffBoards';
 import { buildFullFile } from './FileAssembler';
-import type { ISwuPgnWriterHooks } from './ISwuPgnWriterHooks';
+import type { ISwuPgnWriterHooks, SwuPgnChoice } from './ISwuPgnWriterHooks';
 import { SwuPgnEvents } from './SwuPgnEvents';
 import { SwuPgnWriterState } from './SwuPgnWriterState';
 import { countSwuPgnWriterStats, swuPgnWriterStats } from './SwuPgnWriterStats';
@@ -26,9 +30,10 @@ import { countSwuPgnWriterStats, swuPgnWriterStats } from './SwuPgnWriterStats';
  * effect that begins and ends inside one step group is not written, which a writer that writes no blocks may do.
  * `'flush'` also projects at the flush points (a draw, a token created, a reveal, a look), for a writer that writes
  * blocks naming such entities; `'event'` (after every event window, the upper bound) exists for the CPU benchmark.
- * `'off'` builds no writer.
+ * `'blocks'` is `'flush'` that also writes the blocks of SPEC §13, and projects after every event window that made
+ * one. `'off'` builds no writer.
  */
-export type SwuPgnWriterMode = 'off' | 'decision' | 'flush' | 'event';
+export type SwuPgnWriterMode = 'off' | 'decision' | 'flush' | 'event' | 'blocks';
 
 /** Which file `fileFor` writes: the `full` file, a seat's `perspective` file, or the `public` file. */
 export type SwuPgnFileView = 'full' | View;
@@ -81,6 +86,10 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
     private readonly projector: BoardProjector;
     private readonly _records: SwuRecord[] = [];
 
+    /** The blocks waiting for a flush, and what queues them; null while the writer writes no blocks. */
+    private blocks: BlockQueue | null = null;
+    private recorder: BlockRecorder | null = null;
+
     /** The board the records describe, as of the last successful flush. */
     private prev: Board = emptyBoard();
     private _undos = 0;
@@ -126,7 +135,14 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         // the tracker listens first, so a flush on the same event sees the cards it widened
         this.audiences.register();
         this.projector = new BoardProjector(game, this.state, this.audiences, (what, error) => this.reportError(what, error));
-        this.state.onRestored = () => this.projector.invalidate();
+        // before the engine runs the pipeline again from the restored point: what that queues is kept
+        this.state.onRestored = () => {
+            this.projector.invalidate();
+            this.recorder?.onRestored();
+        };
+        if (mode === 'blocks') {
+            this.enableBlocks();
+        }
         // the dirty marks come from `onEventResolved`, which the event window calls before any listener runs
         this.registerFlushPoints(mode);
         if (countSwuPgnWriterStats) {
@@ -154,6 +170,33 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
      */
     public onBoardChangedOutsideEngine(): void {
         this.projector.invalidate();
+    }
+
+    /**
+     * From here on the writer writes the blocks of SPEC §13, and projects at the flush points and after every event
+     * window that made a block. The `'blocks'` mode calls it when the writer is built; specs of the blocks call it on a
+     * writer built in another mode, before the records start (`restartBaseline`).
+     */
+    public enableBlocks(): void {
+        if (this.blocks === null) {
+            this.blocks = new BlockQueue(this.state, this.projector);
+            this.recorder = new BlockRecorder(this.game, this.state, this.projector, this.blocks);
+        }
+        this.projectsAtFlushPoints = true;
+    }
+
+    /** Whether the writer writes blocks (the `'blocks'` mode, or `enableBlocks`). */
+    public get writesBlocks(): boolean {
+        return this.blocks !== null;
+    }
+
+    /** Blocks written so far, and blocks left out because a reference their kind requires named no entity (for specs and stats). */
+    public get blocksWritten(): number {
+        return this.blocks?.written ?? 0;
+    }
+
+    public get blocksDropped(): number {
+        return this.blocks?.dropped ?? 0;
     }
 
     /** Flushes whose diff over the changed entities was checked against the full diff (`checkProjections`; for specs). */
@@ -198,6 +241,10 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
      */
     public onGameEnded(): void {
         this.guard('game end', () => {
+            // a second end of a game that already ended changes neither the result nor its block
+            if (this.state.gameEndReason === null) {
+                this.recorder?.onGameEnded();
+            }
             this.state.gameEndReason = this.game.gameEndReason ?? null;
         });
         this.decide(false, true);
@@ -273,7 +320,10 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
     }
 
     public onCardExhaustedChanged(card: Card): void {
-        this.guard('exhausted state', () => this.projector.markDirty(card));
+        this.guard('exhausted state', () => {
+            this.projector.markDirty(card);
+            this.recorder?.onExhaustedChanged(card);
+        });
     }
 
     /**
@@ -284,6 +334,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         this._records.length = 0;
         this.state.reset();
         this.audiences.reset();
+        this.recorder?.reset();
         this.projector.invalidate();
         this.mismatchLogged = false;
         this.diffMismatchLogged = false;
@@ -299,17 +350,20 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
      * `flush()`, where the looks `ending` selects end with this board: their deck cards are left out of it, and once
      * the records are written they go back unseen. A failed flush keeps `prev` and ends no look, so the retry sees them.
      */
-    private flushEnding(ending: LookFilter | null): void {
+    private flushEnding(ending: LookFilter | null, atDecision = false): void {
         let flushed = false;
         try {
             this.resyncAfterRestore();
+            // while the board is still the one before this flush: the blocks name what was on it
+            this.blocks?.prepare();
             const dirty = this.projector.project(ending);
             const next = this.checkProjections ? this.checkedAgainstFull(dirty, ending) : dirty;
             // a board the check replaced with the full one shares no objects with the cache: diff all of it
             const changed = next === dirty ? this.projector.lastChanged : null;
-            const records = this.checkProjections && changed !== null
+            const boardRecords = this.checkProjections && changed !== null
                 ? this.checkedDiff(next, changed)
                 : diffBoards(this.prev, next, changed);
+            const records = this.blocks === null ? boardRecords : this.blocks.merge(boardRecords, this.prev, atDecision);
             if (countSwuPgnWriterStats) {
                 swuPgnWriterStats.projections++;
                 if (changed === null) {
@@ -343,7 +397,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
     private decide(afterRollback: boolean, force = false): void {
         // a look shown at an earlier step ends now: it is visible at exactly the step of its prompt
         const seq = this.state.stepSeq;
-        this.flushEnding((look) => look.seenAtSeq < seq);
+        this.flushEnding((look) => look.seenAtSeq < seq, true);
         this.guard('step', () => {
             const prompt = this.game.getCurrentOpenPrompt() ?? null;
             const players = prompt ? this.game.getPlayers().filter((player) => prompt.activeCondition(player)) : [];
@@ -446,8 +500,74 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
     public onEventResolved(event: GameEvent): void {
         try {
             this.markEventCards(event);
+            this.recorder?.onEventResolved(event);
         } catch (error) {
             this.reportError('dirty marking', error);
+        }
+    }
+
+    public onEventWindowResolved(events: readonly GameEvent[]): void {
+        if (this.recorder !== null) {
+            this.guard('blocks of an event window', () => this.recorder.onEventWindowResolved(events));
+        }
+    }
+
+    /** The window's events and the game state after them are final: write the blocks they made, and the board with them. */
+    public onEventWindowSettled(): void {
+        if (this.recorder?.takeFlushWanted()) {
+            this.flush();
+        }
+    }
+
+    /**
+     * A snapshot is about to be taken. The blocks that wait are written first: a rollback to the snapshot cuts the
+     * records back to it and runs the game again from there, which makes none of what happened before it again.
+     */
+    public onTimepoint(): void {
+        if (this.recorder?.pending) {
+            this.flush();
+        }
+    }
+
+    public onPassed(player: Player): void {
+        if (this.recorder !== null) {
+            this.guard('pass block', () => this.recorder.onPassed(player));
+        }
+    }
+
+    public onMulliganDecided(player: Player, mulligan: boolean): void {
+        if (this.recorder !== null) {
+            this.guard('mulligan block', () => this.recorder.onMulliganDecided(player, mulligan));
+        }
+    }
+
+    public onChoice(context: AbilityContext, player: Player, choice: SwuPgnChoice, value: string): void {
+        if (this.recorder !== null) {
+            this.guard('choice block', () => this.recorder.onChoice(context, player, choice, value));
+        }
+    }
+
+    public onHandDiscard(context: AbilityContext, player: Player, cards: readonly Card[]): void {
+        if (this.recorder !== null) {
+            this.guard('discard block', () => this.recorder.onHandDiscard(context, player, cards));
+        }
+    }
+
+    public onChosen(player: Player, chosen: Card | Player, options: readonly Card[] = []): void {
+        if (this.recorder !== null) {
+            this.guard('choice block', () => this.recorder.onChosen(player, chosen, options));
+        }
+    }
+
+    public onTriggerPicked(window: object, context: AbilityContext, waiting: number): void {
+        if (this.recorder !== null) {
+            this.guard('trigger group', () => this.recorder.onTriggerPicked(window, context, waiting));
+        }
+    }
+
+    public onDelayedEffect(context: AbilityContext): void {
+        if (this.recorder !== null) {
+            this.guard('delayed effect block', () => this.recorder.onDelayedEffect(context));
         }
     }
 
@@ -493,7 +613,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
             this.game.on(SwuPgnEvents.DeckCardsViewed, () => this.flush());
             return;
         }
-        this.projectsAtFlushPoints = mode === 'flush';
+        this.projectsAtFlushPoints = this.projectsAtFlushPoints || mode === 'flush';
         for (const [name, ending] of flushEvents) {
             this.game.on(name + ':postResolve', () => {
                 if (this.projectsAtFlushPoints) {
@@ -507,7 +627,10 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
             });
         }
         // a plain writer-only emit, with no `:postResolve`: the look-move prompt opens after it, so no look ends
-        this.game.on(SwuPgnEvents.DeckCardsViewed, () => {
+        this.game.on(SwuPgnEvents.DeckCardsViewed, (viewed: ILookMoveDeckCardsViewed) => {
+            if (this.recorder !== null) {
+                this.guard('look block', () => this.recorder.onDeckCardsViewed(viewed.player, viewed.cards));
+            }
             if (this.projectsAtFlushPoints) {
                 this.flush();
             }

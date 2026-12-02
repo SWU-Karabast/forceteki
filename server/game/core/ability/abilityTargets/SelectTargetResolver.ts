@@ -10,6 +10,7 @@ import type { Player } from '../../Player';
 import type { IPassAbilityHandler } from '../../gameSteps/AbilityResolver';
 import { Helpers } from '../../utils/Helpers';
 import { Contract } from '../../utils/Contract';
+import { SwuPgnChoice } from '../../swupgn/ISwuPgnWriterHooks';
 
 /** Target resolver for selecting between multiple prompted choices due to an effect */
 export class SelectTargetResolver extends TargetResolver<ISelectTargetResolver<AbilityContext> | ISelectUnlessTargetResolver<AbilityContext>> {
@@ -105,9 +106,14 @@ export class SelectTargetResolver extends TargetResolver<ISelectTargetResolver<A
             legalChoices = choices;
         }
 
+        // more than one choice (or a pass beside one) is a decision; a lone choice below is not
+        const isDecision = legalChoices.length > 1 || !!passPrompt;
         const handlers = legalChoices.map((choice) => {
             return () => {
                 this.setTargetResult(context, choice);
+                if (isDecision) {
+                    context.game.swuPgnWriter?.onChoice(context, player, SwuPgnChoice.Option, choice);
+                }
             };
         });
 

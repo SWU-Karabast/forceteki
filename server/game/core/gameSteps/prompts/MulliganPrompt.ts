@@ -70,6 +70,7 @@ export class MulliganPrompt extends AllPlayerPrompt {
 
     public override complete() {
         for (const player of this.game.getPlayers()) {
+            this.game.swuPgnWriter?.onMulliganDecided(player, !!this.playerMulligan[player.name]);
             if (this.playerMulligan[player.name]) {
                 // Move the first hand to the bottom of the deck
                 new MoveCardSystem({

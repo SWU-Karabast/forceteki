@@ -90,6 +90,9 @@ export class DiscardCardsFromHandSystem<TContext extends AbilityContext = Abilit
             if (amount === 0) {
                 // No event generated here as no discard occured
                 this.sendDiscardMessage([], choosingPlayer, context, properties.random);
+                if (availableHand.length === 0 && Helpers.derive(properties.amount, player) > 0) {
+                    context.game.swuPgnWriter?.onHandDiscard(context, player, []);
+                }
                 continue;
             }
 
@@ -105,6 +108,7 @@ export class DiscardCardsFromHandSystem<TContext extends AbilityContext = Abilit
 
             if (properties.random) {
                 const randomCards = Helpers.getRandomArrayElements(availableHand, amount, context.game.randomGenerator);
+                context.game.swuPgnWriter?.onHandDiscard(context, player, randomCards);
                 this.generateEventsForCards(randomCards, context, events, additionalProperties);
                 this.sendDiscardMessage(randomCards, choosingPlayer, context, true);
                 continue;

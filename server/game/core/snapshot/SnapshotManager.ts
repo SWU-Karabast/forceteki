@@ -111,6 +111,7 @@ export class SnapshotManager {
 
     /** Indicates that we're on a new action and that a new action snapshot can be taken */
     public moveToNextTimepoint(timepoint: SnapshotTimepoint) {
+        this.#game.swuPgnWriter?.onTimepoint();
         this.#game.resetForNewTimepoint();
 
         if (this._undoMode === UndoMode.Disabled) {
