@@ -148,6 +148,18 @@ export function render(file: SwuPgnFile): string {
             case 'initiative':
                 s = `${subject} takes the initiative`;
                 break;
+            case 'plan':
+                s = `${subject} takes the plan counter`;
+                break;
+            case 'blast':
+                s = `${subject} takes the blast counter`;
+                break;
+            case 'token':
+                s = `${subject} creates ${targets ?? (n === undefined ? 'a token' : plural(n, 'token', 'tokens'))}${src ? ` with ${src}` : ''}`;
+                break;
+            case 'deck':
+                s = `${cards()[0].toUpperCase()}${cards().slice(1)} ${(b.targets?.length ?? n ?? 1) > 1 ? 'go' : 'goes'} on the ${b.how === 'bottom' ? 'bottom' : 'top'} of ${who ? `${who}'s` : 'a'} deck${src ? ` by ${src}` : ''}`;
+                break;
             case 'mulligan':
                 s = `${subject} makes a mulligan decision`;
                 break;

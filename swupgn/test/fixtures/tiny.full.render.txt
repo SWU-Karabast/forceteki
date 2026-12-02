@@ -21,12 +21,15 @@ Step 5
 1. Player 1 passes.
 Step 6
 1. Player 2 plays Trust Yourself on Bodhi Rook, Imperial Defector.
-   a. Player 2 searches their deck with Trust Yourself, seeing Spark of Rebellion, Cantina Bouncer and Strafing Gunship, taking Strafing Gunship.
-   b. Player 2 draws Strafing Gunship.
+   a. Player 2 creates Shield with Trust Yourself.
+   b. Player 2 searches their deck with Trust Yourself, seeing Spark of Rebellion, Cantina Bouncer and Strafing Gunship, taking Strafing Gunship.
+   c. Player 2 draws Strafing Gunship.
+   d. Spark of Rebellion and Cantina Bouncer go on the bottom of Player 2's deck by Trust Yourself.
 Step 7
 1. Player 1 plays New Tactics on Bodhi Rook, Imperial Defector.
    a. Player 2 chooses: Top of the deck.
    b. Shield is defeated by New Tactics.
+   c. Bodhi Rook, Imperial Defector goes on the top of Player 2's deck by New Tactics.
 Step 8
 1. Player 2 passes.
 Step 9

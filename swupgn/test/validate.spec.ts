@@ -205,6 +205,17 @@ describe('validate', function () {
         ]);
     });
 
+    it('block-fields: by is allowed on every kind, how only where the contract lists it and with one of its values', function () {
+        const play = (extra: string) => file(['{"t":"create","e":1,"zone":"ground","owner":1,"card":"SOR#095"}', `{"t":"block","id":1,"kind":"play","p":1,"src":1${extra}}`, '{"t":"step","seq":0}']);
+        expect(validate(play(',"how":"smuggle","by":2')).issues).toEqual([]);
+        expect(codes(validate(play(',"how":"teleport"')).issues)).toEqual(['block-fields']);
+        const pass = (extra: string) => file([`{"t":"block","id":1,"kind":"pass","p":1${extra}}`, '{"t":"step","seq":0}']);
+        expect(validate(pass(',"by":1')).issues).toEqual([]);
+        expect(codes(validate(pass(',"how":"random"')).issues)).toEqual(['block-fields']);
+        // an empty-hand discard has no targets
+        expect(validate(file(['{"t":"block","id":1,"kind":"discard","p":1,"amount":0}', '{"t":"step","seq":0}'])).issues).toEqual([]);
+    });
+
     it('parent-rel: reported once on the record that causes it, and for zone mismatches', function () {
         const report = validate(file([
             '{"t":"create","e":1,"zone":"ground","owner":1,"card":"SOR#095"}',

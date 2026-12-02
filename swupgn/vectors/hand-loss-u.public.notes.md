@@ -37,7 +37,7 @@ Steps 0 and 1 are the setup decisions (mulligans, then opening resources: both s
 - **(a)** Step 17 in `p2`, `-x`: a `remove` of X's output id comes before the fresh anonymous resource, which has `to` [1] and only `exhausted`. The `resource` block, written before the move (W-66), has no `targets` and no `text`.
 - **(b)** Step 17 in `p2`, `-u`: U was never known, but the records are the same as in `-x`, byte for byte.
 - **(c)** Step 17: P2 knows X and C-3PO in that hand. Both are removed, in ascending output id; `handCount` changes only by the card that left.
-- **(d)** Step 12: putting Consular Security Force into the deck is a `remove` of a hand card. P2 knew it from step 10, so step 0 removes it and step 8 emits nothing more. The search and draw blocks keep `amount` and lose their references.
+- **(d)** Step 12: putting Consular Security Force into the deck is a `deck` block (`how` `top`) and then a `remove` of a hand card. The block is written first (W-66), and only P1's file keeps its target. P2 knew it from step 10, so step 0 removes it and step 8 emits nothing more. The search and draw blocks keep `amount` and lose their references.
 - **(e)** Step 8: P2 was shown every card in that hand a moment before Cassian Andor was resourced, and still loses track of all six (R-17 has no reveal exception).
 - **(f)** Steps 9 and 19: a forgotten card played from hand is created afresh, with its identity, on the `reveal` that W-44 requires (R-03, unmaterialized branch), and then moved by the `set`.
 - **(g)** Step 21: Cassian Andor was forgotten in step 8 and then became anonymous in the resource row. Its `reveal` removes the anonymous entity and creates it afresh as a known one (R-03, anonymous branch).
@@ -60,9 +60,9 @@ Each line of `RECORDS` in `hand-loss-u.public.swupgn`, with the step of SPEC §1
 | 44 | `{"t":"set","e":"p1","a":{"deckCount":37,"handCount":9,"credits":0,"force":false}}` | R-07 set of a known entity (full p1) | 58 |
 | 45 | `{"t":"set","e":"p2","a":{"deckCount":22,"handCount":5,"credits":0,"force":false}}` | R-07 set of a known entity (full p2) | 59 |
 | 46 | `{"t":"create","e":1,"zone":"base","owner":1,"card":"SOR#026","a":{"kind":"base","damage":0,"hp":30}}` | R-01 create, audience "all" holds viewer (full 1) | 60 |
-| 47 | `{"t":"create","e":2,"zone":"base","owner":1,"card":"SOR#017","a":{"kind":"leader","exhausted":false,"deploy…` | R-01 create, audience "all" holds viewer (full 2) | 61 |
+| 47 | `{"t":"create","e":2,"zone":"base","owner":1,"card":"SOR#017","a":{"kind":"leader","exhausted":false,"deployed"…` | R-01 create, audience "all" holds viewer (full 2) | 61 |
 | 48 | `{"t":"create","e":3,"zone":"base","owner":2,"card":"SOR#029","a":{"kind":"base","damage":0,"hp":28}}` | R-01 create, audience "all" holds viewer (full 3) | 62 |
-| 49 | `{"t":"create","e":4,"zone":"base","owner":2,"card":"LOF#013","a":{"kind":"leader","exhausted":false,"deploy…` | R-01 create, audience "all" holds viewer (full 4) | 63 |
+| 49 | `{"t":"create","e":4,"zone":"base","owner":2,"card":"LOF#013","a":{"kind":"leader","exhausted":false,"deployed"…` | R-01 create, audience "all" holds viewer (full 4) | 63 |
 | 50 | `{"t":"block","id":1,"kind":"shuffle","p":1,"amount":0}` | R-09 block 1 (shuffle), every reference kept | 64 |
 | 51 | `{"t":"block","id":2,"kind":"shuffle","p":2,"amount":0}` | R-09 block 2 (shuffle), every reference kept | 65 |
 | 52 | `{"t":"block","id":3,"kind":"draw","p":1,"amount":9,"group":2}` | R-09 block 3 (draw); targets element dropped (full 5 is unmaterialized); targets element dropped (full 6 is unmaterialized); targets element dropped (full 7 is unmaterialized); targets element dropped (full 8 is unmaterialized); targets element dropped (full 9 is unmaterialized); targets element dropped (full 10 is unmaterialized); targets element dropped (full 11 is unmaterialized); targets element dropped (full 12 is unmaterialized); targets element dropped (full 13 is unmaterialized); targets removed: no element left | 80 |
@@ -160,7 +160,7 @@ Each line of `RECORDS` in `hand-loss-u.public.swupgn`, with the step of SPEC §1
 | 144 | `{"t":"create","e":25,"zone":"hand","owner":1,"card":"SEC#093","to":"all"}` | R-03 reveal of an unmaterialized (forgotten) entity: fresh known create (full 10) | 166 |
 | 145 | `{"t":"set","e":25,"zone":"ground","a":{"kind":"unit","exhausted":false,"damage":0,"power":1,"hp":3}}` | R-07 set of a known entity (full 10) | 167 |
 | 146 | `{"t":"block","id":28,"kind":"play","p":1,"src":25,"parent":27,"via":24}` | R-09 block 28 (play), every reference kept | 168 |
-| 147 | `{"t":"create","e":26,"owner":1,"to":"all","a":{"kind":"effect","src":24,"targets":[25],"duration":"delayed"…` | R-01 create, audience "all" holds viewer (full 25) | 169 |
+| 147 | `{"t":"create","e":26,"owner":1,"to":"all","a":{"kind":"effect","src":24,"targets":[25],"duration":"delayed","t…` | R-01 create, audience "all" holds viewer (full 25) | 169 |
 | 148 | `{"t":"set","e":"p1","a":{"handCount":3}}` | R-07 set of a known entity (full p1) | 170 |
 | 149 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 171 |
 | 150 | `{"t":"step","seq":11}` | R-10 step | 172 |
@@ -172,74 +172,76 @@ Each line of `RECORDS` in `hand-loss-u.public.swupgn`, with the step of SPEC §1
 | 156 | `{"t":"block","id":31,"kind":"trigger","p":1,"src":22,"parent":29}` | R-09 block 31 (trigger), every reference kept | 178 |
 | 157 | `{"t":"block","id":32,"kind":"search","p":1,"src":22,"amount":3,"parent":31}` | R-09 block 32 (search); targets element dropped (full 26 is unmaterialized); targets removed: no element left; options element dropped (full 26 is unmaterialized); options element dropped (full 27 is unmaterialized); options element dropped (full 28 is unmaterialized); options removed: no element left | 182 |
 | 158 | `{"t":"block","id":33,"kind":"draw","p":1,"src":22,"amount":1,"parent":31}` | R-09 block 33 (draw); targets element dropped (full 26 is unmaterialized); targets removed: no element left | 184 |
-| 159 | `{"t":"remove","e":13}` | R-17 lose track (full 7, the moving card) | 187 |
-| 160 | `{"t":"set","e":"p2","a":{"handCount":2}}` | R-07 set of a known entity (full p2) | 188 |
-| 161 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 189 |
-| 162 | `{"t":"step","seq":12}` | R-10 step | 190 |
-| 163 | `{"t":"create","e":28,"zone":"hand","owner":1,"card":"SHD#200","to":"all"}` | R-03 reveal of an unmaterialized (forgotten) entity: fresh known create (full 11) | 191 |
-| 164 | `{"t":"set","e":28,"zone":"ground","a":{"kind":"unit","exhausted":true,"damage":0,"power":3,"hp":5}}` | R-07 set of a known entity (full 11) | 192 |
-| 165 | `{"t":"block","id":34,"kind":"play","p":1,"src":28}` | R-09 block 34 (play), every reference kept | 193 |
-| 166 | `{"t":"set","e":"p1","a":{"handCount":2}}` | R-07 set of a known entity (full p1) | 194 |
-| 167 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 195 |
-| 168 | `{"t":"step","seq":13}` | R-10 step | 196 |
-| 169 | `{"t":"create","e":29,"zone":"hand","owner":2,"card":"TWI#226","to":"all"}` | R-03 reveal of an unmaterialized entity: fresh known create (full 15) | 197 |
-| 170 | `{"t":"set","e":29,"zone":"discard","a":{"kind":"event"}}` | R-07 set of a known entity (full 15) | 198 |
-| 171 | `{"t":"block","id":35,"kind":"play","p":2,"src":29,"targets":[10]}` | R-09 block 35 (play), every reference kept | 199 |
-| 172 | `{"t":"block","id":36,"kind":"return","p":1,"src":29,"targets":[10],"amount":1,"parent":35}` | R-09 block 36 (return), every reference kept | 200 |
-| 173 | `{"t":"set","e":10,"zone":"hand","a":{"exhausted":null,"damage":null,"power":null,"hp":null}}` | R-07 set of a known entity (full 5) | 201 |
-| 174 | `{"t":"set","e":"p1","a":{"handCount":3}}` | R-07 set of a known entity (full p1) | 202 |
-| 175 | `{"t":"set","e":"p2","a":{"handCount":1}}` | R-07 set of a known entity (full p2) | 203 |
-| 176 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 204 |
-| 177 | `{"t":"step","seq":14}` | R-10 step | 205 |
-| 178 | `{"t":"block","id":37,"kind":"ability","p":1,"src":25,"targets":[28]}` | R-09 block 37 (ability), every reference kept | 206 |
-| 179 | `{"t":"block","id":38,"kind":"return","p":1,"src":25,"targets":[25],"amount":1,"parent":37}` | R-09 block 38 (return), every reference kept | 207 |
-| 180 | `{"t":"set","e":25,"zone":"hand","a":{"exhausted":null,"damage":null,"power":null,"hp":null}}` | R-07 set of a known entity (full 10) | 208 |
-| 181 | `{"t":"remove","e":26}` | R-08 remove (full 25) | 209 |
-| 182 | `{"t":"create","e":30,"owner":1,"to":"all","a":{"kind":"effect","targets":[28],"duration":"phase"}}` | R-01 create, audience "all" holds viewer (full 29); src dropped (full 10 is in a hand that is not the viewer's); text dropped with it | 210 |
-| 183 | `{"t":"set","e":28,"a":{"power":5,"hp":7}}` | R-07 set of a known entity (full 11) | 211 |
-| 184 | `{"t":"set","e":"p1","a":{"handCount":4}}` | R-07 set of a known entity (full p1) | 212 |
-| 185 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 213 |
-| 186 | `{"t":"step","seq":15}` | R-10 step | 214 |
-| 187 | `{"t":"block","id":39,"kind":"pass","p":2}` | R-09 block 39 (pass), every reference kept | 215 |
-| 188 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 216 |
-| 189 | `{"t":"step","seq":16}` | R-10 step | 217 |
-| 190 | `{"t":"block","id":40,"kind":"ability","p":1,"src":2}` | R-09 block 40 (ability), every reference kept | 218 |
-| 191 | `{"t":"set","e":2,"a":{"exhausted":true}}` | R-07 set of a known entity (full 2) | 219 |
-| 192 | `{"t":"block","id":41,"kind":"resource","p":1,"src":2,"amount":1,"parent":40}` | R-09 block 41 (resource); targets element dropped (full 26 is unmaterialized); targets removed: no element left | 220 |
-| 193 | `{"t":"remove","e":10}` | R-17 lose track (full 5) | 221 |
-| 194 | `{"t":"remove","e":25}` | R-17 lose track (full 10) | 221 |
-| 195 | `{"t":"create","e":31,"zone":"resource","owner":1,"to":[1],"a":{"exhausted":false}}` | R-05 anonymous create after set (full 26) | 221 |
-| 196 | `{"t":"create","e":32,"owner":1,"to":"all","a":{"kind":"effect","src":2,"targets":["p1"],"duration":"delayed…` | R-01 create, audience "all" holds viewer (full 30) | 222 |
-| 197 | `{"t":"set","e":"p1","a":{"handCount":3}}` | R-07 set of a known entity (full p1) | 223 |
-| 198 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 224 |
-| 199 | `{"t":"step","seq":17}` | R-10 step | 225 |
-| 200 | `{"t":"block","id":42,"kind":"pass","p":2}` | R-09 block 42 (pass), every reference kept | 226 |
-| 201 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 227 |
-| 202 | `{"t":"step","seq":18}` | R-10 step | 228 |
-| 203 | `{"t":"create","e":33,"zone":"hand","owner":1,"card":"SEC#093","to":"all","a":{"kind":"unit"}}` | R-03 reveal of an unmaterialized (forgotten) entity: fresh known create (full 10) | 229 |
-| 204 | `{"t":"set","e":33,"zone":"ground","a":{"kind":"unit","exhausted":true,"damage":0,"power":1,"hp":3}}` | R-07 set of a known entity (full 10) | 230 |
-| 205 | `{"t":"block","id":43,"kind":"play","p":1,"src":33}` | R-09 block 43 (play), every reference kept | 231 |
-| 206 | `{"t":"set","e":"p1","a":{"handCount":2}}` | R-07 set of a known entity (full p1) | 232 |
-| 207 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 233 |
-| 208 | `{"t":"step","seq":19}` | R-10 step | 234 |
-| 209 | `{"t":"block","id":44,"kind":"pass","p":2}` | R-09 block 44 (pass), every reference kept | 235 |
-| 210 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 236 |
-| 211 | `{"t":"step","seq":20}` | R-10 step | 237 |
-| 212 | `{"t":"remove","e":20}` | R-03 reveal of an anonymous entity: remove its output id (full 13) | 238 |
-| 213 | `{"t":"create","e":34,"zone":"resource","owner":1,"card":"SHD#148","to":"all","a":{"exhausted":true}}` | R-03 reveal of an anonymous entity: fresh known create (full 13) | 238 |
-| 214 | `{"t":"set","e":34,"zone":"ground","a":{"kind":"unit","exhausted":true,"damage":0,"power":3,"hp":5}}` | R-07 set of a known entity (full 13) | 239 |
-| 215 | `{"t":"block","id":45,"kind":"play","p":1,"src":34}` | R-09 block 45 (play), every reference kept | 240 |
-| 216 | `{"t":"create","e":35,"zone":"resource","owner":1,"to":[1],"a":{"exhausted":true}}` | R-02 anonymous create (full 31) | 241 |
-| 217 | `{"t":"block","id":46,"kind":"resource","p":1,"src":34,"amount":1,"parent":45}` | R-09 block 46 (resource); targets element dropped (full 31 is anonymous); targets removed: no element left | 242 |
-| 218 | `{"t":"block","id":47,"kind":"trigger","p":1,"src":34,"parent":45}` | R-09 block 47 (trigger), every reference kept | 243 |
-| 219 | `{"t":"block","id":48,"kind":"ready","p":1,"src":34,"targets":[34],"parent":47}` | R-09 block 48 (ready), every reference kept | 244 |
-| 220 | `{"t":"set","e":34,"a":{"exhausted":false}}` | R-07 set of a known entity (full 13) | 245 |
-| 221 | `{"t":"set","e":"p1","a":{"deckCount":35}}` | R-07 set of a known entity (full p1) | 246 |
-| 222 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 247 |
-| 223 | `{"t":"step","seq":21}` | R-10 step | 248 |
-| 224 | `{"t":"block","id":49,"kind":"pass","p":2}` | R-09 block 49 (pass), every reference kept | 249 |
-| 225 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 250 |
-| 226 | `{"t":"step","seq":22}` | R-10 step | 251 |
+| 159 | `{"t":"block","id":34,"kind":"deck","p":1,"src":22,"amount":2,"how":"bottom","parent":31}` | R-09 block 34 (deck); targets element dropped (full 27 is unmaterialized); targets element dropped (full 28 is unmaterialized); targets removed: no element left | 185 |
+| 160 | `{"t":"block","id":35,"kind":"deck","p":1,"src":22,"amount":1,"how":"top","parent":31}` | R-09 block 35 (deck); targets element dropped (full 7 is in a hand that is not the viewer's); targets removed: no element left | 188 |
+| 161 | `{"t":"remove","e":13}` | R-17 lose track (full 7, the moving card) | 189 |
+| 162 | `{"t":"set","e":"p2","a":{"handCount":2}}` | R-07 set of a known entity (full p2) | 190 |
+| 163 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 191 |
+| 164 | `{"t":"step","seq":12}` | R-10 step | 192 |
+| 165 | `{"t":"create","e":28,"zone":"hand","owner":1,"card":"SHD#200","to":"all"}` | R-03 reveal of an unmaterialized (forgotten) entity: fresh known create (full 11) | 193 |
+| 166 | `{"t":"set","e":28,"zone":"ground","a":{"kind":"unit","exhausted":true,"damage":0,"power":3,"hp":5}}` | R-07 set of a known entity (full 11) | 194 |
+| 167 | `{"t":"block","id":36,"kind":"play","p":1,"src":28}` | R-09 block 36 (play), every reference kept | 195 |
+| 168 | `{"t":"set","e":"p1","a":{"handCount":2}}` | R-07 set of a known entity (full p1) | 196 |
+| 169 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 197 |
+| 170 | `{"t":"step","seq":13}` | R-10 step | 198 |
+| 171 | `{"t":"create","e":29,"zone":"hand","owner":2,"card":"TWI#226","to":"all"}` | R-03 reveal of an unmaterialized entity: fresh known create (full 15) | 199 |
+| 172 | `{"t":"set","e":29,"zone":"discard","a":{"kind":"event"}}` | R-07 set of a known entity (full 15) | 200 |
+| 173 | `{"t":"block","id":37,"kind":"play","p":2,"src":29,"targets":[10]}` | R-09 block 37 (play), every reference kept | 201 |
+| 174 | `{"t":"block","id":38,"kind":"return","p":1,"src":29,"targets":[10],"amount":1,"parent":37}` | R-09 block 38 (return), every reference kept | 202 |
+| 175 | `{"t":"set","e":10,"zone":"hand","a":{"exhausted":null,"damage":null,"power":null,"hp":null}}` | R-07 set of a known entity (full 5) | 203 |
+| 176 | `{"t":"set","e":"p1","a":{"handCount":3}}` | R-07 set of a known entity (full p1) | 204 |
+| 177 | `{"t":"set","e":"p2","a":{"handCount":1}}` | R-07 set of a known entity (full p2) | 205 |
+| 178 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 206 |
+| 179 | `{"t":"step","seq":14}` | R-10 step | 207 |
+| 180 | `{"t":"block","id":39,"kind":"ability","p":1,"src":25,"targets":[28]}` | R-09 block 39 (ability), every reference kept | 208 |
+| 181 | `{"t":"block","id":40,"kind":"return","p":1,"src":25,"targets":[25],"amount":1,"parent":39}` | R-09 block 40 (return), every reference kept | 209 |
+| 182 | `{"t":"set","e":25,"zone":"hand","a":{"exhausted":null,"damage":null,"power":null,"hp":null}}` | R-07 set of a known entity (full 10) | 210 |
+| 183 | `{"t":"remove","e":26}` | R-08 remove (full 25) | 211 |
+| 184 | `{"t":"create","e":30,"owner":1,"to":"all","a":{"kind":"effect","targets":[28],"duration":"phase"}}` | R-01 create, audience "all" holds viewer (full 29); src dropped (full 10 is in a hand that is not the viewer's); text dropped with it | 212 |
+| 185 | `{"t":"set","e":28,"a":{"power":5,"hp":7}}` | R-07 set of a known entity (full 11) | 213 |
+| 186 | `{"t":"set","e":"p1","a":{"handCount":4}}` | R-07 set of a known entity (full p1) | 214 |
+| 187 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 215 |
+| 188 | `{"t":"step","seq":15}` | R-10 step | 216 |
+| 189 | `{"t":"block","id":41,"kind":"pass","p":2}` | R-09 block 41 (pass), every reference kept | 217 |
+| 190 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 218 |
+| 191 | `{"t":"step","seq":16}` | R-10 step | 219 |
+| 192 | `{"t":"block","id":42,"kind":"ability","p":1,"src":2}` | R-09 block 42 (ability), every reference kept | 220 |
+| 193 | `{"t":"set","e":2,"a":{"exhausted":true}}` | R-07 set of a known entity (full 2) | 221 |
+| 194 | `{"t":"block","id":43,"kind":"resource","p":1,"src":2,"amount":1,"parent":42}` | R-09 block 43 (resource); targets element dropped (full 26 is unmaterialized); targets removed: no element left | 222 |
+| 195 | `{"t":"remove","e":10}` | R-17 lose track (full 5) | 223 |
+| 196 | `{"t":"remove","e":25}` | R-17 lose track (full 10) | 223 |
+| 197 | `{"t":"create","e":31,"zone":"resource","owner":1,"to":[1],"a":{"exhausted":false}}` | R-05 anonymous create after set (full 26) | 223 |
+| 198 | `{"t":"create","e":32,"owner":1,"to":"all","a":{"kind":"effect","src":2,"targets":["p1"],"duration":"delayed","…` | R-01 create, audience "all" holds viewer (full 30) | 224 |
+| 199 | `{"t":"set","e":"p1","a":{"handCount":3}}` | R-07 set of a known entity (full p1) | 225 |
+| 200 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 226 |
+| 201 | `{"t":"step","seq":17}` | R-10 step | 227 |
+| 202 | `{"t":"block","id":44,"kind":"pass","p":2}` | R-09 block 44 (pass), every reference kept | 228 |
+| 203 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 229 |
+| 204 | `{"t":"step","seq":18}` | R-10 step | 230 |
+| 205 | `{"t":"create","e":33,"zone":"hand","owner":1,"card":"SEC#093","to":"all","a":{"kind":"unit"}}` | R-03 reveal of an unmaterialized (forgotten) entity: fresh known create (full 10) | 231 |
+| 206 | `{"t":"set","e":33,"zone":"ground","a":{"kind":"unit","exhausted":true,"damage":0,"power":1,"hp":3}}` | R-07 set of a known entity (full 10) | 232 |
+| 207 | `{"t":"block","id":45,"kind":"play","p":1,"src":33}` | R-09 block 45 (play), every reference kept | 233 |
+| 208 | `{"t":"set","e":"p1","a":{"handCount":2}}` | R-07 set of a known entity (full p1) | 234 |
+| 209 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 235 |
+| 210 | `{"t":"step","seq":19}` | R-10 step | 236 |
+| 211 | `{"t":"block","id":46,"kind":"pass","p":2}` | R-09 block 46 (pass), every reference kept | 237 |
+| 212 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 238 |
+| 213 | `{"t":"step","seq":20}` | R-10 step | 239 |
+| 214 | `{"t":"remove","e":20}` | R-03 reveal of an anonymous entity: remove its output id (full 13) | 240 |
+| 215 | `{"t":"create","e":34,"zone":"resource","owner":1,"card":"SHD#148","to":"all","a":{"exhausted":true}}` | R-03 reveal of an anonymous entity: fresh known create (full 13) | 240 |
+| 216 | `{"t":"set","e":34,"zone":"ground","a":{"kind":"unit","exhausted":true,"damage":0,"power":3,"hp":5}}` | R-07 set of a known entity (full 13) | 241 |
+| 217 | `{"t":"block","id":47,"kind":"play","p":1,"src":34}` | R-09 block 47 (play), every reference kept | 242 |
+| 218 | `{"t":"create","e":35,"zone":"resource","owner":1,"to":[1],"a":{"exhausted":true}}` | R-02 anonymous create (full 31) | 243 |
+| 219 | `{"t":"block","id":48,"kind":"resource","p":1,"src":34,"amount":1,"parent":47}` | R-09 block 48 (resource); targets element dropped (full 31 is anonymous); targets removed: no element left | 244 |
+| 220 | `{"t":"block","id":49,"kind":"trigger","p":1,"src":34,"parent":47}` | R-09 block 49 (trigger), every reference kept | 245 |
+| 221 | `{"t":"block","id":50,"kind":"ready","p":1,"src":34,"targets":[34],"parent":49}` | R-09 block 50 (ready), every reference kept | 246 |
+| 222 | `{"t":"set","e":34,"a":{"exhausted":false}}` | R-07 set of a known entity (full 13) | 247 |
+| 223 | `{"t":"set","e":"p1","a":{"deckCount":35}}` | R-07 set of a known entity (full p1) | 248 |
+| 224 | `{"t":"set","e":"g","a":{"active":2}}` | R-07 set of a known entity (full g) | 249 |
+| 225 | `{"t":"step","seq":21}` | R-10 step | 250 |
+| 226 | `{"t":"block","id":51,"kind":"pass","p":2}` | R-09 block 51 (pass), every reference kept | 251 |
+| 227 | `{"t":"set","e":"g","a":{"active":1}}` | R-07 set of a known entity (full g) | 252 |
+| 228 | `{"t":"step","seq":22}` | R-10 step | 253 |
 
 ## `full` records that emit nothing
 
@@ -261,6 +263,6 @@ Each line of `RECORDS` in `hand-loss-u.public.swupgn`, with the step of SPEC §1
 - `full` line 180: R-02 nothing: full 27 unmaterialized
 - `full` line 181: R-02 nothing: full 28 unmaterialized
 - `full` line 183: R-05 nothing (full 26)
-- `full` line 185: R-08 nothing: unmaterialized (full 27)
-- `full` line 186: R-08 nothing: unmaterialized (full 28)
-- `full` line 187: R-08 nothing: unmaterialized (full 7)
+- `full` line 186: R-08 nothing: unmaterialized (full 27)
+- `full` line 187: R-08 nothing: unmaterialized (full 28)
+- `full` line 189: R-08 nothing: unmaterialized (full 7)

@@ -57,6 +57,33 @@ From the SWU Forge feedback (2026-11-19):
   about the other seat (§16.3, H-06). A site that holds both seats' files of a game treats the pair
   as a `full` file.
 
+From the audit against Comprehensive Rules v9.0 and every card (2026-12-02):
+
+- Privacy: an effect's `text` and `untilText` name nothing but its source and targets, and `Reason`
+  names no card and no person (W-70). A seat is always in the audience of the cards in its own hand
+  and resource row (W-71).
+- Blocks: three new fields. `by` is the seat that chose when it is not `p`. `how` is the way it
+  happened, from a short list per kind (combat, excess or indirect damage; a smuggle, plot or
+  piloting play; a random discard or return; why a unit was defeated; how the game ended).
+  `ability` is the writer's id for the ability. An `ability` or `trigger` block's `text` is the
+  ability's name and stays in every profile while the block keeps its references (R-09).
+- Blocks: `plan` and `blast` kinds for the counters of two-seat Twin Suns games. `amount` on
+  `ability`, `via` on `damage`, `group` on `trigger`. A discard from an empty hand has no targets.
+  The contracts now say how to write prevented damage, a declined optional trigger, a delayed effect
+  that resolves, a cost paid with other cards, a replaced attacker and the order of regroup.
+- Attributes: `g.lastPass`, `g.attacker`, `g.defender`, `g.plan`, `g.blast`. `power` and `hp` on an
+  upgrade are what it gives its host. `keywords`, `traits` and `blank` apply to any card.
+  `abilityUses` applies to effects, with one entry per option of a modal ability. `power` and `hp`
+  are never below 0. `g.round` is 1 from the start.
+- Effects: `text` is required (W-31). A constant ability is not an effect entity.
+- Two more block kinds, with a block in every vector that has an occurrence: `token` (tokens are
+  created) and `deck` (cards put on the top or the bottom of a deck, in order, written before their
+  `remove`). The player who looked keeps what they put back, in order, in the block of their own file.
+- An effect's audience follows its source: a `reveal` with no `card` widens it (W-31, A-09). An
+  effect whose source is revealed later is no longer hidden for good.
+- The zone registry says which zones are in play. Credit tokens and the Force token are seat
+  attributes, not entities. §7.4 lists what is deliberately not on the board.
+
 For a complete record (2026-12-02), from the port of the forceteki-client replay viewer:
 
 - The goal is stated in §1: a file should hold everything a tool needs to recreate a game and

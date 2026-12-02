@@ -72,7 +72,7 @@ export interface RemoveRecord {
 export interface RevealRecord {
     t: 'reveal';
     e: number;
-    card: CardId;
+    card?: CardId;
     to: Audience;
 }
 export interface StepRecord {
@@ -93,6 +93,9 @@ export interface BlockRecord {
     via?: EntityId;
     group?: number;
     text?: string;
+    by?: Seat;
+    how?: string;
+    ability?: string;
 }
 /**
  * One DECKS line (design 4.2).

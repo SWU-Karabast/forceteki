@@ -33,7 +33,8 @@
                     "name": { "type": "string", "minLength": 1 },
                     "meaning": { "type": "string", "minLength": 1 },
                     "ownerSees": { "type": "string", "enum": ["known", "count"] },
-                    "opponentSees": { "type": "string", "enum": ["count", "anonymous", "public"] }
+                    "opponentSees": { "type": "string", "enum": ["count", "anonymous", "public"] },
+                    "inPlay": { "description": "Whether the zone is an in-play zone (CR 4.9.1).", "type": "boolean" }
                 },
                 "required": ["name", "meaning", "ownerSees", "opponentSees"],
                 "additionalProperties": false
@@ -62,13 +63,14 @@
                     "fields": {
                         "description": "The field contract: each block field the kind may carry, and whether it must. A field not listed must not appear, except text and parent, which are always allowed. id and kind are always required; text is required only where the contract says so.",
                         "type": "object",
-                        "propertyNames": { "enum": ["p", "src", "targets", "options", "amount", "via", "group", "text"] },
+                        "propertyNames": { "enum": ["p", "src", "targets", "options", "amount", "via", "group", "text", "how", "ability"] },
                         "additionalProperties": {
                             "type": "object",
                             "properties": {
                                 "use": { "type": "string", "enum": ["required", "optional"] },
                                 "shown": { "description": "Only on text: whether a redactor keeps it (R-09). always: in every file. withReferences: unless the redactor dropped one of the block's references. Absent: never.", "type": "string", "enum": ["always", "withReferences"] },
-                                "meaning": { "type": "string", "minLength": 1 }
+                                "meaning": { "type": "string", "minLength": 1 },
+                                "values": { "description": "Only on how: the values the field may hold for this kind.", "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 }
                             },
                             "required": ["use"],
                             "additionalProperties": false

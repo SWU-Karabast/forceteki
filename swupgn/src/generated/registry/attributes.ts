@@ -8,7 +8,7 @@ export const attributes = [
         "on": [
             "game"
         ],
-        "meaning": "The current round number (0 during setup).",
+        "meaning": "The current round number. Setup belongs to round 1, so it is 1 from the start of a file.",
         "cr": "5.1"
     },
     {
@@ -60,6 +60,56 @@ export const attributes = [
         ],
         "meaning": "p1, p2 or draw, once the game is over.",
         "cr": "5.6"
+    },
+    {
+        "name": "lastPass",
+        "type": "seat|null",
+        "class": "public",
+        "on": [
+            "game"
+        ],
+        "meaning": "The seat whose pass was the last action of this action phase, when no other action has followed it; null otherwise. A pass that follows it, or the initiative taken after it, ends the phase.",
+        "cr": "1.15.5, 1.15.6"
+    },
+    {
+        "name": "attacker",
+        "type": "ref",
+        "class": "public",
+        "on": [
+            "game"
+        ],
+        "meaning": "The unit that is attacking, while an attack is being resolved at a step; absent otherwise.",
+        "cr": "6.3"
+    },
+    {
+        "name": "defender",
+        "type": "ref",
+        "class": "public",
+        "on": [
+            "game"
+        ],
+        "meaning": "The unit or base being attacked, while an attack is being resolved at a step; absent otherwise.",
+        "cr": "6.3"
+    },
+    {
+        "name": "plan",
+        "type": "seat|null",
+        "class": "public",
+        "on": [
+            "game"
+        ],
+        "meaning": "The seat that took the plan counter this round, in a format that has one; null while it is available.",
+        "cr": "12.5"
+    },
+    {
+        "name": "blast",
+        "type": "seat|null",
+        "class": "public",
+        "on": [
+            "game"
+        ],
+        "meaning": "The seat that took the blast counter this round, in a format that has one; null while it is available.",
+        "cr": "12.5"
     },
     {
         "name": "deckCount",
@@ -160,9 +210,10 @@ export const attributes = [
         "type": "int",
         "class": "public",
         "on": [
-            "unit"
+            "unit",
+            "upgrade"
         ],
-        "meaning": "Current power, after every effect.",
+        "meaning": "On a unit: current power, after every effect, never below 0. On an upgrade: the power it gives its host (it may be negative), not a total.",
         "cr": "3.x"
     },
     {
@@ -171,9 +222,10 @@ export const attributes = [
         "class": "public",
         "on": [
             "unit",
-            "base"
+            "base",
+            "upgrade"
         ],
-        "meaning": "Current max HP, after every effect (remaining = hp - damage).",
+        "meaning": "On a unit or base: current max HP, after every effect, never below 0 (remaining = hp - damage). On an upgrade: the HP it gives its host (it may be negative), not a total.",
         "cr": "3.x"
     },
     {
@@ -181,9 +233,9 @@ export const attributes = [
         "type": "string[]",
         "class": "public",
         "on": [
-            "unit"
+            "card"
         ],
-        "meaning": "Current keywords, sorted, each the keyword's name in lower case, stacked as CR 7.5.4 says: a keyword followed by a number once, with the numbers added (raid 2 for Raid 1 given twice); a keyword followed by a cost or by a dash and an ability once per instance, by name alone (smuggle, bounty); any other keyword once, however often it is given (sentinel).",
+        "meaning": "Current keywords, sorted, each the keyword's name in lower case, stacked as CR 7.5.4 says: a keyword followed by a number once, with the numbers added (raid 2 for Raid 1 given twice); a keyword followed by a cost or by a dash and an ability once per instance, by name alone (smuggle, bounty); any other keyword once, however often it is given (sentinel). A card that is not a unit in play carries only the keywords that work where it is: smuggle on a resource, piloting or plot on a card in a hand.",
         "cr": "7.5.4"
     },
     {
@@ -191,8 +243,7 @@ export const attributes = [
         "type": "string[]",
         "class": "public",
         "on": [
-            "unit",
-            "upgrade"
+            "card"
         ],
         "meaning": "Current traits, sorted, each as printed in lower case with its spaces (bounty hunter).",
         "cr": "1.16.1"
@@ -230,9 +281,9 @@ export const attributes = [
         "type": "bool",
         "class": "public",
         "on": [
-            "unit"
+            "card"
         ],
-        "meaning": "Has lost all abilities.",
+        "meaning": "Has lost all abilities. On whatever card an effect blanks: a unit, a leader, a base, an event.",
         "cr": "8.14.2"
     },
     {
@@ -262,7 +313,7 @@ export const attributes = [
         "on": [
             "leader"
         ],
-        "meaning": "Leader Unit side up.",
+        "meaning": "The leader's unit side is up, whether it was deployed or flipped there by an ability.",
         "cr": "3.4"
     },
     {
@@ -301,9 +352,10 @@ export const attributes = [
         "type": "object[]",
         "class": "identity",
         "on": [
-            "card"
+            "card",
+            "effect"
         ],
-        "meaning": "One entry per limited ability used at least once: {ability: string, seat, count, per: \"phase\"|\"round\"|\"game\", max}. Its ability is opaque, as an effect's ability is.",
+        "meaning": "One entry per limited ability used at least once: {ability: string, seat, count, per: \"phase\"|\"round\"|\"game\", max}. Its ability is opaque, as an effect's ability is. An ability whose options are each limited has one entry per option. On an effect: the uses of a limited effect (a discount on the next two cards played).",
         "cr": "7.2.5, 1.16.3"
     },
     {
@@ -358,6 +410,6 @@ export const attributes = [
         "on": [
             "effect"
         ],
-        "meaning": "The effect in words."
+        "meaning": "What the effect does, in words. Required ([W-31])."
     }
 ];

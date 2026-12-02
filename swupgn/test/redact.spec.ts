@@ -275,6 +275,51 @@ describe('redact', function () {
         }
     });
 
+    it('[R-09] keeps by and how, keeps the name of an ability whose source the viewer knows, and drops ability and text with a dropped reference', function () {
+        const full = fullFile([...BOARD,
+            { t: 'create', e: 3, zone: 'ground', owner: 1, card: 'SOR#095', a: { kind: 'unit' } },
+            { t: 'create', e: 4, zone: 'hand', owner: 1, card: 'SOR#046', to: [1] },
+            { t: 'block', id: 1, kind: 'trigger', p: 1, src: 3, ability: 'whenPlayed', text: 'When Played' },
+            { t: 'block', id: 2, kind: 'trigger', p: 1, src: 4, ability: 'fromHand', text: 'From hand' },
+            { t: 'block', id: 3, kind: 'discard', p: 2, amount: 0, by: 1, how: 'random' },
+            { t: 'step', seq: 0 }] as SwuRecord[]);
+        const blocks = (view: View) => redact(full, view).records.filter((r) => r.t === 'block') as unknown as Record<string, unknown>[];
+        for (const view of [1, 2, 'public'] as View[]) {
+            const [known, hidden, discard] = blocks(view);
+            expect(known).withContext(String(view))
+                .toEqual(jasmine.objectContaining({ ability: 'whenPlayed', text: 'When Played' }));
+            expect(discard).toEqual({ t: 'block', id: 3, kind: 'discard', p: 2, amount: 0, by: 1, how: 'random' });
+            if (view === 1) {
+                expect(hidden).toEqual(jasmine.objectContaining({ ability: 'fromHand', text: 'From hand' }));
+            } else {
+                expect(Object.keys(hidden).sort()).toEqual(['id', 'kind', 'p', 't']);
+            }
+        }
+    });
+
+    it('[R-03] an effect hidden with its source is created for the viewer when a reveal widens its audience (W-31)', function () {
+        const full = fullFile([...BOARD,
+            { t: 'create', e: 3, zone: 'hand', owner: 1, card: 'SOR#095', to: [1] },
+            { t: 'create', e: 4, owner: 1, to: [1], a: { kind: 'effect', src: 3, duration: 'phase', text: 'Costs 1 less' } },
+            { t: 'step', seq: 0 },
+            { t: 'reveal', e: 3, card: 'SOR#095', to: 'all' },
+            { t: 'set', e: 3, zone: 'ground', a: { kind: 'unit' } },
+            { t: 'reveal', e: 4, to: 'all' },
+            { t: 'step', seq: 1 }] as SwuRecord[]);
+        expect(validate(serialize(full)).issues).toEqual([]);
+        expect(apply(full.records).entities['4'].to).toBe('all');
+        expect(apply(full.records).entities['4'].card).toBeUndefined();
+        for (const view of [2, 'public'] as View[]) {
+            const written = serialize(redact(full, view));
+            // nothing of the effect before its source is known; then the effect as it is, naming the source
+            expect(written.split('\n').filter((l) => l.includes('"kind":"effect"'))).withContext(String(view))
+                .toEqual(['{"t":"create","e":4,"owner":1,"to":"all","a":{"kind":"effect","src":3,"duration":"phase","text":"Costs 1 less"}}']);
+            expect(validate(written).level).toBe('valid');
+        }
+        // the seat that knew it all along gets the reveal itself, with no card
+        expect(serialize(redact(full, 1))).toContain('{"t":"reveal","e":4,"to":"all"}');
+    });
+
     it('[R-09] drops the text of a block with no references (a pass block whose text names a hidden card)', function () {
         const lines = read('tiny.full.swupgn').split('\n');
         const i = lines.findIndex((l) => l.includes('"kind":"pass"'));

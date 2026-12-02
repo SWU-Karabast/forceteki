@@ -345,7 +345,7 @@ class Redactor {
         // [R-03] Step 3: a reveal to V.
         const st = this.status.get(key);
         if (st === 'known') {
-            this.emit({ t: 'reveal', e: this.idMap.get(key) as number, card: r.card, to: r.to });
+            this.emit({ t: 'reveal', e: this.idMap.get(key) as number, ...(r.card === undefined ? {} : { card: r.card }), to: r.to });
             return;
         }
         if (st === 'anonymous') {
@@ -446,6 +446,10 @@ class Redactor {
         const shown = blockTextShown(r.kind);
         if (shown === undefined || (shown === 'withReferences' && dropped)) {
             gone.add('text');
+        }
+        // an ability id is the writer's name for words on the source card, so it goes with a dropped reference too
+        if (dropped) {
+            gone.add('ability');
         }
         this.emit(Object.fromEntries(Object.entries(out).filter(([k]) => !gone.has(k))) as BlockRecord);
     }

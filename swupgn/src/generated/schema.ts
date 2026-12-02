@@ -604,7 +604,6 @@ export const schema = {
             "required": [
                 "t",
                 "e",
-                "card",
                 "to"
             ],
             "additionalProperties": false
@@ -679,6 +678,17 @@ export const schema = {
                 },
                 "text": {
                     "type": "string"
+                },
+                "by": {
+                    "$ref": "#/$defs/seat"
+                },
+                "how": {
+                    "type": "string",
+                    "minLength": 1
+                },
+                "ability": {
+                    "type": "string",
+                    "minLength": 1
                 }
             },
             "required": [
