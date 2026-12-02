@@ -17,8 +17,8 @@ The order of the cards in every zone (`pos`, SPEC §7.3, W-68), and who is shown
 | 6 | P2 plays Cantina Bouncer (`full` 9), which returns Battlefield Marine to P1's hand (a `return` block before the move, W-66). | The Marine goes from place 0 of the arena to place 0 of the hand, so again the `full` `set` carries no `pos`. |
 | 7 | P1 plays Battlefield Marine again. | |
 | 8 | P2 plays Keep Fighting (`full` 11) to ready Cantina Bouncer. | The event is the bottom card of P2's discard pile: place 0. |
-| 9, 10 | Both seats pass. Regroup: units ready and each seat draws 2. | `deckOrder` loses its top two cards. |
-| 11 | Each seat resources one card: P1 its first, P2 its second. Round 2. | The resource rows grow to places 0 to 2. P1's other card moves down to place 0. |
+| 9, 10 | Both seats pass. Regroup: each seat draws 2 (CR 5.5.1.b). | `deckOrder` loses its top two cards. |
+| 11 | Each seat resources one card, face down and exhausted: P1 its first, P2 its second (CR 5.5.1.c). Then every card readies (CR 5.5.1.d), and round 2 begins. | The resource rows grow to places 0 to 2. P1's other card moves down to place 0. |
 | 12 | P1 plays a second Battlefield Marine (`full` 14). | It takes place 1 of the ground arena, after the first. |
 | 13 | Cantina Bouncer attacks P1's base for 3. | |
 | 14 | P1 passes. | |
