@@ -39,9 +39,12 @@ export interface IBlockDraft {
 
     /**
      * False while the block still waits for something that comes later (the cards chosen in a search, the play that a
-     * cost was paid for). The block then stays queued through the flush, for at most one decision point.
+     * cost was paid for). The block then stays queued through the flush, for at most `waitLimit` decision points.
      */
     waitFor?: () => boolean;
+
+    /** The decision points a block with `waitFor` may wait through: 1 when absent, 0 to wait within its step group only. */
+    waitLimit?: number;
 }
 
 /** Where a block goes among the board records of the flush that writes it (SPEC §13.1, W-53 and W-66). */
@@ -257,7 +260,7 @@ export class BlockQueue {
                     block.decisionsWaited++;
                 }
                 // it waits for at most one decision point, and never past the last record that holds a card it names
-                if (block.decisionsWaited <= 1 && cards.every(outlasts)) {
+                if (block.decisionsWaited <= (block.draft.waitLimit ?? 1) && cards.every(outlasts)) {
                     this.queued.push(block);
                     continue;
                 }
@@ -286,6 +289,7 @@ export class BlockQueue {
 
         // in the order they stand; blocks at one place keep the order they were queued in
         placed.sort((a, b) => a.at - b.at);
+        this.afterParents(placed);
         const out: SwuRecord[] = [];
         let copied = 0;
         for (const { block, at } of placed) {
@@ -301,6 +305,25 @@ export class BlockQueue {
             out.push(records[copied]);
         }
         return atDecision ? this.withHeld(out) : out;
+    }
+
+    /**
+     * Moves each block that stands before its parent, both written by this flush, to just after it: a block queued
+     * before the block that encloses it (a choice made while an ability's targets were chosen, before the ability was
+     * announced) takes an id after its parent's (W-52).
+     */
+    private afterParents(placed: { block: QueuedBlock; at: number }[]): void {
+        for (let i = 0; i < placed.length; i++) {
+            const parent = placed[i].block.draft.parent;
+            const j = parent ? placed.findIndex((item, k) => k > i && item.block === parent) : -1;
+            if (j > i) {
+                const [moved] = placed.splice(i, 1);
+                moved.at = Math.max(moved.at, placed[j - 1].at);
+                placed.splice(j, 0, moved);
+                // what now stands at i has not been looked at
+                i--;
+            }
+        }
     }
 
     /**

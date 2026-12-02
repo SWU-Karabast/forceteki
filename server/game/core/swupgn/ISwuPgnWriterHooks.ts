@@ -16,7 +16,10 @@ export enum SwuPgnChoice {
     /** A card name; the value is the name, which the game announces. */
     Name = 'name',
 
-    /** One of several options shown to the chooser only; the value is not written. */
+    /** One of the options a card's ability offers in a menu; the value is its label, the card's own words for it. */
+    Select = 'select',
+
+    /** A pick the game hides from the other seat (`logSelection: false`); the value is not written. */
     Option = 'option',
 
     /** "No" to something optional, or a requirement that could not be met where the game hides which it was. */

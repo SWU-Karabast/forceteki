@@ -616,6 +616,36 @@ describe('SWU-PGN blocks', function() {
             const cost = blocks('defeat').find((defeat) => defeat.how === 'cost');
             expect(cost).toEqual(jasmine.objectContaining({ p: 1, targets: [droid], parent: play.id }));
         });
+
+        it('writes the option chosen from an ability\'s menu, as a child of the ability it was chosen for', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    deck: ['takedown', 'vanquish'],
+                    groundArena: ['battlefield-marine'],
+                    leader: 'grand-admiral-thrawn#patient-and-insightful',
+                    resources: 3
+                },
+                player2: { groundArena: ['wampa'], deck: ['specforce-soldier'] },
+                phaseTransitionHandler: (phase) => {
+                    if (phase === 'action') {
+                        contextRef.context.player1.clickDone();
+                    }
+                }
+            });
+            const { context } = contextRef;
+            writer = blockWriterOf(contextRef);
+
+            context.player1.clickCard(context.grandAdmiralThrawn);
+            // chosen while the ability's targets are, before the ability is announced
+            context.player1.clickPrompt('Reveal the top card of your deck');
+            context.player1.clickCard(context.wampa);
+
+            const ability = only('ability');
+            const choice = only('choice');
+            expect(choice).toEqual(jasmine.objectContaining({ p: 1, src: idOf(context.grandAdmiralThrawn), text: 'Reveal the top card of your deck', parent: ability.id }));
+            expect(choice.id).toBeGreaterThan(ability.id);
+        });
     });
 
     undoIntegration(function(contextRef) {

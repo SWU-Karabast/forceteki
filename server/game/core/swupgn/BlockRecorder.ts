@@ -11,6 +11,7 @@ import type { BlockQueue, BlockRef, IBlockDraft, QueuedBlock } from './BlockQueu
 import { BlockPlace } from './BlockQueue';
 import type { BoardProjector } from './BoardProjector';
 import { SwuPgnChoice } from './ISwuPgnWriterHooks';
+import { plainText } from './plainText';
 import { seatIn } from './projectCards';
 import type { SwuPgnWriterState } from './SwuPgnWriterState';
 
@@ -251,6 +252,15 @@ export class BlockRecorder {
             return;
         }
         const draft: IBlockDraft = { kind: 'choice', p, src, parent };
+        if (parent === null && choice !== SwuPgnChoice.Decline && this.willAnnounce(context)) {
+            // made while the ability's targets are chosen, before it is announced: it waits for the ability's block,
+            // within this step group, and is its child
+            draft.waitFor = () => this.scopes.has(context);
+            draft.waitLimit = 0;
+            draft.finalize = (late) => {
+                late.parent ??= this.scopes.get(context) ?? null;
+            };
+        }
         switch (choice) {
             case SwuPgnChoice.Number: {
                 const amount = Number(value);
@@ -260,14 +270,16 @@ export class BlockRecorder {
                 break;
             }
             case SwuPgnChoice.Mode:
-                // the label of a mode is announced to both seats
-                draft.text = value;
+            case SwuPgnChoice.Select:
+                // the label is the card's own words for the option, and which one was chosen is announced to both
+                // seats as the ability resolves; a source the other seat cannot see wrote no block above
+                draft.text = plainText(value);
                 break;
             case SwuPgnChoice.Decline:
                 draft.text = 'No';
                 break;
             default:
-                // an option only the chooser was shown: that a choice was made is public, its words are not
+                // a pick the game hides: that a choice was made is public, what was picked is not
                 break;
         }
         this.queue.add(draft, BlockPlace.BeforeMoves);
@@ -519,7 +531,7 @@ export class BlockRecorder {
         if (group !== undefined) {
             draft.group = group;
         }
-        const text = kind === 'trigger' ? this.triggerName(ability, this.firedBy(context)) : (ability.isEpicAction ? 'Epic Action' : ability.getTitle());
+        const text = kind === 'trigger' ? this.triggerName(ability, this.firedBy(context)) : (ability.isEpicAction ? 'Epic Action' : plainText(ability.getTitle()));
         if (typeof text === 'string' && text.length > 0) {
             draft.text = text;
         }
@@ -538,6 +550,12 @@ export class BlockRecorder {
         const block = this.queue.add(draft, BlockPlace.BeforeMoves);
         this.scopes.set(context, block);
         return block;
+    }
+
+    /** Whether the ability `context` resolves will get a `trigger` or `ability` block once it is initiated. */
+    private willAnnounce(context: AbilityContext): boolean {
+        const ability = context.ability;
+        return !!ability && ability.isCardAbility() && (ability.type === AbilityType.Triggered || ability.type === AbilityType.Action);
     }
 
     /** The name of the event that set a triggered ability off. */

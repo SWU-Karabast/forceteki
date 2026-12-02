@@ -112,7 +112,7 @@ export class SelectTargetResolver extends TargetResolver<ISelectTargetResolver<A
             return () => {
                 this.setTargetResult(context, choice);
                 if (isDecision) {
-                    context.game.swuPgnWriter?.onChoice(context, player, SwuPgnChoice.Option, choice);
+                    context.game.swuPgnWriter?.onChoice(context, player, SwuPgnChoice.Select, choice);
                 }
             };
         });
