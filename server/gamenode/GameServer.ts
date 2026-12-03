@@ -235,6 +235,49 @@ const spectatorJoinLimits = {
     perWindowBeforeFirstGame: 5,
 } as const;
 
+/**
+ * How many clock hours (UTC) in any 24 one account may spend spectating, the current hour included. An hour counts once
+ * the account is sent the game it is watching during it, which `Lobby` does each time the game changes, so watching one
+ * game for hours counts as much as moving between games. At the limit the account may not start spectating a game or
+ * reconnect to the one it is watching until enough of those hours are 24 hours old. The spectating it is doing goes on.
+ */
+const spectatingHoursLimit = {
+    windowMs: 24 * 60 * 60 * 1000,
+    hourMs: 60 * 60 * 1000,
+    maxHours: 18,
+} as const;
+
+/** The limits that can stop a user spectating, named as the log names them. */
+enum SpectatingLimit {
+    JoinRate = 'the spectator join limit',
+    Hours = 'the spectating hours limit',
+}
+
+/** Why a user may not spectate a game yet, and for how long. */
+interface ISpectatingRefusal {
+    limit: SpectatingLimit;
+    waitMs: number;
+
+    /** For the player: what they reached and when they can spectate again. */
+    message: string;
+}
+
+/** A wait for a player to read: whole minutes, rounded up, given as hours and minutes once it is an hour or more. */
+function describeWait(waitMs: number): string {
+    const totalMinutes = Math.ceil(waitMs / (60 * 1000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    const parts: string[] = [];
+    if (hours > 0) {
+        parts.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+    }
+    if (minutes > 0 || hours === 0) {
+        parts.push(`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
+    }
+    return parts.join(' and ');
+}
+
 export class GameServer {
     private static readonly DOCKER_CARD_DATA_PATH = '/app/data';
 
@@ -334,6 +377,7 @@ export class GameServer {
     private readonly playerMatchmakingDisconnectedTime = new Map<string, Date>();
     private readonly userLobbyMap = new Map<string, ILobbyMapping>();
     private readonly spectatorJoins: SlidingWindowRateLimiter;
+    private readonly spectatingHours: SlidingWindowRateLimiter;
     private readonly dailyActiveUserIds = new Set<string>();
     public swuStatsTokenMapping = new Map<string, IToken>();
     public swuBaseTokenMapping = new Map<string, IToken>();
@@ -438,6 +482,7 @@ export class GameServer {
         this.httpClient = httpClient;
         this.queue = new QueueHandler(this.scheduler, config);
         this.spectatorJoins = new SlidingWindowRateLimiter(spectatorJoinLimits.windowMs, this.scheduler);
+        this.spectatingHours = new SlidingWindowRateLimiter(spectatingHoursLimit.windowMs, this.scheduler, { periodMs: spectatingHoursLimit.hourMs });
         this.httpServer = server;
         this.cardDataGetter = cardDataGetter;
         this.testGameBuilder = testGameBuilder;
@@ -626,15 +671,11 @@ export class GameServer {
                 }
 
                 // checked before anything below changes the user's state, so a refused request changes nothing
-                const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), this.spectatorJoinLimitFor(user));
-                if (waitMs > 0) {
-                    logger.warn(`GameServer (spectate-game): User ${user.getId()} refused, over the spectator join limit`, { userId: user.getId() });
-                    const waitMinutes = Math.ceil(waitMs / (60 * 1000));
-                    res.set('Retry-After', String(Math.ceil(waitMs / 1000)));
-                    return res.status(429).json({
-                        success: false,
-                        message: `You have started spectating too many games recently. You can spectate another game in ${waitMinutes} ${waitMinutes === 1 ? 'minute' : 'minutes'}.`
-                    });
+                const refusal = this.spectatingHoursRefusal(user) ?? this.spectatorJoinRefusal(user);
+                if (refusal) {
+                    logger.warn(`GameServer (spectate-game): User ${user.getId()} refused, over ${refusal.limit}`, { userId: user.getId() });
+                    res.set('Retry-After', String(Math.ceil(refusal.waitMs / 1000)));
+                    return res.status(429).json({ success: false, message: refusal.message });
                 }
 
                 // if they are in a game already we give them 403 forbidden
@@ -2699,6 +2740,38 @@ export class GameServer {
         return user.hasPlayedGame() ? spectatorJoinLimits.perWindow : spectatorJoinLimits.perWindowBeforeFirstGame;
     }
 
+    /** Whether `user` has started spectating too many games recently to start another ({@link spectatorJoinLimits}). */
+    private spectatorJoinRefusal(user: User): ISpectatingRefusal | null {
+        const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), this.spectatorJoinLimitFor(user));
+        return waitMs > 0
+            ? {
+                limit: SpectatingLimit.JoinRate,
+                waitMs,
+                message: `You have started spectating too many games recently. You can spectate another game in ${describeWait(waitMs)}.`,
+            }
+            : null;
+    }
+
+    /**
+     * Whether `user` has spectated in too many of the last 24 hours to start spectating a game or reconnect to the one it
+     * is watching ({@link spectatingHoursLimit}).
+     */
+    private spectatingHoursRefusal(user: User): ISpectatingRefusal | null {
+        const waitMs = this.spectatingHours.msUntilAllowed(user.getId(), spectatingHoursLimit.maxHours);
+        return waitMs > 0
+            ? {
+                limit: SpectatingLimit.Hours,
+                waitMs,
+                message: `You have spectated games for most of the last 24 hours. You can spectate again in ${describeWait(waitMs)}.`,
+            }
+            : null;
+    }
+
+    /** Records that the spectator `userId` is watching a game this hour, an hour toward {@link spectatingHoursLimit}. */
+    public recordSpectatingHour(userId: string): void {
+        this.spectatingHours.record(userId);
+    }
+
     /**
      * Whether an anonymous user is presenting an id that is registered, in a lobby or in the queue, to a
      * logged-in user. Anonymous ids come from the client, so this stops an anonymous request taking over
@@ -3206,6 +3279,15 @@ export class GameServer {
             if (!lobby.spectationAllowed) {
                 logger.warn(`GameServer: Spectation not allowed for lobby ${lobby.id}, disconnecting spectator ${user.getId()}`);
                 this.userLobbyMap.delete(user.getId());
+                ioSocket.disconnect();
+                return Promise.resolve();
+            }
+
+            // a spectator already connected keeps watching; this stops it coming back, from a refresh or a second tab
+            const hoursRefusal = this.spectatingHoursRefusal(user);
+            if (hoursRefusal) {
+                logger.warn(`GameServer: spectator ${user.getId()} refused a connection to lobby ${lobby.id}, over ${hoursRefusal.limit}`, { userId: user.getId(), lobbyId: lobby.id });
+                ioSocket.emit('connection_error', hoursRefusal.message);
                 ioSocket.disconnect();
                 return Promise.resolve();
             }

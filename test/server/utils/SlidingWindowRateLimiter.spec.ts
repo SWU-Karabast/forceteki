@@ -83,4 +83,52 @@ describe('SlidingWindowRateLimiter', function () {
         expect(() => limiter.msUntilAllowed('key', 0)).toThrowError(/at least 1/);
         expect(() => limiter.msUntilAllowed('key', 1.5)).toThrowError(/at least 1/);
     });
+
+    describe('counting periods rather than events', function () {
+        // the test clock starts at the start of a period, which these specs call 0
+        const periodMs = 100;
+        let periods: SlidingWindowRateLimiter;
+
+        beforeEach(function () {
+            periods = new SlidingWindowRateLimiter(windowMs, clock, { periodMs });
+        });
+
+        it('counts a period once, however many events happen in it', async function () {
+            await clock.advanceAsync(10);
+            periods.record('key');
+            await clock.advanceAsync(50);
+            periods.record('key');
+            periods.record('key');
+
+            expect(periods.msUntilAllowed('key', 2)).toBe(0);
+            expect(periods.msUntilAllowed('key', 1)).toBe(windowMs - 60);
+        });
+
+        it('dates an event to the start of its period, which leaves the window a whole window after it began', async function () {
+            await clock.advanceAsync(40);
+            periods.record('key');
+
+            await clock.advanceToDeadlineAsync(windowMs - 40, {
+                justBefore: () => expect(periods.msUntilAllowed('key', 1)).toBe(1),
+                atDeadline: () => expect(periods.msUntilAllowed('key', 1)).toBe(0),
+            });
+        });
+
+        it('counts each period an event happened in, the current one included, whether or not they are in a row', async function () {
+            periods.record('key');
+            await clock.advanceAsync(150);
+            periods.record('key');
+            await clock.advanceAsync(200);
+            periods.record('key');
+
+            // periods 0, 100 and 300 (none in 200); under a limit of 3, allowed again once period 0 leaves, at 1000
+            expect(periods.msUntilAllowed('key', 4)).toBe(0);
+            expect(periods.msUntilAllowed('key', 3)).toBe(650);
+        });
+
+        it('refuses a period that is not a whole number of milliseconds, at least 1', function () {
+            expect(() => new SlidingWindowRateLimiter(windowMs, clock, { periodMs: 0 })).toThrowError(/at least 1/);
+            expect(() => new SlidingWindowRateLimiter(windowMs, clock, { periodMs: 2.5 })).toThrowError(/at least 1/);
+        });
+    });
 });

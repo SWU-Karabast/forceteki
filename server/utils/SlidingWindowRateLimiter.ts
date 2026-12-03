@@ -1,6 +1,17 @@
 import { Contract } from '../game/core/utils/Contract';
 import type { IScheduler } from './IScheduler';
 
+export interface ISlidingWindowOptions {
+
+    /**
+     * Counts periods rather than events: at most one event per key in each period of this many ms, measured from the
+     * clock's zero (so an hour's period is a clock hour, UTC), and dated to the period's start. A limit then caps how
+     * many periods within the window a key can have had an event in, the current period included, and a period
+     * leaves the window a whole window after it began. Without this, every event counts, at the time it happened.
+     */
+    periodMs?: number;
+}
+
 /**
  * Caps how often something may happen, per key: at most `limit` events within any `windowMs`. An event stops counting
  * `windowMs` after it happened, so the window slides rather than resetting at fixed times.
@@ -15,11 +26,19 @@ export class SlidingWindowRateLimiter {
     /** For each key, the times of its events still inside the window, oldest first. */
     private readonly eventTimes = new Map<string, number[]>();
     private lastSweepTime: number;
+    private readonly periodMs?: number;
 
     public constructor(
         private readonly windowMs: number,
-        private readonly clock: Pick<IScheduler, 'now'>
+        private readonly clock: Pick<IScheduler, 'now'>,
+        options: ISlidingWindowOptions = {}
     ) {
+        Contract.assertTrue(
+            options.periodMs === undefined || (Number.isInteger(options.periodMs) && options.periodMs > 0),
+            `A rate limit's period must be a whole number of milliseconds, at least 1, got ${options.periodMs}`
+        );
+
+        this.periodMs = options.periodMs;
         this.lastSweepTime = clock.now();
     }
 
@@ -49,11 +68,23 @@ export class SlidingWindowRateLimiter {
         return times[times.length - limit] + this.windowMs - now;
     }
 
-    /** Records an event for `key` at the current time. Check {@link msUntilAllowed} first: this does not refuse. */
+    /**
+     * Records an event for `key` at the current time, or, with a {@link ISlidingWindowOptions.periodMs}, at the start of
+     * the current period unless `key` already has an event in it. Check {@link msUntilAllowed} first: this does not refuse.
+     */
     public record(key: string): void {
         const now = this.clock.now();
+        const eventTime = this.periodMs === undefined ? now : now - (now % this.periodMs);
+
+        // the newest event is the only one that can be in the current period; checked first because a caller counting
+        // periods may record on every call
+        const recorded = this.eventTimes.get(key);
+        if (this.periodMs !== undefined && recorded?.[recorded.length - 1] === eventTime) {
+            return;
+        }
+
         const times = this.timesInWindow(key, now);
-        times.push(now);
+        times.push(eventTime);
         this.eventTimes.set(key, times);
     }
 
