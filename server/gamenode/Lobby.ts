@@ -61,6 +61,19 @@ interface LobbySpectatorWrapper {
     user?: User;
 }
 
+/** How a scripted game (`GameServer.startScriptedGameAsync`, a test game) is played. */
+export interface IScriptedGameOptions {
+
+    /** The game's undo policy. Default `UndoMode.Free`. */
+    undoMode?: UndoMode;
+
+    /**
+     * Whether the players have action timers, running on the lobby's scheduler, with the game pushing each change to the
+     * players as a live game does. Default false: a test game is never timed and pushes nothing on its own.
+     */
+    actionTimers?: boolean;
+}
+
 /**
  * Who is watching a lobby's game, as sent to its players and spectators. It counts spectators rather than naming
  * them, so that nobody learns who is watching.
@@ -1430,11 +1443,15 @@ export class Lobby {
         logger.info('Lobby: cleaning lobby', { lobbyId: this.id });
     }
 
+    /** Sets up the lobby's game from `testSetupData`, a board in the `setupTestAsync` schema, played as `options` say. */
     public async startTestGameAsync(
         testSetupData: any,
         player1Info: Pick<IUser, 'id' | 'username'>,
-        player2Info: Pick<IUser, 'id' | 'username'>
+        player2Info: Pick<IUser, 'id' | 'username'>,
+        options: IScriptedGameOptions = {}
     ) {
+        const undoMode = options.undoMode ?? UndoMode.Free;
+
         // cardPool is a lobby setting, not a board-setup option, so it is not passed on to the test harness
         const { cardPool, ...setupData } = testSetupData;
         if (setupData.autoSingleTarget == null) {
@@ -1458,10 +1475,23 @@ export class Lobby {
             router,
             player1Info,
             player2Info,
-            UndoMode.Free,
-            legalCardTitles
+            undoMode,
+            legalCardTitles,
+            options.actionTimers
+                ? {
+                    useActionTimer: true,
+                    scheduler: this.scheduler,
+                    // the board is set up before the lobby holds the game, so nothing is pushed until it does
+                    pushUpdate: () => {
+                        if (this.game) {
+                            this.sendGameState(this.game);
+                        }
+                    },
+                }
+                : undefined
         );
 
+        this.undoMode = undoMode;
         this.replaceGame(game);
 
         for (const player of this.game.getPlayers()) {

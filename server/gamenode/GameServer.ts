@@ -18,6 +18,7 @@ import {
     PerformanceObserver
 } from 'perf_hooks';
 import { jsonOnlyLogger, logger } from '../logger';
+import type { IScriptedGameOptions } from './Lobby';
 import { Lobby, MatchmakingType } from './Lobby';
 import Socket from '../socket';
 import type { AuthenticatedUser, User } from '../utils/user/User';
@@ -2992,6 +2993,16 @@ export class GameServer {
         Contract.assertTrue(fs.existsSync(testJSONPath), `Test game setup file ${testJSONPath} doesn't exist`);
         const setupData = JSON.parse(fs.readFileSync(testJSONPath, 'utf8'));
 
+        await this.startScriptedGameAsync(setupData, order66, theWay);
+    }
+
+    /**
+     * Builds a lobby whose game is set up from `setupData` (a board in the `setupTestAsync` schema), with `player1` and
+     * `player2` seated in it, ready for their sockets to connect. `start-test-game` uses it with a file and the
+     * development accounts; the server test harness, with a board written in a spec. A test game runs free undo and has no
+     * action timers unless `options` say otherwise.
+     */
+    protected async startScriptedGameAsync(setupData: any, player1: User, player2: User, options: IScriptedGameOptions = {}): Promise<Lobby> {
         // A setup may pin a format and card pool so format-dependent behavior (e.g. "name a card" options) can be
         // tested locally. Without one, test games stay Open / Unlimited.
         const format = setupData.format != null
@@ -3016,20 +3027,22 @@ export class GameServer {
             this.testGameBuilder
         );
         try {
-            lobby.createLobbyUser(order66);
-            lobby.createLobbyUser(theWay);
+            lobby.createLobbyUser(player1);
+            lobby.createLobbyUser(player2);
             await lobby.startTestGameAsync(
                 setupData,
-                { id: order66.getId(), username: order66.getUsername() },
-                { id: theWay.getId(), username: theWay.getUsername() }
+                { id: player1.getId(), username: player1.getUsername() },
+                { id: player2.getId(), username: player2.getUsername() },
+                options
             );
         } catch (error) {
             lobby.cleanLobby();
             throw error;
         }
         this.lobbies.set(lobby.id, lobby);
-        this.setUserLobbyMapping(order66, lobby.id, UserRole.Player);
-        this.setUserLobbyMapping(theWay, lobby.id, UserRole.Player);
+        this.setUserLobbyMapping(player1, lobby.id, UserRole.Player);
+        this.setUserLobbyMapping(player2, lobby.id, UserRole.Player);
+        return lobby;
     }
 
     private getTestSetupGames() {

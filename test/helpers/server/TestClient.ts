@@ -85,8 +85,8 @@ export type IPromptState = Omit<ReturnType<PlayerPromptState['getState']>, 'butt
 };
 
 /**
- * The parts of a card in a player's hand a spec reads, as the game state carries it. Production has no type to take this
- * from: `Card.getSummary` returns `any`.
+ * The parts of a card a spec reads (in a player's hand, and for {@link TestClient.cardNamed} in play too), as the game state
+ * carries it. Production has no type to take this from: `Card.getSummary` returns `any`.
  */
 export interface IHandCard {
 
@@ -616,6 +616,23 @@ export class TestClient {
     /** The cards in this player's hand, from their latest `gamestate`. */
     public get hand(): IHandCard[] {
         return this.gameState?.players?.[this.id]?.cardPiles?.hand ?? [];
+    }
+
+    /**
+     * A card of `owner`'s by name, as this client was last sent it: in their hand, in an arena, or their base or leader. For
+     * clicking a card on a board a spec wrote (`ServerTestHarness.startScriptedGameAsync`). Throws if there is none, naming
+     * the cards there are.
+     */
+    public cardNamed(name: string, owner: TestClient = this): IHandCard {
+        const state = this.playerStateOf(owner);
+        const piles = state.cardPiles ?? {};
+        const cards: IHandCard[] = [...(piles.hand ?? []), ...(piles.groundArena ?? []), ...(piles.spaceArena ?? []), state.base, state.leader]
+            .filter((card) => card != null);
+        const card = cards.find((candidate) => candidate.name === name);
+        if (!card) {
+            throw new Error(`TestClient: user ${owner.id} has no '${name}' in hand, in play, or as their base or leader; they have ${JSON.stringify(cards.map((candidate) => candidate.name))}`);
+        }
+        return card;
     }
 
     /**
