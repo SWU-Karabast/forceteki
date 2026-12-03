@@ -8,6 +8,7 @@ import { CommandRejectedError, CommandRejectionReason, commandRejectedEvent, Gam
 import { logger } from '../logger';
 import { GameChat } from '../game/core/chat/GameChat';
 import { SpectatorView } from './SpectatorView';
+import type { ISpectatorGameState, ISpectatorLobbyState } from './SpectatorView';
 import type { IChatPlayer } from '../game/core/chat/GameChat';
 import type { User } from '../utils/user/User';
 import type { IUser } from '../Settings';
@@ -123,6 +124,32 @@ interface IBestOfThreeHistory {
 
 type IGameWinHistory = IBestOfOneHistory | IBestOfThreeHistory;
 
+/** A best-of-one's win history, as the client is sent it in the lobby state. */
+export interface IBestOfOneClientWinHistory {
+    gamesToWinMode: GamesToWinMode.BestOfOne;
+    lastWinnerId?: string;
+}
+
+/** A best-of-three's win history, as the client is sent it in the lobby state. */
+export interface IBestOfThreeClientWinHistory {
+    gamesToWinMode: GamesToWinMode.BestOfThree;
+
+    /** The current game number (1, 2, or 3) */
+    currentGameNumber: number;
+
+    /** Games won so far by each player id, including players who have won none */
+    winsPerPlayer: Record<string, number>;
+
+    /** How the set ended. Undefined if the set is ongoing. */
+    setEndResult?: IBo3SetEndResult;
+
+    /** Map of player IDs to usernames, initialized when game 1 starts */
+    playerNames?: Record<string, string>;
+}
+
+/** The `winHistory` the client is sent in the lobby state. */
+export type IClientWinHistory = IBestOfOneClientWinHistory | IBestOfThreeClientWinHistory;
+
 export interface LobbyUserWrapper extends LobbySpectatorWrapper {
     ready: boolean;
     deck?: Deck;
@@ -208,6 +235,12 @@ export class Lobby {
     private bo3LobbyLoadedAt?: Date;
     private spectatorSummaryCooldownTask?: IScheduledTask;
     private spectatorSummaryPushPending = false;
+
+    /**
+     * How spectators see the players of the lobby's latest game, by seat. Kept after the game is gone, so a spectator
+     * sent the lobby state between games is told the score by the same seats it watched.
+     */
+    private spectatorView: SpectatorView | null = null;
 
     public constructor(
         lobbyName: string,
@@ -335,7 +368,7 @@ export class Lobby {
     /**
      * Get win history data formatted for the frontend client
      */
-    private getWinHistoryForClient() {
+    private getWinHistoryForClient(): IClientWinHistory {
         if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfOne) {
             return {
                 gamesToWinMode: this.winHistory.gamesToWinMode,
@@ -359,7 +392,7 @@ export class Lobby {
         // If someone has 2 wins, the set is won - return WonTwoGames result
         // Otherwise, use the stored setEndResult (which may indicate concede/timeout)
         const hasWinner = Object.values(winsPerPlayer).some((wins) => wins >= 2);
-        const setEndResult = hasWinner
+        const setEndResult: IBo3SetEndResult = hasWinner
             ? { endedReason: Bo3SetEndedReason.WonTwoGames }
             : this.winHistory.setEndResult;
 
@@ -1371,6 +1404,9 @@ export class Lobby {
             this.game.dispose();
         }
         this.game = game;
+        if (game) {
+            this.spectatorView = SpectatorView.of(game);
+        }
     }
 
     public cleanLobby(): void {
@@ -2245,8 +2281,19 @@ export class Lobby {
     }
 
     /** What the lobby sends as `gamestate` to one spectator: as for a player, but seen through {@link SpectatorView}. */
-    private buildSpectatorGameState(game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary) {
-        return { ...SpectatorView.of(game).gameState(game.getState(spectatorId)), spectatorSummary };
+    private buildSpectatorGameState(game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary): ISpectatorGameState & { spectatorSummary: ISpectatorSummary } {
+        return { ...this.getSpectatorView().gameState(game.getState(spectatorId)), spectatorSummary };
+    }
+
+    /** What the lobby sends as `lobbystate` to a spectator: only what its client reads, seen through {@link SpectatorView}. */
+    private buildSpectatorLobbyState(): ISpectatorLobbyState {
+        return this.getSpectatorView().lobbyState(this.getLobbyState());
+    }
+
+    /** There is a spectator only once a game has started, and so a view of its players. */
+    private getSpectatorView(): SpectatorView {
+        Contract.assertNotNullLike(this.spectatorView, 'Lobby: a spectator is being sent a state before any game has started');
+        return this.spectatorView;
     }
 
     public getSpectatorSummary(): ISpectatorSummary {
@@ -2300,7 +2347,7 @@ export class Lobby {
     }
 
     private sendLobbyStateToSpectator(socket: Socket): void {
-        socket.send('lobbystate', this.getLobbyState());
+        socket.send('lobbystate', this.buildSpectatorLobbyState());
     }
 
     public handleGameEnd(game: Game): void {
@@ -2579,7 +2626,7 @@ export class Lobby {
 
     /** {@link retransmitGameMessages} for a spectator: the messages are always seen through {@link SpectatorView}. */
     private retransmitGameMessagesToSpectator(socket: Socket, startIndex: number, endIndex: number): void {
-        this.sendRetransmitResponse(socket, startIndex, endIndex, (messages) => SpectatorView.of(this.game).messages(messages));
+        this.sendRetransmitResponse(socket, startIndex, endIndex, (messages) => this.getSpectatorView().messages(messages));
     }
 
     /** Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. */
