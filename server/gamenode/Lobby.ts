@@ -1516,6 +1516,7 @@ export class Lobby {
                 game.attachLobbyUser(user.id, user.socket.user);
             });
             await game.initialiseAsync();
+            this.recordGamePlayedByPlayers();
             this.sendLobbyState(true);
             this.sendGameState(game);
         } catch (error) {
@@ -1536,6 +1537,23 @@ export class Lobby {
                     logger.error('Lobby: error sending game start error to discord', { error: { message: e.message, stack: e.stack }, lobbyId: this.id });
                 });
             }
+        }
+    }
+
+    /**
+     * Records on each player's account that it has played a game ({@link UserFactory.recordGamePlayedAsync}), without
+     * holding up the game: a failed write is logged and tried again when the player next starts one.
+     */
+    private recordGamePlayedByPlayers(): void {
+        for (const user of this.users) {
+            this.server.getUserFactory().recordGamePlayedAsync(user.socket.user)
+                .catch((error) => {
+                    logger.error('Lobby: error recording that a player has played a game', {
+                        error: { message: error.message, stack: error.stack },
+                        lobbyId: this.id,
+                        userId: user.id,
+                    });
+                });
         }
     }
 

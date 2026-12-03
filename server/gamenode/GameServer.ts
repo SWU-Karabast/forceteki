@@ -97,6 +97,7 @@ import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
 import { minimumSchedulerDelayMs } from '../utils/IScheduler';
 import { RealScheduler } from '../utils/RealScheduler';
 import { SchedulerTaskScope } from '../utils/SchedulerTaskScope';
+import { SlidingWindowRateLimiter } from '../utils/SlidingWindowRateLimiter';
 import type { IGameNodeConfig } from './GameNodeConfig';
 import type { IHttpClient } from '../utils/IHttpClient';
 import { RealHttpClient } from '../utils/RealHttpClient';
@@ -219,6 +220,21 @@ interface GCPerformanceEntry {
     };
 }
 
+/**
+ * How many games one account may start spectating within a window, counted on `POST /api/spectate-game`. Every
+ * successful registration counts, including another for a game the account is already spectating. A refresh does not
+ * register again (its socket reconnects to the game it is registered for), so it does not count.
+ */
+const spectatorJoinLimits = {
+    windowMs: 10 * 60 * 1000,
+
+    /** For an account that has played a game ({@link User.hasPlayedGame}). */
+    perWindow: 15,
+
+    /** For an account that has not. */
+    perWindowBeforeFirstGame: 5,
+} as const;
+
 export class GameServer {
     private static readonly DOCKER_CARD_DATA_PATH = '/app/data';
 
@@ -317,6 +333,7 @@ export class GameServer {
     protected readonly lobbies = new Map<string, Lobby>();
     private readonly playerMatchmakingDisconnectedTime = new Map<string, Date>();
     private readonly userLobbyMap = new Map<string, ILobbyMapping>();
+    private readonly spectatorJoins: SlidingWindowRateLimiter;
     private readonly dailyActiveUserIds = new Set<string>();
     public swuStatsTokenMapping = new Map<string, IToken>();
     public swuBaseTokenMapping = new Map<string, IToken>();
@@ -420,6 +437,7 @@ export class GameServer {
         this.config = config;
         this.httpClient = httpClient;
         this.queue = new QueueHandler(this.scheduler, config);
+        this.spectatorJoins = new SlidingWindowRateLimiter(spectatorJoinLimits.windowMs, this.scheduler);
         this.httpServer = server;
         this.cardDataGetter = cardDataGetter;
         this.testGameBuilder = testGameBuilder;
@@ -607,6 +625,18 @@ export class GameServer {
                     });
                 }
 
+                // checked before anything below changes the user's state, so a refused request changes nothing
+                const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), this.spectatorJoinLimitFor(user));
+                if (waitMs > 0) {
+                    logger.warn(`GameServer (spectate-game): User ${user.getId()} refused, over the spectator join limit`, { userId: user.getId() });
+                    const waitMinutes = Math.ceil(waitMs / (60 * 1000));
+                    res.set('Retry-After', String(Math.ceil(waitMs / 1000)));
+                    return res.status(429).json({
+                        success: false,
+                        message: `You have started spectating too many games recently. You can spectate another game in ${waitMinutes} ${waitMinutes === 1 ? 'minute' : 'minutes'}.`
+                    });
+                }
+
                 // if they are in a game already we give them 403 forbidden
                 if (!this.canUserJoinNewLobby(user)) {
                     logger.error(`GameServer (spectate-game): User ${user.getId()} attempted to spectate a game while playing a game`);
@@ -625,6 +655,7 @@ export class GameServer {
 
                 // Register this user as a spectator for the game
                 this.setUserLobbyMapping(user, lobby.id, UserRole.Spectator);
+                this.spectatorJoins.record(user.getId());
                 return res.status(200).json({ success: true });
             } catch (err) {
                 logger.error('GameServer (spectate-game) Server error: ', err);
@@ -2661,6 +2692,11 @@ export class GameServer {
 
     private setUserLobbyMapping(user: User, lobbyId: string, role: UserRole): void {
         this.userLobbyMap.set(user.getId(), { lobbyId, role, isAuthenticated: user.isAuthenticatedUser() });
+    }
+
+    /** How many games `user` may start spectating within {@link spectatorJoinLimits}' window. */
+    private spectatorJoinLimitFor(user: User): number {
+        return user.hasPlayedGame() ? spectatorJoinLimits.perWindow : spectatorJoinLimits.perWindowBeforeFirstGame;
     }
 
     /**

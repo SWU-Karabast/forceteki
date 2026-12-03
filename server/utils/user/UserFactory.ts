@@ -1,4 +1,5 @@
 import { AnonymousUser, AuthenticatedUser } from './User';
+import type { User } from './User';
 import { logger } from '../../logger';
 import { v4 as uuid, validate as isUuid } from 'uuid';
 import jwt from 'jsonwebtoken';
@@ -186,6 +187,23 @@ export class UserFactory {
     public async recordLoginAsync(userId: string): Promise<void> {
         const dbService = await this.dbServicePromise;
         await dbService.recordNewLoginAsync(userId);
+    }
+
+    /**
+     * Records that `user` has been a player in a game that started, which lifts the stricter spectator join limit on
+     * an account that has not played. Writes only when the account records that it has not played: an account without
+     * the record predates it and already counts as having played, and an anonymous user has no account.
+     */
+    public async recordGamePlayedAsync(user: User): Promise<void> {
+        if (!(user instanceof AuthenticatedUser) || user.hasPlayedGame()) {
+            return;
+        }
+
+        await this.updateProfileAsync(user.getId(), { hasPlayedGame: true });
+
+        // a lobby keeps this object for its whole match, so a rematch does not write again
+        user.userData.hasPlayedGame = true;
+        logger.info(`UserFactory: recorded the first game of user ${user.getId()}`, { userId: user.getId() });
     }
 
     /**
@@ -760,6 +778,7 @@ export class UserFactory {
             moderation: null,
             undoPopupSeenDate: null,
             timerPopupSeenDate: null,
+            hasPlayedGame: false,
         };
 
         // Nothing refers to a new account until the OAuth link is written, and that is done last. If an earlier

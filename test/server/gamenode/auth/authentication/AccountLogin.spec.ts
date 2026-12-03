@@ -90,6 +90,14 @@ describe('Account login', function () {
                 expect(response.body.user.preferences).toEqual(getDefaultPreferences());
             });
 
+            it('records that the account has not played a game yet', async function () {
+                const { harness } = contextRef;
+
+                const response = await signInAsync(harness, identity);
+
+                expect(harness.db.profiles.get(response.body.user.id).hasPlayedGame).toBeFalse();
+            });
+
             it('records the first sync of the new account as a login', async function () {
                 const { harness } = contextRef;
 
