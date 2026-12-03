@@ -1,6 +1,7 @@
 import type { Attrs, Board, Entity } from '@swupgn/format';
 import type { Attack } from '../attack/Attack';
 import type { Card } from '../card/Card';
+import type { IPlayableOrDeployableCard } from '../card/baseClasses/PlayableOrDeployableCard';
 import type { Game } from '../Game';
 import type { Player } from '../Player';
 import type { Zone } from '../../Interfaces';
@@ -42,6 +43,13 @@ interface IPlacedZone {
     /** The zone's cards then, in its order: a copy, since the engine may change the array it handed out in place. */
     readonly cards: Card[];
 
+    /**
+     * The array the zone's `cards` returned then. A zone whose cards are a readonly state array (`SimpleZone`: the arenas,
+     * hand, discard, resource row, capture and set-aside zones) replaces that array on every change, so the same array
+     * means the same cards; a zone that builds a new array on each read (the base zone, a deck) is compared card by card.
+     */
+    held: readonly Card[] | null;
+
     /** The groups counted then, each by the number that names it. */
     readonly groups: number[];
 
@@ -58,8 +66,8 @@ interface IPlacedZone {
  * memory, not rollback state: `invalidate()` drops it after a rollback or a baseline restart.
  *
  * A card is re-read when:
- * - it was marked dirty (it changed zone, it was shown, it was exhausted or readied, its ability limit changed, or a
- *   resolved event named it), or it holds or is held by such a card, now or at its last projection,
+ * - it was marked dirty (it changed zone, it was shown, its ability limit changed, or a resolved event named it), or it
+ *   holds or is held by such a card, now or at its last projection,
  * - it is a deck card someone is looking at (its key and entity id change only when it enters a deck, which marks it,
  *   or on a rollback or baseline restart, which invalidate the cache),
  * - the ongoing-effect engine changed what it applies since the last projection, and the card is in play, or an
@@ -68,6 +76,11 @@ interface IPlacedZone {
  * A phase or round change reads no card by itself: what it changes is marked where it changes (readying, limit resets,
  * effects ending). A clean cached card's zone is not read again: a zone change passes the zone hook, which marks it.
  *
+ * A card that was only exhausted or readied (`markExhaustedChanged`, and nothing above) has its cached entity's
+ * `exhausted` set again, not every attribute read: nothing else on it changes with its ready state, except through an
+ * ongoing effect, and an effect change reads the cards in play again. A card that is read again and comes out the same
+ * keeps its cached entity: the diff skips it, and its zone's places are not counted again for it.
+ *
  * `g`, `p1`, `p2` and the effect entities are re-projected every time (they are cheap); one equal to its last
  * projection keeps that object, so the diff skips it.
  *
@@ -75,13 +88,36 @@ interface IPlacedZone {
  * engine zone that holds entities is compared with its cards at the last count on every projection, and counted again
  * only when they differ or when one of its cards was read again or lost its entity (`assignChangedPlaces`).
  *
- * Only the cards that have entities, and the marked ones, are visited (`cardsToVisit`): a deck card nobody sees is
- * never touched. A projection that reads every card walks `game.allCards` and rebuilds the cache. `lastChanged` names
- * the entities written anew or removed since the board the writer last committed, so it diffs only those.
+ * Only the cards that can have changed are visited (`cardsToVisit`): the marked ones, the deck cards someone is or
+ * was looking at, the captives (their captor's leaving play changes them with no hook), the cards holding or held by
+ * a marked card (`spreadDirtyToParentsAndChildren`), and every card with an entity when the ongoing effects changed. A
+ * deck card nobody sees is never touched, and a clean card is not visited at all: the card entities are kept between
+ * projections (`cardEntities`) and only the visited ones are written, so a projection costs what changed, not the
+ * board. A projection that reads every card walks `game.allCards` and rebuilds the cache. `lastChanged` names the
+ * entities written anew or removed since the board the writer last committed, so it diffs only those.
  */
 export class BoardProjector {
     private readonly cache = new Map<Card, ICachedCard>();
+
+    /**
+     * The last projected board's entities, by id: kept between projections and written only where an entity changed
+     * (`projectChanges`), so a projection costs what changed, not the board. `project()` returns a copy.
+     */
+    private live: Record<string, Entity> = {};
+
+    /** `live` as a board, the same object every time: the writer diffs against it and reads it before the next projection. */
+    private readonly liveBoard: Board = { seq: null, entities: this.live };
+
+    /** The cached cards each card held at their last projection (`ICachedCard.parent`): a marked card's children are read too. */
+    private readonly childrenOf = new Map<Card, Set<Card>>();
+
+    /** The cached cards in a deck (a look) and in a capture zone: visited on every projection. */
+    private readonly cachedDeckCards = new Set<Card>();
+    private readonly cachedCaptives = new Set<Card>();
     private readonly dirty = new Set<Card>();
+
+    /** Cards exhausted or readied since the last projection: only their `exhausted` is read again, unless they are dirty. */
+    private readonly exhaustChanged = new Set<Card>();
 
     /** The id of the entity each card last stopped having. */
     private readonly retired = new WeakMap<Card, number>();
@@ -106,6 +142,9 @@ export class BoardProjector {
     private lastAttack: Attack | null = null;
     private lastAttackCards: readonly Card[] = [];
     private readonly reread = new Set<Card>();
+
+    /** The cards whose entity this projection wrote as a new object, which no earlier board holds. */
+    private readonly fresh = new Set<Card>();
     private changed: Set<string> | null = null;
     private committed = false;
     private visitedCards: Iterable<Card> = [];
@@ -188,6 +227,18 @@ export class BoardProjector {
         this.dirty.add(card);
     }
 
+    /**
+     * The card was exhausted or readied: read its `exhausted` again at the next projection. A card with no entity yet,
+     * or none with an `exhausted` attribute, is read in full.
+     */
+    public markExhaustedChanged(card: Card): void {
+        if (this.cache.has(card)) {
+            this.exhaustChanged.add(card);
+        } else {
+            this.dirty.add(card);
+        }
+    }
+
     /** The card's ability limit changed: read it, and the effect entities, at the next projection. */
     public markLimitChanged(card: Card): void {
         this.dirty.add(card);
@@ -196,10 +247,11 @@ export class BoardProjector {
 
     /** Forgets every cached entity: the next projection reads every card. */
     public invalidate(): void {
-        this.cache.clear();
+        this.clearCache();
         this.changed = null;
         this.committed = false;
         this.dirty.clear();
+        this.exhaustChanged.clear();
         this.rereadAll = true;
         this.lastAlwaysProjected.clear();
         this.lastEffectSources.clear();
@@ -210,8 +262,19 @@ export class BoardProjector {
         this.placesSpanZones = false;
     }
 
-    /** `ending` selects the looks that end with this board: their deck cards are left out. */
+    /**
+     * The board now, as a new object (for specs, and the writer's check against `projectFull`). `ending` selects the
+     * looks that end with this board: their deck cards are left out.
+     */
     public project(ending: LookFilter | null = null): Board {
+        return { seq: null, entities: { ...this.projectChanges(ending).entities } };
+    }
+
+    /**
+     * Brings the live board up to date and returns it: the same object every time, changed in place, so it holds only
+     * until the next projection. `lastChanged` names what changed since the last commit. `ending` as in `project()`.
+     */
+    public projectChanges(ending: LookFilter | null = null): Board {
         const players = this.game.getPlayers();
         const seatOf: SeatOf = (player) => seatAmong(players, player);
         const abilityUsesOfCard = (card: Card) => abilityUsesOf(card, players);
@@ -222,7 +285,6 @@ export class BoardProjector {
         const effectsChanged = effectChange !== this.lastEffectChange;
         this.markAttackChange();
 
-        const entities = this.seatAndGameEntities(players, seatOf);
         if (this.committed) {
             this.changed = new Set<string>();
             this.committed = false;
@@ -232,20 +294,25 @@ export class BoardProjector {
         }
         const changed = this.changed;
         this.reread.clear();
+        this.fresh.clear();
         // a card entity that appeared, went or took a new id changes the effect entities that name it
         let cardEntitiesChanged = all;
         let cards: Iterable<Card>;
         if (all) {
             // every card is read and the cache rebuilt, so an entry for a card no longer in the game does not linger
-            this.cache.clear();
+            this.clearCache();
+            this.lastAlwaysProjected.clear();
             const allCards = this.game.allCards;
             this.rememberCardOrder(allCards);
             cards = allCards;
         } else {
-            const visit = this.cardsToVisit(audiences);
+            const visit = this.cardsToVisit(audiences, effectsChanged);
             this.spreadDirtyToParentsAndChildren(visit);
             cards = this.inProjectionOrder(visit);
         }
+
+        const entities = this.live;
+        this.addSeatAndGameEntities(entities, players, seatOf);
 
         let visited = 0;
         for (const card of cards) {
@@ -257,16 +324,22 @@ export class BoardProjector {
                 !all && cached !== undefined && cached.zone !== 'deck' && !this.dirty.has(card) &&
                 !(effectsChanged && (inPlayZones.has(cached.zone) || cached.affected || card.hasAnyOngoingEffect()))
             ) {
-                entities[cached.idKey] = cached.entity;
-                if (countSwuPgnWriterStats) {
-                    swuPgnWriterStats.cardsReused++;
+                if (this.exhaustChanged.has(card) && cached.entity.a.exhausted !== undefined && card.canBeExhausted()) {
+                    this.patchExhausted(card, cached, changed);
+                    continue;
                 }
-                continue;
+                if (!this.exhaustChanged.has(card)) {
+                    // its entity is already in `cardEntities`
+                    if (countSwuPgnWriterStats) {
+                        swuPgnWriterStats.cardsReused++;
+                    }
+                    continue;
+                }
             }
             const zone = zoneOfEntity(card, audiences);
             if (zone === null) {
                 if (cached !== undefined) {
-                    this.cache.delete(card);
+                    this.uncache(card, cached);
                     this.retired.set(card, cached.id);
                     this.markPlacesStale(cached.engineZone);
                     changed?.add(cached.idKey);
@@ -276,38 +349,54 @@ export class BoardProjector {
             }
             // a card with an entity is in a zone (`zoneOfEntity`)
             const engineZone = card.zone;
-            this.markPlacesStale(engineZone);
-            if (cached !== undefined && cached.engineZone !== engineZone) {
-                this.markPlacesStale(cached.engineZone);
-            }
             const key = this.state.cardKey(card);
             const parent = parentOf(card);
             // projected before its own id is taken, as `projectCards` does, so a new parent's id comes first in both paths
             const entity = projectCardEntity(card, zone, this.state, seatOf, abilityUsesOfCard, audiences, parent);
             const id = this.state.entityIdFor(key);
+            this.reread.add(card);
+            if (countSwuPgnWriterStats) {
+                swuPgnWriterStats.cardsRead++;
+            }
+            if (cached !== undefined && cached.id === id && cached.engineZone === engineZone) {
+                // read again and the same: the cached entity stays, with its place, which the zone's order decides
+                // (`assignChangedPlaces` compares it), since its group (zone, seat, parent) is the cached one's
+                entity.a.pos = cached.entity.a.pos;
+                if (sameValue(entity, cached.entity)) {
+                    const affected = card.hasAnyOngoingEffect();
+                    const parentCard = parent?.card ?? null;
+                    if (affected !== cached.affected || parentCard !== cached.parent) {
+                        this.recache(card, cached, { ...cached, affected, parent: parentCard });
+                    }
+                    continue;
+                }
+            }
+            this.markPlacesStale(engineZone);
+            if (cached !== undefined && cached.engineZone !== engineZone) {
+                this.markPlacesStale(cached.engineZone);
+            }
             const idKey = cached !== undefined && cached.id === id ? cached.idKey : String(id);
             if (cached === undefined || cached.id !== id) {
                 cardEntitiesChanged = true;
                 if (cached !== undefined) {
                     changed?.add(cached.idKey);
+                    this.removeEntity(cached.idKey);
                 }
             }
             changed?.add(idKey);
-            this.cache.set(card, {
+            this.recache(card, cached, {
                 key, id, idKey, zone, engineZone, entity, parent: parent?.card ?? null, affected: card.hasAnyOngoingEffect()
             });
-            this.reread.add(card);
-            entities[idKey] = entity;
-            if (countSwuPgnWriterStats) {
-                swuPgnWriterStats.cardsRead++;
-            }
+            this.fresh.add(card);
+            this.live[idKey] = entity;
         }
 
-        this.assignChangedPlaces(entities, changed);
+        this.assignChangedPlaces(changed);
 
         this.addTurnState(entities.g, seatOf, (card) => this.cache.get(card)?.id);
 
         this.dirty.clear();
+        this.exhaustChanged.clear();
         this.rereadAll = false;
         this.lastEffectChange = effectChange;
         this.visitedCards = cards;
@@ -321,7 +410,81 @@ export class BoardProjector {
         this.limitChanged = false;
         this.lastEffectIds = effectIds;
         this.keepUnchangedAlwaysProjected(entities, ['g', 'p1', 'p2', ...effectIds], changed);
-        return { seq: null, entities };
+        return this.liveBoard;
+    }
+
+    /**
+     * A card that was only exhausted or readied: its cached entity with `exhausted` read again, a new object when it
+     * changed. Its zone, seat and parent did not change, so neither did its place.
+     */
+    private patchExhausted(card: IPlayableOrDeployableCard, cached: ICachedCard, changed: Set<string> | null): void {
+        this.reread.add(card);
+        const exhausted = card.exhausted;
+        if (exhausted === cached.entity.a.exhausted) {
+            return;
+        }
+        const entity: Entity = { ...cached.entity, a: { ...cached.entity.a, exhausted } };
+        this.cache.set(card, { ...cached, entity });
+        this.fresh.add(card);
+        this.live[cached.idKey] = entity;
+        changed?.add(cached.idKey);
+    }
+
+    /** Empties the cache and what is kept with it: the card entities and the indexes of the cached cards. */
+    private clearCache(): void {
+        this.cache.clear();
+        this.live = {};
+        this.liveBoard.entities = this.live;
+        this.childrenOf.clear();
+        this.cachedDeckCards.clear();
+        this.cachedCaptives.clear();
+    }
+
+    /** Caches the card's entity as `next`, keeping the indexes of the cached cards; `cached` is its entry before. */
+    private recache(card: Card, cached: ICachedCard | undefined, next: ICachedCard): void {
+        if (cached !== undefined && (cached.parent !== next.parent || cached.zone !== next.zone)) {
+            this.unindex(card, cached);
+        }
+        if (cached === undefined || cached.parent !== next.parent || cached.zone !== next.zone) {
+            if (next.parent !== null) {
+                let children = this.childrenOf.get(next.parent);
+                if (children === undefined) {
+                    children = new Set();
+                    this.childrenOf.set(next.parent, children);
+                }
+                children.add(card);
+            }
+            if (next.zone === 'deck') {
+                this.cachedDeckCards.add(card);
+            } else if (next.zone === 'captured') {
+                this.cachedCaptives.add(card);
+            }
+        }
+        this.cache.set(card, next);
+    }
+
+    /** The card no longer has an entity: forgets its cache entry, its indexes and its entity. */
+    private uncache(card: Card, cached: ICachedCard): void {
+        this.unindex(card, cached);
+        this.cache.delete(card);
+        this.removeEntity(cached.idKey);
+    }
+
+    private removeEntity(idKey: string): void {
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+        delete this.live[idKey];
+    }
+
+    private unindex(card: Card, cached: ICachedCard): void {
+        if (cached.parent !== null) {
+            const children = this.childrenOf.get(cached.parent);
+            children?.delete(card);
+            if (children?.size === 0) {
+                this.childrenOf.delete(cached.parent);
+            }
+        }
+        this.cachedDeckCards.delete(card);
+        this.cachedCaptives.delete(card);
     }
 
     /** A card with an entity was read again in the engine zone, or lost its entity there: its places are counted again. */
@@ -331,7 +494,7 @@ export class BoardProjector {
             placed.stale = true;
             return;
         }
-        const added: IPlacedZone = { zone, cards: [], groups: [], stale: true };
+        const added: IPlacedZone = { zone, cards: [], held: null, groups: [], stale: true };
         this.placedZones.set(zone, added);
         this.placedZoneList.push(added);
     }
@@ -346,11 +509,11 @@ export class BoardProjector {
      * That counts each zone by itself, which is `assignPlaces` as long as no group has entities in two engine zones.
      * When one does, every zone is counted together, as `projectFull` counts them.
      */
-    private assignChangedPlaces(entities: Board['entities'], changed: Set<string> | null): void {
+    private assignChangedPlaces(changed: Set<string> | null): void {
         const entityOf = (card: Card): Entity | undefined => this.cache.get(card)?.entity;
         const place = (card: Card, entity: Entity, pos: number): void => {
-            if (this.reread.has(card)) {
-                // read anew on this pass, so no earlier board holds this object
+            if (this.fresh.has(card)) {
+                // written anew on this pass, so no earlier board holds this object
                 entity.a.pos = pos;
                 return;
             }
@@ -360,7 +523,7 @@ export class BoardProjector {
             }
             const moved: Entity = { ...entity, a: { ...entity.a, pos } };
             this.cache.set(card, { ...cached, entity: moved });
-            entities[cached.idKey] = moved;
+            this.live[cached.idKey] = moved;
             changed?.add(cached.idKey);
         };
 
@@ -373,6 +536,11 @@ export class BoardProjector {
         let kept = 0;
         for (const placed of list) {
             const held = placed.zone.cards;
+            if (!placed.stale && held === placed.held) {
+                list[kept++] = placed;
+                continue;
+            }
+            placed.held = held;
             if (placed.stale || !sameCards(placed.cards, held)) {
                 const found = this.countZonePlaces(placed, held, entityOf, place);
                 if (found === null) {
@@ -472,6 +640,9 @@ export class BoardProjector {
         for (const id of this.lastAlwaysProjected.keys()) {
             if (!now.has(id)) {
                 changed?.add(id);
+                if (entities === this.live) {
+                    this.removeEntity(id);
+                }
             }
         }
         this.lastAlwaysProjected = now;
@@ -503,6 +674,12 @@ export class BoardProjector {
         };
     }
 
+    private addSeatAndGameEntities(entities: Board['entities'], players: readonly Player[], seatOf: SeatOf): void {
+        entities.g = this.projectGame(seatOf);
+        entities.p1 = this.projectSeat(players[0]);
+        entities.p2 = this.projectSeat(players[1]);
+    }
+
     private seatAndGameEntities(players: readonly Player[], seatOf: SeatOf): Board['entities'] {
         return {
             g: this.projectGame(seatOf),
@@ -527,21 +704,34 @@ export class BoardProjector {
     }
 
     /**
-     * The cards a projection that reuses entities must visit: every card with an entity (it may lose it, or have
-     * changed), every card marked dirty (it may have gained one: it entered a zone or was shown), and the deck cards
-     * someone is looking at. A deck card with no entity is not visited: it can gain one only by leaving the deck, or by
-     * being looked at, both of which mark it.
+     * The cards a projection that reuses entities must visit: every card marked dirty or exhausted (it may have gained
+     * an entity, lost it or changed), the deck cards someone is looking at and those that had an entity as such (a look
+     * that ends takes it away), the captives (`spreadDirtyToParentsAndChildren` checks their captor), and every card
+     * with an entity when the ongoing effects changed. A card with an entity that is none of these is clean: its entity
+     * stays as it is in `cardEntities`. A deck card with no entity is not visited: it can gain one only by leaving the
+     * deck, or by being looked at, both of which mark it.
      */
-    private cardsToVisit(audiences: ICardAudiences): Set<Card> {
+    private cardsToVisit(audiences: ICardAudiences, effectsChanged: boolean): Set<Card> {
         const visit = this.visit;
         visit.clear();
-        for (const card of this.cache.keys()) {
-            visit.add(card);
+        if (effectsChanged) {
+            for (const card of this.cache.keys()) {
+                visit.add(card);
+            }
         }
         for (const card of this.dirty) {
             visit.add(card);
         }
+        for (const card of this.exhaustChanged) {
+            visit.add(card);
+        }
         for (const card of audiences.viewedDeckCards) {
+            visit.add(card);
+        }
+        for (const card of this.cachedDeckCards) {
+            visit.add(card);
+        }
+        for (const card of this.cachedCaptives) {
             visit.add(card);
         }
         return visit;
@@ -612,47 +802,59 @@ export class BoardProjector {
 
     /**
      * Marks dirty every card that holds or is held by a dirty card, now or at its last projection, until no more change:
-     * an upgrade changes its unit's stats, and a unit that moves takes its upgrades and captives with it.
+     * an upgrade changes its unit's stats, and a unit that moves takes its upgrades and captives with it. Each card it
+     * marks is added to `visit`.
+     *
+     * A clean cached card outside a capture zone holds what it held at its last projection: attaching and detaching
+     * pass a zone hook or an event that names the card, which marks it. So the cards a dirty card held are found by
+     * their cached parent (`childrenOf`). A captive is held by its captor only while the captor is in play
+     * (`parentOf`), which can change with no event naming the captive, so every cached captive is checked against its
+     * captor now as well.
      */
     private spreadDirtyToParentsAndChildren(visit: Set<Card>): void {
         if (this.dirty.size === 0) {
             return;
         }
-        // a card that holds or is held by another is in play or captured, so it has an entity or was marked: it is visited
-        let grew = true;
-        while (grew) {
-            grew = false;
-            for (const card of visit) {
-                const cached = this.cache.get(card);
-                const old = cached?.parent ?? null;
-                if (cached !== undefined && cached.zone !== 'captured' && !this.dirty.has(card)) {
-                    // a clean card outside a capture zone holds what it held at its last projection: attaching and
-                    // detaching pass a zone hook or an event that names the card, which marks it. A captive is held by
-                    // its captor only while the captor is in play (`parentOf`), which can change with no event naming
-                    // the captive, so a captive is checked below
-                    if (old !== null && this.dirty.has(old)) {
-                        this.dirty.add(card);
-                        grew = true;
-                    }
-                    continue;
-                }
+        const work: Card[] = [...this.dirty];
+        const mark = (card: Card): void => {
+            if (!this.dirty.has(card)) {
+                this.dirty.add(card);
+                visit.add(card);
+                work.push(card);
+            }
+        };
+        let captivesChanged = true;
+        while (captivesChanged) {
+            while (work.length > 0) {
+                const card = work.pop();
+                const old = this.cache.get(card)?.parent ?? null;
                 // a token removed from the game has no zone, and no parent now
                 const inGame = card.zone != null;
-                if (old === null && (!inGame || !canHaveParent(card))) {
+                if (old !== null || (inGame && canHaveParent(card))) {
+                    const parent = inGame ? parentOf(card)?.card ?? null : null;
+                    if (parent !== null) {
+                        mark(parent);
+                    }
+                    if (old !== null) {
+                        mark(old);
+                    }
+                }
+                const children = this.childrenOf.get(card);
+                if (children !== undefined) {
+                    for (const child of children) {
+                        mark(child);
+                    }
+                }
+            }
+            captivesChanged = false;
+            for (const captive of this.cachedCaptives) {
+                if (this.dirty.has(captive) || captive.zone == null) {
                     continue;
                 }
-                const parent = inGame ? parentOf(card)?.card ?? null : null;
-                if (this.dirty.has(card)) {
-                    for (const holder of [parent, old]) {
-                        if (holder !== null && !this.dirty.has(holder)) {
-                            this.dirty.add(holder);
-                            grew = true;
-                            visit.add(holder); // a Set visits what is added while it is iterated
-                        }
-                    }
-                } else if ((parent !== null && this.dirty.has(parent)) || (old !== null && this.dirty.has(old))) {
-                    this.dirty.add(card);
-                    grew = true;
+                const parent = parentOf(captive)?.card ?? null;
+                if (parent !== null && this.dirty.has(parent)) {
+                    mark(captive);
+                    captivesChanged = true;
                 }
             }
         }

@@ -69,6 +69,12 @@ const eventBookkeepingKeys: ReadonlySet<string> = new Set([
     'replacementEvents', 'resolutionStatus', '_window', '_replacesEvent', '_eventId'
 ]);
 
+/**
+ * The events that only exhaust or ready their `card`: every change to a card's ready state passes the exhausted hook
+ * (`onCardExhaustedChanged`), so the card they name needs only its `exhausted` read again, not a full read.
+ */
+const readyStateEvents: ReadonlySet<string> = new Set([EventName.OnCardExhausted, EventName.OnCardReadied]);
+
 function isCardValue(value: unknown): value is Card {
     return typeof value === 'object' && value !== null && typeof (value as { isCard?: unknown }).isCard === 'function' && (value as Card).isCard();
 }
@@ -268,9 +274,11 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
 
     /** `Game.continue()` is about to run the pipeline after input: the game is no longer at the last step. */
     public onContinue(): void {
-        this.guard('continue', () => {
+        try {
             this.state.atStep = false;
-        });
+        } catch (error) {
+            this.reportError('continue', error);
+        }
     }
 
     /**
@@ -296,11 +304,15 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         });
     }
 
+    // the hooks the engine calls most catch their own errors rather than going through `guard`, which builds a closure
+    // on every call
     public onCardEnteredZone(card: Card, zoneName: ZoneName): void {
-        this.guard('zone entry', () => {
+        try {
             this.projector.markDirty(card);
             this.audiences.onCardEnteredZone(card, zoneName);
-        });
+        } catch (error) {
+            this.reportError('zone entry', error);
+        }
     }
 
     /**
@@ -316,14 +328,20 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
     }
 
     public onAbilityLimitChanged(card: Card): void {
-        this.guard('ability limit', () => this.projector.markLimitChanged(card));
+        try {
+            this.projector.markLimitChanged(card);
+        } catch (error) {
+            this.reportError('ability limit', error);
+        }
     }
 
     public onCardExhaustedChanged(card: Card): void {
-        this.guard('exhausted state', () => {
-            this.projector.markDirty(card);
+        try {
+            this.projector.markExhaustedChanged(card);
             this.recorder?.onExhaustedChanged(card);
-        });
+        } catch (error) {
+            this.reportError('exhausted state', error);
+        }
     }
 
     /**
@@ -356,7 +374,8 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
             this.resyncAfterRestore();
             // while the board is still the one before this flush: the blocks name what was on it
             this.blocks?.prepare();
-            const dirty = this.projector.project(ending);
+            // the live board, changed in place: diffed over what changed, and read only until the next projection
+            const dirty = this.checkProjections ? this.projector.project(ending) : this.projector.projectChanges(ending);
             const next = this.checkProjections ? this.checkedAgainstFull(dirty, ending) : dirty;
             // a board the check replaced with the full one shares no objects with the cache: diff all of it
             const changed = next === dirty ? this.projector.lastChanged : null;
@@ -378,7 +397,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
             for (const record of records) {
                 this._records.push(record);
             }
-            this.prev = next;
+            this.commitBoard(next, changed);
             this.projector.commit();
             this.state.recordsLength = this._records.length;
             flushed = true;
@@ -387,6 +406,28 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         }
         if (flushed && ending !== null) {
             this.guard('end of looks', () => this.audiences.endLooks(ending));
+        }
+    }
+
+    /**
+     * `next` is now the board the records describe (`prev`). Only the entities in `changed` can differ from `prev`'s,
+     * so only those are written into it; with no `changed` (every entity may differ), `prev` becomes a copy of `next`,
+     * which may be the projector's live board, changed in place by the next projection.
+     */
+    private commitBoard(next: Board, changed: ReadonlySet<string> | null): void {
+        if (changed === null) {
+            this.prev = { seq: next.seq, entities: { ...next.entities } };
+            return;
+        }
+        const entities = this.prev.entities;
+        for (const id of changed) {
+            const entity = next.entities[id];
+            if (entity === undefined) {
+                // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+                delete entities[id];
+            } else {
+                entities[id] = entity;
+            }
         }
     }
 
@@ -508,7 +549,11 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
 
     public onEventWindowResolved(events: readonly GameEvent[]): void {
         if (this.recorder !== null) {
-            this.guard('blocks of an event window', () => this.recorder.onEventWindowResolved(events));
+            try {
+                this.recorder.onEventWindowResolved(events);
+            } catch (error) {
+                this.reportError('blocks of an event window', error);
+            }
         }
     }
 
@@ -576,6 +621,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
         if (isCardValue(source)) {
             this.projector.markDirty(source);
         }
+        const readied: unknown = readyStateEvents.has(event.name) ? Reflect.get(event, 'card') : null;
         // enumerable values without building the array; unlike Object.values this also walks inherited enumerable
         // properties, which can only mark more cards
         for (const key in event) {
@@ -592,7 +638,7 @@ export class SwuPgnWriter implements ISwuPgnWriterHooks {
                         this.projector.markDirty(item);
                     }
                 }
-            } else if (isCardValue(value)) {
+            } else if (isCardValue(value) && value !== readied) {
                 this.projector.markDirty(value);
             }
         }
