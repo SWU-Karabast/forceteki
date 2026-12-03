@@ -4,6 +4,11 @@ import { ZONES } from '../registry.js';
 import type { Attrs, AttrValue, Audience, Board, CreateRecord, Entity, RemoveRecord, RevealRecord, Seat, SetRecord, SwuRecord } from '../generated/types.js';
 
 const FIXED = ['g', 'p1', 'p2'];
+
+/** One of the fixed entities `g`, `p1`, `p2`. */
+function isFixed(id: string): boolean {
+    return id === 'g' || id === 'p1' || id === 'p2';
+}
 const PUBLIC_DESTINATIONS = ['ground', 'space', 'discard', 'base', 'captured', 'setAside'];
 
 /** [W-44]: a card moves from a zone whose opponent visibility is not public into a public one. */
@@ -35,6 +40,19 @@ function deepEqual(a: unknown, b: unknown): boolean {
     if (Array.isArray(a) !== Array.isArray(b)) {
         return false;
     }
+    if (Array.isArray(a)) {
+        // a JSON-shaped array has no holes: its keys are its indices
+        const other = b as unknown[];
+        if (a.length !== other.length) {
+            return false;
+        }
+        for (let i = 0; i < a.length; i++) {
+            if (!deepEqual(a[i], other[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
     const ka = Object.keys(a);
     const kb = Object.keys(b);
     return ka.length === kb.length && ka.every((k) => has(b, k) && deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
@@ -46,15 +64,34 @@ function seatsOf(a: Audience | undefined): Seat[] {
 
 /** Ids: g, p1, p2 first, then ascending numeric. */
 function sortedIds(board: Board): string[] {
-    const fixed = FIXED.filter((k) => has(board.entities, k));
-    const numeric = Object.keys(board.entities).filter((k) => !FIXED.includes(k))
-        .sort((x, y) => Number(x) - Number(y));
-    return [...fixed, ...numeric];
+    const ids: string[] = [];
+    for (const k of FIXED) {
+        if (has(board.entities, k)) {
+            ids.push(k);
+        }
+    }
+    const fixed = ids.length;
+    // own keys that are array indices come in ascending order already, so the sort usually finds nothing to do
+    let sorted = true;
+    for (const k of Object.keys(board.entities)) {
+        if (!isFixed(k)) {
+            if (sorted && ids.length > fixed && Number(ids[ids.length - 1]) > Number(k)) {
+                sorted = false;
+            }
+            ids.push(k);
+        }
+    }
+    if (sorted) {
+        return ids;
+    }
+    const numeric = ids.slice(fixed).sort((x, y) => Number(x) - Number(y));
+    return [...ids.slice(0, fixed), ...numeric];
 }
 
 function attrChanges(prev: Attrs, next: Attrs): Attrs {
     const out: Attrs = {};
-    for (const [k, v] of Object.entries(next)) {
+    for (const k of Object.keys(next)) {
+        const v = next[k];
         if (!has(prev, k) || !deepEqual(prev[k], v)) {
             out[k] = v;
         }
@@ -132,7 +169,7 @@ function revealRecord(id: string, prev: Entity, next: Entity): RevealRecord | un
 }
 
 function setRecord(id: string, prev: Entity, next: Entity): SetRecord | undefined {
-    const fixed = FIXED.includes(id);
+    const fixed = isFixed(id);
     const r: SetRecord = { t: 'set', e: fixed ? (id as 'g' | 'p1' | 'p2') : Number(id) };
     let changed = false;
     if (!fixed) {
@@ -274,26 +311,53 @@ function orderSets(prev: Board, next: Board, ids: string[]): string[] {
  * a known `card` changes or is dropped ([A-09]), a parent changes zone while keeping a child (no record order keeps [W-28]), or a fixed field would have to be removed. Code `unreachable-board`.
  */
 export function diff(prev: Board, next: Board): SwuRecord[] {
-    const prevIds = new Set(Object.keys(prev.entities));
-    const nextIds = new Set(Object.keys(next.entities));
     const nextSorted = sortedIds(next);
-    const created = nextSorted.filter((id) => !prevIds.has(id) && !FIXED.includes(id));
-    const common = nextSorted.filter((id) => prevIds.has(id));
-    const removed = sortedIds(prev).filter((id) => !nextIds.has(id) && !FIXED.includes(id));
+    const created: string[] = [];
+    const common: string[] = [];
+    // only a common entity that changes zone can make a parent's move break [W-28] or order the sets
+    let zoneChanged = false;
+    for (const id of nextSorted) {
+        if (has(prev.entities, id)) {
+            common.push(id);
+            if (!zoneChanged && prev.entities[id].zone !== next.entities[id].zone) {
+                zoneChanged = true;
+            }
+        } else if (!isFixed(id)) {
+            created.push(id);
+        }
+    }
+    const removed: string[] = [];
+    let removedSorted = true;
+    for (const id of Object.keys(prev.entities)) {
+        if (!isFixed(id) && !has(next.entities, id)) {
+            if (removed.length > 0 && Number(removed[removed.length - 1]) > Number(id)) {
+                removedSorted = false;
+            }
+            removed.push(id);
+        }
+    }
+    if (!removedSorted) {
+        removed.sort((x, y) => Number(x) - Number(y));
+    }
 
     const records: SwuRecord[] = [];
-    for (const id of topological(created, (i) => (next.entities[i].parent === undefined ? undefined : String(next.entities[i].parent)))) {
+    const createOrder = created.length < 2
+        ? created
+        : topological(created, (i) => (next.entities[i].parent === undefined ? undefined : String(next.entities[i].parent)));
+    for (const id of createOrder) {
         records.push(createRecord(id, next.entities[id]));
     }
     for (const id of common) {
-        if (!FIXED.includes(id)) {
+        if (!isFixed(id)) {
             const r = revealRecord(id, prev.entities[id], next.entities[id]);
             if (r) {
                 records.push(r);
             }
         }
     }
-    checkParentZones(prev, next, created);
+    if (zoneChanged) {
+        checkParentZones(prev, next, created);
+    }
     // a child leaves before its parent: visit the parent only after every removed child
     const kids = new Map<string, string[]>();
     for (const id of removed) {
@@ -312,8 +376,8 @@ export function diff(prev: Board, next: Board): SwuRecord[] {
         const r: RemoveRecord = { t: 'remove', e: Number(id) };
         records.push(r);
     };
-    for (const id of orderSets(prev, next, common)) {
-        if (zoneChanges(prev, next, id)) {
+    for (const id of zoneChanged ? orderSets(prev, next, common) : common) {
+        if (kids.size > 0 && zoneChanges(prev, next, id)) {
             // a removed child goes before its parent leaves play ([W-28])
             (kids.get(id) ?? []).forEach(removeWithChildren);
         }
