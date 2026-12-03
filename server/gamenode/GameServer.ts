@@ -98,6 +98,7 @@ import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
 import { minimumSchedulerDelayMs } from '../utils/IScheduler';
 import { RealScheduler } from '../utils/RealScheduler';
 import { SchedulerTaskScope } from '../utils/SchedulerTaskScope';
+import { SlidingWindowRateLimiter } from '../utils/SlidingWindowRateLimiter';
 import type { IGameNodeConfig } from './GameNodeConfig';
 import type { IHttpClient } from '../utils/IHttpClient';
 import { RealHttpClient } from '../utils/RealHttpClient';
@@ -220,6 +221,65 @@ interface GCPerformanceEntry {
     };
 }
 
+/**
+ * How many games one account may start spectating within a window, counted on `POST /api/spectate-game`. Every
+ * successful registration counts, including another for a game the account is already spectating. A refresh does not
+ * register again (its socket reconnects to the game it is registered for), so it does not count.
+ */
+const spectatorJoinLimit = {
+    windowMs: 10 * 60 * 1000,
+    perWindow: 15,
+} as const;
+
+/**
+ * How many clock hours (UTC) in any 24 one account may spend spectating, the current hour included. An hour counts once
+ * the account is sent the game it is watching during it, which `Lobby` does each time the game changes, so watching one
+ * game for hours counts as much as moving between games. At the limit the account may not start spectating another game
+ * until enough of those hours are 24 hours old.
+ *
+ * Like {@link spectatorJoinLimit}, it is checked only on `POST /api/spectate-game`, the one way to register as a
+ * spectator: a spectator's socket can only reach the game its account registered for. So the game an account is watching
+ * goes on at the limit, through a dropped connection, a refresh or a second tab. Checking the socket as well would refuse
+ * nothing else: an account registers below the limit, and its hours rise only while it watches, which it does only in
+ * the game it registered for.
+ */
+const spectatingHoursLimit = {
+    windowMs: 24 * 60 * 60 * 1000,
+    hourMs: 60 * 60 * 1000,
+    maxHours: 18,
+} as const;
+
+/** The limits that can stop a user spectating, named as the log names them. */
+enum SpectatingLimit {
+    JoinRate = 'the spectator join limit',
+    Hours = 'the spectating hours limit',
+}
+
+/** Why a user may not spectate a game yet, and for how long. */
+interface ISpectatingRefusal {
+    limit: SpectatingLimit;
+    waitMs: number;
+
+    /** For the player: what they reached and when they can spectate again. */
+    message: string;
+}
+
+/** A wait for a player to read: whole minutes, rounded up, given as hours and minutes once it is an hour or more. */
+function describeWait(waitMs: number): string {
+    const totalMinutes = Math.ceil(waitMs / (60 * 1000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    const parts: string[] = [];
+    if (hours > 0) {
+        parts.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+    }
+    if (minutes > 0 || hours === 0) {
+        parts.push(`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
+    }
+    return parts.join(' and ');
+}
+
 export class GameServer {
     private static readonly DOCKER_CARD_DATA_PATH = '/app/data';
 
@@ -318,6 +378,8 @@ export class GameServer {
     protected readonly lobbies = new Map<string, Lobby>();
     private readonly playerMatchmakingDisconnectedTime = new Map<string, Date>();
     private readonly userLobbyMap = new Map<string, ILobbyMapping>();
+    private readonly spectatorJoins: SlidingWindowRateLimiter;
+    private readonly spectatingHours: SlidingWindowRateLimiter;
     private readonly dailyActiveUserIds = new Set<string>();
     public swuStatsTokenMapping = new Map<string, IToken>();
     public swuBaseTokenMapping = new Map<string, IToken>();
@@ -421,6 +483,8 @@ export class GameServer {
         this.config = config;
         this.httpClient = httpClient;
         this.queue = new QueueHandler(this.scheduler, config);
+        this.spectatorJoins = new SlidingWindowRateLimiter(spectatorJoinLimit.windowMs, this.scheduler);
+        this.spectatingHours = new SlidingWindowRateLimiter(spectatingHoursLimit.windowMs, this.scheduler, { periodMs: spectatingHoursLimit.hourMs });
         this.httpServer = server;
         this.cardDataGetter = cardDataGetter;
         this.testGameBuilder = testGameBuilder;
@@ -608,6 +672,14 @@ export class GameServer {
                     });
                 }
 
+                // checked before anything below changes the user's state, so a refused request changes nothing
+                const refusal = this.spectatingRefusal(user);
+                if (refusal) {
+                    logger.warn(`GameServer (spectate-game): User ${user.getId()} refused, over ${refusal.limit}`, { userId: user.getId() });
+                    res.set('Retry-After', String(Math.ceil(refusal.waitMs / 1000)));
+                    return res.status(429).json({ success: false, message: refusal.message });
+                }
+
                 // if they are in a game already we give them 403 forbidden
                 if (!this.canUserJoinNewLobby(user)) {
                     logger.error(`GameServer (spectate-game): User ${user.getId()} attempted to spectate a game while playing a game`);
@@ -626,6 +698,7 @@ export class GameServer {
 
                 // Register this user as a spectator for the game
                 this.setUserLobbyMapping(user, lobby.id, UserRole.Spectator);
+                this.spectatorJoins.record(user.getId());
                 return res.status(200).json({ success: true });
             } catch (err) {
                 logger.error('GameServer (spectate-game) Server error: ', err);
@@ -2662,6 +2735,44 @@ export class GameServer {
 
     private setUserLobbyMapping(user: User, lobbyId: string, role: UserRole): void {
         this.userLobbyMap.set(user.getId(), { lobbyId, role, isAuthenticated: user.isAuthenticatedUser() });
+    }
+
+    /**
+     * Whether `user` may not start spectating another game yet: of the limits it has reached, the one with the longest
+     * wait, so that once the wait is over no limit still refuses it. Null if it may.
+     */
+    private spectatingRefusal(user: User): ISpectatingRefusal | null {
+        const refusals = [this.spectatingHoursRefusal(user), this.spectatorJoinRefusal(user)].filter((refusal): refusal is ISpectatingRefusal => refusal !== null);
+        return refusals.reduce<ISpectatingRefusal | null>((longest, refusal) => (longest && longest.waitMs >= refusal.waitMs ? longest : refusal), null);
+    }
+
+    /** Whether `user` has started spectating too many games recently to start another ({@link spectatorJoinLimit}). */
+    private spectatorJoinRefusal(user: User): ISpectatingRefusal | null {
+        const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), spectatorJoinLimit.perWindow);
+        return waitMs > 0
+            ? {
+                limit: SpectatingLimit.JoinRate,
+                waitMs,
+                message: `You have started spectating too many games recently. You can spectate another game in ${describeWait(waitMs)}.`,
+            }
+            : null;
+    }
+
+    /** Whether `user` has spectated in too many of the last 24 hours to start spectating another game ({@link spectatingHoursLimit}). */
+    private spectatingHoursRefusal(user: User): ISpectatingRefusal | null {
+        const waitMs = this.spectatingHours.msUntilAllowed(user.getId(), spectatingHoursLimit.maxHours);
+        return waitMs > 0
+            ? {
+                limit: SpectatingLimit.Hours,
+                waitMs,
+                message: `You have spectated games for most of the last 24 hours. You can spectate again in ${describeWait(waitMs)}.`,
+            }
+            : null;
+    }
+
+    /** Records that the spectator `userId` is watching a game this hour, an hour toward {@link spectatingHoursLimit}. */
+    public recordSpectatingHour(userId: string): void {
+        this.spectatingHours.record(userId);
     }
 
     /**

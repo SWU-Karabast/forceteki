@@ -2301,8 +2301,17 @@ export class Lobby {
 
     private sendGameStateToSpectator(socket: Socket, spectatorId: string): void {
         if (this.game) {
-            socket.send('gamestate', this.buildSpectatorGameState(this.game, spectatorId, this.getSpectatorSummary()));
+            this.sendSpectatorGameState(socket, this.game, spectatorId, this.getSpectatorSummary());
         }
+    }
+
+    /**
+     * Sends a spectator the game, which also counts the current hour as one the spectator spent watching
+     * ({@link GameServer.recordSpectatingHour}). Every game state a spectator is sent goes through here.
+     */
+    private sendSpectatorGameState(socket: Socket, game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary): void {
+        socket.send('gamestate', this.buildSpectatorGameState(game, spectatorId, spectatorSummary));
+        this.server.recordSpectatingHour(spectatorId);
     }
 
     /** What the lobby sends as `gamestate` to one player: the engine's state for them, plus who is watching. */
@@ -2641,7 +2650,7 @@ export class Lobby {
         }
         for (const spectator of this.spectators) {
             if (spectator.socket && (spectator.socket.socket.connected || forceSend)) {
-                spectator.socket.send('gamestate', this.buildSpectatorGameState(game, spectator.id, spectatorSummary));
+                this.sendSpectatorGameState(spectator.socket, game, spectator.id, spectatorSummary);
             }
         }
     }
