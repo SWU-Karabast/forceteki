@@ -50,13 +50,6 @@ export interface IUserDataEntity {
 
     /** @deprecated Superseded by the UsernameChangesBlocked mod action. Removed by scripts/migration/migrateMustRequestUsernameChange.ts. */
     mustRequestUsernameChange?: ModerationFieldState;
-
-    /**
-     * Whether the account has been a player in a game that started. A new account starts with `false`. Accounts created
-     * before this was recorded do not have it, and count as having played. An account that has not played may start
-     * spectating fewer games in a given time (the spectator join limit on `POST /api/spectate-game`).
-     */
-    hasPlayedGame?: boolean;
 }
 
 /**

@@ -72,12 +72,6 @@ export abstract class User {
     public abstract getModeration(): IModerationAction | null;
 
     /**
-     * Whether the user's account records that it has been a player in a game that started. An account that predates
-     * the record counts as having played. An anonymous user has no account to record it on, so never counts.
-     */
-    public abstract hasPlayedGame(): boolean;
-
-    /**
      * Whether this user has a client-provided ID (as opposed to a server-generated UUID).
      * Used for DAU tracking to avoid counting manufactured anonymous IDs.
      */
@@ -148,11 +142,6 @@ export class AuthenticatedUser extends User {
 
     public getModeration(): IModerationAction | null {
         return this.userData.moderation ?? null;
-    }
-
-    public hasPlayedGame(): boolean {
-        // undefined = an account created before this was recorded, which counts as having played
-        return this.userData.hasPlayedGame !== false;
     }
 
     public toJSON(): Record<string, any> {
@@ -243,10 +232,6 @@ export class AnonymousUser extends User {
 
     public getModeration(): IModerationAction | null {
         return null;
-    }
-
-    public hasPlayedGame(): boolean {
-        return false;
     }
 
     public toJSON(): Record<string, any> {

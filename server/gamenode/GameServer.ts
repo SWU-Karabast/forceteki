@@ -225,14 +225,9 @@ interface GCPerformanceEntry {
  * successful registration counts, including another for a game the account is already spectating. A refresh does not
  * register again (its socket reconnects to the game it is registered for), so it does not count.
  */
-const spectatorJoinLimits = {
+const spectatorJoinLimit = {
     windowMs: 10 * 60 * 1000,
-
-    /** For an account that has played a game ({@link User.hasPlayedGame}). */
     perWindow: 15,
-
-    /** For an account that has not. */
-    perWindowBeforeFirstGame: 5,
 } as const;
 
 /**
@@ -241,7 +236,7 @@ const spectatorJoinLimits = {
  * game for hours counts as much as moving between games. At the limit the account may not start spectating another game
  * until enough of those hours are 24 hours old.
  *
- * Like {@link spectatorJoinLimits}, it is checked only on `POST /api/spectate-game`, the one way to register as a
+ * Like {@link spectatorJoinLimit}, it is checked only on `POST /api/spectate-game`, the one way to register as a
  * spectator: a spectator's socket can only reach the game its account registered for. So the game an account is watching
  * goes on at the limit, through a dropped connection, a refresh or a second tab. Checking the socket as well would refuse
  * nothing else: an account registers below the limit, and its hours rise only while it watches, which it does only in
@@ -487,7 +482,7 @@ export class GameServer {
         this.config = config;
         this.httpClient = httpClient;
         this.queue = new QueueHandler(this.scheduler, config);
-        this.spectatorJoins = new SlidingWindowRateLimiter(spectatorJoinLimits.windowMs, this.scheduler);
+        this.spectatorJoins = new SlidingWindowRateLimiter(spectatorJoinLimit.windowMs, this.scheduler);
         this.spectatingHours = new SlidingWindowRateLimiter(spectatingHoursLimit.windowMs, this.scheduler, { periodMs: spectatingHoursLimit.hourMs });
         this.httpServer = server;
         this.cardDataGetter = cardDataGetter;
@@ -2741,11 +2736,6 @@ export class GameServer {
         this.userLobbyMap.set(user.getId(), { lobbyId, role, isAuthenticated: user.isAuthenticatedUser() });
     }
 
-    /** How many games `user` may start spectating within {@link spectatorJoinLimits}' window. */
-    private spectatorJoinLimitFor(user: User): number {
-        return user.hasPlayedGame() ? spectatorJoinLimits.perWindow : spectatorJoinLimits.perWindowBeforeFirstGame;
-    }
-
     /**
      * Whether `user` may not start spectating another game yet: of the limits it has reached, the one with the longest
      * wait, so that once the wait is over no limit still refuses it. Null if it may.
@@ -2755,9 +2745,9 @@ export class GameServer {
         return refusals.reduce<ISpectatingRefusal | null>((longest, refusal) => (longest && longest.waitMs >= refusal.waitMs ? longest : refusal), null);
     }
 
-    /** Whether `user` has started spectating too many games recently to start another ({@link spectatorJoinLimits}). */
+    /** Whether `user` has started spectating too many games recently to start another ({@link spectatorJoinLimit}). */
     private spectatorJoinRefusal(user: User): ISpectatingRefusal | null {
-        const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), this.spectatorJoinLimitFor(user));
+        const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), spectatorJoinLimit.perWindow);
         return waitMs > 0
             ? {
                 limit: SpectatingLimit.JoinRate,
