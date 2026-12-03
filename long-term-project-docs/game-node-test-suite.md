@@ -1,10 +1,9 @@
 # Game Node Test Suite
 
 Status: **in progress.** Phases 0–2.5 and the account-auth guards are merged to `main` and CI-gated (PRs #2934, #2961,
-#2950, #3021, #3117, #3129 and #3152). The remaining work is split by topic area (core server logic, game timers, stats and so on),
+#2950, #3021, #3117, #3129, #3152 and #3169). The remaining work is split by topic area (core server logic, game timers, stats and so on),
 each taken through the same five steps, from planning to an independent review. The core area, which gates the lobby /
-queue / connection refactor, is finished apart from four checklist rows held for security fixes. Game timers are done, apart from the client part of
-open finding #11.
+queue / connection refactor, is finished apart from four checklist rows held for security fixes. Game timers and protocol surface are done.
 
 This document is the plan: the current state, the decisions in force, the roadmap, and the reference material for working
 on the suite. The working record (what each phase built, what the reviews found, how each merge by other contributors was
@@ -44,13 +43,13 @@ the command allowlist; stats-site token flows at handler level; saving and renam
 brought into line with the suite: see those areas); and authentication and authorisation for logged-in accounts
 (credential verification, account creation and login, account resolution and the server's profile cache, roles, service
 secrets, and a manifest that forces every HTTP route to declare who may call it). *Not covered:* the game-mode
-legal/illegal matrix (production does not validate it yet), stats payloads, the best-of-three and rematch flows,
+stats payloads, the best-of-three and rematch flows,
 spectator flows beyond the connection, most deck routes, and most moderation and account routes beyond who may call them. The
 [Roadmap](#roadmap) says where to begin.
 
 ### Core merges
 
-The work landed on `main` as seven squash merges, so the branch commits named in the history document no longer exist as
+The work landed on `main` as eight squash merges, so the branch commits named in the history document no longer exist as
 separate commits.
 
 | PR | Commit | Merged | What it landed |
@@ -62,6 +61,7 @@ separate commits.
 | #3117 | `c6c71e058f6434956ef76960180f2ffb720a5004` | 2026-11-05 | **Part 4.** The follow-up to #3111: the harness database on by default, account time on the virtual clock (an optional clock on `UserFactory`), `harness.databaseTaskCount`, a de-duplication spec whose requests really overlap, socket identity read from `lobbystate`, open finding #10, the legacy-moderation specs removed, and this document and `CLAUDE.md` brought up to date. 25 files. |
 | #3129 | `0746a81cbde9f9bb0c8e04d732436c31ca8ba454` | 2026-11-06 | **Part 5.** The core area's steps a to c: the scenario builders (`openLobbyAsync`, `createLobbyWithGuestAsync`, `startLiveGameAsync`, typed `TestClient` commands, chat accessors), the refactor-gate scenarios, the coupling clean-up (`hasNoPlaceAsync`), the readiness check, `FakeIoSocket`'s serialised emits, and the plan split by topic area. Core's steps d and e followed on `ammayberry1/gameserver-lobby-tests-6`. |
 | #3152 | `1a48579af0342991f307816c132537460b7e239b` | 2026-11-09 | **Part 6.** The core area's steps d and e: the fixes for open findings #6, #12, #13 and #14 with their specs, the dead code the coverage runs found, and the independent review's follow-up (`QueueConnections` and `TestScheduler` as their own files). The game-timer area followed on `ammayberry1/gameserver-timer-tests`. |
+| #3169 | `74249c6e5ff8caeb25965166fa89c871ea300c45` | 2026-11-17 | **Part 7.** The game-timer area, steps a to e: the game driver on `TestClient`, `playThroughSetupAsync`, `advanceToDeadlineAsync`, the `timers/` specs, the timer fixes (open findings #16 to #20 and two security items), and three topic areas added to the plan. |
 
 **Also on `main`, from other contributors.** Before #3021: #2994 (disable reporting), #3001 (matchmaking preference and
 `SchedulerTaskScope`), #3011 (username moderation) and #3014 (command allowlists, anonymous-identity hardening, chat and report
@@ -79,8 +79,8 @@ the profile cache), evaluated under [Account resolution and the profile cache](g
 | Production seams | Injected collaborators with production defaults (`IScheduler`, `IGameNodeConfig`, `IHttpClient`, an optional scheduler on the DB-backed caches, an optional clock on `UserFactory`). No test-only API on production classes: test construction lives in the `TestGameServer` subclass over `protected` members | *Design goals* 4 |
 | Inspection surface | Specs assert what a client receives. Reading the server's own state (`testLobbies`, `lobbyCount`, `getUserLobbyId`, `pendingTaskCount`) is kept for what no client can see - resources the server holds, such as a closed lobby or a cancelled timer - and for set-ups whose ids never reach a client (`start-test-game`). Whether the server forgot a user is checked with `TestClient.hasNoPlaceAsync` | *Design goals* 2 |
 | Lobby ids | `create-lobby` keeps not returning one (a deliberate anti-automation measure); the harness browses `available-lobbies` or joins by `connectionLink`, as the FE does | *Approach* |
-| Command dispatch | Explicit allowlists (landed in #3014 by another contributor); the residual guards are in the protocol-surface area | *Topic areas* |
-| Game-mode configurations | Wanted as Tier 1 (for example, Open is lobby-only and cannot be queued). Production does not validate them yet, so `validateMatchConfiguration` (Phase 3b) comes first | *Topic areas*, protocol surface; Open finding #3 |
+| Command dispatch | Explicit allowlists (landed in #3014 by another contributor), in `server/gamenode/SocketCommands.ts` since the protocol-surface area's step b; the residual guards are in that area | *Topic areas* |
+| Game-mode configurations | Wanted as Tier 1 (for example, Open is lobby-only and cannot be queued). Validated against the server's own tables since the protocol-surface area's step d (and #3210 for the queue); who owns the legal matrix was that area's decision 1 | *Topic areas*, protocol surface; Open finding #3 |
 | Dead ack callback | Removed from production, with the drift spec that watched it, rather than characterised | history, Phase 2 |
 | Stats sites | An `IHttpClient` seam and handler-level specs now; game-result payloads are the stats area | history, Phase 2.5 |
 | Test-only interfaces | Migrate to production only once Phase 3 starts. `IMatchConfiguration` was replaced by the production `IQueueFormatKey` in #3021; `ITestUserPayload` is still test-only | history |
@@ -94,7 +94,7 @@ the profile cache), evaluated under [Account resolution and the profile cache](g
 | Account-auth PR shape | One PR, a vertical slice of the auth suite, the scheduler seam included. Findings were to be characterised rather than fixed; the next two rows replaced that | history, the account-auth PR |
 | Specs never assert wrong behaviour | A spec that exposes wrong behaviour is not written: leave a `TODO` (and a pending spec when the intended behaviour is clear) and record the finding | `CLAUDE.md`, *Open findings* |
 | Nothing exploitable is written down | Report it privately to the maintainers; describe it nowhere in this repository (specs, comments, `CLAUDE.md`, this document or its history). Gaps in the *Open findings* numbering are deliberate | `CLAUDE.md` |
-| Spec layout | Area folders under `test/server/gamenode/` (`auth/authentication`, `auth/authorization`, `lobby`, `matchmaking`, `account`, `harness`), grouped by subject rather than mirroring `server/`; no automated check against a spec landing directly under `gamenode/` | history, the account-auth PR |
+| Spec layout | Area folders under `test/server/gamenode/` (`auth/authentication`, `auth/authorization`, `lobby`, `protocol`, `matchmaking`, `timers`, `moderation`, `featureFlags`, `account`, `harness`), grouped by subject rather than mirroring `server/`; no automated check against a spec landing directly under `gamenode/` | history, the account-auth PR |
 | Harness database | **On by default** (since 2026-11-05). `{ database: false }` is the local-dev configuration, used only by specs whose subject it is: the no-database block of `ServerTestHarness`, `Development preferences without DynamoDB` and the local-dev describe of `GameServerTestGameSetups` | *Hazards*, I-12 |
 | Account time | On the virtual clock. `TestGameServer` hands the server a `UserFactory` whose profile cache and own time reads use `TestScheduler.now()`; production's defaults read `Date.now()`. JWT expiry stays on the wall clock | history, the 2026-11-05 evaluation |
 | Profile cache staleness | Recorded as #3111's design: a profile written outside this process (another node, an admin edit, a migration) is seen within the 4 h lifetime; identity links are held until evicted, so re-pointing one needs a restart; every writer in this process discards the cached copy (only the login timestamp is left stale, and nothing reads it from the cache) | history, the 2026-11-05 evaluation |
@@ -128,8 +128,8 @@ code for anything the plan did not cover; the areas after protocol surface were 
 | # | Area | Depends on | Status |
 |---|---|---|---|
 | 1 | **Core server logic:** connections, lobbies, the queue and matchmaking, spectators, and the harness itself | - | ✅ done (2026-11-06), apart from the held rows |
-| 2 | **Game timers:** the action timer, its warnings and timeouts, and what a player's activity does to it | core | ✅ done (2026-11-09), apart from #11's client part |
-| 3 | **Protocol surface:** the command allowlists and game-mode validation | core | step a; its step d waits on open finding #3 |
+| 2 | **Game timers:** the action timer, its warnings and timeouts, and what a player's activity does to it | core | ✅ done (2026-11-09) |
+| 3 | **Protocol surface:** the socket events and command allowlists, what a client is told when it sends something wrong, and the match configuration it sends | core | ✅ done (2026-11-30), apart from the held rows |
 | 4 | **Undo in live games:** the undo policy each lobby runs, its limits, the confirmation flow over the wire, and undo past the end of a game | core; game timers | step a |
 | 5 | **The database layer:** the real `DynamoDBService` against the fake every other spec uses, and the data migrations | core | step a |
 | 6 | **Decks:** deck routes, deck-link resolution, and deck checks in lobbies and at game start | core; the database layer | step a |
@@ -144,8 +144,8 @@ code for anything the plan did not cover; the areas after protocol surface were 
 Suite work that no single area owns (I-12, the CI split, the formal parallel-safety review) is listed under *Suite
 infrastructure* and goes with the first area that needs it.
 
-Open findings that still need a production fix or a decision are #1, #3, #10, #11 (its client part), #15 and #21;
-each belongs to an area.
+Open findings that still need a production fix or a decision are #1, #10, #15 and #21, each of which belongs to an area,
+and #22, which belongs to the captured states.
 Anything exploitable is tracked privately with the maintainers, not here.
 
 ### Working agreements
@@ -190,6 +190,8 @@ should not need to change.
 | Express `application.get/post/put/delete/patch` | `RouteRecorder` | the route census behind the route-auth manifest; `assertComplete()` fails if a route is registered any other way |
 | `Lobby.QuickLobbyCountdownMs`, `GameServer.ServerCacheRefreshMinutes` | the harness, `TestDatabase`, specs | production values imported, not copied |
 | `Lobby.prototype` (`addLobbyUserAsync`, `startTestGameAsync` and `cleanLobby` are spied) and `Lobby`'s private `discordDispatcher` (overwritten in `LobbyReports`, the one `eslint-disable`) | specs | listed in the fragility register |
+| `SocketCommands.ts` (`LobbyCommand`, `GameCommand`, `LobbySettingKeys`, `commandRejectedEvent`, `ICommandRejection`) and `DecklistSection` (`DeckInterfaces.ts`) | `TestClient`, `StateCapture` (`GameCommand`), the protocol specs | the client's commands and the rejection event by name, as the server defines them |
+| `server/logger`'s `warn` and `error` (spied) | `watchServerLog` (`ServerLog.ts`) | which level a refusal is logged at; listed in the fragility register |
 
 ### Hazards to know about
 
@@ -566,45 +568,209 @@ each player's game state, the chat, and the winners.
   best-of-three area, a game the lobby is done with starting no timers, a unit spec for the draw rule's turn time (with
   a behaviour-neutral seam), specs for what the review found unpinned, the layout of `TimedGames` and
   `ActionTimerPauses`, and fixes to this document and the history. 861 → 868 non-game specs.
-- **What remains:** #11's client part (forceteki-client branch `ammayberry1/timer-cleanup`), then, once it has shipped,
-  `Lobby.onGameMessage`'s no-op branch for `resetActionTimer`.
+- **What remains:** nothing of this area. The client part of #11 shipped (forceteki-client #881), and the server's no-op
+  branch for `resetActionTimer` went in the protocol-surface area's step d (2026-11-30).
 - **Not this area's:** the best-of-three ready and transition timers, and the set forfeit on a timeout (the best-of-three
   area).
 
-### 3. Protocol surface — step a
+### 3. Protocol surface — ✅ done
 
-**3b — `validateMatchConfiguration`: not started.** Add it mirroring the FE's `LobbyFormatConfigs` /
-`QueueFormatConfigs`; see Open finding #3. Follow the house style `enter-queue` already uses for the new
-preference field (`EnumHelpers.isEnumValue` → `400` with `Invalid <field> '<value>'`), and keep a
-backward-compat spec for omitted fields the way the preference work does (`defaults an omitted preference…`).
-`gamesToWinMode` is still the one field never enum-checked on either route.
+What a client may send the server over its socket, and what happens when it sends something wrong: the socket events,
+the three command allowlists and how each channel treats a command it does not know or arguments it cannot use; and the
+match configuration a client sends to `create-lobby` and `enter-queue`. Depends only on core. (The HTTP routes' own
+behaviour stays with the areas that own them; the route manifest already covers who may call each. The contract with
+forceteki-client is covered by separate work: see decision 3.)
 
-**Game-mode configuration matrix.** Once 3b lands: one spec per legal and illegal combination on `create-lobby` and
-`enter-queue`, asserting the response decided for it.
+**What the code does** (read on 2026-11-19, with a throwaway probe of the match configuration, since deleted):
 
-**3a — command allowlist: ✅ landed in #3014.** What remains is turning it from "implemented" into
-"guarded", since an allowlist fails *silently* (an unrecognised command is just dropped):
+- *Socket events.* `Lobby` registers `lobby` and `game` for a player and `lobby` alone for a spectator; `GameServer` registers
+  `requeue` (quick lobbies) and `manualDisconnect`. The `Socket` wrapper (`server/socket.js`) also handles one event itself
+  (core's row C21, held: V-4). socket.io drops any other event.
+- *The allowlists* (`Lobby`, `private static`, until step b moved them to `server/gamenode/SocketCommands.ts`): 14 lobby
+  commands, 8 game commands, and `retransmitGameMessages` for a spectator. Since #3194 (merged 2026-11-24) a spectator's
+  command is answered by its own method (`retransmitGameMessagesToSpectator`, which shows the log through
+  `SpectatorView`), so the spectator list maps each command to its method. `onGameMessage` also took `resetActionTimer` before its allowlist check, as a no-op the client no longer sends (removed in step d)
+  (forceteki-client #881).
+- *A command the channel does not know:* a lobby command throws, so it is logged at error level; a game command is logged as
+  a warning; a spectator's is ignored silently. The client is told nothing in each case.
+- *Arguments a command cannot use:* commands check theirs with `Contract` (`rematch`'s mode, `updateSetting`'s name and
+  type, …), so a bad argument throws, is logged at error level, and changes nothing; the client is told nothing, and a
+  lobby command that throws sends no lobby state either. A game command whose engine method does nothing with arguments
+  it cannot use still runs `game.continue()` and sends the game state. The engine's own checks on a prompt's arguments
+  are not this area's.
+- *Since step d (2026-11-30):* the sender of an unknown command, of arguments a command cannot use, or of a game command
+  while the lobby has no game is sent the `commandRejected` event (decision 2), and the refusal is logged as a warning,
+  on all three channels. A command refuses what a client sent by throwing `CommandRejectedError`
+  (`rejectCommandUnless`); every other error is the server's own and is still logged as an error. `create-lobby` checks
+  its fields and its own table of lobbies (`server/gamenode/MatchConfigurations.ts`, beside the queue's).
+- *The client* (forceteki-client `main` @ `04142faa`, audited 2026-11-19) sends exactly the 14 lobby commands; it names six
+  game commands (`cardClicked`, `chat`, `concede`, `menuButton`, `rollbackToSnapshot`, `toggleOptionSetting`) and sends the
+  others (`perCardMenuButton`, `statefulPromptResults`) because the server's prompt data names them; and it emits the events
+  `lobby`, `game`, `requeue` and `manualDisconnect`. For sign-in it relies on the HTTP sequence the account-auth work
+  covers (`get-user`, a 401 with `ACCOUNT_NOT_FOUND`, `EMAIL_NOT_VERIFIED` or `SIGN_IN_AGAIN`, then `create-user` and
+  `get-user` again) and the handshake fields (`auth.token`, whose claims include `emailVerified`; `query.user` only when
+  anonymous). #3111 with forceteki-client #875, and #3168 with forceteki-client #892, changed both sides by hand, and nothing
+  would have flagged a half-made change.
+- *Captured states* (#3072) already pin the game messages a client sends for the prompts they cover (each control chain's
+  `send`), but took the list of game commands from their own copy (`RecordedCommands` in `test/stateCaptures/StateCapture.ts`),
+  a third copy of the allowlist beside `Lobby`'s and the client's, until step b derived it from the server's (P2).
+- *Match configuration* (the probe; open finding #3, since resolved). `format` and `cardPool` are checked against their enums on both routes
+  (400), and so is the matchmaking preference. `gamesToWinMode` is not: an unknown value gets a 500 from `create-lobby`, and
+  a 200 from `enter-queue`, whose socket then connects and waits in a queue nobody else can join. Nothing checks that the
+  fields fit together: Premier or Eternal with the unlimited card pool gets a 400 `invalidDeckData` (a `Contract` failure in
+  deck validation, logged at error level); Open with the current pool, Open or Limited in the queue, and FauxSuns (which the
+  client offers only in development) are accepted. The only statement of what is legal is the client's
+  (`LobbyFormatConfigs` and `QueueFormatConfigs` in forceteki-client's `src/app/_constants/constants.ts`).
+  - *Since #3210 (merged 2026-11-24; re-read and probed in step c, 2026-11-30):* `enter-queue` checks the three fields
+    together against the server's own table of queues (`queueFormatConfigs` in `QueueHandler`, kept apart from the
+    client's `QueueFormatConfigs`, as decision 1 has it), so any other combination, an unknown or missing
+    `gamesToWinMode` included, gets a 400. A Faux Suns lobby needs the `fauxSunsAccess` feature flag (a 403 otherwise).
+    `create-lobby` is unchanged: a missing or unknown `gamesToWinMode`, and a missing `lobbyName` or one that is not a
+    string, each get a 500.
 
-- Export the three sets (`Lobby.allowedLobbyCommands` / `allowedGameCommands` /
-  `allowedSpectatorCommands`, currently `private static`) so a spec can iterate them.
-- **Consistency guard:** for every allowlisted name, assert the method exists on `Lobby.prototype` /
-  `Game.prototype`. A rename today silently disables the command; nothing fails.
-- **FE contract guard:** a checked-in manifest of what `forceteki-client` relies on, asserted against the server and used
-  by `TestClient`. For the socket commands, the manifest lists the commands the FE sends, asserted to be a subset of the
-  allowlists. This audit was done by hand on 2026-10-15 and found no gap (14 lobby + 8 game commands, including
-  `reportScreenResolution` / `retransmitGameMessages`, which the FE sends as raw `emit('lobby', …)`, and `resetActionTimer`,
-  which `onGameMessage` special-cases before the allowlist). For sign-in, it lists the HTTP sequence the FE runs and the
-  responses it branches on (`get-user`, a 401 with `code: 'ACCOUNT_NOT_FOUND'`, then `create-user` and `get-user` again,
-  and since #3168 the 401 codes `EMAIL_NOT_VERIFIED` and `SIGN_IN_AGAIN`) and the handshake fields it sends (`auth.token`,
-  whose claims now include `emailVerified`; `query.user` only when anonymous). #3111 and forceteki-client #875 changed all
-  three together and `TestClient` was updated by hand, as #3168 and forceteki-client #892 did again with `AuthTokens`, so
-  nothing would have flagged a half-made change. The manifest
-  needs a refresh step whenever the FE changes either surface; note that in the FE PR template.
-- **Positive coverage:** 2 of the 22 allowlisted commands are asserted as accepted. Add one routed-and-effective
-  assertion per command (a parameterised spec over the exported sets, using typed `TestClient` commands — I-6),
-  plus the spectator allowlist (`retransmitGameMessages` accepted; everything else ignored). Since #3110 the game accepts an
-  action-window menu command only while a matching button is offered, so each positive spec needs a game state in which its
-  command is offered (`harness.startLiveGameAsync`).
+**The local security documents** (read 2026-11-19, again 2026-11-30) touch this area: V-4, V-7, V-8, V-9, V-10, V-11, V-12,
+V-24, V-28, V-36, V-39, V-40 (found in step c) and V-41 (found in step e). The specs do not run a command where one of them
+applies, so those rows stay held until its fix ships. Tracked files cite them by number only.
+
+**Definition of done.** Every row below is covered, waived with a reason, or held, and a coverage run over `Lobby`'s three
+dispatchers, `server/socket.js` and the `create-lobby` and `enter-queue` handlers finds no unlisted gap. Every row is
+asserted on the wire (what the sender and the others in the lobby receive), apart from P1 and P2, which check the code.
+
+| Row | Behaviour | Status |
+|---|---|---|
+| P1 | every allowlisted name is a method of `Lobby` or `Game`, so a rename cannot silently disable a command | ✅ covered (step b) |
+| P2 | one list of game commands: the captured states derive theirs from `GameCommand` (less chat) instead of keeping a copy | ✅ done (step b) |
+| P3 | each lobby command reaches its method and takes effect, in a state in which the client sends it | ✅ covered: in `protocol/SocketCommands`, or the spec its table names for that command; `reportScreenResolution` waived (it only writes a log line, which no client sees). Held where V-8, V-9 and V-10 apply |
+| P4 | each game command reaches the game and takes effect, in a state in which it is offered (since #3110 an action-window menu command is accepted only while its button is offered) | ✅ covered (step c), apart from `toggleOptionSetting`: held (V-40). `cardClicked` and `concede` in `protocol/SocketCommands`; `chat`, `menuButton` and `rollbackToSnapshot` in the specs its table names; `perCardMenuButton` and `statefulPromptResults` by the engine's card specs, whose harness makes the same `Game` call `Lobby` makes with the client's arguments |
+| P5 | a spectator's `retransmitGameMessages` is answered, and every other lobby or game command from a spectator changes nothing | ✅ covered: the answer in `protocol/SocketCommands`, the rest in `protocol/CommandRejections`, which sends each lobby command as a player's client would, so that one let through would take effect |
+| P6 | a command a channel does not know changes nothing, on all three channels: the sender gets the rejection event (decision 2), nobody else is sent anything, and it is logged as a warning | ✅ covered (`protocol/CommandRejections`), including a command that is not a string. A spectator has no `game` channel, so socket.io drops a spectator's game command before any server code runs |
+| P7 | a command with arguments it cannot use, or sent by a player who may not send it, changes nothing: the sender gets the rejection event, and it is logged as a warning | ✅ covered (`protocol/CommandRejections`), with these exceptions (decided 2026-11-30): chat and typing from a player who may not chat are dropped with a warning and no event, as the client already disables chat for them (`ChatPermissions`); a refused report is answered with its own `bugReportResult` or `playerReportResult` (`LobbyReports`); the best-of-three commands' state checks are still `Contract` failures, for that area. Held: `rematch` and `startGameAsync` where V-8 and V-9 apply, and one game command (V-40) |
+| P8 | the socket events: `requeue` and `manualDisconnect` (core's specs), an event the server does not register | ✅ covered (core), apart from an event the server does not register: waived, since socket.io drops it before any server code runs (the server has no catch-all listener), so a spec could only show that the fake socket does the same |
+| P9 | the client contract: a change on one side that the other relies on fails CI | not this area's: covered by separate work on the captured states (decision 3) |
+| P10 | each field `create-lobby` and `enter-queue` take is checked: `format`, `cardPool`, `gamesToWinMode`, the preference and the lobby name, with a 400 naming the field | ✅ covered (`protocol/MatchConfiguration`; the preference in `GameServerMatchmaking`). `enter-queue`'s `gamesToWinMode` is checked by its table of queues, whose 400 names no one field |
+| P11 | the legal combinations, as the server's own table has them (decision 1): one spec per legal and illegal combination on each route | ✅ covered (`protocol/MatchConfiguration`, against decision 1's tables written out in the spec: every queue and lobby they list, and every other combination of format, card pool and best-of mode refused by each route); Faux Suns lobbies, which also need their feature flag, in `FeatureFlags` |
+| P12 | `resetActionTimer` is gone: the game channel treats it as any unknown command | ✅ done (step d; `protocol/CommandRejections`) |
+| P13 | the wrapper's own event | held (V-4; core's row C21) |
+| P14 | held for two security items | held (V-12, V-28) |
+| P15 | a game command, or a request for the game log, sent while the lobby has no game changes nothing, and the sender gets the rejection event (`noGame`, decided 2026-11-30) | ✅ covered (`protocol/CommandRejections`). `reportScreenResolution` with no game is the exception: it answers a request made at a game's start, so it is dropped silently (decided 2026-11-30) |
+
+**Decisions for the owner** (step a):
+
+1. **Who owns the legal matrix — decided (2026-11-19): independent copies, for now.** The server keeps its own table of the
+   legal combinations of format, card pool and games to win (`validateMatchConfiguration`) and refuses anything else with a
+   400; the client keeps its own tables. Nothing shares or generates one from the other yet. Unless the owner says
+   otherwise, the server's table starts as the client's does today: FauxSuns only on a development server, Open in lobbies
+   only. *Since #3210 (2026-11-24):* the queue has such a table (`queueFormatConfigs` in `QueueHandler`), and Faux Suns
+   lobbies are gated by the `fauxSunsAccess` feature flag rather than by the environment, so step d adds the lobby's table
+   only, leaving Faux Suns to the flag. *Step d (2026-11-30):* both tables are in `server/gamenode/MatchConfigurations.ts`.
+   The lobby's is the client's `LobbyFormatConfigs`, with Faux Suns listed (the flag decides who may use it) and, by the
+   owner's decision of the same day, the next set's pool allowed for Premier and Eternal as their queues allow it, so that
+   a preview season needs only the client's change. *Limited with the next set's pool, decided 2026-12-01:* listed in both
+   tables all year, like Premier's and Eternal's, so that a preview season needs only the client's change (the client
+   offered it until forceteki-client #912, and earlier for the Limited queue). Outside a preview, Limited's next-set pool
+   has no set, so the table lets it through and deck validation refuses every deck with `invalidDeckData`; the owner
+   accepted that, as the client offers the pool only during a preview. The other options were to list it only while a
+   Limited set is in preview, or to change the server each preview season.
+2. **What a client is told when it sends something the server cannot use — decided (2026-11-19): an error event to the
+   sender**, even though the client shows nothing for it yet. A new event (its name settled in step b, such as
+   `commandRejected`) carrying the command and a fixed reason code (an unknown command, or arguments it cannot use), never
+   an internal error message. Logged as a warning on all three channels. No client change is needed first:
+   socket.io-client (4.8) drops an event no listener is registered for, the client has no catch-all listener, and the name
+   avoids `connection_error`, which the client does handle. *Settled in step d (2026-11-30):* the event is
+   `commandRejected`, carrying `{ command, reason }` (`ICommandRejection` in `SocketCommands.ts`), with the command cut to
+   64 characters and one of four reasons: `unknownCommand`, `invalidArguments`, `notAllowed` (the sender may not send it,
+   or not now) and `noGame` (P15, by the owner's decision of the same day). An error of the server's own sends nothing and
+   is still logged as an error.
+3. **How the client contract stays current — decided (2026-11-19): not this area's.** The author of the captured states
+   (#3072, forceteki-client #872) will extend them to cover it, as separate work. The captures already pin the game states
+   the server sends and the game messages a client sends for the prompts they cover. A note sent to that author on
+   2026-11-19 lists what they do not cover yet:
+   - the lobby commands and the client's other events;
+   - the server's events other than `gamestate`;
+   - the HTTP exchanges, sign-in first;
+   - the handshake fields;
+   - a check on the server side, so that a server PR which breaks the client fails before a client run uses it.
+
+   This area keeps no record of its own. P2 removed the captures' copy of the game commands.
+
+**Steps.**
+
+- **a: ✅ done (2026-11-19).** The owner took all three decisions.
+- **b: ✅ done (2026-11-19).**
+  - Production (behaviour-neutral): the command lists moved out of `Lobby` into `server/gamenode/SocketCommands.ts`. They
+    are the enums `LobbyCommand` and `GameCommand`, rather than the read-only sets this step first planned (the repository
+    prefers enums for a fixed set of strings), and the set `spectatorCommands`. `Lobby`'s three dispatchers check them.
+  - The captured states derive `RecordedCommands` from `GameCommand` (P2), and `TestClient`'s typed commands name the
+    enums.
+  - The new `test/server/gamenode/protocol/` area (with its bullet in `CLAUDE.md`). `SocketCommandAllowlist` moved there
+    as `SocketCommands`, which has:
+    - P1's check;
+    - a table with an entry for every command: its spec there, the spec elsewhere that covers it, or a pending spec for
+      step c. A command added to the enums without an entry fails to compile;
+    - "hello world" specs for one command per channel: `setReadyStatus`, `concede`, and a spectator's
+      `retransmitGameMessages`;
+    - the two specs of an unknown command that `SocketCommandAllowlist` had.
+
+    That makes 9 specs and 11 pending, where the old file had 4 specs.
+  - A fragility-register row for P1's check.
+
+  Dropped: the client-contract record (P9), by decision 3.
+- **c: ✅ done (2026-11-30),** after `main` @ `5626c6d93` was merged in (the history document records the merge).
+  - *Production (behaviour-neutral):* `LobbySettingKeys` is exported from `Lobby`, so that `TestClient.updateSettingAsync`
+    takes it rather than a string.
+  - *`protocol/SocketCommands`* (9 → 17 specs, 1 pending): every command's entry is now a spec, a pointer to one, held, or
+    waived. New: `rematch`, `requestRematch`, `updateDeck`, `updateSetting` and `cardClicked` taking effect; a spectator's
+    every other command (and a server-internal name) changing nothing (P5, and P6's spectator channel); game commands and a
+    request for the game log with no game (P15); and P1's check of the spectator handler names.
+  - *`protocol/CommandArguments`* (10 specs, new; `CommandRejections` since step e): P7's first half, for each lobby
+    command that checks its arguments.
+  - *`protocol/MatchConfiguration`* (13 specs, new): P10's fields, and each of the nine queues matching two players (P11).
+  - The new specs were checked against a deliberate break where one was meaningful: with the spectator dispatcher letting
+    other commands through, the spectator spec fails (both players and the spectator are sent events).
+  - *Found:* V-40 (in the local security document; rows P4 and P7 are held for it), and the lobby-name half
+    of open finding #3. Main's merge brought open finding #22 (a flaky capture), which is not this area's.
+  - *The coverage run* (2026-11-30, the same `c8` run as core's, over `Lobby`'s three dispatchers and its command methods,
+    `SocketCommands.ts`, `server/socket.js` and the `create-lobby` and `enter-queue` handlers) finds no unlisted gap.
+    `SocketCommands.ts`, `updateDeck`, `updateSetting`, `typingState`, `muteChat` and the retransmit methods are fully
+    covered. What does not run:
+    - *another area's check:* `create-lobby`'s profanity check on the lobby name (the accounts and settings area's, with
+      the profanity filter); #3's 500s are a `Contract` failure and an exception, not uncovered lines of their own;
+    - *dead code* for step d: `enter-queue`'s answer when `enterQueue` fails, since it always returns true;
+    - *other areas':* `requestRematch` and `rematch` for best-of-three sets, a quick lobby's rematch and the conversion
+      to best of three (the best-of-three and rematch area); a deck that cannot be resolved on either route (decks);
+    - *held:* the wrapper's own event in `server/socket.js` (P13, V-4);
+    - *waived:* defensive returns and catches (an event from a socket with no user, a spectator command that throws, a
+      ready status from a user not in the lobby, the unknown-mode `Contract.fail`s after an enum check, `enter-queue`'s
+      catch), logging (the slow-command logs, the socket error logs), and `reportScreenResolution`'s two early returns,
+      which only decide what is logged.
+- **d: ✅ done (2026-11-30)**; the history document records it. The owner committed it as one commit, "Prod fixes"
+  (`9e26be59d`), rather than one per fix. The fixes:
+  - *#3, the lobby half:* `create-lobby` refuses a missing or unknown best-of mode and a lobby name that is not a string
+    with a 400, and checks the server's own table of lobbies, so Premier with the unlimited pool gets that 400 rather than
+    `invalidDeckData` (P10, P11);
+  - *the rejection event and warning-level logging* on all three channels, including P15's commands (P6, P7, P15);
+  - *`resetActionTimer` removed* (P12, the last of #11), with `TestClient.resetActionTimerAsync`;
+  - *dead code:* `enter-queue`'s answer when `enterQueue` fails.
+
+  Each spec was run against a deliberate break of its fix and failed (no event sent, refusals logged as errors, the
+  lobby checks removed). The coverage run, repeated, finds no unlisted gap; the only new uncovered lines are `Lobby`'s
+  check that a game command names a method of `Game`, unreachable while P1 holds, and the refusal of a best-of-three
+  rematch other than a new set, which is the best-of-three area's; `create-lobby`'s catch is waived as defensive, as
+  `enter-queue`'s was. V-40 is not part of this step (the owner's call, like every security fix).
+- **e: ✅ done (2026-11-30).** The independent review and the follow-up it led to are recorded in the history document.
+  In short:
+  - *Fixed:* a command that is not a string is now refused rather than logged as a server error; `updateDeck` uses
+    `Deck`'s own check (`Deck.hasCopyIn`) and refuses a player with no deck.
+  - *Specs:* P11 now checks both routes against decision 1's tables written out in the spec, with every other combination
+    refused; `concedeBo3` is sent after a set's first game, where the client sends it. The refusals are now in one file,
+    `protocol/CommandRejections` (it replaced `CommandArguments`), and `LobbySettingKeys` moved to `SocketCommands.ts`.
+  - *Exceptions decided* for P7 and P15, and *the security text trimmed* to bare numbers.
+  - *Checked, not a problem:* the review read the client as showing spectators a chat box. In a browser, a spectator saw
+    none in a public or a private game, because a spectator is sent no lobby state during a game.
+  - *Raised:* V-41, held privately.
+  - *Follow-up:* Limited with the next set's pool (decision 1), done 2026-12-01 on its own branch.
+- **What remains:** the held rows (P3, P4, P7, P13 and P14).
+- **Not this area's:** what each HTTP route does (its own area), the prompts' own argument checks and undo (area 4).
 
 ### 4. Undo in live games — step a
 
@@ -863,12 +1029,15 @@ list exists so none is mistaken for a stable contract when the refactor starts.
 | `GameServerUserApi`, `ChatPermissions`: `harness.server.modActionService.onActionSubmitted(...)` | Applies a mod-action mute through the service rather than the `/api/mod/submit-action` route | use the route once the reports and moderation area covers it |
 | `TestClient.hasNoPlaceAsync` (used across the core specs) | Recognises "the server has this user down for nothing" by the catch-all `connection_error` text (checklist row C20) | update the helper if that message or branch changes |
 | `SpectatorConnections` (C22) and the C6 note: `Lobby.hasOngoingGame()` staying true between games | The rematch spectator spec reaches `spectate-game` only because a lobby between games counts as having one (open finding #15) | rewrite with #15's decision |
-| `ServerTestHarness.playThroughSetupAsync` and `TestClient.clickButtonAsync` (the timer specs) | Plays setup by its prompts' types and button texts (`initiative`, 'Yourself', 'Keep', 'Confirm Resources', `actionWindow`), and resources the first two cards in hand; the specs click 'Pass', 'Skip Resourcing', 'Allow' and 'Deny' by their text too | update the builder if setup changes; it throws, naming the prompt it found, rather than failing a spec obscurely |
+| `ServerTestHarness.playThroughSetupAsync` and `TestClient.clickButtonAsync` (the timer specs, and `protocol/SocketCommands`'s `cardClicked` spec) | Plays setup by its prompts' types and button texts (`initiative`, 'Yourself', 'Keep', 'Confirm Resources', `actionWindow`), and resources the first two cards in hand; the specs click 'Pass', 'Skip Resourcing', 'Allow' and 'Deny' by their text too | update the builder if setup changes; it throws, naming the prompt it found, rather than failing a spec obscurely |
 | `ActionTimerPauses` and `TimedGames`: the undo request | Raises the request with the client's quick undo (`TestClient.quickUndoAsync`) at the first action, which needs the opponent's approval because it would undo the setup; depends on the snapshot rules for when a quick undo needs approval, and on where it lands: the setup's resource step, which waits on both players (the undo specs expect both timers there, or the requester back on the main time it had) | make the request another way if those rules change; the spec checks the opponent was asked before anything else |
 | `ActionTimer` (*running out*): how the draw cases are built | The margin and same-moment cases rely on the setup's resource step running both players' timers at once, the one prompt that does since the mulligan has the player with the initiative choose first (2026-11-24) | rebuild the cases if that changes (`ByoyomiTimer`'s unit spec keeps the rule covered); each spec checks it reached the resource step with both timers running |
 | `ByoyomiTimer` (unit spec) | Builds the timer directly on a `TestScheduler`, through the narrow `IActionTimerPlayer` / `IActionTimerGame` types, to pin what no game without cards reaches | keep it while those types stay narrow; a card-driven wire spec could replace it |
 | `SaveDeck`: `spyOn(harness.db, 'saveDeckAsync').and.callThrough()` | Checks what the server hands the database through the fake's method name | the decks area's alignment; keep it if the contract suite names that method |
 | `CosmeticCreation`: `spyOn(harness.db, 'getCosmeticsAsync').and.rejectWith(...)` | Forces the cosmetics list's re-read to fail after a save; depends on the route re-reading through that method | the cosmetics area's alignment |
+| `SocketCommands` (protocol): *the command lists name only methods of Lobby / Game* | Reads `Lobby.prototype` and `Game.prototype` (row P1), because `Lobby` runs a command by calling the method of the same name | rewrite against whatever dispatches commands after the refactor; a table of handlers would make the check unnecessary |
+| `protocol/CommandRejections`: `watchServerLog` | Spies `logger.warn` and `logger.error` to show that a refused command is logged as a warning and never as an error, and matches the warning's wording (`refused command '<command>' (<reason>)`); depends on the server logging through those two methods of `server/logger` | the operations area's step a, which may give the harness a log capture instead |
+| `protocol/CommandRejections`: the refresh before any game | After a refused lobby command, the other player changes their ready status, so that everyone is sent the lobby state again and the spec reads the server's state; depends on a player being able to change it before a game | another change of the other player's own, if ready changes are ever restricted |
 | `DynamoDBService.spec.ts`: the exact commands sent | Asserts update expressions and placeholder names (`#field0`, `:value0`) as well as keys and items | the database layer's step a, which decides what is the contract |
 | `TestGameServer`, `TestClient` and `FakeIoSocket`: `GameServer`'s `protected` constructor, `lobbies`, `httpServer`, `authenticateSocketAsync` and `handleSocketConnectionAsync` | The harness itself is the main consumer of these members (see *What the harness depends on in production* in the Handoff) | re-wire the three helpers to whatever replaces them; the behaviour specs should not change |
 
@@ -928,25 +1097,12 @@ splitting by *what changed* is not.
 Behaviours found while building the suite that are still open. Open items are **not fixed**; where a spec would belong, a
 `TODO` marks it. Numbers are never reused or renumbered, so gaps in the numbering are expected. Statuses were last
 re-verified against `main` on 2026-11-01 (by re-reading the code paths); #10 was added on 2026-11-05, #11 and #12 on 2026-11-06, and #13 to #15 on 2026-11-06 (#13 and #14 were fixed the same day); #16 and #17 on 2026-11-08, and #18 to #21 on 2026-11-09 (#19
-and #20 were fixed the same day).
+and #20 were fixed the same day); #22 on 2026-11-30. #3 was re-verified on 2026-11-30.
 
 1. **Lobby listing and cleanup around an owner who has not connected — open, needs a fix.** What `lobbiesWithOpenSeat()`
    and `hasConnectedPlayer()` treat as a connected player needs correcting for a lobby whose owner has not connected a
    socket. **Not fixed**, and no spec asserts the current behaviour: a `TODO` in `GameServerLobbyApi` marks the spec to add
    once it is.
-
-3. **Game-mode configuration is barely validated — open, partly improved.** `format` and `cardPool` are
-   enum-checked with a `400` on both `create-lobby` and `enter-queue`, and #3001's new matchmaking
-   preference is validated the same way (`EnumHelpers.isEnumValue` → `400`) — that is the house style for
-   Phase 3b. But `gamesToWinMode` is **still never enum-checked** on either route, and there is no cross-field
-   validation (nothing enforces "open is lobby-only", "queue is premier/eternal only", or "premier cannot use
-   unlimited"); `fauxSuns` is accepted although the FE has no such value. Failure modes are unchanged: a bogus
-   `gamesToWinMode` on `create-lobby` yields a **500**, premier+unlimited yields a **500** from a `Contract`
-   assertion, and a bogus `gamesToWinMode` on `enter-queue` returns **`200 OK`** and then fails silently at
-   socket-connect time, leaving the user on a "searching" screen forever. Queue keys are still
-   `JSON.stringify`-based (`JSON.parse(queueKey)` in `QueueHandler`); they are built in a fixed order in
-   production, so the property-order sensitivity is latent rather than live. Re-verified on 2026-11-01: `gamesToWinMode` is
-   still not enum-checked on either route.
 
 10. **A lost account-creation race leaves the losing request's profile behind — open, new (2026-11-05).** When two
     processes create an account for one identity at the same moment, the one whose conditional OAuth-link write fails
@@ -955,25 +1111,6 @@ and #20 were fixed the same day).
     links to the leftover profile, so it is not found by username, email or sign-in; the cost is one stray record per lost
     race. Within one process the race cannot happen, since #3111 shares concurrent creations. A `TODO` in
     `CredentialVerification`'s race spec says what to add once the profile is deleted.
-
-11. **The inactivity kick and `resetActionTimer` no longer reach the action timer — open: fixed on the server
-    (2026-11-09), the client's part to do.** Since the byoyomi timer (#2056), nothing calls the `userTimeoutDisconnect` callback a lobby hands its game, so
-    `Lobby.userTimeoutDisconnect`, the `inactiveDisconnect` event, the `forceDisconnect` flag and the disconnect handler's
-    check for it are unreachable; a player whose time runs out loses the game on timeout instead. And
-    `GameActionTimer.shouldFireHandler` always returns true (the check that the player has not acted since the timer
-    started is commented out, with a `TODO` about the initiative prompt), so a player's messages no longer hold the timer
-    off. That includes `resetActionTimer`, which the client sends when the bug-report dialog opens and which
-    `Lobby.onGameMessage` treats as having reset the timer. Established by reading the code. **Decided on 2026-11-06:**
-    the inactivity kick is a dead feature, to be removed in the game-timer area's step d. **Decided on 2026-11-08:** a
-    player's messages are meant not to affect the action timer, so the commented-out check, the tracking only it uses and
-    `resetActionTimer` are removed too, in the same step (the area's plan lists them). The game-timer area's step a found
-    that the check, as written, could not simply be restored in any case: when it fails it stops the timer outright rather
-    than starting it again, and it fails once the player has sent any message since the timer started, chat included.
-    The tracking it relies on is also what logs #17. Row T12 covers the decided behaviour. **Fixed on the server in the
-    game-timer area's step d (2026-11-09):** the kick, the check and its tracking are gone (the history document lists
-    them). What remains is the client's part: forceteki-client stops sending `resetActionTimer` and drops its
-    `inactiveDisconnect` handler (made on its branch `ammayberry1/timer-cleanup`, 2026-11-09), then, once that has
-    shipped, the server's no-op branch for `resetActionTimer` goes.
 
 15. **`Lobby.hasOngoingGame()` means "a game has ever started" — open, new (2026-11-06).** It is `game !== undefined`, and
     `rematch()` and the best-of-three transition set `game = null`, so between the games of a rematch or a set the lobby
@@ -989,6 +1126,15 @@ and #20 were fixed the same day).
     reads of `finishedAt` see the same. It needs both players. For the best-of-three and rematch area. Found by the
     game-timer area's independent review.
 
+22. **The `setup-initiative-first` control capture depends on a coin flip — open, new (2026-11-30).** Its spec
+    (`test/stateCaptures/controls/SetupInitiativeFirst.capture.ts`, from #3214) sets the game's random seed only after
+    `setupTestAsync` has already flipped for the initiative, and `selectInitiativePlayer` clicks for whichever player won.
+    When player2 wins, player2 was the player the initiative prompt waited on, so the mulligan prompt is not new to them and
+    their first step reads `playerIsNewlyActive: false` where the committed capture (regenerated by #3221) has `true`. So
+    `npm run capture-states -- --check`, a CI gate, fails about half the time on `main` as well (4 of 8 runs on
+    `main` @ `5626c6d93`, 3 of 8 on this branch). The fix is to pin the flip, by seeding the game before the setup or
+    choosing the flip's winner, then regenerate. For the captured states' owner, not a topic area here.
+
 **Resolved** (the full entries are in the history document): #4, `this[command]` dispatch, resolved by #3014; #5, timers
 nothing could cancel, resolved by #3001 (its regression lock is checklist row L5); #8, an account whose profile was missing
 could never sign in, fixed by #3111; #9, a first sign-in with no email claim half-created the account, fixed by #3111
@@ -999,7 +1145,9 @@ their place in it when they entered the queue, fixed in core's step e (2026-11-0
 follow the intended rule, #17, every timed game logged two errors as it started, and #18, a game that had ended started
 its timers again, all fixed in the game-timer area's step d (2026-11-09); #19, a stopped timer whose main time had run
 out still counted as on the clock, and #20, the last player to pass started the regroup phase's resource step without
-fresh turn time, fixed in the game-timer area's step e (2026-11-09).
+fresh turn time, fixed in the game-timer area's step e (2026-11-09); #3, game-mode configuration barely validated, fixed
+by #3210 for the queue and in the protocol-surface area's step d for lobbies, and #11, the inactivity kick and
+`resetActionTimer`, whose last part (the server's no-op) went in the same step (2026-11-30).
 
 *Also noticed, not findings:* three responses spell the success field `succeess` (`toggle-welcome-message`, and
 `change-username`'s two success paths; the FE never reads it, so correcting it is free); and the deck routes

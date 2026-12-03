@@ -3,12 +3,11 @@ import { logger } from '../logger';
 import type { User } from '../utils/user/User';
 import { Contract } from '../game/core/utils/Contract';
 import type { ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { CardPool } from '../game/core/Constants';
-import { GamesToWinMode } from '../game/core/Constants';
-import { SwuGameFormat } from '../game/core/Constants';
+import type { CardPool, GamesToWinMode, SwuGameFormat } from '../game/core/Constants';
 import { MatchmakingCompetitivenessPreference } from '../game/core/Constants';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
 
+import { queueFormatKeys } from './MatchConfigurations';
 import type { IMatchmakingPlayerEntry, IMatchmakingRule } from './MatchmakingRules';
 import { getQueueMatchmakingStatus, MatchmakingRule } from './MatchmakingRules';
 import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
@@ -46,28 +45,6 @@ export interface IQueueFormatKey {
     format: SwuGameFormat;
     cardPool: CardPool;
     gamesToWinMode: GamesToWinMode;
-}
-
-/**
- * The matchmaking queues that exist: each format with the card pools and best-of modes it can be queued
- * in. `enter-queue` refuses anything else. Keep it in step with the client's `QueueFormatConfigs`
- * (`forceteki-client`, `_constants/constants.ts`), which decides what the quick match page offers.
- */
-const queueFormatConfigs: readonly { format: SwuGameFormat; cardPools: CardPool[]; gamesToWinModes: GamesToWinMode[] }[] = [
-    { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree] },
-    { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: [GamesToWinMode.BestOfOne, GamesToWinMode.BestOfThree] },
-    { format: SwuGameFormat.Limited, cardPools: [CardPool.Current], gamesToWinModes: [GamesToWinMode.BestOfOne] },
-];
-
-export const queueFormatKeys: readonly IQueueFormatKey[] = queueFormatConfigs.flatMap(({ format, cardPools, gamesToWinModes }) =>
-    cardPools.flatMap((cardPool) => gamesToWinModes.map((gamesToWinMode) => ({ format, cardPool, gamesToWinMode })))
-);
-
-/** Whether there is a matchmaking queue for this combination; the values may be anything a request sent. */
-export function isQueueFormatKey(key: { format: unknown; cardPool: unknown; gamesToWinMode: unknown }): key is IQueueFormatKey {
-    return queueFormatKeys.some((queueKey) =>
-        queueKey.format === key.format && queueKey.cardPool === key.cardPool && queueKey.gamesToWinMode === key.gamesToWinMode
-    );
 }
 
 

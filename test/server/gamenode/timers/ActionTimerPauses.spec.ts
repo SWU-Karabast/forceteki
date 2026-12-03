@@ -72,7 +72,6 @@ describe('Action timer pauses', function () {
                 await active.toggleOptionSettingAsync('autoSingleTarget', true);
                 await active.reportScreenResolutionAsync(1920, 1080);
                 await active.retransmitGameMessagesAsync(0, 1);
-                await active.resetActionTimerAsync();
                 await active.clickCardAsync(active.gameState.players[waiting.id].base.uuid);
 
                 expect(waiting.gameChatFrom(active)).withContext('the messages arrived')
