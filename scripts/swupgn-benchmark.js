@@ -16,6 +16,11 @@
  *                   command, `game.continue()` and the game state sent to both seats), which the spec prints. Its
  *                   decisions are first recorded from the scripted games' integration run in each writer mode
  *                   (`SWUPGN_DECISION_LOG`, build/swupgn-decisions-<mode>.json)
+ *   workload Llate  L-late: the two real-game vectors' games (RealGameVector.spec.js), whole games from setup to a
+ *                   defeated base, longer and with larger boards than the scripted games, which all end in a concession.
+ *                   Played in-process (`SWUPGN_BENCHMARK=late`): the state watchers a production game has and each
+ *                   seat's game state built after each decision, as the Lobby does; time per decision as workload L
+ *                   (a test game file cannot stack a deck through the Lobby, so these games cannot be replayed there)
  *   workload A      A-lobby: build/test/server/swupgn-writer/ScriptedGames.spec.js, eight whole
  *                   scripted games (long boards), recording only, with the Lobby baseline (`SWUPGN_BENCHMARK=lobby`):
  *                   after each decision the harness builds both seats' game state (`game.getState`), as `Lobby` does
@@ -29,7 +34,7 @@
  * Every run warms the engine version first (as the server does at startup), and `@swupgn/format` and its validator
  * are loaded by static imports in every mode, `off` included, so module loading costs the same in each.
  *
- * Usage: npm run benchmark-swupgn [-- --alternations=5 --workloads=L,A,Arecord,Afile,B,Blobby --modes=... --profile]
+ * Usage: npm run benchmark-swupgn [-- --alternations=5 --workloads=L,Llate,A,Arecord,Afile,B,Blobby --modes=... --profile]
  *   --alternations=N      timed runs of each mode per workload (default 5)
  *   --modes=...           which writer modes to time (default all four; `off` is always timed; `blocks` only by name)
  *   --workloads=...       which workloads to time (default all six; `none` with --profile only profiles)
@@ -55,7 +60,7 @@ function argValue(name, fallback) {
 }
 
 const alternations = Number(argValue('alternations', '5'));
-const workloadNames = argValue('workloads', 'L,A,Arecord,Afile,B,Blobby').split(',')
+const workloadNames = argValue('workloads', 'L,Llate,A,Arecord,Afile,B,Blobby').split(',')
     .filter((name) => name !== '' && name !== 'none');
 const profile = process.argv.includes('--profile');
 // `off` is always timed: every overhead is measured against it
@@ -82,8 +87,10 @@ function specsUnder(dir) {
 const scriptedGames = () => ['build/test/server/swupgn-writer/ScriptedGames.spec.js'];
 const cardSpecs = () => ['01_SOR', '07_LAW', '08_ASH'].flatMap((set) => specsUnder(`build/test/server/cards/${set}`));
 const lobbySpec = () => ['build/test/server/gamenode/lobby/SwuPgnLobbyBenchmark.spec.js'];
+const vectorGames = () => ['build/test/server/swupgn-writer/RealGameVector.spec.js'];
 const workloads = {
     L: { label: 'L: scripted games through a real Lobby, onGameMessage time per decision', benchmark: 'L', files: lobbySpec, config: './jasmine-nongame.json', decisionLogs: true },
+    Llate: { label: 'L-late: the real-game vectors\' whole games, time per decision', benchmark: 'late', files: vectorGames, decisionTimes: true },
     A: { label: 'A-lobby: scripted games, recording only, game state built per decision', benchmark: 'lobby', files: scriptedGames },
     Arecord: { label: 'A-record: scripted games, recording only', benchmark: 'record', files: scriptedGames },
     Afile: { label: 'A-file: scripted games, four views written per game', benchmark: 'file', files: scriptedGames },
@@ -185,7 +192,12 @@ function recordDecisionLogs() {
     }
 }
 
-/** A workload L run's mean `Lobby.onGameMessage` time per decision, in ms. */
+/** Whether the workload's clock is time per decision (`SWUPGN_LOBBY_MS`), not the spec run's time. */
+function timesDecisions(workload) {
+    return workload.decisionLogs === true || workload.decisionTimes === true;
+}
+
+/** A workload L or L-late run's mean time per decision, in ms. */
 function lobbyMsPerDecision(run, mode) {
     const time = taggedLine(run.out, 'SWUPGN_LOBBY_MS');
     if (!time || time.decisions === 0) {
@@ -211,7 +223,7 @@ function benchmark(name) {
         const order = modes.map((_, j) => modes[(i + j) % modes.length]);
         for (const mode of order) {
             const run = runJasmine(mode, workload);
-            if (workload.decisionLogs) {
+            if (timesDecisions(workload)) {
                 run.lobbyMs = lobbyMsPerDecision(run, mode);
             }
             timings[mode].push(run);
@@ -222,9 +234,9 @@ function benchmark(name) {
     printTable(`Workload ${workload.label}`, timings, 'wallMs');
     printTable(`Workload ${workload.label}`, timings, 'specMs');
 
-    if (workload.decisionLogs) {
+    if (timesDecisions(workload)) {
         const off = summarize(timings.off.map((t) => t.lobbyMs));
-        console.log(`\nWorkload ${workload.label} -- Lobby.onGameMessage time per decision (mean of each run's mean)`);
+        console.log(`\nWorkload ${workload.label} -- ${workload.decisionLogs ? 'Lobby.onGameMessage' : 'decision'} time per decision (mean of each run's mean)`);
         console.log('  mode       mean us    +/- sd     min..max            overhead vs off');
         for (const mode of modes) {
             const s = summarize(timings[mode].map((t) => t.lobbyMs));
@@ -235,6 +247,13 @@ function benchmark(name) {
             const flush = summarize(timings.flush.map((t) => t.lobbyMs));
             const overhead = (flush.mean / off.mean - 1) * 100;
             console.log(`\n  G2 (flush <= 3% over off on L): ${overhead <= 3 ? 'PASS' : 'FAIL'} (${pct(flush.mean, off.mean)})`);
+        }
+        if (timings.blocks) {
+            // the mode that ships (a complete record, D36) against the maintainers' ceiling (5%) and aim (3%)
+            const blocks = summarize(timings.blocks.map((t) => t.lobbyMs));
+            const overhead = (blocks.mean / off.mean - 1) * 100;
+            const verdict = overhead <= 3 ? 'within the 3% aim' : overhead <= 5 ? 'within the 5% ceiling' : 'over the 5% ceiling';
+            console.log(`  blocks: ${pct(blocks.mean, off.mean)} over off, ${((blocks.mean - off.mean) * 1000).toFixed(1)} us per decision: ${verdict}`);
         }
     }
 
@@ -255,9 +274,9 @@ function benchmark(name) {
 
     console.log(`\nWorkload ${workload.label} -- writer work (one untimed run per mode, SWUPGN_WRITER_STATS=1)`);
     // on workload L the clock is onGameMessage time per decision, so the writer column is per decision, not per step
-    const writerColumn = workload.decisionLogs ? 'writer us/decision' : '    writer us/step';
+    const writerColumn = timesDecisions(workload) ? 'writer us/decision' : '    writer us/step';
     console.log(`  mode       games   steps  projections  flushes   per game: steps  projections  flushes   ${writerColumn}  us/projection  cards read/reused  visited  full diffs  entities diffed`);
-    const clock = workload.decisionLogs ? 'lobbyMs' : 'specMs';
+    const clock = timesDecisions(workload) ? 'lobbyMs' : 'specMs';
     const offMean = summarize(timings.off.map((t) => t[clock])).mean;
     for (const mode of modes.filter((m) => m !== 'off')) {
         const s = taggedLine(runJasmine(mode, workload, { stats: true }).out, 'SWUPGN_WRITER_STATS');
@@ -268,7 +287,7 @@ function benchmark(name) {
         // the writer's time: this mode's mean spec time over off's, in microseconds (on L: per decision already)
         const writerUs = (summarize(timings[mode].map((t) => t[clock])).mean - offMean) * 1000;
         const perDecision = (n) => (n > 0 ? (writerUs / n).toFixed(1) : '-');
-        console.log(`  ${mode.padEnd(9)}  ${String(s.writers).padStart(5)}  ${String(s.steps).padStart(6)}  ${String(s.projections).padStart(11)}  ${String(s.flushes).padStart(7)}   ${per(s.steps).padStart(15)}  ${per(s.projections).padStart(11)}  ${per(s.flushes).padStart(7)}   ${(workload.decisionLogs ? writerUs.toFixed(1) : perDecision(s.steps)).padStart(18)}  ${(workload.decisionLogs ? '-' : perDecision(s.projections)).padStart(13)}  ${s.cardsRead}/${s.cardsReused}  ${s.cardsVisited}  ${s.fullDiffs}  ${s.entitiesDiffed}`);
+        console.log(`  ${mode.padEnd(9)}  ${String(s.writers).padStart(5)}  ${String(s.steps).padStart(6)}  ${String(s.projections).padStart(11)}  ${String(s.flushes).padStart(7)}   ${per(s.steps).padStart(15)}  ${per(s.projections).padStart(11)}  ${per(s.flushes).padStart(7)}   ${(timesDecisions(workload) ? writerUs.toFixed(1) : perDecision(s.steps)).padStart(18)}  ${(timesDecisions(workload) ? '-' : perDecision(s.projections)).padStart(13)}  ${s.cardsRead}/${s.cardsReused}  ${s.cardsVisited}  ${s.fullDiffs}  ${s.entitiesDiffed}`);
     }
 }
 

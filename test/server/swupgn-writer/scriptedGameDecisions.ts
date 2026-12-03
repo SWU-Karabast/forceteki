@@ -124,6 +124,41 @@ export function recordDecisions(game: Game, log: IScriptedGameLog): void {
     }
 }
 
+/** The time a benchmark spent in player decisions: how many, and their total in ms. */
+export interface IDecisionTime {
+    decisions: number;
+    ms: number;
+}
+
+/**
+ * Adds the time of every player decision made on `game` from now on to `time`: each recorded command, with the
+ * `Game.continue()` calls the harness makes after it and the game states built in them (`SWUPGN_BENCHMARK=late`), as
+ * `Lobby.onGameMessage` times a command and the state it sends. For the writer benchmark's late-game workload.
+ */
+export function timeDecisions(game: Game, time: IDecisionTime): void {
+    let depth = 0;
+    const timed = (method: GameCommand, counts: boolean): GameCommand => (playerId: string, ...args: unknown[]) => {
+        if (depth > 0) {
+            return method.call(game, playerId, ...args);
+        }
+        depth++;
+        const start = process.hrtime.bigint();
+        try {
+            return method.call(game, playerId, ...args);
+        } finally {
+            time.ms += Number(process.hrtime.bigint() - start) / 1e6;
+            depth--;
+            if (counts) {
+                time.decisions++;
+            }
+        }
+    };
+    for (const command of recordedCommands) {
+        Reflect.set(game, command, timed(Reflect.get(game, command), true));
+    }
+    Reflect.set(game, 'continue', timed(Reflect.get(game, 'continue'), false));
+}
+
 /** Writes the logs to `SWUPGN_DECISION_LOG`, when it is set. */
 export function writeDecisionLogs(logs: Record<string, IScriptedGameLog>): void {
     const file = process.env.SWUPGN_DECISION_LOG;

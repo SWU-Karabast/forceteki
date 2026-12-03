@@ -1,4 +1,6 @@
 import type { IVectorGame, VectorTable } from './vectorGames';
+import type { IDecisionTime } from './scriptedGameDecisions';
+import { timeDecisions } from './scriptedGameDecisions';
 import { playVectorGame } from './vectorGames';
 
 const realGameP1 = [
@@ -341,12 +343,29 @@ const controlGame: IVectorGame = {
     }
 };
 
+/**
+ * With `SWUPGN_BENCHMARK=late`, the writer benchmark's late-game workload (`scripts/swupgn-benchmark.js`, `Llate`): each
+ * game is played `SWUPGN_PASSES` times (default 6), the first untimed, and the time of its decisions is printed as
+ * `SWUPGN_LOBBY_MS`.
+ */
 describe('SWU-PGN real game vectors', function() {
     integration(function(contextRef) {
-        for (const vector of [realGame, controlGame]) {
-            it(`${vector.name} plays from setup to a defeated base`, async function () {
-                await playVectorGame(contextRef, vector);
+        const benchmark = process.env.SWUPGN_BENCHMARK === 'late';
+        const passes = benchmark ? Number(process.env.SWUPGN_PASSES ?? 6) : 1;
+        const time: IDecisionTime = { decisions: 0, ms: 0 };
+        if (benchmark) {
+            afterAll(function () {
+                console.log(`\nSWUPGN_LOBBY_MS ${JSON.stringify(time)}`);
             });
+        }
+
+        for (let pass = 1; pass <= passes; pass++) {
+            for (const vector of [realGame, controlGame]) {
+                const timed = benchmark && pass > 1;
+                it(`${vector.name} plays from setup to a defeated base${passes > 1 ? `, pass ${pass}${timed ? '' : ' (warm-up)'}` : ''}`, async function () {
+                    await playVectorGame(contextRef, vector, timed ? (game) => timeDecisions(game, time) : undefined);
+                });
+            }
         }
     });
 });

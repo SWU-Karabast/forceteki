@@ -9,7 +9,7 @@ const { UndoMode } = require('../../server/game/core/snapshot/SnapshotManager');
 const { StateWatcherLibrary } = require('../../server/game/stateWatchers/StateWatcherLibrary');
 
 /**
- * The SWU-PGN writer benchmark's Lobby baseline (`SWUPGN_BENCHMARK=lobby`): after each `Game.continue()`, which every
+ * The SWU-PGN writer benchmark's Lobby baseline (`SWUPGN_BENCHMARK=lobby`, and its late-game workload, `late`): after each `Game.continue()`, which every
  * player action ends in, build each seat's game state, as `Lobby.onGameMessage` does through `sendGameState`.
  * @param {import('../../server/game/core/Game').Game} game
  */
@@ -265,7 +265,7 @@ class GameStateBuilder {
         // (step 0), before the snapshots below so that a rollback to them keeps it
         context.game.swuPgnWriter?.restartBaseline();
 
-        if (process.env.SWUPGN_BENCHMARK === 'lobby') {
+        if (process.env.SWUPGN_BENCHMARK === 'lobby' || process.env.SWUPGN_BENCHMARK === 'late') {
             sendStateAfterEachDecision(context.game);
         }
 

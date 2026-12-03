@@ -120,8 +120,15 @@ function stacked(seed: string, p1: string[], p2: string[]): [string[], string[]]
 
 const views: [string, SwuPgnFileView][] = [['full', 'full'], ['p1', 1], ['p2', 2], ['public', 'public']];
 
-/** Plays `vector` to its end, checks its winner won with no writer error, and writes its files when `SWUPGN_VECTOR_OUT` is set. */
-export async function playVectorGame(contextRef: { context: SwuTestContext; setupTestAsync: (options: unknown) => Promise<void> }, vector: IVectorGame): Promise<void> {
+/**
+ * Plays `vector` to its end, checks its winner won with no writer error, and writes its files when `SWUPGN_VECTOR_OUT` is
+ * set. `onStart` is called with the game once it is set up and seeded, before the first decision.
+ */
+export async function playVectorGame(
+    contextRef: { context: SwuTestContext; setupTestAsync: (options: unknown) => Promise<void> },
+    vector: IVectorGame,
+    onStart?: (game: SwuTestContext['game']) => void
+): Promise<void> {
     const [deck1, deck2] = stacked(vector.seed, vector.p1.draws, vector.p2.draws);
     // the flip for who chooses the initiative is made while the game is set up, before it can be seeded: P1 wins it
     const flip = spyOn(Helpers, 'randomItem').and.callFake(<T>(items: readonly T[]) => items[0]);
@@ -132,9 +139,13 @@ export async function playVectorGame(contextRef: { context: SwuTestContext; setu
     });
     const { context } = contextRef;
     const game = context.game;
-    game.swuPgnWriter.enableBlocks();
+    // a vector records blocks; the writer benchmark plays it in the mode it measures (`SWUPGN_WRITER`, `off` for none)
+    if (!process.env.SWUPGN_BENCHMARK) {
+        game.swuPgnWriter.enableBlocks();
+    }
     game.setRandomSeed(vector.seed);
     flip.and.callThrough();
+    onStart?.(game);
 
     const table = new VectorTable(context);
     vector.play(table);
@@ -142,6 +153,11 @@ export async function playVectorGame(contextRef: { context: SwuTestContext; setu
     context.ignoreUnresolvedActionPhasePrompts = true;
     expect(game.winnerNames).toEqual([vector.winner]);
     const writer = game.swuPgnWriter;
+    if (writer === null) {
+        expect(process.env.SWUPGN_BENCHMARK).withContext('only the benchmark runs with no writer (SWUPGN_WRITER=off)')
+            .toBeDefined();
+        return;
+    }
     expect(writer.errors).toBe(0);
 
     const out = process.env.SWUPGN_VECTOR_OUT;

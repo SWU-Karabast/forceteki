@@ -148,7 +148,9 @@ global.integration = function (definitions, enableUndo = false) {
                 // On the first pass we (re)take the start-of-test snapshot after each setup, so a test that overrides a
                 // beforeEach board with its own setupTestAsync in the body snapshots the final board it actually runs against.
                 if (!newContext.isUndoTest || !newContext.undoReplayInProgress) {
-                    await gameStateBuilder.setupGameStateAsync(newContext, options);
+                    // the SWU-PGN writer benchmark's late-game workload times its games as production games: only the
+                    // state watchers the game's own cards and the engine register, not every watcher in the library
+                    await gameStateBuilder.setupGameStateAsync(newContext, options, { registerAllStateWatchers: process.env.SWUPGN_BENCHMARK !== 'late' });
                     gameStateBuilder.attachAbbreviatedContextInfo(newContext, contextRef);
                     // the writer restarted its records from this board, so the cards shown before it no longer count
                     newContext.swuPgnRevealLog?.reset();
