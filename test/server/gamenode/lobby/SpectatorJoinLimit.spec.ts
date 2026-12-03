@@ -194,6 +194,26 @@ describe('Spectator join limit', function () {
                 await joinAsync(newcomer, lobbyId, joinLimit.perWindow - joinLimit.perWindowBeforeFirstGame);
                 await expectRefusedAsync(newcomer, lobbyId, joinLimit.windowSeconds);
             });
+
+            it('starts the game when recording it fails, and records the account\'s next game instead', async function () {
+                const { harness } = contextRef;
+                const { lobbyId } = await harness.startLiveGameAsync();
+                const newcomer = harness.createClient(hasNotPlayed);
+
+                harness.db.failUserProfileUpdates = true;
+                const failedToRecord = await harness.startLiveGameAsync(newcomer);
+                expect(newcomer.gameState).withContext('the game started')
+                    .toBeDefined();
+                expect(harness.db.profiles.get(newcomer.id).hasPlayedGame).toBeFalse();
+                await failedToRecord.guest.concedeAsync();
+                await joinAsync(newcomer, lobbyId, joinLimit.perWindowBeforeFirstGame);
+                await expectRefusedAsync(newcomer, lobbyId, joinLimit.windowSeconds);
+
+                harness.db.failUserProfileUpdates = false;
+                await harness.startLiveGameAsync(newcomer);
+
+                expect(harness.db.profiles.get(newcomer.id).hasPlayedGame).toBeTrue();
+            });
         });
     });
 });

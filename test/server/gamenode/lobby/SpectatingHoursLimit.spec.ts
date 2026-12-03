@@ -54,10 +54,9 @@ async function expectJoinRefusedAsync(spectator: TestClient, game: ILobbyWithGue
 
 /**
  * The limit on how many clock hours in any 24 one account may spend spectating: 18, the current hour included. An hour
- * counts once the account is sent a game it is watching during it, which happens each time the game changes, so
- * watching one long game counts as much as moving between games. At the limit the account is refused a new game to
- * spectate, and a reconnect to the one it is watching, until enough of those hours are 24 hours old. The spectating it
- * is doing is left alone.
+ * counts once the account is sent a game it is watching during it, which happens when it starts watching and each time
+ * the game changes, so watching one long game counts as much as moving between games. At the limit the account is
+ * refused another game to spectate until enough of those hours are 24 hours old. The game it is watching goes on.
  *
  * The test clock starts at the start of a clock hour, which these specs call hour 0.
  */
@@ -129,24 +128,77 @@ describe('Spectating hours limit', function () {
             });
         });
 
-        it('keeps sending the game to a spectator watching at the limit, but refuses it a reconnect and says why', async function () {
+        it('counts the hour from the game the account is sent when it starts watching, with no change to the game', async function () {
+            const { harness } = contextRef;
+            const firstGame = await startGameAsync(harness);
+            const spectator = harness.createClient(loggedIn);
+
+            // hours 0 to 16 watching one game, then hour 17 only from starting to watch another
+            await startWatchingAsync(spectator, firstGame);
+            await playThroughHoursAsync(harness, firstGame, maxSpectatingHours - 1);
+            await startWatchingAsync(spectator, await startGameAsync(harness));
+
+            // until hour 0 is 24 hours old
+            await expectJoinRefusedAsync(spectator, await startGameAsync(harness), 7 * 60 * 60);
+        });
+
+        it('keeps sending the game to a spectator watching at the limit, through a dropped connection, a refresh or a second tab', async function () {
             const { harness } = contextRef;
             const watched = await startGameAsync(harness);
             const spectator = harness.createClient(loggedIn);
             await startWatchingAsync(spectator, watched);
             await playThroughHoursAsync(harness, watched, maxSpectatingHours);
+            await expectJoinRefusedAsync(spectator, await startGameAsync(harness), 6 * 60 * 60);
 
-            // hour 18: still watching, which also counts the hour
+            // hour 18: still watching
             await changeGameAsync(watched, 'the game goes on');
-            expect(spectator.isConnected).toBeTrue();
             expect(spectator.gameChat.map((line) => line.text)).toContain('the game goes on');
 
-            // a refresh: until hour 1 is 24 hours old, since hours 1 to 18 are 18 hours
+            // a dropped connection or a refresh, back inside the grace window
             await spectator.disconnectTransportAsync();
-            await spectator.attemptConnectAsync({ spectator: true });
+            await spectator.connectAsync({ spectator: true });
+            expect(spectator.isConnected).withContext('reconnected')
+                .toBeTrue();
+            expect(spectator.gameState).withContext('sent the game on reconnecting')
+                .toBeDefined();
 
-            expect(spectator.isConnected).toBeFalse();
-            expect(spectator.connectionErrors).toEqual(['You have spectated games for most of the last 24 hours. You can spectate again in 7 hours.']);
+            // a second tab
+            await spectator.connectAsync({ spectator: true });
+            expect(spectator.isConnected).withContext('second tab')
+                .toBeTrue();
+            await changeGameAsync(watched, 'and goes on');
+            expect(spectator.gameChat.map((line) => line.text)).toContain('and goes on');
+        });
+
+        it('gives the longer wait when the join limit refuses the account too', async function () {
+            const { harness } = contextRef;
+            const watched = await startGameAsync(harness);
+            const spectator = harness.createClient(loggedIn);
+
+            // hours 0 to 8 and 15 to 22 watching: 17 hours, so hour 0 leaves the window at the end of hour 23
+            await startWatchingAsync(spectator, watched);
+            await playThroughHoursAsync(harness, watched, 9);
+            await spectator.manualDisconnectAsync();
+            await playThroughHoursAsync(harness, watched, 6);
+            await startWatchingAsync(spectator, watched);
+            await playThroughHoursAsync(harness, watched, 8);
+
+            // at 23:54, 15 joins, the last of which counts hour 23: the 18th hour, and the join limit's 15th join
+            await harness.clock.advanceAsync(54 * 60 * 1000);
+            for (let join = 1; join < 15; join++) {
+                const response = await spectator.spectateGameAsync(watched.lobbyId);
+                expect(response.status).withContext(`join ${join}`)
+                    .toBe(200);
+            }
+            await startWatchingAsync(spectator, watched);
+            await harness.clock.advanceAsync(4 * 60 * 1000);
+
+            // at 23:58 the hours limit refuses for 2 minutes, the join limit for 6
+            const refused = await spectator.spectateGameAsync(watched.lobbyId);
+
+            expect(refused.status).toBe(429);
+            expect(refused.headers['retry-after']).toBe(String(6 * 60));
+            expect(refused.body.message).toBe('You have started spectating too many games recently. You can spectate another game in 6 minutes.');
         });
     });
 });

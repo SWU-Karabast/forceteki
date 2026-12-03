@@ -238,8 +238,14 @@ const spectatorJoinLimits = {
 /**
  * How many clock hours (UTC) in any 24 one account may spend spectating, the current hour included. An hour counts once
  * the account is sent the game it is watching during it, which `Lobby` does each time the game changes, so watching one
- * game for hours counts as much as moving between games. At the limit the account may not start spectating a game or
- * reconnect to the one it is watching until enough of those hours are 24 hours old. The spectating it is doing goes on.
+ * game for hours counts as much as moving between games. At the limit the account may not start spectating another game
+ * until enough of those hours are 24 hours old.
+ *
+ * Like {@link spectatorJoinLimits}, it is checked only on `POST /api/spectate-game`, the one way to register as a
+ * spectator: a spectator's socket can only reach the game its account registered for. So the game an account is watching
+ * goes on at the limit, through a dropped connection, a refresh or a second tab. Checking the socket as well would refuse
+ * nothing else: an account registers below the limit, and its hours rise only while it watches, which it does only in
+ * the game it registered for.
  */
 const spectatingHoursLimit = {
     windowMs: 24 * 60 * 60 * 1000,
@@ -671,7 +677,7 @@ export class GameServer {
                 }
 
                 // checked before anything below changes the user's state, so a refused request changes nothing
-                const refusal = this.spectatingHoursRefusal(user) ?? this.spectatorJoinRefusal(user);
+                const refusal = this.spectatingRefusal(user);
                 if (refusal) {
                     logger.warn(`GameServer (spectate-game): User ${user.getId()} refused, over ${refusal.limit}`, { userId: user.getId() });
                     res.set('Retry-After', String(Math.ceil(refusal.waitMs / 1000)));
@@ -2740,6 +2746,15 @@ export class GameServer {
         return user.hasPlayedGame() ? spectatorJoinLimits.perWindow : spectatorJoinLimits.perWindowBeforeFirstGame;
     }
 
+    /**
+     * Whether `user` may not start spectating another game yet: of the limits it has reached, the one with the longest
+     * wait, so that once the wait is over no limit still refuses it. Null if it may.
+     */
+    private spectatingRefusal(user: User): ISpectatingRefusal | null {
+        const refusals = [this.spectatingHoursRefusal(user), this.spectatorJoinRefusal(user)].filter((refusal): refusal is ISpectatingRefusal => refusal !== null);
+        return refusals.reduce<ISpectatingRefusal | null>((longest, refusal) => (longest && longest.waitMs >= refusal.waitMs ? longest : refusal), null);
+    }
+
     /** Whether `user` has started spectating too many games recently to start another ({@link spectatorJoinLimits}). */
     private spectatorJoinRefusal(user: User): ISpectatingRefusal | null {
         const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), this.spectatorJoinLimitFor(user));
@@ -2752,10 +2767,7 @@ export class GameServer {
             : null;
     }
 
-    /**
-     * Whether `user` has spectated in too many of the last 24 hours to start spectating a game or reconnect to the one it
-     * is watching ({@link spectatingHoursLimit}).
-     */
+    /** Whether `user` has spectated in too many of the last 24 hours to start spectating another game ({@link spectatingHoursLimit}). */
     private spectatingHoursRefusal(user: User): ISpectatingRefusal | null {
         const waitMs = this.spectatingHours.msUntilAllowed(user.getId(), spectatingHoursLimit.maxHours);
         return waitMs > 0
@@ -3279,15 +3291,6 @@ export class GameServer {
             if (!lobby.spectationAllowed) {
                 logger.warn(`GameServer: Spectation not allowed for lobby ${lobby.id}, disconnecting spectator ${user.getId()}`);
                 this.userLobbyMap.delete(user.getId());
-                ioSocket.disconnect();
-                return Promise.resolve();
-            }
-
-            // a spectator already connected keeps watching; this stops it coming back, from a refresh or a second tab
-            const hoursRefusal = this.spectatingHoursRefusal(user);
-            if (hoursRefusal) {
-                logger.warn(`GameServer: spectator ${user.getId()} refused a connection to lobby ${lobby.id}, over ${hoursRefusal.limit}`, { userId: user.getId(), lobbyId: lobby.id });
-                ioSocket.emit('connection_error', hoursRefusal.message);
                 ioSocket.disconnect();
                 return Promise.resolve();
             }

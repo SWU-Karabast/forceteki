@@ -194,6 +194,9 @@ export class FakeDynamoDbService implements Pick<DynamoDBService, FakedMethod> {
 
     /** GSI buckets whose cleanup query throws. */
     public readonly failingGsiKeys = new Set<string>();
+
+    /** While set, updating a user profile (`updateUserProfileAsync`) throws, as a throttled or unavailable table would. */
+    public failUserProfileUpdates = false;
     public roleUsers: IServerRoleUsersListsEntity = copyRoleLists({ admin: [], developer: [], moderator: [], contributor: [] });
     public serverSettings?: IServerSettingsEntity;
 
@@ -322,6 +325,10 @@ export class FakeDynamoDbService implements Pick<DynamoDBService, FakedMethod> {
     }
 
     public updateUserProfileAsync(userId: string, updates: Partial<IUserProfileDataEntity>): Promise<UpdateCommandOutput> {
+        if (this.failUserProfileUpdates) {
+            return Promise.reject(new Error('user profile table unavailable'));
+        }
+
         const fields: Partial<IUserProfileDataEntity> = { ...updates };
 
         // the primary key is never updated
