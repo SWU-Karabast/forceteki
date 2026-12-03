@@ -123,13 +123,51 @@ function loadCards() {
     return CARDS;
 }
 
+// Tags on each note line say which area of the work it depends on, so each project can pull its own tests. The first
+// six match the workstreams of the multiple-opponents plan (../multiple-opponents/), the next three its held projects,
+// and the last two are for Always Two. A line may have several; `general` is for a line that fits none.
+const TAGS = [
+    { id: 'choice', label: 'Choice', about: 'Choosing an opponent or a player; effects aimed at one player or at each opponent (CHOICE)' },
+    { id: 'scope', label: 'Scope', about: '"Each opponent", "enemy" and "opponents" covering all of them; selecting cards across every opponent (VOCAB)' },
+    { id: 'seats', label: 'Seats', about: 'Seat order and neighbours: "the player to their right/left", "in player order" (MODEL)' },
+    { id: 'visibility', label: 'Visibility', about: 'Hidden information: look at, reveal, hands and decks (VISIBILITY)' },
+    { id: 'trigger', label: 'Trigger', about: 'Trigger order across players; abilities an opponent can trigger (TRIGGER)' },
+    { id: 'derived', label: 'Derived', about: 'Players taken from events: who collects a Bounty, the defending player, giving control to another player (DERIVED)' },
+    { id: 'elimination', label: 'Elimination', about: 'A player eliminated mid-effect, removing their cards, winning or losing through a card (held: elimination and end of game)' },
+    { id: 'game-flow', label: 'Game flow', about: 'Setup, mulligans, regroup, initiative-first prompts (held: multiplayer game flow)' },
+    { id: 'twin-suns-format', label: 'Twin Suns format', about: 'Blast, Plan and the other counters; two leaders (held: the Twin Suns format)' },
+    { id: 'teammate', label: 'Teammate', about: 'Always Two: teammates are friendly but not "you" (their units, base and resources, shared Sentinel); bases at 0 HP that do not eliminate' },
+    { id: 'shared-initiative', label: 'Shared initiative', about: 'Always Two: the team\'s shared initiative ("you have/take the initiative")' },
+    { id: 'general', label: 'General', about: 'Fits none of the other areas' }
+];
+const TAG_IDS = new Set(TAGS.map((t) => t.id));
+
+// A note line is stored as { text, tags }. In the editor it is written as "[tag, tag] text"; a line without the
+// prefix has no tags. Unknown tags are an error, so a typo can't create a new tag.
+function parseLine(raw) {
+    const s = String(raw).trim();
+    const m = s.match(/^\[([^\]]*)\]\s*(.*)$/);
+    if (!m) {
+        return { text: s, tags: [] };
+    }
+    const tags = [...new Set(m[1].split(',').map((t) => t.trim().toLowerCase())
+        .filter(Boolean))];
+    const unknown = tags.filter((t) => !TAG_IDS.has(t));
+    if (unknown.length) {
+        throw new Error(`unknown tag: ${unknown.join(', ')}`);
+    }
+    return { text: m[2].trim(), tags };
+}
+const normalizeLine = (l) => (typeof l === 'string' ? { text: l.trim(), tags: [] } : { text: String(l.text || '').trim(), tags: Array.isArray(l.tags) ? l.tags : [] });
+const noteLines = (a) => (Array.isArray(a) ? a : []).map(normalizeLine).filter((l) => l.text);
+
 // Every non-token card with its tests (from card-notes.json's shape: { id: { ts: [], a2: [] } }), in set order.
 // Used by the local viewer's API and by the static viewer build, so both show the same data.
 function buildCardList(notes) {
     return Object.values(loadCards())
         .filter((c) => !c.token && c.set)
-        .map((c) => Object.assign({}, c, { ts: (notes[c.id] || {}).ts || [], a2: (notes[c.id] || {}).a2 || [], reviewed: !!notes[c.id] }))
+        .map((c) => Object.assign({}, c, { ts: noteLines((notes[c.id] || {}).ts), a2: noteLines((notes[c.id] || {}).a2), reviewed: !!notes[c.id] }))
         .sort((a, b) => setRank(a.set) - setRank(b.set) || a.set.localeCompare(b.set) || a.num.localeCompare(b.num) || a.id.localeCompare(b.id));
 }
 
-module.exports = { loadCards, buildCardList, SET_ORDER, setRank, CARD_DIR };
+module.exports = { loadCards, buildCardList, SET_ORDER, setRank, CARD_DIR, TAGS, parseLine, noteLines };

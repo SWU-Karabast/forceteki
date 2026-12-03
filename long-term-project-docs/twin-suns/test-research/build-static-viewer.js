@@ -4,14 +4,15 @@
 // Run: node build-static-viewer.js   (needs test/json from `npm run get-cards`).
 const fs = require('fs');
 const path = require('path');
-const { buildCardList } = require('./card-text');
+const { buildCardList, TAGS } = require('./card-text');
 
 const notes = JSON.parse(fs.readFileSync(path.join(__dirname, 'card-notes.json'), 'utf8'));
 const cards = buildCardList(notes);
 const page = fs.readFileSync(path.join(__dirname, 'card-notes-viewer.html'), 'utf8');
 
 // "<" is escaped so no card text can end the script block early.
-const json = JSON.stringify(cards).replace(/</g, '\\u003c');
+// Same shape as the local server's /api/cards.
+const json = JSON.stringify({ tags: TAGS, cards }).replace(/</g, '\\u003c');
 const built = new Date().toISOString()
     .slice(0, 10);
 const marker = '<script>\nlet CARDS = [];';

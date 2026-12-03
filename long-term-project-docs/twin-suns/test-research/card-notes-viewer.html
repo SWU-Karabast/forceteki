@@ -73,6 +73,10 @@ textarea { width:100%; min-height:44px; resize:none; overflow:hidden; }
 .nav[hidden] { display:none; }
 .nav.wrap { flex-wrap:wrap; }
 .nav.wrap button { flex:1 1 76px; border-bottom:1px solid var(--line); }
+/* tag labels are longer: give each enough room for its label and count, wrapping onto more lines */
+#tagnav button { flex-basis:150px; }
+#tagnav b { align-self:stretch; }
+@media (max-width:480px) { #tagnav button { flex-basis:96px; } }
 .nav button small { margin-left:5px; opacity:.7; font-size:12px; font-weight:400; }
 .nav button:has(.sym) { display:flex; align-items:center; justify-content:center; gap:6px; }
 .nav button:has(.sym) small { margin-left:0; }
@@ -102,6 +106,9 @@ textarea { width:100%; min-height:44px; resize:none; overflow:hidden; }
   .tests li { padding:10px 14px; }
   #list.list .rowhead, #list.list .rowsum { padding:11px 16px; }
 }
+.chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.chip { font-size:11px; line-height:1.4; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted, #aaa); background:var(--panel); white-space:nowrap; }
+.chip.on { border-color:var(--accent); color:var(--text); }
 @media (max-width:640px) { #list { grid-template-columns:repeat(auto-fill, minmax(100px, 1fr)); gap:10px; } .card.open .detail { grid-template-columns:1fr; } .card.open .detail .img img { max-width:150px; } }
 </style>
 </head>
@@ -121,6 +128,7 @@ textarea { width:100%; min-height:44px; resize:none; overflow:hidden; }
   <span id="needing" class="status"></span>
   <label class="switch" title="Switch between card images and a list"><span class="lbl" id="lbl-img">Images</span><input type="checkbox" id="mode"><span class="track"></span><span class="lbl" id="lbl-list">List</span></label>
   <div class="nav" id="whichnav" hidden></div>
+  <div class="nav wrap" id="tagnav" hidden></div>
   <div class="nav" id="types"></div>
   <div class="nav" id="arenas" hidden></div>
   <div class="nav" id="costs" hidden></div>
@@ -129,6 +137,7 @@ textarea { width:100%; min-height:44px; resize:none; overflow:hidden; }
 <main id="list"></main>
 <script>
 let CARDS = [];
+let TAGS = [];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const PAGE = 12;
@@ -146,7 +155,7 @@ let pageNo = 0;
 const TYPES = ['base', 'leader', 'unit', 'event', 'upgrade'];
 const ARENAS = ['space', 'ground'];
 const ORDER = ['aggression', 'command', 'cunning', 'vigilance', 'heroism', 'villainy'];
-const picked = { type: null, arena: null, aspects: new Set(), costs: new Set() };
+const picked = { type: null, arena: null, aspects: new Set(), costs: new Set(), tag: null };
 const cap = (s) => s === 'none' ? 'No aspect' : s[0].toUpperCase() + s.slice(1);
 // Official aspect icons from the Star Wars: Unlimited card API (https://admin.starwarsunlimited.com/api/card-aspects).
 const ICON = {
@@ -228,6 +237,7 @@ function updateCounts() {
   const count = (o) => CARDS.filter((c) => matches(c, o)).length;
   $('whichnav').querySelectorAll('button').forEach((b) => put(b, count({ show: 'tests', which: b.dataset.v })));
   $('types').querySelectorAll('button').forEach((b) => put(b, count({ type: b.dataset.v })));
+  $('tagnav').querySelectorAll('button').forEach((b) => put(b, count({ show: 'tests', tag: b.dataset.v })));
   const need = CARDS.filter((c) => matches(c, { show: 'tests' })).length;
   $('needing').textContent = need + (need === 1 ? ' card' : ' cards') + ' needing tests';
 }
@@ -249,17 +259,29 @@ function fit(ta) { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight 
 
 async function load() {
   // The static build (build-static-viewer.js) embeds the data and is read-only; the local server serves it live and allows edits.
+  let data;
   if (window.NOTES_STATIC) {
-    CARDS = window.NOTES_STATIC;
+    data = window.NOTES_STATIC;
     document.body.classList.add('readonly');
     $('snapshot').textContent = 'Read-only snapshot' + (window.NOTES_BUILT ? ', built ' + window.NOTES_BUILT : '');
     $('snapshot').hidden = false;
   } else {
-    CARDS = await (await fetch('/api/cards')).json();
+    data = await (await fetch('/api/cards')).json();
   }
+  CARDS = data.cards;
+  TAGS = data.tags;
   const sets = [...new Set(CARDS.map((c) => c.set))];
   $('set').innerHTML = '<option value="">All sets</option>' + sets.map((s) => `<option value="${s}">${s}</option>`).join('');
   nav('types', 'Type', TYPES, 'type');
+  // Tag row: one tag at a time, like the type row; it narrows to cards with a test line carrying that tag.
+  $('tagnav').innerHTML = '<b>Tag</b>' + TAGS.map((g) => `<button type="button" data-v="${g.id}" title="${esc(g.about)}">${esc(g.label)}</button>`).join('');
+  $('tagnav').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      picked.tag = picked.tag === b.dataset.v ? null : b.dataset.v;
+      $('tagnav').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === picked.tag));
+      pageNo = 0; render();
+    };
+  });
   aspectNav();
   const setMode = (list) => {
     listMode = list;
@@ -281,15 +303,21 @@ async function load() {
       pageNo = 0;
       if (id === 'set') { aspectNav(); }
       // The format row only applies to "With tests".
-      $('whichnav').hidden = $('show').value !== 'tests';
+      $('whichnav').hidden = $('tagnav').hidden = $('show').value !== 'tests';
+      if ($('tagnav').hidden && picked.tag) { picked.tag = null; $('tagnav').querySelectorAll('button').forEach((x) => x.classList.remove('on')); }
       render();
     };
   }
-  $('whichnav').hidden = $('show').value !== 'tests';
+  $('whichnav').hidden = $('tagnav').hidden = $('show').value !== 'tests';
   render();
 }
 
-// For the counts: o.skipCost / o.skipSet ignore that filter; o.show, o.which, o.type (null for none) and o.aspects
+// The test lines of the format chosen in the Tests row (both formats unless one is picked).
+function formatLines(c, which) {
+  return which === 'ts' ? c.ts : which === 'a2' ? c.a2 : c.ts.concat(c.a2);
+}
+const tagLabel = (id) => (TAGS.find((g) => g.id === id) || { label: id }).label;
+// For the counts: o.skipCost / o.skipSet ignore that filter; o.tag (null for none) tries another tag; o.show, o.which, o.type (null for none) and o.aspects
 // (a Set) try another value of that filter.
 function matches(c, o = {}) {
   const typeSel = o.type !== undefined ? o.type : picked.type;
@@ -300,6 +328,8 @@ function matches(c, o = {}) {
     const which = o.which || $('which').value;
     const ok = which === 'ts' ? c.ts.length : which === 'a2' ? c.a2.length : which === 'both' ? (c.ts.length && c.a2.length) : (c.ts.length || c.a2.length);
     if (!ok) { return false; }
+    const tagSel = o.tag !== undefined ? o.tag : picked.tag;
+    if (tagSel && !formatLines(c, which).some((l) => l.tags.includes(tagSel))) { return false; }
   }
   if (show === 'notests' && !(c.reviewed && !c.ts.length && !c.a2.length)) { return false; }
   if (show === 'reviewed' && !c.reviewed) { return false; }
@@ -315,7 +345,8 @@ function matches(c, o = {}) {
 // The number of tests for the chosen format (both formats combined unless "With tests" has a single one selected).
 function testCount(c) {
   const which = $('show').value === 'tests' ? $('which').value : 'any';
-  return which === 'ts' ? c.ts.length : which === 'a2' ? c.a2.length : c.ts.length + c.a2.length;
+  const lines = formatLines(c, which);
+  return picked.tag && $('show').value === 'tests' ? lines.filter((l) => l.tags.includes(picked.tag)).length : lines.length;
 }
 function image(slot, c) {
   const bare = String(parseInt(c.num, 10));
@@ -331,11 +362,12 @@ function image(slot, c) {
   next(0);
 }
 
+const editText = (arr) => arr.map((l) => (l.tags.length ? '[' + l.tags.join(', ') + '] ' : '') + l.text).join('\n');
 function render() {
   updateCounts();
-  if (!(picked.type || picked.aspects.size || $('set').value || $('q').value.trim())) {
+  if (!(picked.type || picked.tag || picked.aspects.size || $('set').value || $('q').value.trim())) {
     $('count').textContent = '';
-    $('list').innerHTML = '<p class="empty">Pick a type, an aspect or a set, or search, to show cards.</p>';
+    $('list').innerHTML = '<p class="empty">Pick a type, an aspect, a tag or a set, or search, to show cards.</p>';
     return;
   }
   updateCostAvailability();
@@ -345,7 +377,8 @@ function render() {
   if (pageNo >= pages) { pageNo = pages - 1; }
   const page = list.slice(pageNo * perPage(), (pageNo + 1) * perPage());
   const pager = pages > 1 ? `<p class="pager"><button data-pg="-1"${pageNo === 0 ? ' disabled' : ''}>\u2039 Prev</button><span>Page ${pageNo + 1} of ${pages}</span><button data-pg="1"${pageNo >= pages - 1 ? ' disabled' : ''}>Next \u203A</button></p>` : '';
-  const tests = (arr) => arr.length ? '<ul class="tests">' + arr.map((l) => '<li>' + esc(l) + '</li>').join('') + '</ul>' : '<p class="none">No tests</p>';
+  const chips = (l) => l.tags.length ? '<div class="chips">' + l.tags.map((g) => `<span class="chip${g === picked.tag ? ' on' : ''}">${esc(tagLabel(g))}</span>`).join('') + '</div>' : '';
+  const tests = (arr) => arr.length ? '<ul class="tests">' + arr.map((l) => '<li>' + esc(l.text) + chips(l) + '</li>').join('') + '</ul>' : '<p class="none">No tests</p>';
   $('list').classList.toggle('list', listMode);
   const head = listMode ? '<div class="rowhead"><span>Card</span><span class="n">TS</span><span class="n">A2</span></div>' : '';
   const cnt = (n) => `<span class="n${n ? '' : ' zero'}">${n || '\u2013'}</span>`;
@@ -372,8 +405,8 @@ function render() {
           <div class="row"><button data-edit>Edit</button></div>
         </div>
         <div class="edit">
-          <label>Twin Suns tests (one per line)</label><textarea data-k="ts">${esc(c.ts.join('\n'))}</textarea>
-          <label>Always Two tests (one per line)</label><textarea data-k="a2">${esc(c.a2.join('\n'))}</textarea>
+          <label>Twin Suns tests (one per line; tags as a "[tag, tag]" prefix)</label><textarea data-k="ts">${esc(editText(c.ts))}</textarea>
+          <label>Always Two tests (one per line; tags as a "[tag, tag]" prefix)</label><textarea data-k="a2">${esc(editText(c.a2))}</textarea>
           <div class="row"><button class="primary" data-save>Save</button><button data-cancel>Cancel</button><span class="status"></span></div>
         </div>
       </div>
@@ -404,12 +437,13 @@ function render() {
     const get = (k) => el.querySelector(`[data-k="${k}"]`).value.split('\n').map((l) => l.trim()).filter(Boolean);
     const st = el.querySelector('.edit .status');
     const badge = el.querySelector('.badge');
-    const show = () => { badge.textContent = testCount(c); badge.hidden = !testCount(c); for (const k of ['ts', 'a2']) { el.querySelector(`[data-v="${k}"]`).innerHTML = tests(c[k]); el.querySelector(`[data-k="${k}"]`).value = c[k].join('\n'); } };
+    const show = () => { badge.textContent = testCount(c); badge.hidden = !testCount(c); for (const k of ['ts', 'a2']) { el.querySelector(`[data-v="${k}"]`).innerHTML = tests(c[k]); el.querySelector(`[data-k="${k}"]`).value = editText(c[k]); } };
     el.querySelector('[data-edit]').onclick = () => { el.classList.add('editing'); st.textContent = ''; el.querySelectorAll('textarea').forEach(fit); el.querySelector('textarea').focus(); };
     el.querySelector('[data-cancel]').onclick = () => { show(); el.classList.remove('editing'); };
     el.querySelector('[data-save]').onclick = async () => {
       const r = await fetch('/api/save', { method: 'POST', headers: { 'content-type': 'application/json', 'x-notes-viewer': '1' }, body: JSON.stringify({ id: c.id, ts: get('ts'), a2: get('a2') }) });
-      if (r.ok) { c.ts = get('ts'); c.a2 = get('a2'); c.reviewed = true; show(); updateCounts(); el.classList.remove('editing'); } else { st.textContent = 'Save failed'; }
+      const res = await r.json().catch(() => ({}));
+      if (r.ok) { c.ts = res.ts; c.a2 = res.a2; c.reviewed = true; show(); updateCounts(); el.classList.remove('editing'); } else { st.textContent = 'Save failed' + (res.error ? ': ' + res.error : ''); }
     };
   });
   document.querySelectorAll('[data-pg]').forEach((b) => { b.onclick = () => { pageNo += Number(b.dataset.pg); render(); window.scrollTo(0, 0); }; });

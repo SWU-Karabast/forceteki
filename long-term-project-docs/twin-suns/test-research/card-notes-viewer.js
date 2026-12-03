@@ -7,7 +7,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { loadCards, buildCardList } = require('./card-text');
+const { loadCards, buildCardList, TAGS, parseLine } = require('./card-text');
 
 const PORT = Number(process.env.PORT) || 8123;
 const LAN = process.env.LAN === '1';
@@ -25,7 +25,9 @@ function writeNotes(notes) {
     fs.writeFileSync(NOTES + '.tmp', `{\n${body}\n}\n`);
     fs.renameSync(NOTES + '.tmp', NOTES);
 }
-const lines = (a) => (Array.isArray(a) ? a : []).map((l) => String(l).trim()).filter(Boolean);
+// Editor lines arrive as text ("[tag, tag] text"); they are stored as { text, tags }.
+const lines = (a) => (Array.isArray(a) ? a : []).map((l) => String(l).trim()).filter(Boolean)
+    .map(parseLine);
 
 const cardList = () => buildCardList(readNotes());
 
@@ -38,7 +40,7 @@ http.createServer((req, res) => {
         res.end(fs.readFileSync(PAGE));
     } else if (req.method === 'GET' && req.url === '/api/cards') {
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-        res.end(JSON.stringify(cardList()));
+        res.end(JSON.stringify({ tags: TAGS, cards: cardList() }));
     } else if (req.method === 'POST' && req.url === '/api/save' && req.headers['x-notes-viewer'] === '1') {
         let body = '';
         req.on('data', (d) => {
@@ -57,7 +59,7 @@ http.createServer((req, res) => {
                 notes[id] = { ts: lines(ts), a2: lines(a2) };
                 writeNotes(notes);
                 res.writeHead(200, { 'content-type': 'application/json' });
-                res.end('{"saved":true}');
+                res.end(JSON.stringify({ saved: true, ts: notes[id].ts, a2: notes[id].a2 }));
             } catch (e) {
                 res.writeHead(400, { 'content-type': 'application/json' });
                 res.end(JSON.stringify({ error: String(e.message) }));

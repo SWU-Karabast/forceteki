@@ -2,7 +2,7 @@
 // Run: node build-test-lists.js   (needs test/json from `npm run get-cards`).
 const fs = require('fs');
 const path = require('path');
-const { loadCards, setRank } = require('./card-text');
+const { loadCards, setRank, noteLines, TAGS } = require('./card-text');
 
 const OUT_DIR = path.join(__dirname, 'card-test-needs');
 // Every file in OUT_DIR is deleted and rewritten on each run, so each one says where to make changes instead.
@@ -22,7 +22,15 @@ for (const [id, n] of Object.entries(notes)) {
 const clean = (s) => String(s || '').replace(/\s*\n\s*/g, ' / ')
     .replace(/(\s*\/)+\s*$/, '')
     .trim();
-const lines = (a) => (Array.isArray(a) ? a : []).map((l) => String(l).trim()).filter(Boolean);
+const TAG_IDS = new Set(TAGS.map((t) => t.id));
+// Each line ends with its tags, so a project can search its own (for example `[derived]`).
+const item = (l) => {
+    const bad = l.tags.filter((t) => !TAG_IDS.has(t));
+    if (bad.length) {
+        throw new Error(`unknown tag "${bad.join(', ')}" on: ${l.text}`);
+    }
+    return '- ' + l.text + (l.tags.length ? ' `[' + l.tags.join(', ') + ']`' : '');
+};
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 for (const f of fs.readdirSync(OUT_DIR)) {
@@ -36,8 +44,8 @@ Object.keys(bySet).sort((a, b) => setRank(a) - setRank(b) || a.localeCompare(b))
         let withTests = 0;
         const body = [];
         for (const { c, n } of entries) {
-            const ts = lines(n.ts),
-                a2 = lines(n.a2);
+            const ts = noteLines(n.ts),
+                a2 = noteLines(n.a2);
             if (!ts.length && !a2.length) {
                 continue;
             }
@@ -46,10 +54,10 @@ Object.keys(bySet).sort((a, b) => setRank(a) - setRank(b) || a.localeCompare(b))
             body.push(`### ${c.name}${c.subtitle ? ' — ' + c.subtitle : ''}${c.num ? ' #' + c.num : ''} (\`${c.id}\`)`, '');
             body.push(`> ${clean(c.fields.map((f) => f.text).join(' // '))}`, '');
             if (ts.length) {
-                body.push('**Twin Suns**', ...ts.map((l) => '- ' + l), '');
+                body.push('**Twin Suns**', ...ts.map(item), '');
             }
             if (a2.length) {
-                body.push('**Always Two**', ...a2.map((l) => '- ' + l), '');
+                body.push('**Always Two**', ...a2.map(item), '');
             }
         }
         const file = String(i + 1).padStart(2, '0') + '_' + set + '.md';
