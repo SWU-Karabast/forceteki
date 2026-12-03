@@ -43,7 +43,7 @@ import { Helpers } from '../game/core/utils/Helpers';
 import { authMiddleware, getSessionToken } from '../middleware/AuthMiddleWare';
 import { NotStoredAdminError, ServerRoleUsersCache } from '../utils/ServerRoleUsersCache';
 import { ServerSettingsCache } from '../utils/ServerSettingsCache';
-import { FeatureFlagsCache } from '../utils/featureFlags/FeatureFlagsCache';
+import { FeatureFlagsCache, type IFeatureFlagState } from '../utils/featureFlags/FeatureFlagsCache';
 import { FeatureFlag, featureFlagDefinitions, isFeatureFlag } from '../utils/featureFlags/FeatureFlags';
 import { signInRefusalCode, UserFactory } from '../utils/user/UserFactory';
 import { validateUsernameFormat } from '../utils/user/UsernameRules';
@@ -2359,13 +2359,13 @@ export class GameServer {
             }
         });
 
-        app.get('/api/mod/feature-flags', this.buildAuthMiddleware('mod-feature-flags-list', ServerRole.Admin), (req, res, next) => {
+        app.get('/api/mod/feature-flags', this.buildAuthMiddleware('mod-feature-flags-list', ServerRole.Admin), async (req, res, next) => {
             try {
                 if (!this.featureFlagsCache) {
                     return this.sendFeatureFlagsUnavailableResponse(res);
                 }
 
-                return res.status(200).json({ success: true, flags: this.featureFlagsCache.getAllStates() });
+                return res.status(200).json({ success: true, flags: await this.withFeatureFlagUsersAsync(this.featureFlagsCache.getAllStates()) });
             } catch (err) {
                 logger.error('GameServer (mod-feature-flags-list) Server error:', err);
                 next(err);
@@ -2401,7 +2401,8 @@ export class GameServer {
                     userCount: updated.userIds.length
                 });
 
-                return res.status(200).json({ success: true, flag: updated });
+                const [flagWithUsers] = await this.withFeatureFlagUsersAsync([updated]);
+                return res.status(200).json({ success: true, flag: flagWithUsers });
             } catch (err) {
                 logger.error('GameServer (mod-feature-flags-update) Server error:', err);
                 next(err);
@@ -2500,6 +2501,16 @@ export class GameServer {
             // the username, as the role editor shows it; the stored lists keep the id
             updatedBy: lists.updatedById !== undefined ? usernames.get(lists.updatedById) ?? lists.updatedById : null
         };
+    }
+
+    /** Each flag as the admin panel shows it: with the users in `userIds` and their usernames, null for an id with no account. */
+    private async withFeatureFlagUsersAsync(flags: IFeatureFlagState[]) {
+        const usernames = await this.userFactory.getUsernamesAsync(flags.flatMap((flag) => flag.userIds));
+
+        return flags.map((flag) => ({
+            ...flag,
+            users: flag.userIds.map((id) => ({ id, username: usernames.get(id) ?? null }))
+        }));
     }
 
     /**
