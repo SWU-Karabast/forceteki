@@ -9,144 +9,144 @@
 > Action [1 resource, Exhaust]: Heal 1 damage from a friendly unit. // On Attack: Heal 1 damage from a friendly unit and 1 damage from another friendly unit.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own, for the leader-side heal and for both deployed heals.
+- Ensure the choice can be the teammate's unit as well as your own, for the leader-side heal and for both deployed heals. `[teammate]`
 
 ### I'll Cover For You #005 (`ill-cover-for-you`)
 
 > Deal 1 damage to an enemy unit and 1 damage to another enemy unit.
 
 **Twin Suns**
-- Ensure the two different enemy units can belong to the same opponent or to two different opponents.
+- Ensure the two different enemy units can belong to the same opponent or to two different opponents. `[scope]`
 
 **Always Two**
-- Ensure the two different enemy units can belong to the same enemy or to both enemies.
-- Ensure only an enemy's unit can be chosen, never the teammate's.
+- Ensure the two different enemy units can belong to the same enemy or to both enemies. `[scope]`
+- Ensure only an enemy's unit can be chosen, never the teammate's. `[teammate]`
 
 ### I've Found Them #009 (`ive-found-them`)
 
 > Reveal the top 3 cards of your deck. Draw a unit revealed this way, then discard the other revealed cards.
 
 **Always Two**
-- Ensure the revealed top 3 cards come only from your own deck.
+- Ensure the revealed top 3 cards come only from your own deck. `[visibility, teammate]`
 
 ### R2-D2 — Known to Make Mistakes #011 (`r2d2#known-to-make-mistakes`)
 
 > On Attack: If you control a Command unit, exhaust an enemy ground unit that costs 4 or less.
 
 **Twin Suns**
-- Ensure the exhaust target can be an eligible enemy ground unit of any opponent.
+- Ensure the exhaust target can be an eligible enemy ground unit of any opponent. `[scope]`
 
 **Always Two**
-- Ensure the teammate's Command unit does not satisfy "if you control a Command unit."
-- Ensure only an enemy's ground unit can be chosen, never the teammate's.
+- Ensure the teammate's Command unit does not satisfy "if you control a Command unit." `[teammate]`
+- Ensure only an enemy's ground unit can be chosen, never the teammate's. `[teammate]`
 
 ### Tauntaun Mount #015 (`tauntaun-mount`)
 
 > When Defeated: Heal 2 damage from your base.
 
 **Always Two**
-- Ensure the 2 damage is healed from the base of the unit's controller, not the teammate's base.
+- Ensure the 2 damage is healed from the base of the unit's controller, not the teammate's base. `[teammate]`
 
 ### Go for the Legs #018 (`go-for-the-legs`)
 
 > Exhaust an enemy ground unit.
 
 **Always Two**
-- Ensure only an enemy's unit can be chosen, never the teammate's.
+- Ensure only an enemy's unit can be chosen, never the teammate's. `[teammate]`
 
 ### C-3PO — Oh Dear, Oh Dear #019 (`c3po#oh-dear-oh-dear`)
 
 > When Played: If you control a Cunning unit, draw a card.
 
 **Always Two**
-- Ensure a Cunning unit controlled by the teammate does not enable the draw.
+- Ensure a Cunning unit controlled by the teammate does not enable the draw. `[teammate]`
 
 ### Improvised Detonation #021 (`improvised-detonation`)
 
 > Attack with a unit. It gets +2/+0 for this attack. (You can only attack with a ready friendly unit.)
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### General Rieekan — Stalwart Tactician #023 (`general-rieekan#stalwart-tactician`)
 
 > Action [Exhaust]: Attack with another Heroism unit. It gets +2/+0 for this attack.  (You can only attack with a ready friendly unit.)
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Millennium Falcon — Bucket of Bolts #031 (`millennium-falcon#bucket-of-bolts`)
 
 > When Played: If your base has more damage on it than an enemy base, ready this unit.
 
 **Twin Suns**
-- Ensure the unit readies if your base has more damage than at least one opponent's base, even when it has no more than the others.
+- Ensure the controller chooses one enemy base and the unit readies only if your base has more damage than that base; the controller may choose a base for which it is not met (R40). `[choice]`
 
 **Always Two**
-- Ensure each enemy base is compared individually against your base; either one having less damage is enough, with nothing summed.
-- Ensure the teammate's base is never the comparison.
+- Ensure the controller chooses either enemy's base and compares your base only against that base (nothing is summed across the enemies); the controller may choose a base for which it is not met. `[choice]`
+- Ensure the teammate's base is never the comparison. `[teammate]`
 
 ### Watch This #052 (`watch-this`)
 
 > Return a non-leader unit that costs 6 or less to its owner's hand. Exhaust each other enemy unit in the same arena.
 
 **Twin Suns**
-- Ensure every other unit in that arena controlled by any opponent is exhausted, regardless of which opponent controls it.
+- Ensure every other unit in that arena controlled by any opponent is exhausted, regardless of which opponent controls it. `[scope]`
 
 **Always Two**
-- Ensure the other units of both enemies in that arena are exhausted, and the teammate's units are not.
+- Ensure the other units of both enemies in that arena are exhausted, and the teammate's units are not. `[scope, teammate]`
 
 ### Admiral Piett — In Command Now #060 (`admiral-piett#in-command-now`)
 
 > On Attack: If you control a Aggression unit, draw a card.
 
 **Twin Suns**
-- Ensure an Aggression unit controlled by an opponent does not satisfy the condition.
+- Ensure an Aggression unit controlled by an opponent does not satisfy the condition. `[scope]`
 
 **Always Two**
-- Ensure an Aggression unit controlled by the teammate or an enemy does not satisfy the condition; only your own units count.
+- Ensure an Aggression unit controlled by the teammate or an enemy does not satisfy the condition; only your own units count. `[scope, teammate]`
 
 ### Hoth Lieutenant #064 (`hoth-lieutenant`)
 
 > When Played: You may attack with another unit. It gets +2/+0 for this attack.  (You can only attack with a ready friendly unit.)
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### General Veers — Leading the Assault #068 (`general-veers#leading-the-assault`)
 
 > When Played: If you control a Vigilance unit, deal 2 damage to an enemy base and heal 2 damage from your base.
 
 **Twin Suns**
-- Ensure the enemy base can be chosen from any opponent's base.
+- Ensure the enemy base can be chosen from any opponent's base. `[choice, scope]`
 
 **Always Two**
-- Ensure the Vigilance condition counts only units you control, not the teammate's.
-- Ensure only an enemy base can be chosen, never the teammate's, and the healing goes to your own base.
+- Ensure the Vigilance condition counts only units you control, not the teammate's. `[teammate]`
+- Ensure only an enemy base can be chosen, never the teammate's, and the healing goes to your own base. `[choice, scope, teammate]`
 
 ### Admiral Ozzel — As Clumsy as He Is Stupid #082 (`admiral-ozzel#as-clumsy-as-he-is-stupid`)
 
 > When Defeated: Each opponent discards a card from their hand.
 
 **Twin Suns**
-- Ensure every opponent discards a card from their own hand, each choosing their own card.
+- Ensure every opponent discards a card from their own hand, each choosing their own card. `[choice, scope]`
 
 **Always Two**
-- Ensure both enemy players discard a card from their hand and the teammate does not.
+- Ensure both enemy players discard a card from their hand and the teammate does not. `[scope, teammate]`
 
 ### You Have Failed Me #095 (`you-have-failed-me`)
 
 > Defeat a friendly unit. If you do, ready a friendly unit with 5 or less power.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own, both for the unit defeated and for the unit readied.
+- Ensure the choice can be the teammate's unit as well as your own, both for the unit defeated and for the unit readied. `[teammate]`
 
 ### The Desolation of Hoth #104 (`the-desolation-of-hoth`)
 
 > Defeat up to 2 enemy units that each cost 3 or less.
 
 **Twin Suns**
-- Ensure the enemy units can be chosen from any opponents' units, including two units of different opponents.
+- Ensure the enemy units can be chosen from any opponents' units, including two units of different opponents. `[scope]`
 
 **Always Two**
-- Ensure only enemies' units can be chosen, never the teammate's, and the two can belong to different enemies.
+- Ensure only enemies' units can be chosen, never the teammate's, and the two can belong to different enemies. `[scope, teammate]`

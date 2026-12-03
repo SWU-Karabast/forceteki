@@ -9,796 +9,796 @@
 > Action [Exhaust, use the Force (lose your Force token)]: Give a friendly unit Sentinel for this phase. (Enemy units in its arena must attack a sentinel when they attack you.) // On Attack: You may give a friendly unit Sentinel for this phase.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own (leader Action and deployed On Attack).
+- Ensure the choice can be the teammate's unit as well as your own (leader Action and deployed On Attack). `[teammate]`
 
 ### Kanan Jarrus — Help Us Survive #004 (`kanan-jarrus#help-us-survive`)
 
 > Action [1 resource, Exhaust]: Give a Shield token to a Creature or Spectre unit. // Shielded (When you deploy this leader, give a Shield token to him.) / While you control another Creature or Spectre unit, this unit gets +2/+2.
 
 **Always Two**
-- Ensure the deployed +2/+2 is enabled only by another Creature or Spectre unit you control; a teammate's does not count.
+- Ensure the deployed +2/+2 is enabled only by another Creature or Spectre unit you control; a teammate's does not count. `[teammate]`
 
 ### Morgan Elsbeth — Following the Call #005 (`morgan-elsbeth#following-the-call`)
 
 > Action [Exhaust]: Choose a friendly unit that attacked this phase. Play a unit from your hand that shares a keyword with the chosen unit. It costs 1 resource less. // On Attack: The next unit you play this phase costs 1 resource less if it shares a keyword with a friendly unit.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit that attacked this phase as well as your own.
-- Ensure the deployed discount applies only to the next unit you play, not one the teammate plays, and counts keywords on the teammate's units too.
+- Ensure the choice can be the teammate's unit that attacked this phase as well as your own. `[teammate]`
+- Ensure the deployed discount applies only to the next unit you play, not one the teammate plays, and counts keywords on the teammate's units too. `[teammate]`
 
 ### Supreme Leader Snoke — In the Seat of Power #006 (`supreme-leader-snoke#in-the-seat-of-power`)
 
 > Action [1 resource, Exhaust]: Give an Experience token to the unit with the most power among friendly Villainy units. (If multiple units are tied, choose one.) // On Attack: Give an Experience token to the unit with the most power among friendly Villainy units.
 
 **Always Two**
-- Ensure the teammate's Villainy units are compared with yours (highest power across both) and one of them can receive the Experience token (leader action and deployed On Attack).
+- Ensure the teammate's Villainy units are compared with yours (highest power across both) and one of them can receive the Experience token (leader action and deployed On Attack). `[teammate]`
 
 ### Kit Fisto — Focused Jedi Master #011 (`kit-fisto#focused-jedi-master`)
 
 > Action [1 resource, Exhaust]: If you attacked with a Jedi unit this phase, deal 2 damage to a unit. // Saboteur (When this unit attacks, ignore Sentinel and defeat the defender's Shields.) / This unit gets +1/+0 for each other friendly Jedi unit.
 
 **Always Two**
-- Ensure a Jedi attack by the teammate does not satisfy the leader side's condition; only your own attack counts.
-- Ensure the deployed bonus counts the teammate's other Jedi units.
+- Ensure a Jedi attack by the teammate does not satisfy the leader side's condition; only your own attack counts. `[teammate]`
+- Ensure the deployed bonus counts the teammate's other Jedi units. `[teammate]`
 
 ### Grand Inquisitor — Stories Travel Quickly #014 (`grand-inquisitor#stories-travel-quickly`)
 
 > Action [Exhaust, use the Force (lose your Force token)]: Attack with a friendly unit. The defender gets –2/–0 for this attack. // Shielded (When you deploy this leader, give a Shield token to him.) / On Attack: The defender gets –2/–0 for this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Cal Kestis — I Can't Keep Hiding #015 (`cal-kestis#i-cant-keep-hiding`)
 
 > Action [Exhaust, use the Force (lose your Force token)]: An opponent chooses a ready unit they control. Exhaust that unit. // On Attack: An opponent chooses a ready unit they control. Exhaust that unit.
 
 **Twin Suns**
-- Ensure the controller chooses which opponent, and the choice persists through the ability (leader Action and deployed On Attack).
-- Ensure only the chosen opponent picks a ready unit they control to exhaust; other opponents' units are unaffected.
+- Ensure the controller chooses which opponent, and the choice persists through the ability (leader Action and deployed On Attack). `[choice]`
+- Ensure only the chosen opponent picks a ready unit they control to exhaust; other opponents' units are unaffected. `[choice]`
 
 **Always Two**
-- Ensure the choice is either enemy, never the teammate.
-- Ensure only the chosen enemy picks one of their own ready units to exhaust; the teammate's units are never affected.
+- Ensure the choice is either enemy, never the teammate. `[choice, teammate]`
+- Ensure only the chosen enemy picks one of their own ready units to exhaust; the teammate's units are never affected. `[choice, teammate]`
 
 ### Qui-Gon Jinn — Student of the Living Force #016 (`quigon-jinn#student-of-the-living-force`)
 
 > Action [Exhaust, use the Force (lose your Force token)]: Return a friendly non-leader unit to its owner's hand. Play a non-Villainy unit that costs less than the returned unit from your hand for free. // When this unit completes an attack (and survives): You may return a friendly non-leader unit to its owner's hand. Play a non-Villainy unit that costs less than the returned unit from your hand for free.
 
 **Always Two**
-- Ensure the choice can be the teammate's non-leader unit as well as your own, and it returns to its owner's hand.
+- Ensure the choice can be the teammate's non-leader unit as well as your own, and it returns to its owner's hand. `[derived, teammate]`
 
 ### Darth Revan — Scourge of the Old Republic #017 (`darth-revan#scourge-of-the-old-republic`)
 
 > When a friendly unit attacks and defeats a unit: You may exhaust this leader. If you do, give an Experience token to that friendly unit. // Restore 1 / When a friendly unit attacks and defeats a unit: You may give an Experience token to that friendly unit.
 
 **Always Two**
-- Ensure it triggers when the teammate's unit attacks and defeats a unit, and the Experience token goes to that unit.
+- Ensure it triggers when the teammate's unit attacks and defeats a unit, and the Experience token goes to that unit. `[trigger, teammate]`
 
 ### Vergence Temple #019 (`vergence-temple`)
 
 > When the regroup phase starts: If you control a unit with 4 or more remaining HP, the Force is with you (create your Force token).
 
 **Always Two**
-- Ensure a teammate's unit with 4 or more remaining HP does not satisfy this base; only units you control count.
+- Ensure a teammate's unit with 4 or more remaining HP does not satisfy this base; only units you control count. `[teammate]`
 
 ### Mystic Monastery #022 (`mystic-monastery`)
 
 > Action: The Force is with you (create your Force token). Use this ability no more than 3 times each game.
 
 **Always Two**
-- Ensure the Force token is created only for the base's controller, never the teammate, and the 3-use limit is tracked separately per base.
+- Ensure the Force token is created only for the base's controller, never the teammate, and the 3-use limit is tracked separately per base. `[teammate]`
 
 ### Temple of Destruction #025 (`temple-of-destruction`)
 
 > When a friendly unit deals 3 or more combat damage to an enemy base: The Force is with you (create your Force token).
 
 **Twin Suns**
-- Ensure combat damage to any opponent's base triggers it, not only a particular opponent's.
+- Ensure combat damage to any opponent's base triggers it, not only a particular opponent's. `[scope]`
 
 **Always Two**
-- Ensure it triggers when the teammate's unit deals 3 or more combat damage to either enemy base, and the Force token is created for the Temple's controller.
+- Ensure it triggers when the teammate's unit deals 3 or more combat damage to either enemy base, and the Force token is created for the Temple's controller. `[scope, trigger, teammate]`
 
 ### Tomb of Eilram #028 (`tomb-of-eilram`)
 
 > Action [exhaust a friendly unit]: The Force is with you (create your Force token).
 
 **Always Two**
-- Ensure the cost can exhaust a teammate's unit, and the Force token goes only to the base's controller.
+- Ensure the cost can exhaust a teammate's unit, and the Force token goes only to the base's controller. `[teammate]`
 
 ### Nameless Terror #033 (`nameless-terror`)
 
 > When Played: You may exhaust a Force unit. / On Attack: Each enemy unit loses the Force trait for this phase.
 
 **Twin Suns**
-- Ensure On Attack removes the Force trait from the units of every opponent and not from the controller's units.
-- Ensure the When Played exhaust can target a Force unit controlled by any player.
+- Ensure On Attack removes the Force trait from the units of every opponent and not from the controller's units. `[scope]`
+- Ensure the When Played exhaust can target a Force unit controlled by any player. `[scope]`
 
 **Always Two**
-- Ensure On Attack removes the Force trait from both enemies' units and not the teammate's.
-- Ensure the When Played exhaust can target a teammate's Force unit.
+- Ensure On Attack removes the Force trait from both enemies' units and not the teammate's. `[scope, teammate]`
+- Ensure the When Played exhaust can target a teammate's Force unit. `[teammate]`
 
 ### Old Daka — Oldest and Wisest #036 (`old-daka#oldest-and-wisest`)
 
 > When Played: You may defeat a friendly Night unit not named Old Daka. Then, you may play that unit from your discard pile for free.
 
 **Always Two**
-- Ensure a teammate's Night unit can be chosen and defeated, but it goes to the teammate's discard pile and cannot be played from there by you.
+- Ensure a teammate's Night unit can be chosen and defeated, but it goes to the teammate's discard pile and cannot be played from there by you. `[derived, teammate]`
 
 ### Darth Vader — Twilight of the Apprentice #037 (`darth-vader#twilight-of-the-apprentice`)
 
 > When Played: Give a Shield token to a friendly unit and to an enemy unit. / On Attack: Defeat an enemy unit with a Shield token on it.
 
 **Always Two**
-- Ensure the friendly unit can be the teammate's unit as well as your own.
-- Ensure only an enemy's unit can be chosen for the Shield and for the defeat, never the teammate's.
+- Ensure the friendly unit can be the teammate's unit as well as your own. `[teammate]`
+- Ensure only an enemy's unit can be chosen for the Shield and for the defeat, never the teammate's. `[teammate]`
 
 ### Kylo Ren's Lightsaber #040 (`kylo-rens-lightsaber`)
 
 > Attach to a non-Vehicle unit. / If attached unit is a Force unit, it gains: “This unit can't be exhausted by enemy card abilities.”
 
 **Twin Suns**
-- Ensure the unit cannot be exhausted by the card abilities of any opponent.
+- Ensure the unit cannot be exhausted by the card abilities of any opponent. `[scope]`
 
 **Always Two**
-- Ensure the attached Force unit can be exhausted by the teammate’s card abilities.
+- Ensure the attached Force unit can be exhausted by the teammate’s card abilities. `[teammate]`
 
 ### Always Two #042 (`always-two`)
 
 > Choose 2 friendly  Sith units. If you do, give 2 Shield tokens and 2 Experience tokens to each chosen unit. Defeat all other friendly units.
 
 **Always Two**
-- Ensure the 2 chosen unique Sith units can be any combination of your units and the teammate's, including the not-enough-units case counting the teammate's.
-- Ensure all other friendly units are defeated, including the teammate's.
+- Ensure the 2 chosen unique Sith units can be any combination of your units and the teammate's, including the not-enough-units case counting the teammate's. `[teammate]`
+- Ensure all other friendly units are defeated, including the teammate's. `[teammate]`
 
 ### The Tragedy of Plagueis #043 (`the-tragedy-of-plagueis`)
 
 > Choose a friendly unit. For this phase, it can't be defeated by having no remaining HP. / An opponent chooses a unit they control. Defeat that unit.
 
 **Twin Suns**
-- Ensure the controller chooses which opponent, and the choice persists through the ability.
-- Ensure only the chosen opponent chooses a unit they control to defeat; other opponents' units are untouched.
+- Ensure the controller chooses which opponent, and the choice persists through the ability. `[choice]`
+- Ensure only the chosen opponent chooses a unit they control to defeat; other opponents' units are untouched. `[choice]`
 
 **Always Two**
-- Ensure the friendly unit can be the teammate's unit as well as your own.
-- Ensure the choice is either enemy, never the teammate, and only that enemy chooses and defeats one of their own units.
+- Ensure the friendly unit can be the teammate's unit as well as your own. `[teammate]`
+- Ensure the choice is either enemy, never the teammate, and only that enemy chooses and defeats one of their own units. `[choice, teammate]`
 
 ### Yaddle — A Chance To Make Things Right #045 (`yaddle#a-chance-to-make-things-right`)
 
 > Restore 1 / On Attack: Each other friendly Jedi unit gains Restore 1 for this phase.
 
 **Always Two**
-- Ensure the teammate's other Jedi units also gain Restore 1 for the phase.
+- Ensure the teammate's other Jedi units also gain Restore 1 for the phase. `[teammate]`
 
 ### Calm in the Storm #054 (`calm-in-the-storm`)
 
 > Exhaust a friendly unit. If you do, give a Shield token and 2 Experience tokens to it.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own.
+- Ensure the choice can be the teammate's unit as well as your own. `[teammate]`
 
 ### Dume — Redeem the Future #055 (`dume#redeem-the-future`)
 
 > When the regroup phase starts: Give an Experience token to each other friendly non-Vehicle unit.
 
 **Always Two**
-- Ensure the teammate's other non-Vehicle units also receive an Experience token.
+- Ensure the teammate's other non-Vehicle units also receive an Experience token. `[teammate]`
 
 ### Size Matters Not #056 (`size-matters-not`)
 
 > If you control a Force unit, this upgrade costs 1 resource less to play. / Attached unit's printed power is considered to be 5 and its printed HP is considered to be 5.
 
 **Always Two**
-- Ensure the 1-resource discount applies only if you control a Force unit; a teammate's Force unit does not count.
+- Ensure the 1-resource discount applies only if you control a Force unit; a teammate's Force unit does not count. `[teammate]`
 
 ### Watto — No Money, No Parts, No Deal #065 (`watto#no-money-no-parts-no-deal`)
 
 > On Attack: An opponent chooses one: / You give an Experience token to a friendly unit. / You draw a card.
 
 **Twin Suns**
-- Ensure the controller chooses which opponent, and the choice persists through the ability.
-- Ensure only the chosen opponent picks the mode.
+- Ensure the controller chooses which opponent, and the choice persists through the ability. `[choice]`
+- Ensure only the chosen opponent picks the mode. `[choice]`
 
 **Always Two**
-- Ensure the choice is either enemy, never the teammate, and only that enemy picks the mode.
-- Ensure the Experience token can go to the teammate's unit as well as your own.
+- Ensure the choice is either enemy, never the teammate, and only that enemy picks the mode. `[choice, teammate]`
+- Ensure the Experience token can go to the teammate's unit as well as your own. `[teammate]`
 
 ### Chirrut Îmwe — Blind, but not Deaf #067 (`chirrut-imwe#blind-but-not-deaf`)
 
 > Sentinel / When this unit is attacked (before damage is dealt): You may use the Force (lose your Force token). If you do, the attacker gets –2/–0 for this attack.
 
 **Always Two**
-- Ensure when Chirrut is attacked, the Force is used by Chirrut's controller, never the teammate.
+- Ensure when Chirrut is attacked, the Force is used by Chirrut's controller, never the teammate. `[teammate]`
 
 ### Mythosaur — Folklore Awakened #073 (`mythosaur#folklore-awakened`)
 
 > Shielded / Friendly upgraded units can't be exhausted or returned to hand by enemy card abilities. / Friendly leaders gain the Mandalorian trait.
 
 **Twin Suns**
-- Ensure the protection works against abilities of every opponent, not only one.
+- Ensure the protection works against abilities of every opponent, not only one. `[scope]`
 
 **Always Two**
-- Ensure the teammate's upgraded units are protected from either enemy's abilities, but not from the teammate's own or your own abilities.
-- Ensure the teammate's leader also gains the Mandalorian trait.
+- Ensure the teammate's upgraded units are protected from either enemy's abilities, but not from the teammate's own or your own abilities. `[scope, teammate]`
+- Ensure the teammate's leader also gains the Mandalorian trait. `[teammate]`
 
 ### Whirlwind of Power #078 (`whirlwind-of-power`)
 
 > Give a unit –2/–2 for this phase. If you control a Force unit, give it –3/–3 instead.
 
 **Always Two**
-- Ensure the -3/-3 mode applies only if you control a Force unit; a teammate's Force unit does not count.
+- Ensure the -3/-3 mode applies only if you control a Force unit; a teammate's Force unit does not count. `[teammate]`
 
 ### Sith Legionnaire #081 (`sith-legionnaire`)
 
 > While you control another Villainy unit, this unit gets +2/+0.
 
 **Always Two**
-- Ensure the +2/+0 is enabled only by another Villainy unit you control; a teammate's does not count.
+- Ensure the +2/+0 is enabled only by another Villainy unit you control; a teammate's does not count. `[teammate]`
 
 ### Vaneé — I Live to Serve #082 (`vanee#i-live-to-serve`)
 
 > When Played/On Attack: You may defeat an Experience token on a friendly unit. If you do, give an Experience token to a friendly unit.
 
 **Always Two**
-- Ensure an Experience token on the teammate's unit can be defeated.
-- Ensure the new token can be given to the teammate's unit as well as your own.
+- Ensure an Experience token on the teammate's unit can be defeated. `[teammate]`
+- Ensure the new token can be given to the teammate's unit as well as your own. `[teammate]`
 
 ### Praetorian Guard #085 (`praetorian-guard`)
 
 > While you control a unit with 4 or more power, this unit gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)
 
 **Always Two**
-- Ensure Sentinel is gained only while you control a unit with 4 or more power; a teammate's unit does not count.
+- Ensure Sentinel is gained only while you control a unit with 4 or more power; a teammate's unit does not count. `[teammate]`
 
 ### Supremacy — Of Unimaginable Size #089 (`supremacy#of-unimaginable-size`)
 
 > Ambush / Other friendly Vehicle units get +6/+6.
 
 **Always Two**
-- Ensure the teammate's Vehicle units also get +6/+6.
+- Ensure the teammate's Vehicle units also get +6/+6. `[teammate]`
 
 ### Craving Power #091 (`craving-power`)
 
 > Attach to a friendly unit. / When Played: Deal damage to an enemy unit equal to attached unit's power.
 
 **Always Two**
-- Ensure it can be attached to the teammate's unit as well as your own.
-- Ensure only an enemy's unit can be chosen for the damage, never the teammate's.
+- Ensure it can be attached to the teammate's unit as well as your own. `[teammate]`
+- Ensure only an enemy's unit can be chosen for the damage, never the teammate's. `[teammate]`
 
 ### Point Rain Reclaimer #092 (`point-rain-reclaimer`)
 
 > When Played: If you control a Jedi unit, you may give an Experience token to this unit.
 
 **Always Two**
-- Ensure the Experience token is available only if you control a Jedi unit; a teammate's does not count.
+- Ensure the Experience token is available only if you control a Jedi unit; a teammate's does not count. `[teammate]`
 
 ### Leia Organa — Extraordinary #098 (`leia-organa#extraordinary`)
 
 > While this unit is in the space arena, she can't ready and gains: “Action [use the Force]: Move this unit to the ground arena and give each friendly Heroism unit +2/+2 for this phase.”
 
 **Always Two**
-- Ensure the teammate's Heroism units also get +2/+2 for the phase.
+- Ensure the teammate's Heroism units also get +2/+2 for the phase. `[teammate]`
 
 ### Yoda — My Ally is the Force #101 (`yoda#my-ally-is-the-force`)
 
 > When Played: You may use the Force. If you do, heal 5 damage from a base. / When you use the Force: You may deal damage to a unit equal to twice the number of units you control.
 
 **Always Two**
-- Ensure the damage counts only units you control, not the teammate's units.
+- Ensure the damage counts only units you control, not the teammate's units. `[teammate]`
 
 ### Oppo Rancisis — Ancient Councilor #105 (`oppo-rancisis#ancient-councilor`)
 
 > This unit gains Ambush while another friendly unit has Ambush. The same is true for Grit, Hidden, Overwhelm, Saboteur, Sentinel, and Shielded. / This unit gains Raid 2 while another friendly unit has Raid. The same is true for Restore.
 
 **Always Two**
-- Ensure keywords on the teammate's units are copied too.
+- Ensure keywords on the teammate's units are copied too. `[teammate]`
 
 ### Malakili — Loving Rancor Keeper #108 (`malakili#loving-rancor-keeper`)
 
 > The first Creature unit you play each phase costs 1 resource less. / If a friendly Creature unit would deal damage to a friendly unit, prevent that damage.
 
 **Twin Suns**
-- Ensure damage from an opponent's Creature to your unit is not prevented.
+- Ensure damage from an opponent's Creature to your unit is not prevented. `[scope]`
 
 **Always Two**
-- Ensure the discount applies only to the first Creature unit you play; one the teammate plays neither uses it nor counts as your first.
-- Ensure damage between a Creature and a unit of you and the teammate (either direction) is prevented, but damage from an enemy's Creature is not.
+- Ensure the discount applies only to the first Creature unit you play; one the teammate plays neither uses it nor counts as your first. `[teammate]`
+- Ensure damage between a Creature and a unit of you and the teammate (either direction) is prevented, but damage from an enemy's Creature is not. `[scope, teammate]`
 
 ### Maz Kanata — The Light Guides #111 (`maz-kanata#the-light-guides`)
 
 > When Played: You may attack with a Force unit. It gets +2/+0 for this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Kaadu #114 (`kaadu`)
 
 > When Played: You may give another friendly unit Overwhelm for this phase. (When attacking an enemy unit, deal excess damage to the opponent's base.)
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own.
+- Ensure the choice can be the teammate's unit as well as your own. `[teammate]`
 
 ### Terentatek #118 (`terentatek`)
 
 > While an opponent controls a Force unit, this unit gains Ambush. (When you play this unit, it may attack an enemy unit.)
 
 **Twin Suns**
-- Ensure Terentatek gains Ambush while any one opponent controls a Force unit, even if the others do not, and loses it when none does.
-- Can choose an opponent without a force unit.
+- Ensure Terentatek gains Ambush while any one opponent controls a Force unit, even if the others do not, and loses it when none does. `[scope]`
+- Can choose an opponent without a force unit. `[scope]`
 
 **Always Two**
-- Ensure Ambush is gained while either enemy controls a Force unit; a Force unit controlled by the teammate does not count.
-- Can choose an opponent without a force unit.
+- Ensure Ambush is gained while either enemy controls a Force unit; a Force unit controlled by the teammate does not count. `[scope, teammate]`
+- Can choose an opponent without a force unit. `[scope]`
 
 ### The Purrgil King — Leading The Journey #121 (`the-purrgil-king#leading-the-journey`)
 
 > Restore 4 / When Played: Draw a card for each friendly unit with 7 or more remaining HP.
 
 **Twin Suns**
-- Ensure the draw counts only units you control with 7 or more remaining HP; an opponent's unit with 7 or more remaining HP does not count.
+- Ensure the draw counts only units you control with 7 or more remaining HP; an opponent's unit with 7 or more remaining HP does not count. `[scope]`
 
 **Always Two**
-- Ensure the count includes the teammate's units with 7 or more remaining HP, and only you draw the cards.
+- Ensure the count includes the teammate's units with 7 or more remaining HP, and only you draw the cards. `[teammate]`
 
 ### Niman Strike #124 (`niman-strike`)
 
 > Attack with a Force unit, even if it's exhausted. It gets +1/+0 and can't attack bases for this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Rampage #127 (`rampage`)
 
 > Each friendly Creature unit gets +2/+2 for this phase.
 
 **Always Two**
-- Ensure the teammate's Creature units also get +2/+2 for the phase.
+- Ensure the teammate's Creature units also get +2/+2 for the phase. `[teammate]`
 
 ### Protect the Pod #128 (`protect-the-pod`)
 
 > A friendly non-Vehicle unit deals damage equal to its remaining HP to an enemy unit.
 
 **Always Two**
-- Ensure the choice can be the teammate's non-Vehicle unit as well as your own.
-- Ensure only an enemy's unit can be chosen, never the teammate's.
+- Ensure the choice can be the teammate's non-Vehicle unit as well as your own. `[teammate]`
+- Ensure only an enemy's unit can be chosen, never the teammate's. `[teammate]`
 
 ### HK-47 — Exclamation: Die, Meatbag! #130 (`hk47#exclamation-die-meatbag`)
 
 > When an enemy unit is defeated: Deal 1 damage to its controller's base.
 
 **Twin Suns**
-- Ensure it triggers for an enemy unit defeated from any opponent, and the 1 damage goes to the base of that unit's controller.
-- Ensure units of different opponents defeated simultaneously each cause 1 damage to their own controller's base.
+- Ensure it triggers for an enemy unit defeated from any opponent, and the 1 damage goes to the base of that unit's controller. `[scope, trigger, derived]`
+- Ensure units of different opponents defeated simultaneously each cause 1 damage to their own controller's base. `[scope, derived]`
 
 **Always Two**
-- Ensure it triggers for units of either enemy and damages the base of the defeated unit's controller.
-- Ensure the teammate's unit being defeated does not trigger it.
+- Ensure it triggers for units of either enemy and damages the base of the defeated unit's controller. `[scope, trigger, derived]`
+- Ensure the teammate's unit being defeated does not trigger it. `[trigger, teammate]`
 
 ### Grand Inquisitor — You're Right to Be Afraid #132 (`grand-inquisitor#youre-right-to-be-afraid`)
 
 > Hidden / Raid 1 / Other friendly Inquisitor units gain Hidden.
 
 **Always Two**
-- Ensure the teammate's Inquisitor units gain Hidden too.
+- Ensure the teammate's Inquisitor units gain Hidden too. `[teammate]`
 
 ### Scythe — Intimidating Silhouette #135 (`scythe#intimidating-silhouette`)
 
 > On Attack: You may give another friendly Inquisitor unit +2/+0 for this phase.
 
 **Always Two**
-- Ensure the choice can be the teammate's Inquisitor unit as well as your own.
+- Ensure the choice can be the teammate's Inquisitor unit as well as your own. `[teammate]`
 
 ### Sith Holocron #138 (`sith-holocron`)
 
 > Attach to a Force unit. / Attached unit gains: “On Attack: You may deal 2 damage to a friendly unit. If you do, this unit gets +2/+0 for this attack.”
 
 **Always Two**
-- Ensure the damage can be dealt to the teammate's unit as well as the attacking unit's controller's own.
-- Ensure that when the upgrade is on a teammate's Force unit, that unit's controller uses the ability and the +2/+0 goes to the attached unit.
+- Ensure the damage can be dealt to the teammate's unit as well as the attacking unit's controller's own. `[teammate]`
+- Ensure that when the upgrade is on a teammate's Force unit, that unit's controller uses the ability and the +2/+0 goes to the attached unit. `[derived, teammate]`
 
 ### Darth Maul's Lightsaber #140 (`darth-mauls-lightsaber`)
 
 > Attach to a friendly non-Vehicle unit. / When Played: If attached unit is Darth Maul, you may attack with him. For this attack, he gains Overwhelm and can't attack bases.
 
 **Always Two**
-- Ensure the upgrade can be attached to a teammate's non-Vehicle unit as well as your own.
-- Ensure that when it is attached to a teammate's Darth Maul, you cannot attack with him, so no attack happens.
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the upgrade can be attached to a teammate's non-Vehicle unit as well as your own. `[teammate]`
+- Ensure that when it is attached to a teammate's Darth Maul, you cannot attack with him, so no attack happens. `[teammate]`
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Death Field #141 (`death-field`)
 
 > Deal 2 damage to each non-Vehicle enemy unit. If you control a Force unit, draw a card.
 
 **Twin Suns**
-- Ensure non-Vehicle units of every opponent take 2 damage and the controller's own units do not.
+- Ensure non-Vehicle units of every opponent take 2 damage and the controller's own units do not. `[scope]`
 
 **Always Two**
-- Ensure non-Vehicle units of both enemies take 2 damage, and the controller's and teammate's units do not.
-- Ensure the draw is not enabled by a Force unit controlled only by the teammate.
+- Ensure non-Vehicle units of both enemies take 2 damage, and the controller's and teammate's units do not. `[scope, teammate]`
+- Ensure the draw is not enabled by a Force unit controlled only by the teammate. `[teammate]`
 
 ### Adi Gallia — Stern and Focused #142 (`adi-gallia#stern-and-focused`)
 
 > When an opponent plays an event: Deal 1 damage to that player's base.
 
 **Twin Suns**
-- Ensure Adi triggers when any opponent plays an event, and the 1 damage goes to the base of the opponent who played it, not another opponent's base.
+- Ensure Adi triggers when any opponent plays an event, and the 1 damage goes to the base of the opponent who played it, not another opponent's base. `[scope, trigger, derived]`
 
 **Always Two**
-- Ensure Adi triggers when either enemy plays an event, with 1 damage to that enemy's base.
-- Ensure an event played by the teammate does not trigger it.
+- Ensure Adi triggers when either enemy plays an event, with 1 damage to that enemy's base. `[scope, trigger, derived]`
+- Ensure an event played by the teammate does not trigger it. `[trigger, teammate]`
 
 ### Jedi Knight #145 (`jedi-knight`)
 
 > When Played: If you have the initiative, deal 2 damage to an enemy ground unit.
 
 **Always Two**
-- Ensure the 2 damage is dealt when the player who played Jedi Knight has no personal claim but their teammate took the initiative (their team has it).
-- Ensure no damage is dealt when the enemy team has the initiative, even if the teammate previously took it earlier in the round.
-- Ensure only an enemy's ground unit can be chosen, never the teammate's ground unit or any space unit.
+- Ensure the 2 damage is dealt when the player who played Jedi Knight has no personal claim but their teammate took the initiative (their team has it). `[teammate, shared-initiative]`
+- Ensure no damage is dealt when the enemy team has the initiative, even if the teammate previously took it earlier in the round. `[teammate, shared-initiative]`
+- Ensure only an enemy's ground unit can be chosen, never the teammate's ground unit or any space unit. `[teammate]`
 
 ### Rey — With Palpatine's Power #148 (`rey#with-palpatines-power`)
 
 > When you draw this card during the action phase: If you control a Aggression leader or base, you may reveal this card from your hand. If you do, deal 2 damage to a unit and 2 damage to a base.
 
 **Twin Suns**
-- Ensure either of the controller's two leaders can satisfy the Aggression leader condition.
+- Ensure either of the controller's two leaders can satisfy the Aggression leader condition. `[twin-suns-format]`
 
 **Always Two**
-- Ensure an Aggression leader or base controlled only by the teammate does not satisfy the condition.
+- Ensure an Aggression leader or base controlled only by the teammate does not satisfy the condition. `[teammate]`
 
 ### Focus Determines Reality #152 (`focus-determines-reality`)
 
 > Each friendly Force unit gains Raid 1 and Saboteur for this phase.
 
 **Always Two**
-- Ensure the teammate's Force units gain Raid 1 and Saboteur too.
+- Ensure the teammate's Force units gain Raid 1 and Saboteur too. `[teammate]`
 
 ### Hyena Bomber #158 (`hyena-bomber`)
 
 > When Played: If you control another Aggression unit, you may deal 2 damage to a ground unit.
 
 **Always Two**
-- Ensure an Aggression unit controlled only by the teammate does not enable the damage.
+- Ensure an Aggression unit controlled only by the teammate does not enable the damage. `[teammate]`
 
 ### Jedi In Hiding #159 (`jedi-in-hiding`)
 
 > Hidden (This unit can't be attacked if it was played this phase.) / When Defeated: You may use the Force (lose your Force token). If you do, each opponent discards a card from their hand.
 
 **Twin Suns**
-- Ensure that when you use the Force, every opponent discards a card, each choosing their own.
+- Ensure that when you use the Force, every opponent discards a card, each choosing their own. `[choice, scope]`
 
 **Always Two**
-- Ensure that when you use the Force, both enemy players discard a card and the teammate does not.
+- Ensure that when you use the Force, both enemy players discard a card and the teammate does not. `[scope, teammate]`
 
 ### Quinlan Vos — Dark Disciple #163 (`quinlan-vos#dark-disciple`)
 
 > On Attack: If this unit has 6 or more power, you may deal 2 damage to an enemy base.
 
 **Twin Suns**
-- Ensure the optional 2 damage requires choosing which enemy base, and any opponent's base is legal, not only the attacked one.
+- Ensure the optional 2 damage requires choosing which enemy base, and any opponent's base is legal, not only the attacked one. `[choice, scope]`
 
 **Always Two**
-- Ensure the 2 damage can target either enemy base, and the teammate's base is not a legal target.
+- Ensure the 2 damage can target either enemy base, and the teammate's base is not a legal target. `[choice, scope, teammate]`
 
 ### Asajj Ventress — Harden Your Heart #165 (`asajj-ventress#harden-your-heart`)
 
 > When Played/On Attack: Give another friendly Force unit +2/+0 for this phase.
 
 **Always Two**
-- Ensure the choice can be the teammate's Force unit as well as your own.
+- Ensure the choice can be the teammate's Force unit as well as your own. `[teammate]`
 
 ### Blockade Runner #166 (`blockade-runner`)
 
 > Saboteur (When this unit attacks, ignore Sentinel and defeat the defender's Shields.) / When this unit deals combat damage to a base: You may give an Experience token to this unit.
 
 **Always Two**
-- Ensure combat damage dealt to an enemy base already at or past its health still triggers the ability.
+- Ensure combat damage dealt to an enemy base already at or past its health still triggers the ability. `[teammate]`
 
 ### Saesee Tiin — Courageous Warrior #167 (`saesee-tiin#courageous-warrior`)
 
 > When Played: If you have the initiative, deal 1 damage to each of up to 3 units.
 
 **Always Two**
-- Ensure the condition is true when the teammate holds the initiative (the initiative is the team's).
+- Ensure the condition is true when the teammate holds the initiative (the initiative is the team's). `[teammate, shared-initiative]`
 
 ### Invasion Control Ship #169 (`invasion-control-ship`)
 
 > Friendly Droid units gain Raid 2.
 
 **Always Two**
-- Ensure the teammate's Droid units gain Raid 2 too.
+- Ensure the teammate's Droid units gain Raid 2 too. `[teammate]`
 
 ### Unleash Rage #173 (`unleash-rage`)
 
 > Use the Force (lose your Force token). If you do, give a friendly unit +3/+0 for this phase.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own.
-- Ensure only your own Force token can be used; a teammate's Force token cannot.
+- Ensure the choice can be the teammate's unit as well as your own. `[teammate]`
+- Ensure only your own Force token can be used; a teammate's Force token cannot. `[teammate]`
 
 ### Second Sister — Seeking the Holocron #184 (`second-sister#seeking-the-holocron`)
 
 > On Attack: You may discard 2 cards from your deck. For each Force card discarded this way, ready a resource.
 
 **Twin Suns**
-- Ensure the resource(s) readied can be chosen from any player's resources, including any of the several opponents'.
+- Ensure the resource(s) readied can be chosen from any player's resources, including any of the several opponents'. `[scope]`
 
 **Always Two**
-- Ensure the resource(s) readied can be your own, your teammate's, or either enemy's.
+- Ensure the resource(s) readied can be your own, your teammate's, or either enemy's. `[scope, teammate]`
 
 ### Baylan Skoll — Enigmatic Master #185 (`baylan-skoll#enigmatic-master`)
 
 > Hidden / When Played: You may use the Force. If you do, return a non-leader unit that costs 4 or less to its owner's hand. Then, its owner may play it for free.
 
 **Always Two**
-- Ensure a returned unit owned by the teammate is played for free by the teammate (its owner), never by the controller of Baylan Skoll.
+- Ensure a returned unit owned by the teammate is played for free by the teammate (its owner), never by the controller of Baylan Skoll. `[derived, teammate]`
 
 ### Marchion Ro — Eye of the Nihil #186 (`marchion-ro#eye-of-the-nihil`)
 
 > Each friendly unit's Raid is doubled.
 
 **Always Two**
-- Ensure the teammate's units have their Raid doubled too.
+- Ensure the teammate's units have their Raid doubled too. `[teammate]`
 
 ### Liberated by Darkness #189 (`liberated-by-darkness`)
 
 > Use the Force (lose your Force token). If you do, take control of a non-leader unit. At the start of the regroup phase, its owner takes control of it.
 
 **Twin Suns**
-- Ensure a unit owned by one opponent but controlled by another returns at the start of regroup to its owner, not to the opponent who controlled it.
+- Ensure a unit owned by one opponent but controlled by another returns at the start of regroup to its owner, not to the opponent who controlled it. `[derived]`
 
 **Always Two**
-- Ensure a teammate's unit can be taken, moves to the player who played the card, and its owner (the teammate) regains it at the start of regroup.
+- Ensure a teammate's unit can be taken, moves to the player who played the card, and its owner (the teammate) regains it at the start of regroup. `[derived, teammate]`
 
 ### BD-1 — Beep Boo Boo Bweep #191 (`bd1#beep-boo-boo-bweep`)
 
 > Hidden (This unit can't be attacked if it was played this phase.) / When Played: Choose another friendly unit. While this unit is in play, the chosen unit gets +1/+0 and gains Saboteur.
 
 **Always Two**
-- Ensure the choice can be the teammate's unit as well as your own.
+- Ensure the choice can be the teammate's unit as well as your own. `[teammate]`
 
 ### Qui-Gon Jinn — The Negotiations Will Be Short #200 (`quigon-jinn#the-negotiations-will-be-short`)
 
 > Ambush / When Defeated: You may choose a non-leader ground unit. Its owner puts it on the top or bottom of their deck.
 
 **Always Two**
-- Ensure when the chosen unit belongs to the teammate, the teammate (its owner) chooses top or bottom of their own deck.
+- Ensure when the chosen unit belongs to the teammate, the teammate (its owner) chooses top or bottom of their own deck. `[derived, teammate]`
 
 ### Qui-Gon Jinn's Lightsaber #201 (`quigon-jinns-lightsaber`)
 
 > Attach to a friendly non-Vehicle unit. / When Played: If attached unit is Qui-Gon Jinn, you may exhaust any number of units with combined cost 6 or less.
 
 **Always Two**
-- Ensure the upgrade can be attached to a teammate's non-Vehicle unit as well as your own.
-- Ensure that when it is attached to a teammate's Qui-Gon Jinn, the ability still triggers and the player who played the upgrade chooses the units to exhaust.
+- Ensure the upgrade can be attached to a teammate's non-Vehicle unit as well as your own. `[teammate]`
+- Ensure that when it is attached to a teammate's Qui-Gon Jinn, the ability still triggers and the player who played the upgrade chooses the units to exhaust. `[teammate]`
 
 ### Mind Trick #202 (`mind-trick`)
 
 > Exhaust any number of units with a combined power of 4 or less. If you control a Force unit, those units lose all abilities and can't gain abilities for this phase.
 
 **Twin Suns**
-- Ensure the combined power of 4 or less is totaled across the chosen units regardless of which players control them.
-- Ensure the lose-abilities clause requires a Force unit the controller controls.
+- Ensure the combined power of 4 or less is totaled across the chosen units regardless of which players control them. `[scope]`
+- Ensure the lose-abilities clause requires a Force unit the controller controls. `[scope]`
 
 **Always Two**
-- Ensure chosen units may include the teammate's and either enemy's, with combined power totaled across all of them.
-- Ensure a Force unit controlled only by the teammate does not enable the lose-abilities clause.
+- Ensure chosen units may include the teammate's and either enemy's, with combined power totaled across all of them. `[scope, teammate]`
+- Ensure a Force unit controlled only by the teammate does not enable the lose-abilities clause. `[teammate]`
 
 ### Premonition of Doom #203 (`premonition-of-doom`)
 
 > The next time you take the initiative this phase, exhaust all units.
 
 **Twin Suns**
-- Ensure that when the player who played it takes the initiative later that phase, every opponent's units are exhausted along with the controller's own.
-- Ensure that if another player takes the initiative first, the effect never triggers that phase, and the controller taking no initiative later (it is already taken) exhausts nothing.
+- Ensure that when the player who played it takes the initiative later that phase, every opponent's units are exhausted along with the controller's own. `[scope, game-flow]`
+- Ensure that if another player takes the initiative first, the effect never triggers that phase, and the controller taking no initiative later (it is already taken) exhausts nothing. `[trigger, game-flow]`
 
 **Always Two**
-- Ensure that when the player who played it takes the initiative, the teammate's units and both enemies' units are exhausted along with the player's own.
+- Ensure that when the player who played it takes the initiative, the teammate's units and both enemies' units are exhausted along with the player's own. `[scope, teammate, shared-initiative]`
 
 ### Zuckuss — The Findsman #204 (`zuckuss#the-findsman`)
 
 > On Attack: Name a card, then discard the top card of the defending player's deck. If a card with that name is discarded, this unit gets +4/+0 for this attack.
 
 **Twin Suns**
-- Ensure only the defending player's deck is discarded from, not other opponents' decks.
+- Ensure only the defending player's deck is discarded from, not other opponents' decks. `[derived]`
 
 **Always Two**
-- Ensure only the attacked enemy's deck is discarded from; the other enemy's and the teammate's decks are untouched.
+- Ensure only the attacked enemy's deck is discarded from; the other enemy's and the teammate's decks are untouched. `[derived, teammate]`
 
 ### Force Speed #205 (`force-speed`)
 
 > Attack with a unit. For this attack, it gains: “On Attack: Return any number of non- (non-unique) upgrades attached to the defender to their owners' hands.”
 
 **Twin Suns**
-- Ensure non-unique upgrades on the defending unit return to their owners' hands, including an upgrade owned by a third player.
+- Ensure non-unique upgrades on the defending unit return to their owners' hands, including an upgrade owned by a third player. `[derived]`
 
 **Always Two**
-- Ensure an upgrade owned by the teammate attached to the defending unit returns to the teammate's hand.
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure an upgrade owned by the teammate attached to the defending unit returns to the teammate's hand. `[derived, teammate]`
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Babu Frik — Heyyy! #206 (`babu-frik#heyyy`)
 
 > Action [Exhaust]: You may attack with a friendly Droid unit. For this attack, it deals damage equal to its remaining HP instead of its power.
 
 **Always Two**
-- Ensure only your own ready Droid units can be chosen to attack; the teammate's Droid cannot, even though it is friendly.
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure only your own ready Droid units can be chosen to attack; the teammate's Droid cannot, even though it is friendly. `[teammate]`
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Tusken Tracker #209 (`tusken-tracker`)
 
 > Raid 2 (This unit gets +2/+0 while attacking.) / When Played: Each enemy unit loses Hidden for this phase.
 
 **Twin Suns**
-- Ensure units of every opponent lose Hidden for the phase.
-- Ensure units that enter play after the ability resolves keep Hidden.
+- Ensure units of every opponent lose Hidden for the phase. `[scope]`
+- Ensure units that enter play after the ability resolves keep Hidden. `[general]`
 
 **Always Two**
-- Ensure units of both enemies lose Hidden for the phase.
-- Ensure the teammate's units keep Hidden.
+- Ensure units of both enemies lose Hidden for the phase. `[scope]`
+- Ensure the teammate's units keep Hidden. `[teammate]`
 
 ### Dooku — It Is Too Late #211 (`dooku#it-is-too-late`)
 
 > Hidden (This unit can't be attacked if it was played this phase.) / When Played: Each friendly unit with Hidden can't be attacked for this phase.
 
 **Always Two**
-- Ensure the teammate's units with Hidden also cannot be attacked this phase.
+- Ensure the teammate's units with Hidden also cannot be attacked this phase. `[teammate]`
 
 ### Life Wind Sage #212 (`life-wind-sage`)
 
 > While an enemy unit is exhausted, this unit gains Raid 2. (This unit gets +2/+0 while attacking.)
 
 **Twin Suns**
-- Ensure Raid 2 is active while a unit of any one opponent is exhausted, and ends when none are.
+- Ensure Raid 2 is active while a unit of any one opponent is exhausted, and ends when none are. `[scope]`
 
 **Always Two**
-- Ensure Raid 2 is active while a unit of either enemy is exhausted.
-- Ensure an exhausted teammate unit does not grant Raid 2.
+- Ensure Raid 2 is active while a unit of either enemy is exhausted. `[scope]`
+- Ensure an exhausted teammate unit does not grant Raid 2. `[teammate]`
 
 ### The Legacy Run — Doomed Debris #213 (`the-legacy-run#doomed-debris`)
 
 > When Defeated: Deal 6 damage divided as you choose among enemy units.
 
 **Twin Suns**
-- Ensure the 6 damage can be divided among enemy units belonging to different opponents.
+- Ensure the 6 damage can be divided among enemy units belonging to different opponents. `[scope]`
 
 **Always Two**
-- Ensure the 6 damage can be divided among units of both enemies, never the teammate's.
+- Ensure the 6 damage can be divided among units of both enemies, never the teammate's. `[scope, teammate]`
 
 ### Disturbance in the Force #216 (`disturbance-in-the-force`)
 
 > If a friendly unit left play this phase, the Force is with you (create your Force token) and you may give a Shield token to a unit.
 
 **Always Two**
-- Ensure a teammate's unit leaving play this phase counts as a friendly unit having left play.
-- Ensure the Force token created is your own.
+- Ensure a teammate's unit leaving play this phase counts as a friendly unit having left play. `[teammate]`
+- Ensure the Force token created is your own. `[teammate]`
 
 ### Impossible Escape #218 (`impossible-escape`)
 
 > You may either exhaust a friendly unit or use the Force (lose your Force token). If you do either, exhaust an enemy unit and draw a card.
 
 **Always Two**
-- Ensure the unit to exhaust as the cost can be the teammate's unit as well as your own.
-- Ensure only an enemy's unit can be chosen to exhaust, never the teammate's.
+- Ensure the unit to exhaust as the cost can be the teammate's unit as well as your own. `[teammate]`
+- Ensure only an enemy's unit can be chosen to exhaust, never the teammate's. `[teammate]`
 
 ### Trust Your Instincts #221 (`trust-your-instincts`)
 
 > Use the Force. If you do, attack with a unit. It gets +2/+0 for this attack and deals its combat damage before the defender. (If the defender is defeated, it deals no combat damage.)
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### A Precarious Predicament #222 (`a-precarious-predicament`)
 
 > Return an enemy non-leader unit to its owner's hand unless its controller says, “It could be worse.” If they do, you may play a card named It's Worse from your hand or resources for free.
 
 **Twin Suns**
-- Ensure only the chosen unit's controller decides whether to say "It could be worse"; the other opponents get no say.
+- Ensure only the chosen unit's controller decides whether to say "It could be worse"; the other opponents get no say. `[derived]`
 
 **Always Two**
-- Ensure only an enemy's non-leader unit can be chosen, never the teammate's.
-- Ensure only the chosen unit's controller decides whether to say "It could be worse"; neither their teammate nor yours gets a say.
+- Ensure only an enemy's non-leader unit can be chosen, never the teammate's. `[teammate]`
+- Ensure only the chosen unit's controller decides whether to say "It could be worse"; neither their teammate nor yours gets a say. `[derived, teammate]`
 
 ### Force Illusion #223 (`force-illusion`)
 
 > Exhaust an enemy unit. A friendly unit gains Sentinel for this phase.
 
 **Always Two**
-- Ensure only an enemy's unit can be chosen, never the teammate's.
-- Ensure the Sentinel can be granted to the teammate's unit as well as your own.
-- Ensure a unit granted Sentinel for this phase, including the teammate's unit, protects both teammates' other units and bases from enemy attackers until the phase ends.
+- Ensure only an enemy's unit can be chosen, never the teammate's. `[teammate]`
+- Ensure the Sentinel can be granted to the teammate's unit as well as your own. `[teammate]`
+- Ensure a unit granted Sentinel for this phase, including the teammate's unit, protects both teammates' other units and bases from enemy attackers until the phase ends. `[teammate]`
 
 ### Pounce #224 (`pounce`)
 
 > Attack with a Creature unit. It gets +4/+0 for this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Tip the Scale #226 (`tip-the-scale`)
 
 > Look at an opponent's hand and discard a non-unit card from it.
 
 **Twin Suns**
-- Ensure the controller chooses which opponent, and the choice persists through the ability.
+- Ensure the controller chooses which opponent, and the choice persists through the ability. `[choice]`
 
 **Always Two**
-- Ensure the choice is either enemy, never the teammate.
+- Ensure the choice is either enemy, never the teammate. `[choice, teammate]`
 
 ### The Will of the Force #227 (`the-will-of-the-force`)
 
 > Return a non-leader unit to its owner's hand. You may use the Force (lose your Force token). If you do, that player discards a random card from their hand.
 
 **Twin Suns**
-- Ensure that when one opponent controls a unit another opponent owns, the unit returns to its owner's hand and the owner (not the controller) discards a random card from their own hand after the Force is used.
-- Ensure the Force token lost is the playing player's own, and the owner discards only when it was lost; if the playing player has no Force token, the unit still returns and nobody discards.
+- Ensure that when one opponent controls a unit another opponent owns, the unit returns to its owner's hand and the owner (not the controller) discards a random card from their own hand after the Force is used. `[derived]`
+- Ensure the Force token lost is the playing player's own, and the owner discards only when it was lost; if the playing player has no Force token, the unit still returns and nobody discards. `[derived]`
 
 **Always Two**
-- Ensure that returning the teammate's unit makes the teammate (the owner) discard a random card from their own hand, and the Force token lost is the playing player's, never the teammate's.
-- Ensure that when an enemy controls a unit the teammate owns (or the teammate controls a unit an enemy owns), the owner discards a random card from their hand, not the controller.
-- Ensure that when an enemy's unit is returned to hand, that enemy discards a random card from their own hand and the other enemy and the teammate do not discard.
+- Ensure that returning the teammate's unit makes the teammate (the owner) discard a random card from their own hand, and the Force token lost is the playing player's, never the teammate's. `[derived, teammate]`
+- Ensure that when an enemy controls a unit the teammate owns (or the teammate controls a unit an enemy owns), the owner discards a random card from their hand, not the controller. `[derived, teammate]`
+- Ensure that when an enemy's unit is returned to hand, that enemy discards a random card from their own hand and the other enemy and the teammate do not discard. `[derived, teammate]`
 
 ### Kylo Ren — I Know Your Story #229 (`kylo-ren#i-know-your-story`)
 
 > Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.) / When you play an upgrade on this unit: You may use the Force (lose your Force token). If you do, draw a card.
 
 **Twin Suns**
-- Ensure the ability triggers only when Kylo's controller plays an upgrade on him, not when an opponent plays one on him.
+- Ensure the ability triggers only when Kylo's controller plays an upgrade on him, not when an opponent plays one on him. `[trigger]`
 
 **Always Two**
-- Ensure that Kylo does not trigger when the teammate plays an upgrade on him.
+- Ensure that Kylo does not trigger when the teammate plays an upgrade on him. `[trigger, teammate]`
 
 ### Darth Malak — Covetous Apprentice #234 (`darth-malak#covetous-apprentice`)
 
 > Overwhelm / When Played: If you control a Sith leader unit, you may ready this unit.
 
 **Always Two**
-- Ensure a Sith leader unit controlled only by the teammate does not enable readying this unit.
+- Ensure a Sith leader unit controlled only by the teammate does not enable readying this unit. `[teammate]`
 
 ### The Son — Embodiment of Darkness #237 (`the-son#embodiment-of-darkness`)
 
 > While the Force is with you, each friendly unit gets +2/+0.
 
 **Always Two**
-- Ensure the teammate's units get +2/+0 too while the Force is with you.
-- Ensure the bonus does not apply when the Force is only with the teammate.
+- Ensure the teammate's units get +2/+0 too while the Force is with you. `[teammate]`
+- Ensure the bonus does not apply when the Force is only with the teammate. `[teammate]`
 
 ### In the Shadows #241 (`in-the-shadows`)
 
 > Give an Experience token to each of up to 3 friendly units with Hidden.
 
 **Always Two**
-- Ensure the teammate's units with Hidden can be chosen, up to 3 in total with your own.
+- Ensure the teammate's units with Hidden can be chosen, up to 3 in total with your own. `[teammate]`
 
 ### Jedi Vector #244 (`jedi-vector`)
 
 > This unit gets +1/+0 if you control another Jedi unit and +1/+0 if you control a Lightsaber upgrade.
 
 **Always Two**
-- Ensure a Jedi unit or Lightsaber upgrade controlled only by the teammate does not give the +1/+0.
+- Ensure a Jedi unit or Lightsaber upgrade controlled only by the teammate does not give the +1/+0. `[teammate]`
 
 ### Jocasta Nu — The Gift of Knowledge #248 (`jocasta-nu#the-gift-of-knowledge`)
 
 > When Played: You may attach a friendly upgrade on a friendly unit to a different eligible unit.
 
 **Always Two**
-- Ensure the choice can be the teammate's upgrade or unit as well as your own.
+- Ensure the choice can be the teammate's upgrade or unit as well as your own. `[teammate]`
 
 ### The Daughter — Embodiment of Light #252 (`the-daughter#embodiment-of-light`)
 
 > When damage is dealt to your base: You may use the Force (lose your Force token). If you do, heal 2 damage from your base.
 
 **Always Two**
-- Ensure it does not trigger when the teammate's base is damaged.
+- Ensure it does not trigger when the teammate's base is damaged. `[trigger, teammate]`
 
 ### Peli Motto — I Should Charge You More #258 (`peli-motto#i-should-charge-you-more`)
 
 > On Attack: Give an Experience token to a friendly Vehicle or Droid unit.
 
 **Always Two**
-- Ensure the choice can be the teammate's Vehicle or Droid unit as well as your own.
+- Ensure the choice can be the teammate's Vehicle or Droid unit as well as your own. `[teammate]`
 
 ### Last Words #263 (`last-words`)
 
 > If a friendly unit was defeated this phase, give 2 Experience tokens to a unit.
 
 **Always Two**
-- Ensure a teammate's unit being defeated this phase counts as a friendly unit having been defeated.
+- Ensure a teammate's unit being defeated this phase counts as a friendly unit having been defeated. `[teammate]`

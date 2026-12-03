@@ -9,1161 +9,1161 @@
 > Ignore the aspect penalty on Clone units you play. // Ignore the aspect penalty on Clone units you play. / Each friendly Clone unit gains: “When Defeated: Heal 2 damage from your base.”
 
 **Always Two**
-- Ensure the aspect penalty is not ignored on a Clone unit your teammate plays.
-- Ensure, when deployed, the teammate's Clone units also gain the When Defeated ability, and it heals the teammate's base.
+- Ensure the aspect penalty is not ignored on a Clone unit your teammate plays. `[teammate]`
+- Ensure, when deployed, the teammate's Clone units also gain the When Defeated ability, and it heals the teammate's base. `[derived, teammate]`
 
 ### Nute Gunray — Vindictive Viceroy #002 (`nute-gunray#vindictive-viceroy`)
 
 > Action [Exhaust]: If 2 or more friendly units were defeated this phase, create a Battle Droid token. // On Attack: Create a Battle Droid token.
 
 **Always Two**
-- Ensure defeated units of the teammate count toward the 2 friendly units defeated, combined with the controller's own.
+- Ensure defeated units of the teammate count toward the 2 friendly units defeated, combined with the controller's own. `[teammate]`
 
 ### Yoda — Sensing Darkness #004 (`yoda#sensing-darkness`)
 
 > Action [Exhaust]: If a unit left play this phase, draw a card, then put a card from your hand on the top or bottom of your deck. // Restore 2 / When Deployed: You may discard a card from your deck. If you do, defeat an enemy non-leader unit that costs the same as or less than the discarded card.
 
 **Twin Suns**
-- Ensure a unit removed from the game by a player's elimination does not count as having left play this phase.
+- Ensure a unit removed from the game by a player's elimination does not count as having left play this phase. `[elimination]`
 
 **Always Two**
-- Ensure the deployed defeat choice spans both enemies' non-leader units and never includes the teammate's.
+- Ensure the deployed defeat choice spans both enemies' non-leader units and never includes the teammate's. `[scope, teammate]`
 
 ### Wat Tambor — Techno Union Foreman #006 (`wat-tambor#techno-union-foreman`)
 
 > Action [Exhaust]: If a friendly unit was defeated this phase, give a unit +2/+2 for this phase. // On Attack: If a friendly unit was defeated this phase, you may give another unit +2/+2 for this phase.
 
 **Always Two**
-- Ensure a defeated unit of the teammate counts as a friendly unit defeated this phase for both the Action and the deployed On Attack.
+- Ensure a defeated unit of the teammate counts as a friendly unit defeated this phase for both the Action and the deployed On Attack. `[teammate]`
 
 ### Captain Rex — Fighting For His Brothers #007 (`captain-rex#fighting-for-his-brothers`)
 
 > Action [2 resources, Exhaust]: If a friendly unit attacked this phase, create a Clone Trooper token. // When Deployed: Create a Clone Trooper token. / Each other friendly Trooper unit gets +0/+1.
 
 **Always Two**
-- Ensure an attack by the teammate's unit this phase counts as a friendly unit attacking for the leader action.
-- Ensure, when deployed, the teammate's other Trooper units also get +0/+1.
+- Ensure an attack by the teammate's unit this phase counts as a friendly unit attacking for the leader action. `[teammate]`
+- Ensure, when deployed, the teammate's other Trooper units also get +0/+1. `[teammate]`
 
 ### Maul — A Rival in Darkness #009 (`maul#a-rival-in-darkness`)
 
 > Action [Exhaust]: Attack with a unit. It gains Overwhelm for this attack. (When attacking an enemy unit, deal excess damage to the opponent's base.) // Overwhelm / Each other friendly unit gains Overwhelm.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
-- Ensure, when deployed, the teammate's units also gain Overwhelm.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
+- Ensure, when deployed, the teammate's units also gain Overwhelm. `[teammate]`
 
 ### Pre Vizsla — Pursuing the Throne #010 (`pre-vizsla#pursuing-the-throne`)
 
 > Action [1 resource, Exhaust]: Deal damage to a unit equal to the number of cards you've drawn this phase. (This doesn't include cards drawn in the regroup phase.) // While you have 3 or more cards in your hand, this unit gains Saboteur. / While you have 6 or more cards in your hand, this unit gets +2/+0.
 
 **Always Two**
-- Ensure only cards you drew this phase count, not ones the teammate drew, and the hand-size conditions count only your own hand.
+- Ensure only cards you drew this phase count, not ones the teammate drew, and the hand-size conditions count only your own hand. `[teammate]`
 
 ### Ahsoka Tano — Snips #011 (`ahsoka-tano#snips`)
 
 > Coordinate — Action [Exhaust]: Attack with a unit. It gets +1/+0 for this attack. (Gain this ability while you control 3 or more units.) // Coordinate — This unit gets +2/+0.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Anakin Skywalker — What it Takes to Win #012 (`anakin-skywalker#what-it-takes-to-win`)
 
 > Action [Exhaust, deal 2 damage to your base]: Attack with a unit. If it's attacking a unit, it gets +2/+0 for this attack. // Overwhelm (When attacking an enemy unit, deal excess damage to the opponent’s base.) / This unit gets +1/+0 for every 5 damage on your base.
 
 **Always Two**
-- Ensure the 2 damage cost can be paid by a base already at or past its health, and the deployed bonus counts only damage on your own base.
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the 2 damage cost can be paid by a base already at or past its health, and the deployed bonus counts only damage on your own base. `[teammate]`
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Mace Windu — Vaapad Form Master #013 (`mace-windu#vaapad-form-master`)
 
 > Action [1 resource, Exhaust]: Deal 1 damage to a damaged enemy unit. Then, if it has 5 or more damage on it, deal 1 damage to it. // When Deployed: Deal 2 damage to each damaged enemy unit.
 
 **Twin Suns**
-- Ensure damaged enemy units of every opponent can be chosen, and Deployed hits each damaged unit of every non-eliminated opponent.
+- Ensure damaged enemy units of every opponent can be chosen, and Deployed hits each damaged unit of every non-eliminated opponent. `[scope, elimination]`
 
 **Always Two**
-- Ensure damaged units of both enemies can be chosen, and neither ability damages the teammate's damaged units (including Deployed).
+- Ensure damaged units of both enemies can be chosen, and neither ability damages the teammate's damaged units (including Deployed). `[scope, teammate]`
 
 ### Asajj Ventress — Unparalleled Adversary #014 (`asajj-ventress#unparalleled-adversary`)
 
 > Action [Exhaust]: Attack with a unit. If you played an event this phase, it gets +1/+0 for this attack. // On Attack: If you played an event this phase, this unit gets +1/+0 for this attack and deals combat damage before the defender. (If the defender is defeated, it deals no combat damage.)
 
 **Always Two**
-- Ensure only events you played this phase enable the bonuses; an event the teammate played does not.
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure only events you played this phase enable the bonuses; an event the teammate played does not. `[teammate]`
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Jango Fett — Concealing the Conspiracy #016 (`jango-fett#concealing-the-conspiracy`)
 
 > When a friendly unit deals damage to an enemy unit: You may exhaust this leader. If you do, exhaust that enemy unit. // When a friendly unit deals damage to an enemy unit: You may exhaust that unit.
 
 **Always Two**
-- Ensure both sides also trigger when the teammate's unit deals damage to an enemy unit of either enemy.
+- Ensure both sides also trigger when the teammate's unit deals damage to an enemy unit of either enemy. `[scope, trigger, teammate]`
 
 ### Chancellor Palpatine — Playing Both Sides #017 (`chancellor-palpatine#playing-both-sides`)
 
 > This leader starts the game with this side faceup. / Action [Exhaust]: If a friendly Heroism unit was defeated this phase, draw a card, heal 2 damage from your base, then flip this leader. // Action [Exhaust]: If you played a Villainy card this phase, create a Clone Trooper token, deal 2 damage to each enemy base, then flip this leader.
 
 **Twin Suns**
-- Ensure the leader-side condition counts only a Heroism unit the controller controlled that was defeated this phase.
-- Ensure the deployed side's 2 damage hits every opponent's base and not the controller's own, and only a Villainy card the controller played satisfies the condition.
+- Ensure the leader-side condition counts only a Heroism unit the controller controlled that was defeated this phase. `[scope]`
+- Ensure the deployed side's 2 damage hits every opponent's base and not the controller's own, and only a Villainy card the controller played satisfies the condition. `[scope]`
 
 **Always Two**
-- Ensure the leader-side condition is satisfied by a Heroism unit defeated this phase on either the controller's or the teammate's side.
-- Ensure only a Villainy card the controller played satisfies the deployed condition (the teammate's plays do not), and the 2 damage hits both enemy bases but not the teammate's base.
+- Ensure the leader-side condition is satisfied by a Heroism unit defeated this phase on either the controller's or the teammate's side. `[teammate]`
+- Ensure only a Villainy card the controller played satisfies the deployed condition (the teammate's plays do not), and the 2 damage hits both enemy bases but not the teammate's base. `[scope, teammate]`
 
 ### Quinlan Vos — Sticking the Landing #018 (`quinlan-vos#sticking-the-landing`)
 
 > When you play a unit: You may exhaust this leader. If you do, deal 1 damage to an enemy unit that costs the same as the played unit. // When you play a unit: You may deal 1 damage to an enemy unit that costs the same as or less than the played unit.
 
 **Twin Suns**
-- Ensure the damaged unit can be chosen from any opponent's units that meet the cost condition.
+- Ensure the damaged unit can be chosen from any opponent's units that meet the cost condition. `[scope]`
 
 **Always Two**
-- Ensure the damaged unit can be a unit of either enemy, never the teammate's.
-- Ensure a unit played by the teammate does not trigger the ability.
+- Ensure the damaged unit can be a unit of either enemy, never the teammate's. `[scope, teammate]`
+- Ensure a unit played by the teammate does not trigger the ability. `[trigger, teammate]`
 
 ### Pau City #019 (`pau-city`)
 
 > Each leader unit you control gets +0/+1.
 
 **Twin Suns**
-- Ensure it affects each of your deployed leader units when both of your leaders are deployed.
+- Ensure it affects each of your deployed leader units when both of your leaders are deployed. `[twin-suns-format]`
 
 **Always Two**
-- Ensure the teammate's deployed leader unit does not get +0/+1.
+- Ensure the teammate's deployed leader unit does not get +0/+1. `[teammate]`
 
 ### Droid Manufactory #022 (`droid-manufactory`)
 
 > When you deploy a leader: Create 2 Battle Droid tokens.
 
 **Twin Suns**
-- Ensure it triggers when you deploy either of your two leaders.
+- Ensure it triggers when you deploy either of your two leaders. `[twin-suns-format]`
 
 **Always Two**
-- Ensure it does not trigger when the teammate deploys their leader.
+- Ensure it does not trigger when the teammate deploys their leader. `[trigger, teammate]`
 
 ### Shadow Collective Camp #025 (`shadow-collective-camp`)
 
 > When you deploy a leader: Draw a card.
 
 **Twin Suns**
-- Ensure it triggers when you deploy either of your two leaders.
+- Ensure it triggers when you deploy either of your two leaders. `[twin-suns-format]`
 
 **Always Two**
-- Ensure it does not trigger when the teammate deploys their leader.
+- Ensure it does not trigger when the teammate deploys their leader. `[trigger, teammate]`
 
 ### Petranaki Arena #028 (`petranaki-arena`)
 
 > Each leader unit you control gets +1/+0.
 
 **Twin Suns**
-- Ensure it affects each of your deployed leader units when both of your leaders are deployed.
+- Ensure it affects each of your deployed leader units when both of your leaders are deployed. `[twin-suns-format]`
 
 **Always Two**
-- Ensure the teammate's deployed leader unit does not get +1/+0.
+- Ensure the teammate's deployed leader unit does not get +1/+0. `[teammate]`
 
 ### Rune Haako — Scheming Second #031 (`rune-haako#scheming-second`)
 
 > When Played: If a friendly unit was defeated this phase, you may give a unit –1/–1 for this phase.
 
 **Always Two**
-- Ensure a unit of the teammate that was defeated this phase enables the ability, as well as your own.
+- Ensure a unit of the teammate that was defeated this phase enables the ability, as well as your own. `[teammate]`
 
 ### Calculating MagnaGuard #033 (`calculating-magnaguard`)
 
 > When Played/When a friendly unit is defeated: This unit gains Sentinel for this phase. (Units in this arena can't attack your non-Sentinel units or your base.)
 
 **Always Two**
-- Ensure it gains Sentinel when a unit of the teammate is defeated.
+- Ensure it gains Sentinel when a unit of the teammate is defeated. `[trigger, teammate]`
 
 ### General Grievous — Trophy Collector #034 (`general-grievous#trophy-collector`)
 
 > Ignore the aspect penalty on each Lightsaber upgrade you play on this unit. / On Attack: If this unit has 4 or more Lightsaber upgrades attached to him, defeat 4 enemy units.
 
 **Twin Suns**
-- Ensure the 4 defeated units can come from any combination of different opponents' units.
+- Ensure the 4 defeated units can come from any combination of different opponents' units. `[scope]`
 
 **Always Two**
-- Ensure the 4 defeated units can come from any combination of both enemies' units, and the teammate's units are never legal.
-- Ensure a Lightsaber upgrade the teammate plays on Grievous does not get its aspect penalty ignored.
+- Ensure the 4 defeated units can come from any combination of both enemies' units, and the teammate's units are never legal. `[scope, teammate]`
+- Ensure a Lightsaber upgrade the teammate plays on Grievous does not get its aspect penalty ignored. `[teammate]`
 
 ### Morgan Elsbeth — Keeper of Many Secrets #035 (`morgan-elsbeth#keeper-of-many-secrets`)
 
 > Restore 1 / On Attack: You may defeat another friendly unit. If you do, draw a card.
 
 **Always Two**
-- Ensure the teammate's unit can be chosen to be defeated, and Morgan Elsbeth's controller (not the teammate) draws the card.
+- Ensure the teammate's unit can be chosen to be defeated, and Morgan Elsbeth's controller (not the teammate) draws the card. `[teammate]`
 
 ### Devastating Gunship #036 (`devastating-gunship`)
 
 > Grit (This unit gets +1/+0 for each damage on it.) / When Played: Defeat an enemy unit with 2 or less remaining HP.
 
 **Twin Suns**
-- Ensure the defeat target can be chosen from any opponent's units with 2 or less remaining HP.
+- Ensure the defeat target can be chosen from any opponent's units with 2 or less remaining HP. `[scope]`
 
 **Always Two**
-- Ensure the defeat target can be a unit of either enemy, and the teammate's units with 2 or less remaining HP are not legal.
+- Ensure the defeat target can be a unit of either enemy, and the teammate's units with 2 or less remaining HP are not legal. `[scope, teammate]`
 
 ### Providence Destroyer #038 (`providence-destroyer`)
 
 > Exploit 2 (While playing this card, defeat up to 2 units you control. This card costs 2 resources less for each unit defeated this way.) / On Attack: Give an enemy space unit –2/–2 for this phase.
 
 **Twin Suns**
-- Ensure the -2/-2 target can be chosen from any opponent's space units.
+- Ensure the -2/-2 target can be chosen from any opponent's space units. `[scope]`
 
 **Always Two**
-- Ensure the -2/-2 target can be an enemy space unit of either enemy, never the teammate's.
+- Ensure the -2/-2 target can be an enemy space unit of either enemy, never the teammate's. `[scope, teammate]`
 
 ### Malevolence — Grievous's Secret Weapon #039 (`malevolence#grievouss-secret-weapon`)
 
 > Exploit 4 / Restore 2 / When Played: Give an enemy unit –4/–0 for this phase. It can't attack for this phase.
 
 **Twin Suns**
-- Ensure the -4/-0 and 'can't attack' target can be any opponent's unit, and both effects apply to the same unit.
+- Ensure the -4/-0 and 'can't attack' target can be any opponent's unit, and both effects apply to the same unit. `[scope]`
 
 **Always Two**
-- Ensure the target can be a unit of either enemy, never the teammate's.
+- Ensure the target can be a unit of either enemy, never the teammate's. `[scope, teammate]`
 
 ### A Fine Addition #040 (`a-fine-addition`)
 
 > If an enemy unit was defeated this phase, play an upgrade from your hand or from any player's discard pile, ignoring its aspect penalty.
 
 **Twin Suns**
-- Ensure the condition is met when a unit of any one opponent was defeated this phase.
-- Ensure the upgrade can be taken from the discard pile of any player, including each opponent's.
+- Ensure the condition is met when a unit of any one opponent was defeated this phase. `[scope]`
+- Ensure the upgrade can be taken from the discard pile of any player, including each opponent's. `[scope]`
 
 **Always Two**
-- Ensure the condition is met by a unit of either enemy being defeated, and not by the teammate's unit being defeated.
-- Ensure the upgrade can be taken from the teammate's discard pile as well as either enemy's, paying with your own resources only.
+- Ensure the condition is met by a unit of either enemy being defeated, and not by the teammate's unit being defeated. `[scope, teammate]`
+- Ensure the upgrade can be taken from the teammate's discard pile as well as either enemy's, paying with your own resources only. `[scope, teammate]`
 
 ### Lethal Crackdown #041 (`lethal-crackdown`)
 
 > Defeat a non-leader unit. Deal damage to your base equal to that unit's power.
 
 **Always Two**
-- Ensure the damage is dealt to your own base only, never the teammate's, and that it can go past the base's health without eliminating you.
+- Ensure the damage is dealt to your own base only, never the teammate's, and that it can go past the base's health without eliminating you. `[teammate]`
 
 ### Barriss Offee — Unassuming Apprentice #042 (`barriss-offee#unassuming-apprentice`)
 
 > Each friendly unit that was healed this phase gets +1/+0.
 
 **Always Two**
-- Ensure the teammate's units healed this phase get +1/+0.
+- Ensure the teammate's units healed this phase get +1/+0. `[teammate]`
 
 ### Outspoken Representative #043 (`outspoken-representative`)
 
 > While you control another Republic unit, this unit gains Sentinel. (Units in this arena can't attack your non-Sentinel units or your base.) / When Defeated: Create a Clone Trooper token.
 
 **Always Two**
-- Ensure a teammate's Republic unit does not give it Sentinel; only Republic units you control do.
+- Ensure a teammate's Republic unit does not give it Sentinel; only Republic units you control do. `[teammate]`
 
 ### Satine Kryze — Committed to Peace #047 (`satine-kryze#committed-to-peace`)
 
 > Each unit (including enemy units) gains: “Action [Exhaust]: Discard cards from an opponent's deck equal to half this unit's remaining HP, rounded up.”
 
 **Twin Suns**
-- Ensure the unit's controller chooses which of their opponents' decks is discarded from, each use.
-- Ensure for an enemy unit its controller can choose Satine's controller or any other opponent.
+- Ensure the unit's controller chooses which of their opponents' decks is discarded from, each use. `[choice, derived]`
+- Ensure for an enemy unit its controller can choose Satine's controller or any other opponent. `[choice, derived]`
 
 **Always Two**
-- Ensure the teammate's units also gain the action, and their controller chooses between the two enemies, never their own teammate.
-- Ensure for an enemy unit the chosen opponent can be Satine's controller or Satine's teammate.
+- Ensure the teammate's units also gain the action, and their controller chooses between the two enemies, never their own teammate. `[choice, derived, teammate]`
+- Ensure for an enemy unit the chosen opponent can be Satine's controller or Satine's teammate. `[choice, derived, teammate]`
 
 ### Luminara Unduli — Soft-Spoken Master #050 (`luminara-unduli#softspoken-master`)
 
 > Coordinate — Grit (Gain this keyword while you control 3 or more units. This unit gets +1/+0 for each damage on her.) / When Played: Choose a base. Heal 1 damage from it for each unit you control.
 
 **Always Two**
-- Ensure the heal counts only units you control, not the teammate's.
+- Ensure the heal counts only units you control, not the teammate's. `[teammate]`
 
 ### For The Republic #051 (`for-the-republic`)
 
 > If you control 3 or more Republic units, this upgrade costs 2 resources less to play. / Attached unit gains: “Coordinate — Restore 2.”
 
 **Always Two**
-- Ensure the cost reduction counts only Republic units you control, not the teammate's.
+- Ensure the cost reduction counts only Republic units you control, not the teammate's. `[teammate]`
 
 ### Duchess's Champion #054 (`duchesss-champion`)
 
 > While an opponent controls 3 or more units, this unit gains Sentinel. (Units in this arena can't attack your non-Sentinel units or your base.)
 
 **Twin Suns**
-- Ensure Sentinel is gained while any single opponent controls 3 or more units.
-- Ensure units split across opponents, with no single opponent at 3, do not grant Sentinel.
+- Ensure Sentinel is gained while any single opponent controls 3 or more units. `[scope]`
+- Ensure units split across opponents, with no single opponent at 3, do not grant Sentinel. `[scope]`
 
 **Always Two**
-- Ensure Sentinel is gained while either enemy individually controls 3 or more units.
-- Ensure units split across the two enemies, or the teammate's units, do not count toward the 3.
+- Ensure Sentinel is gained while either enemy individually controls 3 or more units. `[scope]`
+- Ensure units split across the two enemies, or the teammate's units, do not count toward the 3. `[scope, teammate]`
 
 ### Equalize #055 (`equalize`)
 
 > Give a unit –2/–2 for this phase. Then, if you control fewer units than that unit's controller, give another unit –2/–2 for this phase.
 
 **Twin Suns**
-- Ensure the comparison uses only the first chosen unit's controller's units (that individual opponent), not all opponents pooled.
+- Ensure the comparison uses only the first chosen unit's controller's units (that individual opponent), not all opponents pooled. `[derived]`
 
 **Always Two**
-- Ensure the comparison uses the first chosen unit's controller, including when that is the teammate.
+- Ensure the comparison uses the first chosen unit's controller, including when that is the teammate. `[derived, teammate]`
 
 ### Padawan Starfighter #058 (`padawan-starfighter`)
 
 > While you control a Force unit or a Force upgrade, this unit gets +1/+1.
 
 **Always Two**
-- Ensure the +1/+1 is enabled only by a Force unit or Force upgrade you control; a teammate's does not count.
+- Ensure the +1/+1 is enabled only by a Force unit or Force upgrade you control; a teammate's does not count. `[teammate]`
 
 ### Trade Federation Shuttle #060 (`trade-federation-shuttle`)
 
 > When Played: If you control a damaged unit, create a Battle Droid token.
 
 **Always Two**
-- Ensure a teammate's damaged unit does not enable the token.
+- Ensure a teammate's damaged unit does not enable the token. `[teammate]`
 
 ### Vulture Interceptor Wing #063 (`vulture-interceptor-wing`)
 
 > On Attack: Give an enemy unit –1/–1 for this phase.
 
 **Twin Suns**
-- Ensure the -1/-1 target can be chosen from any opponent's units.
+- Ensure the -1/-1 target can be chosen from any opponent's units. `[scope]`
 
 **Always Two**
-- Ensure the target can be a unit of either enemy, never the teammate's.
+- Ensure the target can be a unit of either enemy, never the teammate's. `[scope, teammate]`
 
 ### Ki-Adi-Mundi — Composed and Confident #064 (`kiadimundi#composed-and-confident`)
 
 > Coordinate — When an opponent plays their second card each phase: You may draw 2 cards.
 
 **Twin Suns**
-- Ensure it triggers on each opponent's own second card that phase, counted per opponent: one card from each of two opponents does not trigger it.
+- Ensure it triggers on each opponent's own second card that phase, counted per opponent: one card from each of two opponents does not trigger it. `[scope, trigger]`
 
 **Always Two**
-- Ensure it triggers on either enemy's own second card, counted per enemy: one card from each enemy does not trigger it.
-- Ensure the teammate's plays never trigger it.
+- Ensure it triggers on either enemy's own second card, counted per enemy: one card from each enemy does not trigger it. `[scope, trigger]`
+- Ensure the teammate's plays never trigger it. `[trigger, teammate]`
 
 ### The Zillo Beast — Awoken From The Depths #067 (`the-zillo-beast#awoken-from-the-depths`)
 
 > When Played: Give each enemy ground unit –5/–0 for this phase. / When the regroup phase starts: Heal 5 damage from this unit.
 
 **Twin Suns**
-- Ensure every opponent's ground units get -5/-0 this phase.
+- Ensure every opponent's ground units get -5/-0 this phase. `[scope]`
 
 **Always Two**
-- Ensure ground units of both enemies get -5/-0 this phase, and the teammate's ground units do not.
+- Ensure ground units of both enemies get -5/-0 this phase, and the teammate's ground units do not. `[scope, teammate]`
 
 ### Foresight #068 (`foresight`)
 
 > Attached unit gains: “When the regroup phase starts (before drawing cards): Name a card, then look at the top card of your deck. If it's the named card, you may reveal and draw it.”
 
 **Always Two**
-- Ensure when attached to the teammate's unit, the teammate looks at and draws from their own deck.
+- Ensure when attached to the teammate's unit, the teammate looks at and draws from their own deck. `[visibility, teammate]`
 
 ### Roger Roger #069 (`roger-roger`)
 
 > When Defeated: Attach this upgrade to a friendly Battle Droid token.
 
 **Always Two**
-- Ensure a teammate's Battle Droid token is a legal choice for attaching Roger Roger.
+- Ensure a teammate's Battle Droid token is a legal choice for attaching Roger Roger. `[teammate]`
 
 ### I Have the High Ground #072 (`i-have-the-high-ground`)
 
 > Choose a friendly unit. For this phase, while that unit is defending, the attacker gets –4/–0.
 
 **Twin Suns**
-- Ensure each opponent's units get -4/-0 when attacking the chosen unit, not only one opponent's.
+- Ensure each opponent's units get -4/-0 when attacking the chosen unit, not only one opponent's. `[scope]`
 
 **Always Two**
-- Ensure the teammate's unit can be chosen as the friendly unit.
-- Ensure units of both enemies get -4/-0 when attacking the chosen unit.
+- Ensure the teammate's unit can be chosen as the friendly unit. `[teammate]`
+- Ensure units of both enemies get -4/-0 when attacking the chosen unit. `[scope]`
 
 ### Guarding the Way #074 (`guarding-the-way`)
 
 > Give a unit Sentinel for this phase. (Units in its arena can't attack your non-Sentinel units or your base.) / If you have the initiative, also give that unit +2/+2 for this phase.
 
 **Always Two**
-- Ensure the +2/+2 applies when the teammate took the initiative.
+- Ensure the +2/+2 applies when the teammate took the initiative. `[teammate, shared-initiative]`
 
 ### Disruptive Burst #075 (`disruptive-burst`)
 
 > Give each enemy unit –1/–1 for this phase.
 
 **Twin Suns**
-- Ensure the units of every opponent get -1/-1 for the phase.
+- Ensure the units of every opponent get -1/-1 for the phase. `[scope]`
 
 **Always Two**
-- Ensure the units of both enemies get -1/-1 for the phase, and the teammate's units do not.
+- Ensure the units of both enemies get -1/-1 for the phase, and the teammate's units do not. `[scope, teammate]`
 
 ### The Invasion of Christophsis #078 (`the-invasion-of-christophsis`)
 
 > Exploit 4 / Choose an opponent. Defeat each unit that player controls.
 
 **Twin Suns**
-- Ensure the controller chooses one opponent and only that player's units are defeated; other opponents' units survive.
+- Ensure the controller chooses one opponent and only that player's units are defeated; other opponents' units survive. `[choice]`
 
 **Always Two**
-- Ensure the controller chooses one of the two enemies and only that enemy's units are defeated; the other enemy's and the teammate's units survive.
-- Ensure the teammate cannot be chosen.
-- Ensure the choice is either enemy, never the teammate.
+- Ensure the controller chooses one of the two enemies and only that enemy's units are defeated; the other enemy's and the teammate's units survive. `[choice, teammate]`
+- Ensure the teammate cannot be chosen. `[choice, teammate]`
+- Ensure the choice is either enemy, never the teammate. `[choice, teammate]`
 
 ### Droid Commando #081 (`droid-commando`)
 
 > While you control another Separatist unit, this unit gains Ambush. (When you play this unit, it may ready and attack an enemy unit.)
 
 **Always Two**
-- Ensure a teammate's Separatist unit does not give it Ambush.
+- Ensure a teammate's Separatist unit does not give it Ambush. `[teammate]`
 
 ### MagnaGuard Wing Leader #082 (`magnaguard-wing-leader`)
 
 > Action: Attack with a Droid unit. Then, attack with another Droid unit. Use this ability only once each round.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Kraken — Confederate Tactician #084 (`kraken#confederate-tactician`)
 
 > When Played: Create 2 Battle Droid tokens. / On Attack: Give each friendly token unit +1/+1 for this phase.
 
 **Always Two**
-- Ensure On Attack also gives +1/+1 to the teammate's token units.
+- Ensure On Attack also gives +1/+1 to the teammate's token units. `[teammate]`
 
 ### Kalani — Analytical General #085 (`kalani#analytical-general`)
 
 > On Attack: You may choose another unit. If you have the initiative, you may choose up to 2 other units instead. Give each chosen unit +2/+2 for this phase.
 
 **Always Two**
-- Ensure the up-to-2 option applies when the teammate took the initiative.
+- Ensure the up-to-2 option applies when the teammate took the initiative. `[teammate, shared-initiative]`
 
 ### Consolidation of Power #089 (`consolidation-of-power`)
 
 > Choose any number of friendly units. You may play a unit from your hand if its cost is less than or equal to the combined power of the chosen units for free. Then, defeat the chosen units.
 
 **Always Two**
-- Ensure the chosen units can include the teammate's units, and their power counts toward the combined power.
-- Ensure the unit played comes only from your own hand, and the chosen teammate's units are defeated.
+- Ensure the chosen units can include the teammate's units, and their power counts toward the combined power. `[teammate]`
+- Ensure the unit played comes only from your own hand, and the chosen teammate's units are defeated. `[teammate]`
 
 ### Republic Tactical Officer #091 (`republic-tactical-officer`)
 
 > When Played: You may attack with a Republic unit. It gets +2/+0 for this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Admiral Yularen — Advising Caution #092 (`admiral-yularen#advising-caution`)
 
 > Restore 1 / Each other friendly Heroism unit gets +0/+1.
 
 **Always Two**
-- Ensure the teammate's other Heroism units get +0/+1.
+- Ensure the teammate's other Heroism units get +0/+1. `[teammate]`
 
 ### Shaak Ti — Unity Wins Wars #094 (`shaak-ti#unity-wins-wars`)
 
 > Each friendly token unit gets +1/+0. / On Attack: Create a Clone Trooper token.
 
 **Twin Suns**
-- Ensure token units controlled by any opponent do not get +1/+0.
+- Ensure token units controlled by any opponent do not get +1/+0. `[scope]`
 
 **Always Two**
-- Ensure the teammate's token units get +1/+0, and neither enemy's token units do.
+- Ensure the teammate's token units get +1/+0, and neither enemy's token units do. `[scope, teammate]`
 
 ### Republic Defense Carrier #098 (`republic-defense-carrier`)
 
 > This unit costs 1 resource less to play for each unit controlled by the opponent who controls the most units. / Sentinel (Units in this arena can't attack your non-Sentinel units or your base.)
 
 **Twin Suns**
-- Ensure the discount equals the unit count of the single opponent who controls the most units, not the sum across opponents.
+- Ensure the discount equals the unit count of the single opponent who controls the most units, not the sum across opponents. `[scope]`
 
 **Always Two**
-- Ensure the discount equals the unit count of whichever enemy controls the most units, not the sum of both enemies.
-- Ensure the teammate's units are never counted.
+- Ensure the discount equals the unit count of whichever enemy controls the most units, not the sum of both enemies. `[scope]`
+- Ensure the teammate's units are never counted. `[teammate]`
 
 ### Synchronized Strike #099 (`synchronized-strike`)
 
 > Deal damage to an enemy unit equal to the number of units you control in its arena.
 
 **Twin Suns**
-- Ensure the target can be a unit of any opponent, and the damage counts only units you control in its arena, not other opponents' units.
+- Ensure the target can be a unit of any opponent, and the damage counts only units you control in its arena, not other opponents' units. `[scope]`
 
 **Always Two**
-- Ensure the target can be a unit of either enemy, never the teammate's.
-- Ensure the damage counts only units you control in its arena, not the teammate's.
+- Ensure the target can be a unit of either enemy, never the teammate's. `[scope, teammate]`
+- Ensure the damage counts only units you control in its arena, not the teammate's. `[teammate]`
 
 ### Petition the Senate #100 (`petition-the-senate`)
 
 > If you control 3 or more Official units, draw 3 cards.
 
 **Always Two**
-- Ensure the teammate's Official units do not count toward the 3.
+- Ensure the teammate's Official units do not count toward the 3. `[teammate]`
 
 ### Mas Amedda — Vice Chair #101 (`mas-amedda#vice-chair`)
 
 > When you play another unit: You may exhaust this unit. If you do, search the top 4 cards of your deck for a unit, reveal it, and draw it. (Put the other cards on the bottom of your deck in a random order.)
 
 **Always Two**
-- Ensure a unit the teammate plays does not trigger it.
+- Ensure a unit the teammate plays does not trigger it. `[trigger, teammate]`
 
 ### Pyrrhic Assault #103 (`pyrrhic-assault`)
 
 > For this phase, each friendly unit gains: “When Defeated: Deal 2 damage to an enemy unit.”
 
 **Twin Suns**
-- Ensure only your units gain the When Defeated ability, not any opponent's.
+- Ensure only your units gain the When Defeated ability, not any opponent's. `[scope]`
 
 **Always Two**
-- Ensure the teammate's units also gain the When Defeated ability, and the teammate chooses the target when their unit is defeated.
-- Ensure the 2 damage can only target a unit of either enemy, never the teammate's.
+- Ensure the teammate's units also gain the When Defeated ability, and the teammate chooses the target when their unit is defeated. `[derived, teammate]`
+- Ensure the 2 damage can only target a unit of either enemy, never the teammate's. `[scope, teammate]`
 
 ### Steadfast Senator #105 (`steadfast-senator`)
 
 > Action [2 resources, Exhaust]: Attack with a unit. It gets +2/+0 for this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### 501st Liberator #109 (`501st-liberator`)
 
 > When Played: If you control another Republic unit, you may heal 3 damage from a base.
 
 **Always Two**
-- Ensure a teammate's Republic unit does not enable the heal.
+- Ensure a teammate's Republic unit does not enable the heal. `[teammate]`
 
 ### Huyang — Enduring Instructor #110 (`huyang#enduring-instructor`)
 
 > When Played: Choose another friendly unit. While this unit is in play, the chosen unit gets +2/+2.
 
 **Always Two**
-- Ensure the teammate's unit can be chosen for the +2/+2, and enemy units cannot.
+- Ensure the teammate's unit can be chosen for the +2/+2, and enemy units cannot. `[scope, teammate]`
 
 ### Subjugating Starfighter #112 (`subjugating-starfighter`)
 
 > Ambush (When you play this unit, it may ready and attack an enemy unit.) / When Played: If you have the initiative, create a Battle Droid token.
 
 **Always Two**
-- Ensure the token is created when the teammate took the initiative.
+- Ensure the token is created when the teammate took the initiative. `[teammate, shared-initiative]`
 
 ### Clone Commander Cody — Commanding the 212th #114 (`clone-commander-cody#commanding-the-212th`)
 
 > Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.) / Coordinate — Each other friendly unit gets +1/+1 and gains Overwhelm. (Gain this ability while you control 3 or more units.)
 
 **Always Two**
-- Ensure that while the controller has 3 or more units, the teammate's units also get +1/+1 and Overwhelm.
+- Ensure that while the controller has 3 or more units, the teammate's units also get +1/+1 and Overwhelm. `[teammate]`
 
 ### Osi Sobeck — Warden of the Citadel #115 (`osi-sobeck#warden-of-the-citadel`)
 
 > Exploit 3 / When Played: This unit captures an enemy non-leader ground unit with cost equal to or less than the number of resources paid to play this unit.
 
 **Always Two**
-- Ensure the captured unit can be an eligible ground unit of either enemy, never the teammate's.
+- Ensure the captured unit can be an eligible ground unit of either enemy, never the teammate's. `[scope, teammate]`
 
 ### Strategic Acumen #120 (`strategic-acumen`)
 
 > Attached unit gains: “Action [Exhaust]: Play a unit from your hand. It costs 1 resource less.”
 
 **Always Two**
-- Ensure when attached to the teammate's unit, only the teammate can use the action, playing from their own hand with their own resources.
+- Ensure when attached to the teammate's unit, only the teammate can use the action, playing from their own hand with their own resources. `[teammate]`
 
 ### General's Blade #121 (`generals-blade`)
 
 > Attach to a non-Vehicle unit. / If attached unit is a Jedi, it gains: “On Attack: The next unit you play this phase costs 2 resources less.”
 
 **Always Two**
-- Ensure when attached to the teammate's Jedi, the discount applies to the teammate's next unit and is not used up by your plays or the enemies'.
+- Ensure when attached to the teammate's Jedi, the discount applies to the teammate's next unit and is not used up by your plays or the enemies'. `[teammate]`
 
 ### Squad Support #122 (`squad-support`)
 
 > Attach to a non-leader unit. / Attached unit gains: “This unit gets +1/+1 for each Trooper unit you control.”
 
 **Always Two**
-- Ensure when attached to the teammate's unit, only the teammate's Troopers count, not yours.
+- Ensure when attached to the teammate's unit, only the teammate's Troopers count, not yours. `[teammate]`
 
 ### The Clone Wars #125 (`the-clone-wars`)
 
 > Pay any number of resources. Create that many Clone Trooper tokens. Each opponent creates that many Battle Droid tokens.
 
 **Twin Suns**
-- Ensure each opponent creates the full number of Battle Droid tokens, not a share.
-- Ensure the Clone Troopers are created only for the player who played the event.
+- Ensure each opponent creates the full number of Battle Droid tokens, not a share. `[scope]`
+- Ensure the Clone Troopers are created only for the player who played the event. `[scope]`
 
 **Always Two**
-- Ensure both enemy players each create that many Battle Droid tokens.
-- Ensure the teammate creates no tokens.
+- Ensure both enemy players each create that many Battle Droid tokens. `[scope]`
+- Ensure the teammate creates no tokens. `[teammate]`
 
 ### Encouraging Leadership #126 (`encouraging-leadership`)
 
 > Give each friendly unit +1/+1 for this phase.
 
 **Always Two**
-- Ensure the teammate's units also get +1/+1 for the phase.
+- Ensure the teammate's units also get +1/+1 for the phase. `[teammate]`
 
 ### In Defense of Kamino #129 (`in-defense-of-kamino`)
 
 > For this phase, each friendly Republic unit gains Restore 2 and: “When Defeated: Create a Clone Trooper token.”
 
 **Twin Suns**
-- Ensure Republic units controlled by opponents do not gain Restore 2 or the When Defeated ability.
+- Ensure Republic units controlled by opponents do not gain Restore 2 or the When Defeated ability. `[scope]`
 
 **Always Two**
-- Ensure the teammate's Republic units also gain Restore 2 and the When Defeated ability, and the Clone Trooper is created under the teammate's control.
-- Ensure enemy Republic units do not gain them.
+- Ensure the teammate's Republic units also gain Restore 2 and the When Defeated ability, and the Clone Trooper is created under the teammate's control. `[derived, teammate]`
+- Ensure enemy Republic units do not gain them. `[scope]`
 
 ### Bo-Katan Kryze — Death Watch Lieutenant #130 (`bokatan-kryze#death-watch-lieutenant`)
 
 > While you control another Mandalorian unit, this unit gains Overwhelm and Saboteur. / While you control another Trooper unit, this unit gets +1/+0.
 
 **Always Two**
-- Ensure a teammate's Mandalorian or Trooper unit does not enable the keywords or the +1/+0.
+- Ensure a teammate's Mandalorian or Trooper unit does not enable the keywords or the +1/+0. `[teammate]`
 
 ### Darth Maul — Revenge At Last #135 (`darth-maul#revenge-at-last`)
 
 > This unit can attack 2 units instead of 1.  (This unit deals its combat damage to both defenders and they both deal their combat damage to this unit. All damage is dealt simultaneously.)
 
 **Twin Suns**
-- Ensure the two defenders can be controlled by two different opponents, in any combination.
-- Ensure that if Darth Maul has Overwhelm and the two defenders belong to different opponents, each defender's excess damage goes to the base of that defender's own controller.
+- Ensure the two defenders can be controlled by two different opponents, in any combination. `[scope]`
+- Ensure that if Darth Maul has Overwhelm and the two defenders belong to different opponents, each defender's excess damage goes to the base of that defender's own controller. `[scope, derived]`
 
 **Always Two**
-- Ensure the two defenders can come from any combination of the two enemies, never the teammate's units.
-- Ensure that if Darth Maul has Overwhelm and the two defenders belong to different enemies, each defender's excess damage goes to the base of that defender's own controller.
+- Ensure the two defenders can come from any combination of the two enemies, never the teammate's units. `[scope, teammate]`
+- Ensure that if Darth Maul has Overwhelm and the two defenders belong to different enemies, each defender's excess damage goes to the base of that defender's own controller. `[scope, derived]`
 
 ### Savage Opress — Monster #137 (`savage-opress#monster`)
 
 > When Played: If you control fewer units (including this one) than an opponent, ready this unit.
 
 **Twin Suns**
-- Ensure the unit readies if you control fewer units than any one opponent, even when other opponents control fewer or the same; no opponent is chosen.
+- Ensure the controller chooses one opponent and the unit readies only if you control fewer units than that opponent; the controller may choose an opponent for whom it is not met (R40). `[choice]`
 
 **Always Two**
-- Ensure only your own units count (including Savage Opress), not the teammate's.
-- Ensure the unit readies if either enemy individually controls more units; nothing is summed across the enemies.
+- Ensure only your own units count (including Savage Opress), not the teammate's. `[teammate]`
+- Ensure the controller chooses either enemy, never the teammate, and compares only against that enemy's units (nothing is summed across the enemies); the controller may choose an enemy for whom it is not met. `[choice, teammate]`
 
 ### Count Dooku — Fallen Jedi #138 (`count-dooku#fallen-jedi`)
 
 > Exploit 2 / Overwhelm / When Played: For each unit you exploited while playing this card, you may deal damage to an enemy unit equal to the power of the exploited unit.
 
 **Twin Suns**
-- Ensure each damage instance can target a unit of a different opponent, all dealt simultaneously.
+- Ensure each damage instance can target a unit of a different opponent, all dealt simultaneously. `[scope]`
 
 **Always Two**
-- Ensure each damage instance can target a unit of either enemy, never the teammate's.
+- Ensure each damage instance can target a unit of either enemy, never the teammate's. `[scope, teammate]`
 
 ### Corner the Prey #139 (`corner-the-prey`)
 
 > Attack with a unit. It gets +1/+0 for this attack for each damage on the defender at the start of this attack.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Self-Destruct #140 (`selfdestruct`)
 
 > Defeat a friendly unit. If you do, deal 4 damage to a unit.
 
 **Always Two**
-- Ensure the teammate's unit can be chosen as the friendly unit to defeat.
+- Ensure the teammate's unit can be chosen as the friendly unit to defeat. `[teammate]`
 
 ### Anakin's Interceptor — Where the Fun Begins #142 (`anakins-interceptor#where-the-fun-begins`)
 
 > While your base has 15 or more damage on it, this unit gets +2/+0.
 
 **Always Two**
-- Ensure only damage on your own base counts, not the teammate's.
+- Ensure only damage on your own base counts, not the teammate's. `[teammate]`
 
 ### Jyn Erso — Stardust #143 (`jyn-erso#stardust`)
 
 > While an enemy unit has been defeated this phase, this unit gets +1/+0 and gains Saboteur.
 
 **Twin Suns**
-- Ensure the bonus applies if a unit of any one opponent was defeated this phase, and not if only your own units were.
-- Ensure units removed from play by an opponent's elimination are not defeated and do not enable the bonus.
-- Ensure that Jyn does not receive a buff per opponent who had a unit defeated.
+- Ensure the bonus applies if a unit of any one opponent was defeated this phase, and not if only your own units were. `[scope]`
+- Ensure units removed from play by an opponent's elimination are not defeated and do not enable the bonus. `[elimination]`
+- Ensure that Jyn does not receive a buff per opponent who had a unit defeated. `[scope]`
 
 **Always Two**
-- Ensure the bonus applies if a unit of either enemy was defeated this phase, and not if only your own or your teammate's units were.
+- Ensure the bonus applies if a unit of either enemy was defeated this phase, and not if only your own or your teammate's units were. `[scope, teammate]`
 
 ### Jesse — Hard-Fighting Patriot #145 (`jesse#hardfighting-patriot`)
 
 > Raid 1 (This unit gets +1/+0 while attacking.) / When Played: An opponent creates 2 Battle Droid tokens.
 
 **Twin Suns**
-- Ensure the controller chooses which opponent creates the 2 Battle Droid tokens, and that opponent controls them.
-- Ensure the other opponents and the controller get no tokens.
+- Ensure the controller chooses which opponent creates the 2 Battle Droid tokens, and that opponent controls them. `[choice]`
+- Ensure the other opponents and the controller get no tokens. `[choice]`
 
 **Always Two**
-- Ensure the controller chooses one of the two enemies, who creates and controls the 2 tokens.
-- Ensure the teammate cannot be chosen and gets no tokens.
+- Ensure the controller chooses one of the two enemies, who creates and controls the 2 tokens. `[choice]`
+- Ensure the teammate cannot be chosen and gets no tokens. `[choice, teammate]`
 
 ### Steela Gerrera — Beloved Tactician #146 (`steela-gerrera#beloved-tactician`)
 
 > When Played/When Defeated: You may deal 2 damage to your base. If you do, search the top 8 cards of your deck for a Tactic card, reveal it, and draw it. (Put the other cards on the bottom of your deck in a random order.)
 
 **Twin Suns**
-- Ensure the 2 damage can only go to the controller's own base.
-- Ensure that if the 2 damage eliminates the controller, the search and draw fizzle because their deck is removed.
+- Ensure the 2 damage can only go to the controller's own base. `[scope]`
+- Ensure that if the 2 damage eliminates the controller, the search and draw fizzle because their deck is removed. `[elimination]`
 
 **Always Two**
-- Ensure the 2 damage can only go to your own base, never the teammate's.
-- Ensure the 2 damage can still be dealt when your base is at or beyond its health, and the search and draw still resolve.
+- Ensure the 2 damage can only go to your own base, never the teammate's. `[teammate]`
+- Ensure the 2 damage can still be dealt when your base is at or beyond its health, and the search and draw still resolve. `[teammate]`
 
 ### Senatorial Corvette #148 (`senatorial-corvette`)
 
 > Saboteur (When this unit attacks, ignore Sentinel and defeat the defender's Shields.) / When Defeated: Each opponent discards a card from their hand.
 
 **Twin Suns**
-- Ensure when it is defeated, each opponent discards a card from their own hand.
+- Ensure when it is defeated, each opponent discards a card from their own hand. `[choice, scope]`
 
 **Always Two**
-- Ensure when it is defeated, both enemy players each discard a card and the teammate does not.
+- Ensure when it is defeated, both enemy players each discard a card and the teammate does not. `[choice, scope, teammate]`
 
 ### Low Altitude Gunship #149 (`low-altitude-gunship`)
 
 > Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.) / When Played: Choose an enemy unit. Deal 1 damage to it for each friendly Republic unit.
 
 **Twin Suns**
-- Ensure the damage counts only your own Republic units, not opponents'.
-- Ensure the target can be a unit of any opponent.
+- Ensure the damage counts only your own Republic units, not opponents'. `[scope]`
+- Ensure the target can be a unit of any opponent. `[scope]`
 
 **Always Two**
-- Ensure the damage count includes the teammate's Republic units.
-- Ensure the target can only be an enemy unit, never the teammate's.
+- Ensure the damage count includes the teammate's Republic units. `[teammate]`
+- Ensure the target can only be an enemy unit, never the teammate's. `[teammate]`
 
 ### Saw Gerrera — Resistance is Not Terrorism #150 (`saw-gerrera#resistance-is-not-terrorism`)
 
 > Raid 2 / On Attack: If your base has 15 or more damage on it, deal 1 damage to each enemy ground unit.
 
 **Twin Suns**
-- Ensure that with 15 or more damage on your base, the On Attack deals 1 damage to the ground units of every opponent, not only the defending player's.
+- Ensure that with 15 or more damage on your base, the On Attack deals 1 damage to the ground units of every opponent, not only the defending player's. `[scope]`
 
 **Always Two**
-- Ensure the 15-damage condition counts only your own base, not the teammate's.
-- Ensure both enemies' ground units take 1 damage and the teammate's ground units do not.
+- Ensure the 15-damage condition counts only your own base, not the teammate's. `[teammate]`
+- Ensure both enemies' ground units take 1 damage and the teammate's ground units do not. `[scope, teammate]`
 
 ### Resolute — Under Anakin's Command #151 (`resolute#under-anakins-command`)
 
 > This unit costs 1 resource less to play for every 5 damage on your base. / When Played/On Attack: Deal 2 damage to an enemy unit and each other enemy unit with the same name as that unit.
 
 **Twin Suns**
-- Ensure same-name units controlled by every opponent take 2 damage, not only those of the chosen unit's controller.
+- Ensure same-name units controlled by every opponent take 2 damage, not only those of the chosen unit's controller. `[scope]`
 
 **Always Two**
-- Ensure same-name units of both enemies take 2 damage and the teammate's same-name units do not.
-- Ensure the cost reduction counts only damage on your own base, not the teammate's base.
+- Ensure same-name units of both enemies take 2 damage and the teammate's same-name units do not. `[scope, teammate]`
+- Ensure the cost reduction counts only damage on your own base, not the teammate's base. `[teammate]`
 
 ### Vanguard Droid Bomber #160 (`vanguard-droid-bomber`)
 
 > When Played: If you control another Separatist unit, deal 2 damage to an enemy base.
 
 **Twin Suns**
-- Ensure the 2 damage can be dealt to the base of any opponent.
+- Ensure the 2 damage can be dealt to the base of any opponent. `[scope]`
 
 **Always Two**
-- Ensure only a Separatist unit you control counts for the condition, not the teammate's.
-- Ensure the base can be either enemy's base, never the teammate's.
+- Ensure only a Separatist unit you control counts for the condition, not the teammate's. `[teammate]`
+- Ensure the base can be either enemy's base, never the teammate's. `[scope, teammate]`
 
 ### Reckless Torrent #162 (`reckless-torrent`)
 
 > Coordinate — When Played: You may deal 2 damage to a friendly unit and 2 damage to an enemy unit in the same arena. (Gain this ability while you control 3 or more units, including this one.)
 
 **Always Two**
-- Ensure the friendly unit can be the teammate's unit, and the enemy unit can be either enemy's unit in the same arena, never the teammate's.
+- Ensure the friendly unit can be the teammate's unit, and the enemy unit can be either enemy's unit in the same arena, never the teammate's. `[scope, teammate]`
 
 ### Relentless Rocket Droid #163 (`relentless-rocket-droid`)
 
 > While you control another Trooper unit, this unit gets +2/+0.
 
 **Always Two**
-- Ensure a teammate's Trooper unit does not give the bonus.
+- Ensure a teammate's Trooper unit does not give the bonus. `[teammate]`
 
 ### Hevy — Staunch Martyr #164 (`hevy#staunch-martyr`)
 
 > Coordinate — Raid 2 (Gain this keyword while you control 3 or more units. This unit gets +2/+0 while attacking.) / When Defeated: Deal 1 damage to each enemy ground unit.
 
 **Twin Suns**
-- Ensure When Defeated deals 1 damage to the ground units of every opponent.
+- Ensure When Defeated deals 1 damage to the ground units of every opponent. `[scope]`
 
 **Always Two**
-- Ensure When Defeated damages both enemies' ground units and not the teammate's.
+- Ensure When Defeated damages both enemies' ground units and not the teammate's. `[scope, teammate]`
 
 ### Aurra Sing — Crackshot Sniper #166 (`aurra-sing#crackshot-sniper`)
 
 > Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.) / When an enemy ground unit attacks your base: Ready this unit.
 
 **Twin Suns**
-- Ensure it readies when any opponent's ground unit attacks your base, but not when that unit attacks another player's base.
+- Ensure it readies when any opponent's ground unit attacks your base, but not when that unit attacks another player's base. `[scope, trigger]`
 
 **Always Two**
-- Ensure it readies when either enemy's ground unit attacks your base, but not when one attacks your teammate's base.
+- Ensure it readies when either enemy's ground unit attacks your base, but not when one attacks your teammate's base. `[scope, trigger, teammate]`
 
 ### Old Access Codes #168 (`old-access-codes`)
 
 > When Played: If an opponent controls more units than you, draw a card.
 
 **Twin Suns**
-- Ensure the controller chooses which opponent the condition is checked against, and may choose an opponent for whom it is not met (the effect then does nothing), even if another opponent would meet it.
+- Ensure the controller chooses which opponent the condition is checked against, and may choose an opponent for whom it is not met (the effect then does nothing), even if another opponent would meet it. `[choice]`
 
 **Always Two**
-- Ensure the controller chooses either enemy (never the teammate) for the condition, and may choose an enemy for whom it is not met.
-- Ensure only your own units count for you (the teammate's are not added).
+- Ensure the controller chooses either enemy (never the teammate) for the condition, and may choose an enemy for whom it is not met. `[choice, teammate]`
+- Ensure only your own units count for you (the teammate's are not added). `[teammate]`
 
 ### Grim Resolve #172 (`grim-resolve`)
 
 > Attack with a non-leader unit. It gains Grit for this attack. (It gets +1/+0 for each damage on it.)
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Caught in the Crossfire #176 (`caught-in-the-crossfire`)
 
 > Choose 2 enemy units in the same arena. Each of those units deals damage equal to its power to the other.
 
 **Twin Suns**
-- Ensure the two chosen enemy units can belong to two different opponents.
+- Ensure the two chosen enemy units can belong to two different opponents. `[scope]`
 
 **Always Two**
-- Ensure the two chosen units can belong to different enemies.
-- Ensure the teammate's units cannot be chosen.
+- Ensure the two chosen units can belong to different enemies. `[scope]`
+- Ensure the teammate's units cannot be chosen. `[teammate]`
 
 ### Guerilla Insurgency #177 (`guerilla-insurgency`)
 
 > Each player defeats a resource they control and discards 2 cards from their hand. Deal 4 damage to each ground unit.
 
 **Twin Suns**
-- Ensure every player defeats one of their own resources and discards 2 cards from their own hand.
+- Ensure every player defeats one of their own resources and discards 2 cards from their own hand. `[choice, scope]`
 
 **Always Two**
-- Ensure every player, including the teammate, defeats one of their own resources and discards 2 cards from their own hand.
+- Ensure every player, including the teammate, defeats one of their own resources and discards 2 cards from their own hand. `[choice, scope, teammate]`
 
 ### Soulless One — Customized for Grievous #179 (`soulless-one#customized-for-grievous`)
 
 > On Attack: You may exhaust a friendly Droid unit or General Grievous (leader or unit). If you do, this unit gets +2/+0 for this attack.
 
 **Twin Suns**
-- Ensure General Grievous can be exhausted as either of your two leaders (leader or unit).
+- Ensure General Grievous can be exhausted as either of your two leaders (leader or unit). `[twin-suns-format]`
 
 **Always Two**
-- Ensure the teammate's Droid unit or General Grievous (leader or unit) can be exhausted for the +2/+0.
+- Ensure the teammate's Droid unit or General Grievous (leader or unit) can be exhausted for the +2/+0. `[teammate]`
 
 ### Separatist Commando #180 (`separatist-commando`)
 
 > While you control another Separatist unit, this unit gains Raid 2. (It gets +2/+0 while attacking.)
 
 **Always Two**
-- Ensure a Separatist unit the teammate controls does not enable Raid 2.
+- Ensure a Separatist unit the teammate controls does not enable Raid 2. `[teammate]`
 
 ### Tactical Droid Commander #184 (`tactical-droid-commander`)
 
 > Exploit 2 / When you play another Separatist unit: You may exhaust a unit that costs the same as or less than the played unit.
 
 **Always Two**
-- Ensure a Separatist unit the teammate plays does not trigger it.
+- Ensure a Separatist unit the teammate plays does not trigger it. `[trigger, teammate]`
 
 ### Ziro the Hutt — Colorful Schemer #185 (`ziro-the-hutt#colorful-schemer`)
 
 > When Played: For each opponent, you may exhaust a unit that player controls. / On Attack: For each opponent, you may exhaust a resource that player controls.
 
 **Twin Suns**
-- Ensure When Played gives a separate optional choice for each opponent to exhaust a unit that player controls; declining for one does not affect the others.
-- Ensure On Attack likewise gives a separate optional choice per opponent to exhaust one of that player's resources.
+- Ensure When Played gives a separate optional choice for each opponent to exhaust a unit that player controls; declining for one does not affect the others. `[scope]`
+- Ensure On Attack likewise gives a separate optional choice per opponent to exhaust one of that player's resources. `[scope]`
 
 **Always Two**
-- Ensure both abilities give a separate optional choice for each of the two enemies.
-- Ensure the teammate's units and resources are never offered.
+- Ensure both abilities give a separate optional choice for each of the two enemies. `[scope]`
+- Ensure the teammate's units and resources are never offered. `[teammate]`
 
 ### San Hill — Chairman of the Banking Clan #186 (`san-hill#chairman-of-the-banking-clan`)
 
 > Exploit 3 (While playing this card, defeat up to 3 units you control. This card costs 2 resources less for each unit defeated this way.) / On Attack: For each friendly unit that was defeated this phase, ready a friendly resource.
 
 **Always Two**
-- Ensure the teammate's units defeated this phase count for the On Attack.
-- Ensure the friendly resource readied can be the teammate's resource as well as your own.
+- Ensure the teammate's units defeated this phase count for the On Attack. `[teammate]`
+- Ensure the friendly resource readied can be the teammate's resource as well as your own. `[teammate]`
 
 ### Cad Bane — Hostage Taker #187 (`cad-bane#hostage-taker`)
 
 > When Played: This unit captures up to 3 enemy non-leader units with a total of 8 or less remaining HP. / On Attack: The defending player may rescue a card they own guarded by this unit. If they do, draw 2 cards.
 
 **Twin Suns**
-- Ensure the captured units (up to 3, total remaining HP 8 or less) can come from different opponents.
-- Ensure when attacking, only the defending player decides on the rescue and can rescue only cards they own, not cards owned by another opponent.
-- Ensure that when the defending player rescues a captured card, Cad Bane's controller (not the defending player) draws the 2 cards.
+- Ensure the captured units (up to 3, total remaining HP 8 or less) can come from different opponents. `[scope]`
+- Ensure when attacking, only the defending player decides on the rescue and can rescue only cards they own, not cards owned by another opponent. `[derived]`
+- Ensure that when the defending player rescues a captured card, Cad Bane's controller (not the defending player) draws the 2 cards. `[derived]`
 
 **Always Two**
-- Ensure the captured units can come from both enemies and never from the teammate.
-- Ensure when attacking, only the defending enemy can rescue, and only cards they own, not the other enemy's cards.
-- Ensure that when the defending enemy rescues a captured card, Cad Bane's controller (not the defending enemy or the teammate) draws the 2 cards.
+- Ensure the captured units can come from both enemies and never from the teammate. `[scope, teammate]`
+- Ensure when attacking, only the defending enemy can rescue, and only cards they own, not the other enemy's cards. `[derived]`
+- Ensure that when the defending enemy rescues a captured card, Cad Bane's controller (not the defending enemy or the teammate) draws the 2 cards. `[derived, teammate]`
 
 ### Unnatural Life #189 (`unnatural-life`)
 
 > Play a unit that was defeated this phase from your discard pile. It costs 2 resources less and enters play ready. At the start of the regroup phase, defeat it.
 
 **Always Two**
-- Ensure units in the teammate's discard pile cannot be played, even if defeated this phase.
+- Ensure units in the teammate's discard pile cannot be played, even if defeated this phase. `[teammate]`
 
 ### Wolf Pack Escort #191 (`wolf-pack-escort`)
 
 > When Played: You may return a friendly non-leader, non-Vehicle unit to its owner's hand.
 
 **Always Two**
-- Ensure the teammate's non-leader, non-Vehicle unit can be chosen and returns to its owner's hand.
-- Ensure neither enemy's units can be chosen.
+- Ensure the teammate's non-leader, non-Vehicle unit can be chosen and returns to its owner's hand. `[derived, teammate]`
+- Ensure neither enemy's units can be chosen. `[scope]`
 
 ### Padmé Amidala — Pursuing Peace #192 (`padme-amidala#pursuing-peace`)
 
 > Coordinate — On Attack: Give an enemy unit –3/–0 for this phase. (Gain this ability while you control 3 or more units.)
 
 **Twin Suns**
-- Ensure the target can be any opponent's unit, with units of every opponent offered.
+- Ensure the target can be any opponent's unit, with units of every opponent offered. `[scope]`
 
 **Always Two**
-- Ensure the target can be either enemy's unit but never the teammate's unit.
+- Ensure the target can be either enemy's unit but never the teammate's unit. `[scope, teammate]`
 
 ### Ahsoka Tano — Always Ready For Trouble #194 (`ahsoka-tano#always-ready-for-trouble`)
 
 > While you control fewer units than an opponent (including this unit), this unit gains Ambush. / Action [2 resources]: Return this unit and each upgrade on her to their owners' hands.
 
 **Twin Suns**
-- Ensure Ambush is gained while any single opponent controls more units than you (counting this unit), and is lost when no opponent does.
-- Ensure each upgrade on her returns to its own owner's hand, including an upgrade controlled by another opponent.
+- Ensure Ambush is gained while any single opponent controls more units than you (counting this unit), and is lost when no opponent does. `[scope]`
+- Ensure each upgrade on her returns to its own owner's hand, including an upgrade controlled by another opponent. `[derived]`
 
 **Always Two**
-- Ensure Ambush is gained when either enemy individually controls more units than you; nothing is summed across the enemies.
-- Ensure only your own units count for you; the teammate's units are not added and the teammate is not an opponent.
-- Ensure each upgrade on her returns to its own owner's hand, including the teammate's upgrade.
+- Ensure Ambush is gained when either enemy individually controls more units than you; nothing is summed across the enemies. `[scope]`
+- Ensure only your own units count for you; the teammate's units are not added and the teammate is not an opponent. `[teammate]`
+- Ensure each upgrade on her returns to its own owner's hand, including the teammate's upgrade. `[derived, teammate]`
 
 ### Sabine Wren — You Can Count On Me #195 (`sabine-wren#you-can-count-on-me`)
 
 > While this unit is exhausted, she can't be attacked (unless she gains Sentinel). / On Attack: You may discard a card from your deck. If it doesn't share an aspect with your base, deal 2 damage to a ground unit.
 
 **Always Two**
-- Ensure the aspect check uses only your own base, not the teammate's.
+- Ensure the aspect check uses only your own base, not the teammate's. `[teammate]`
 
 ### Republic Attack Pod #197 (`republic-attack-pod`)
 
 > If you control 3 or more units, this unit costs 1 resource less to play.
 
 **Always Two**
-- Ensure the teammate's units do not count toward the 3 or more.
+- Ensure the teammate's units do not count toward the 3 or more. `[teammate]`
 
 ### Enfys Nest — Champion of Justice #198 (`enfys-nest#champion-of-justice`)
 
 > Saboteur / When Played/On Attack: You may return an enemy non-leader unit with less power than this unit to its owner's hand.
 
 **Always Two**
-- Ensure the eligible units are offered from both enemies and never include the teammate's units.
+- Ensure the eligible units are offered from both enemies and never include the teammate's units. `[scope, teammate]`
 
 ### Clear the Field #199 (`clear-the-field`)
 
 > Choose a non-leader unit that costs 3 or less. Return it and each enemy non-leader unit with the same name as it to their owners' hands.
 
 **Twin Suns**
-- Ensure the same-name non-leader units of every opponent return to their owners' hands.
+- Ensure the same-name non-leader units of every opponent return to their owners' hands. `[scope, derived]`
 
 **Always Two**
-- Ensure the same-name non-leader units of both enemies return to their owners' hands.
-- Ensure the teammate's same-name units stay in play.
+- Ensure the same-name non-leader units of both enemies return to their owners' hands. `[scope, derived]`
+- Ensure the teammate's same-name units stay in play. `[teammate]`
 
 ### Aid from the Innocent #201 (`aid-from-the-innocent`)
 
 > Search the top 10 cards of your deck for 2 Heroism non-unit cards and discard them. (Put the other cards on the bottom of your deck in a random order.) / For this phase, you may play the discarded cards, and they each cost 2 resources less.
 
 **Always Two**
-- Ensure the teammate cannot play the discarded cards.
+- Ensure the teammate cannot play the discarded cards. `[teammate]`
 
 ### Chancellor Palpatine — Wartime Chancellor #203 (`chancellor-palpatine#wartime-chancellor`)
 
 > Each token unit you create enters play ready. / On Attack: If a unit left play this phase, create a Clone Trooper token.
 
 **Twin Suns**
-- Ensure a unit removed from the game by a player's elimination does not enable the Clone Trooper token.
+- Ensure a unit removed from the game by a player's elimination does not enable the Clone Trooper token. `[elimination]`
 
 **Always Two**
-- Ensure a token unit created by the teammate does not enter play ready from your Chancellor Palpatine.
+- Ensure a token unit created by the teammate does not enter play ready from your Chancellor Palpatine. `[teammate]`
 
 ### Impropriety Among Thieves #204 (`impropriety-among-thieves`)
 
 > Choose a ready non-leader unit controlled by each player. If you do, each player takes control of the chosen unit controlled by the player to their right. At the start of the regroup phase, each player takes control of each unit they own that was chosen for this ability.
 
 **Twin Suns**
-- Ensure the controller of the event chooses the ready non-leader unit for every player (the other players do not choose), then each player takes control of the chosen unit of the player before them in turn order, and at the start of regroup each player takes back the chosen units they own.
-- Ensure that if any player still in the game has no ready non-leader unit to choose, the event does nothing and no player takes control of a unit.
+- Ensure the controller of the event chooses the ready non-leader unit for every player (the other players do not choose), then each player takes control of the chosen unit of the player before them in turn order, and at the start of regroup each player takes back the chosen units they own. `[choice, seats, derived]`
+- Ensure that if any player still in the game has no ready non-leader unit to choose, the event does nothing and no player takes control of a unit. `[scope]`
 
 **Always Two**
-- Ensure the controller of the event chooses the ready non-leader unit for every player, including the teammate (the other players do not choose), then each player takes control of the chosen unit of their own right-hand neighbour (for one player on each team that is the teammate, for the other an enemy), and at the start of regroup each player takes back the chosen units they own.
-- Ensure that if any player has no ready non-leader unit to choose, the event does nothing and no player takes control of a unit.
+- Ensure the controller of the event chooses the ready non-leader unit for every player, including the teammate (the other players do not choose), then each player takes control of the chosen unit of their own right-hand neighbour (for one player on each team that is the teammate, for the other an enemy), and at the start of regroup each player takes back the chosen units they own. `[choice, seats, derived, teammate]`
+- Ensure that if any player has no ready non-leader unit to choose, the event does nothing and no player takes control of a unit. `[scope]`
 
 ### Lux Bonteri — Renegade Separatist #210 (`lux-bonteri#renegade-separatist`)
 
 > When an opponent plays a card: If that opponent paid less than the card's cost to play it, ready or exhaust a unit.
 
 **Twin Suns**
-- Ensure it triggers for any opponent's play made for less than the card's printed cost, evaluated per player, and not for your own discounted plays.
+- Ensure it triggers for any opponent's play made for less than the card's printed cost, evaluated per player, and not for your own discounted plays. `[scope, trigger]`
 
 **Always Two**
-- Ensure it triggers for either enemy's discounted play.
-- Ensure the teammate's discounted play never triggers it.
+- Ensure it triggers for either enemy's discounted play. `[scope, trigger]`
+- Ensure the teammate's discounted play never triggers it. `[trigger, teammate]`
 
 ### Sly Moore — Secretive Advisor #211 (`sly-moore#secretive-advisor`)
 
 > When Played: Take control of an enemy token unit and ready it. At the start of the regroup phase, that token unit’s owner takes control of it.
 
 **Twin Suns**
-- Ensure the token unit can be chosen from any opponent's token units.
-- Ensure at the start of the regroup phase it returns to its owner (the player that created it).
+- Ensure the token unit can be chosen from any opponent's token units. `[scope]`
+- Ensure at the start of the regroup phase it returns to its owner (the player that created it). `[derived]`
 
 **Always Two**
-- Ensure the token unit can be chosen from either enemy's tokens and never the teammate's.
-- Ensure at the start of the regroup phase it returns to its owner (the player that created it).
+- Ensure the token unit can be chosen from either enemy's tokens and never the teammate's. `[scope, teammate]`
+- Ensure at the start of the regroup phase it returns to its owner (the player that created it). `[derived]`
 
 ### Sanctioner's Shuttle #213 (`sanctioners-shuttle`)
 
 > Coordinate — When Played: This unit captures an enemy non-leader unit that costs 3 or less. (Gain this ability while you control 3 or more units, including this one.)
 
 **Always Two**
-- Ensure the eligible units are offered from both enemies and never include the teammate's units.
+- Ensure the eligible units are offered from both enemies and never include the teammate's units. `[scope, teammate]`
 
 ### Geonosis Patrol Fighter #215 (`geonosis-patrol-fighter`)
 
 > Exploit 2 (While playing this card, defeat up to 2 units you control. This card costs 2 resources less for each unit defeated this way.) / When Played: You may return a non-leader unit that costs 3 or less to its owner's hand.
 
 **Always Two**
-- Ensure a unit owned by the teammate but controlled by an enemy returns to the teammate's hand.
+- Ensure a unit owned by the teammate but controlled by an enemy returns to the teammate's hand. `[derived, teammate]`
 
 ### Tri-Droid Suppressor #217 (`tridroid-suppressor`)
 
 > Exploit 2 (While playing this card, defeat up to 2 units you control. This card costs 2 resources less for each unit defeated this way.) / When Played: Exhaust an enemy ground unit.
 
 **Twin Suns**
-- Ensure the exhaust target can be any opponent's ground unit.
+- Ensure the exhaust target can be any opponent's ground unit. `[scope]`
 
 **Always Two**
-- Ensure the exhaust target can be either enemy's ground unit but never the teammate's.
+- Ensure the exhaust target can be either enemy's ground unit but never the teammate's. `[scope, teammate]`
 
 ### Shadowed Intentions #220 (`shadowed-intentions`)
 
 > Attached unit gains: “This unit can't be captured, defeated, or returned to its owner's hand by enemy card abilities.”
 
 **Twin Suns**
-- Ensure the attached unit is still removed (or moved to its owner's discard pile) when its owner is eliminated.
+- Ensure the attached unit is still removed (or moved to its owner's discard pile) when its owner is eliminated. `[elimination]`
 
 **Always Two**
-- Ensure abilities of the teammate's cards can still capture, defeat or return the unit (the teammate is not an enemy).
+- Ensure abilities of the teammate's cards can still capture, defeat or return the unit (the teammate is not an enemy). `[teammate]`
 
 ### In Pursuit #221 (`in-pursuit`)
 
 > Exhaust a friendly unit. If you do, exhaust an enemy unit.
 
 **Always Two**
-- Ensure the friendly unit to exhaust can be the teammate's unit.
-- Ensure the enemy unit to exhaust can be either enemy's unit but never the teammate's.
+- Ensure the friendly unit to exhaust can be the teammate's unit. `[teammate]`
+- Ensure the enemy unit to exhaust can be either enemy's unit but never the teammate's. `[scope, teammate]`
 
 ### Political Pressure #222 (`political-pressure`)
 
 > Choose an opponent. They may discard a random card from their hand. If they don't, create 2 Battle Droid tokens.
 
 **Twin Suns**
-- Ensure you choose which opponent is affected; only that opponent decides whether to discard.
-- Ensure other opponents' hands are untouched.
+- Ensure you choose which opponent is affected; only that opponent decides whether to discard. `[choice]`
+- Ensure other opponents' hands are untouched. `[choice]`
 
 **Always Two**
-- Ensure you choose one of the two enemies; only that enemy decides and discards.
-- Ensure the teammate cannot be chosen and the other enemy is unaffected.
+- Ensure you choose one of the two enemies; only that enemy decides and discards. `[choice]`
+- Ensure the teammate cannot be chosen and the other enemy is unaffected. `[choice, teammate]`
 
 ### Unmasking the Conspiracy #223 (`unmasking-the-conspiracy`)
 
 > Discard a card from your hand. If you do, look at an opponent's hand and discard a card from it.
 
 **Twin Suns**
-- Ensure you choose which opponent's hand is looked at, and the discard comes from that hand only.
+- Ensure you choose which opponent's hand is looked at, and the discard comes from that hand only. `[choice, visibility]`
 
 **Always Two**
-- Ensure only an enemy can be chosen, never the teammate.
+- Ensure only an enemy can be chosen, never the teammate. `[choice, visibility, teammate]`
 
 ### Breaking In #224 (`breaking-in`)
 
 > Attack with a unit. It gets +2/+0 and gains Saboteur for this attack. (When this unit attacks, ignore Sentinel and defeat the defender's Shields.)
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Now There Are Two of Them #225 (`now-there-are-two-of-them`)
 
 > If you control exactly one unit, play a non-Vehicle unit from your hand that shares a Trait with the unit you control. It costs 5 resources less.
 
 **Always Two**
-- Ensure the teammate's units are not counted for exactly one unit.
+- Ensure the teammate's units are not counted for exactly one unit. `[teammate]`
 
 ### Prisoner of War #227 (`prisoner-of-war`)
 
 > A friendly unit captures an enemy non-leader, non-Vehicle unit. If the enemy unit costs less than the friendly unit, create 2 Battle Droid tokens. (Put the captured card facedown under the friendly unit until that unit leaves play.)
 
 **Always Two**
-- Ensure the capturing friendly unit can be the teammate's unit, and the captured unit comes only from the enemies.
-- Ensure the 2 Battle Droid tokens are created under the event player's control, even when the teammate's unit captured.
+- Ensure the capturing friendly unit can be the teammate's unit, and the captured unit comes only from the enemies. `[teammate]`
+- Ensure the 2 Battle Droid tokens are created under the event player's control, even when the teammate's unit captured. `[teammate]`
 
 ### The Invisible Hand — Imposing Flagship #234 (`the-invisible-hand#imposing-flagship`)
 
 > When Played: Create 4 Battle Droid tokens. / On Attack: Exhaust any number of friendly Separatist units. Deal 1 damage to the defending player's base for each unit exhausted this way.
 
 **Twin Suns**
-- Ensure the damage goes only to the base of the defending player, not other opponents' bases.
+- Ensure the damage goes only to the base of the defending player, not other opponents' bases. `[derived]`
 
 **Always Two**
-- Ensure the teammate's Separatist units can also be exhausted for the damage.
-- Ensure the damage goes only to the defending enemy's base, not the other enemy's or the teammate's base.
+- Ensure the teammate's Separatist units can also be exhausted for the damage. `[teammate]`
+- Ensure the damage goes only to the defending enemy's base, not the other enemy's or the teammate's base. `[derived, teammate]`
 
 ### Merciless Contest #238 (`merciless-contest`)
 
 > Each player chooses a non-leader unit they control. Defeat those units.
 
 **Twin Suns**
-- Ensure every non-eliminated player chooses and loses a non-leader unit they control, including the controller.
+- Ensure every non-eliminated player chooses and loses a non-leader unit they control, including the controller. `[choice, scope, elimination]`
 
 **Always Two**
-- Ensure the teammate also chooses and loses a non-leader unit they control, as do both enemies.
+- Ensure the teammate also chooses and loses a non-leader unit they control, as do both enemies. `[choice, scope, teammate]`
 
 ### Tranquility — Inspiring Flagship #246 (`tranquility#inspiring-flagship`)
 
 > When Played: You may return a Republic unit from your discard pile to your hand. / On Attack: Each of the next 3 Republic cards you play this phase costs 1 resource less.
 
 **Always Two**
-- Ensure only your own discard pile can be searched, and only Republic cards you play use the 3 discounts, not the teammate's.
+- Ensure only your own discard pile can be searched, and only Republic cards you play use the 3 discounts, not the teammate's. `[teammate]`
 
 ### Ahsoka's Padawan Lightsaber #248 (`ahsokas-padawan-lightsaber`)
 
 > Attach to a non-Vehicle unit. / When Played: If attached unit is Ahsoka Tano, you may attack with a unit.
 
 **Always Two**
-- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit.
+- Ensure the attack can only be initiated with a unit you control, never with the teammate's unit. `[teammate]`
 
 ### Sword and Shield Maneuver #250 (`sword-and-shield-maneuver`)
 
 > Give each friendly Trooper unit Raid 1 for this phase. / Give each friendly Jedi unit Sentinel for this phase.
 
 **Always Two**
-- Ensure the teammate's Trooper units also get Raid 1 and the teammate's Jedi units also get Sentinel, and neither enemy's units do.
+- Ensure the teammate's Trooper units also get Raid 1 and the teammate's Jedi units also get Sentinel, and neither enemy's units do. `[scope, teammate]`
 
 ### Aggrieved Parliamentarian #252 (`aggrieved-parliamentarian`)
 
 > When Played: Choose an opponent. They shuffle their discard pile and put it on the bottom of their deck.
 
 **Twin Suns**
-- Ensure you choose which opponent is affected.
-- Ensure only that opponent's discard pile is shuffled and put on the bottom of their deck; other opponents' piles are unchanged.
+- Ensure you choose which opponent is affected. `[choice]`
+- Ensure only that opponent's discard pile is shuffled and put on the bottom of their deck; other opponents' piles are unchanged. `[choice]`
 
 **Always Two**
-- Ensure you choose one of the two enemies, and only that enemy's discard pile is shuffled to the bottom of their deck.
-- Ensure the teammate cannot be chosen and their discard pile is unchanged.
+- Ensure you choose one of the two enemies, and only that enemy's discard pile is shuffled to the bottom of their deck. `[choice]`
+- Ensure the teammate cannot be chosen and their discard pile is unchanged. `[choice, teammate]`
 
 ### Brain Invaders #255 (`brain-invaders`)
 
 > Each non-upgrade leader loses all abilities except for epic actions.
 
 **Twin Suns**
-- Ensure every player's leaders (both of each player's leaders, including the player's non-deployed second leader and deployed leader units) lose all abilities except epic actions.
-- Ensure leader upgrades are not affected (errata: non-upgrade leaders only).
+- Ensure every player's leaders (both of each player's leaders, including the player's non-deployed second leader and deployed leader units) lose all abilities except epic actions. `[scope, twin-suns-format]`
+- Ensure leader upgrades are not affected (errata: non-upgrade leaders only). `[general]`
 
 **Always Two**
-- Ensure the teammate's leaders and both enemies' leaders lose all abilities except epic actions, same as your own.
-- Ensure leader upgrades are not affected (errata: non-upgrade leaders only).
+- Ensure the teammate's leaders and both enemies' leaders lose all abilities except epic actions, same as your own. `[scope, teammate]`
+- Ensure leader upgrades are not affected (errata: non-upgrade leaders only). `[general]`
 
 ### Private Manufacturing #257 (`private-manufacturing`)
 
 > Draw 2 cards. If you control no token units, put 2 cards from your hand on the bottom of your deck in any order.
 
 **Always Two**
-- Ensure a teammate's token units are not counted for you control no token units.
+- Ensure a teammate's token units are not counted for you control no token units. `[teammate]`
