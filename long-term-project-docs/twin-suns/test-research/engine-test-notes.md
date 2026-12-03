@@ -20,7 +20,7 @@ Sources: `rulings.md` (judge rulings and deductions) and the review decisions ma
 - An attack can only be initiated with a unit you control, never with the teammate's unit.
 - You cannot play a teammate's cards or pay with their resources. (Teammate resources are friendly for effects that do not spend them: R21, R26.)
 - An Action ability is used by the controller of the card, unless the card says otherwise (for example C-3PO, "Die, Jedi Dogs": "Only opponents may use this ability"). The teammate cannot use it or help pay.
-- "Your hand", "your deck" and "your discard pile" mean the player's own zones only, never the teammate's, even though hands are visible.
+- "Your hand", "your deck" and "your discard pile" mean the player's own zones only, never the teammate's, even though teammates may look at each other's hands (R3).
 - A player can never attack a teammate's unit or base. This covers Ambush and effects that say "attack with a unit".
 
 ### Keywords whose result depends on whose cards are involved
@@ -40,7 +40,8 @@ Sources: `rulings.md` (judge rulings and deductions) and the review decisions ma
 - If the controller defeats their own unit, or (Always Two) their teammate defeats it, the defeating player chooses which opponent collects it.
 - Per-card notes cover only what the card does beyond that.
 
-### Reveal, look at, disclose (test once here, not per card)
+### Reveal, look at, disclose (test once here, not per card; the rules are in R3)
+- A teammate's hand and resources are visible to the player (Always Two).
 - A reveal is seen by every player, including the teammate in Always Two.
 - A look at is private to the player who looks; the teammate does not see it (they may be told).
 - Disclose uses only the disclosing player's own hand and aspects; a teammate's hand or aspects never satisfy it.
@@ -60,7 +61,7 @@ Sources: `rulings.md` (judge rulings and deductions) and the review decisions ma
 ## Twin Suns (3-4 players)
 - A player whose base takes damage equal to its health is eliminated, whatever dealt the damage. This core rule is tested once here, not per card; per-card notes only cover what a card does differently.
 - Sentinel protects only its own controller's units and base. Saboteur ignores it.
-- Attack targeting is per opponent: the attacker chooses which opponent's unit or base to attack.
+- The attacker chooses which opponent's unit or base to attack. A unit that can attack several units at once (Darth Maul, Revenge At Last) may choose defenders controlled by different opponents (tentative; open question 9), so the defending player is set per defender.
 - Ambush and effects that say "attack with a unit" let the controller choose the defender among every opponent's units, not only one opponent's. The defending player is the controller of the chosen defender.
 - "An opponent" is chosen by the controller and the choice persists through the ability; "each opponent" is all non-eliminated opponents (R1, R18).
 - The player who eliminates another player heals 5 damage from their own base, after the elimination is resolved. If a player eliminates themself through an ability, no player heals (to be tested once here, not per card).
@@ -86,5 +87,5 @@ Sources: `rulings.md` (judge rulings and deductions) and the review decisions ma
 ## Both formats
 - "Choose any number of players / opponents / bases" must support every subset, including none and all, and the controller (and the teammate in Always Two) where the card allows it (R30). The current engine is not set up for this.
 - "Choose N players" (an exact count) must work for any N legal players.
-- Choices made in turn by each player go clockwise starting with the player who played the card; "in player order" starts to the active player's left (R9). Cards that depend on this are reviewed manually.
+- When an ability has several players make choices that can't be made simultaneously, the player who played or controls the card chooses the order they go in; hidden-information choices are made simultaneously; "in player order" starts to the active player's left and runs clockwise (R9). Cards that depend on this are reviewed manually.
 - Pilots can be attached to, or deployed onto, a teammate's Vehicle in Always Two (to be tested). The player who plays or deploys the Pilot controls the upgrade, and the Vehicle keeps its controller. What a Pilot grants to the Vehicle belongs to the Vehicle's controller ("you" in any granted ability is the controller of the card that has it, in both formats); the Pilot's own text uses the player who plays or controls the Pilot. Bounty on a Vehicle defeated by a teammate follows the Bounty rule above.
