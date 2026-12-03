@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Response as SupertestResponse } from 'supertest';
 
-import type { IByoyomiTimer } from '../../../server/game/core/actionTimer/IByoyomiTimer';
+import type { IByoyomiTimer, IMainTimeGrant } from '../../../server/game/core/actionTimer/IByoyomiTimer';
 import type { CardPool, GamesToWinMode, MatchmakingCompetitivenessPreference, RematchMode, SwuGameFormat } from '../../../server/game/core/Constants';
 import { SnapshotType } from '../../../server/game/core/Constants';
 import type { IButton, IStatefulPromptResults } from '../../../server/game/core/gameSteps/PromptInterfaces';
@@ -10,7 +10,7 @@ import type { IGetSnapshotSettings, IQuickSnapshotSettings } from '../../../serv
 import type { PlayerReportType } from '../../../server/game/Interfaces';
 import type { IQueueMatchmakingStatus } from '../../../server/gamenode/MatchmakingRules';
 import type { IUserProfileDataEntity } from '../../../server/services/DynamoDBInterfaces';
-import type { ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
+import type { DecklistSection, ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
 import { mintSessionToken, sessionCookie, signInClaims } from './AuthTokens';
 import type { IChatEntry } from './ChatEntries';
 import { toChatEntries } from './ChatEntries';
@@ -19,6 +19,10 @@ import { FakeIoSocket } from './FakeIoSocket';
 import type { RouteMethod } from './RouteRecorder';
 import type { ITestUserPayload, ServerTestHarness } from './ServerTestHarness';
 import { isSuccessfulSocketAuth } from '../../../server/gamenode/GameServer';
+import type { ICommandRejection, LobbySettingKeys } from '../../../server/gamenode/SocketCommands';
+import { commandRejectedEvent, GameCommand, LobbyCommand } from '../../../server/gamenode/SocketCommands';
+import type { ISpectatorSeat } from '../../../server/gamenode/SpectatorView';
+import { SpectatorView } from '../../../server/gamenode/SpectatorView';
 import { AnonymousUser } from '../../../server/utils/user/User';
 
 /** Options for {@link TestClient.create}. */
@@ -89,6 +93,9 @@ export interface IHandCard {
     /** What {@link TestClient.clickCardAsync} takes. */
     uuid: string;
     name: string;
+
+    /** Whether the player has the card selected in the prompt they are answering, where it can be selected. */
+    selected?: boolean;
 }
 
 /**
@@ -121,6 +128,9 @@ function isConnectionRejected(result: IConnectResult): result is { connected: fa
 export class TestClient {
     private _socket: FakeIoSocket | null = null;
     private _previousSocket: FakeIoSocket | null = null;
+
+    /** Whether this client last connected as a spectator, so it is sent the players by seat. */
+    private connectedAsSpectator = false;
 
     private constructor(
         private readonly harness: ServerTestHarness,
@@ -337,6 +347,7 @@ export class TestClient {
             },
         });
 
+        this.connectedAsSpectator = !!options.spectator;
         const authResult = await this.harness.server.authenticateSocketAsync(fakeSocket);
         if (!isSuccessfulSocketAuth(authResult)) {
             return { connected: false, errorMessage: authResult.errorMessage };
@@ -382,76 +393,76 @@ export class TestClient {
         await this.socket.simulateClientEmit('game', command, ...args);
     }
 
-    // ---- Lobby commands: one per entry in `Lobby`'s lobby allowlist, sent as the real client sends it ----
+    // ---- Lobby commands: one per `LobbyCommand`, sent as the real client sends it ----
 
     /** `sendChatMessage`: a message in the lobby chat (`SetUp`). */
     public async sendChatMessageAsync(message: string): Promise<void> {
-        await this.sendLobbyMessageAsync('sendChatMessage', message);
+        await this.sendLobbyMessageAsync(LobbyCommand.SendChatMessage, message);
     }
 
     /** `typingState`: whether this player is typing in the chat (`useChatTypingState`). */
     public async typingStateAsync(isTyping: boolean): Promise<void> {
-        await this.sendLobbyMessageAsync('typingState', isTyping);
+        await this.sendLobbyMessageAsync(LobbyCommand.TypingState, isTyping);
     }
 
     /** `muteChat`: hides the chat in both directions for this lobby (`ChatDrawer`, `PlayerReportDialog`). */
     public async muteChatAsync(): Promise<void> {
-        await this.sendLobbyMessageAsync('muteChat');
+        await this.sendLobbyMessageAsync(LobbyCommand.MuteChat);
     }
 
     /** `setReadyStatus`: this player's ready toggle (`LobbyReadyButtons`). */
     public async setReadyStatusAsync(ready: boolean): Promise<void> {
-        await this.sendLobbyMessageAsync('setReadyStatus', ready);
+        await this.sendLobbyMessageAsync(LobbyCommand.SetReadyStatus, ready);
     }
 
     /** `startGameAsync`: the owner's start button (`LobbyReadyButtons`), and a quick rematch (`EndGameOptions`). */
     public async startGameAsync(): Promise<void> {
-        await this.sendLobbyMessageAsync('startGameAsync');
+        await this.sendLobbyMessageAsync(LobbyCommand.StartGameAsync);
     }
 
-    /** `updateDeck`: moves a card between the deck and the sideboard, from game 2 of a set (`Deck`). */
-    public async updateDeckAsync(list: 'Deck' | 'Sideboard', cardId: string): Promise<void> {
-        await this.sendLobbyMessageAsync('updateDeck', list, cardId);
+    /** `updateDeck`: moves a copy of a card out of `list` into the other one, from game 2 of a set (`Deck`). */
+    public async updateDeckAsync(list: DecklistSection, cardId: string): Promise<void> {
+        await this.sendLobbyMessageAsync(LobbyCommand.UpdateDeck, list, cardId);
     }
 
     /** `updateSetting`: one of the owner's lobby settings, `requestUndo` or `allowSpectators` (`DeckSelectionCard`). */
-    public async updateSettingAsync(settingName: string, value: boolean): Promise<void> {
-        await this.sendLobbyMessageAsync('updateSetting', settingName, value);
+    public async updateSettingAsync(settingName: LobbySettingKeys, value: boolean): Promise<void> {
+        await this.sendLobbyMessageAsync(LobbyCommand.UpdateSetting, settingName, value);
     }
 
     /** `requestRematch`: asks the opponent for a rematch of this kind (`EndGameOptions`, `LobbyConcededPopup`). */
     public async requestRematchAsync(mode: RematchMode): Promise<void> {
-        await this.sendLobbyMessageAsync('requestRematch', mode);
+        await this.sendLobbyMessageAsync(LobbyCommand.RequestRematch, mode);
     }
 
     /** `rematch`: accepts the requested rematch (`EndGameOptions`, `LobbyConcededPopup`). */
     public async rematchAsync(): Promise<void> {
-        await this.sendLobbyMessageAsync('rematch');
+        await this.sendLobbyMessageAsync(LobbyCommand.Rematch);
     }
 
     /** `concedeBo3`: concedes the whole best-of-three set (`LobbyReadyButtons`, `EndGameOptions`). */
     public async concedeBo3Async(): Promise<void> {
-        await this.sendLobbyMessageAsync('concedeBo3');
+        await this.sendLobbyMessageAsync(LobbyCommand.ConcedeBo3);
     }
 
     /** `proceedToNextBo3Game`: confirms moving on to the next game of the set (`EndGameOptions`). */
     public async proceedToNextBo3GameAsync(): Promise<void> {
-        await this.sendLobbyMessageAsync('proceedToNextBo3Game');
+        await this.sendLobbyMessageAsync(LobbyCommand.ProceedToNextBo3Game);
     }
 
     /** `submitReport` for a bug report (`BugReportDialog`). */
     public async submitBugReportAsync(description: string): Promise<void> {
-        await this.sendLobbyMessageAsync('submitReport', 'bugReport', description);
+        await this.sendLobbyMessageAsync(LobbyCommand.SubmitReport, 'bugReport', description);
     }
 
     /** `submitReport` for a report against the opponent (`PlayerReportDialog`). */
     public async submitPlayerReportAsync(description: string, reportType: PlayerReportType): Promise<void> {
-        await this.sendLobbyMessageAsync('submitReport', 'playerReport', description, reportType);
+        await this.sendLobbyMessageAsync(LobbyCommand.SubmitReport, 'playerReport', description, reportType);
     }
 
     /** `reportScreenResolution`: the reply to the server's `requestScreenResolution` at game start (`Game.context`). */
     public async reportScreenResolutionAsync(width: number, height: number): Promise<void> {
-        await this.sendLobbyMessageAsync('reportScreenResolution', { width, height });
+        await this.sendLobbyMessageAsync(LobbyCommand.ReportScreenResolution, { width, height });
     }
 
     /**
@@ -459,14 +470,14 @@ export class TestClient {
      * one command a spectator may send.
      */
     public async retransmitGameMessagesAsync(startIndex: number, endIndex: number): Promise<void> {
-        await this.sendLobbyMessageAsync('retransmitGameMessages', startIndex, endIndex);
+        await this.sendLobbyMessageAsync(LobbyCommand.RetransmitGameMessages, startIndex, endIndex);
     }
 
-    // ---- Game commands: one per entry in `Lobby`'s game allowlist, plus `resetActionTimer` ----
+    // ---- Game commands: one per `GameCommand` ----
 
     /** `chat`: a message in the game chat (`ChatDrawer`). */
     public async sendGameChatAsync(message: string): Promise<void> {
-        await this.sendGameMessageAsync('chat', message);
+        await this.sendGameMessageAsync(GameCommand.Chat, message);
     }
 
     /**
@@ -474,12 +485,12 @@ export class TestClient {
      * as well, which the server ignores. Also the quickest way for a spec to end a game.
      */
     public async concedeAsync(): Promise<void> {
-        await this.sendGameMessageAsync('concede', this.username);
+        await this.sendGameMessageAsync(GameCommand.Concede, this.username);
     }
 
     /** `cardClicked`: a click on a card, by its uuid in the game state (`GameCard`, `LeaderBaseCard`). */
     public async clickCardAsync(cardUuid: string): Promise<void> {
-        await this.sendGameMessageAsync('cardClicked', cardUuid);
+        await this.sendGameMessageAsync(GameCommand.CardClicked, cardUuid);
     }
 
     /**
@@ -509,22 +520,22 @@ export class TestClient {
 
     /** `menuButton` with an argument the real client builds itself (`DropdownPopup`, `NumberPopup`, `SelectCardsPopup`). */
     public async menuButtonAsync(arg: string | number, promptUuid: string): Promise<void> {
-        await this.sendGameMessageAsync('menuButton', arg, promptUuid);
+        await this.sendGameMessageAsync(GameCommand.MenuButton, arg, promptUuid);
     }
 
     /** `perCardMenuButton`: a button shown against one card of a card-selection prompt (`SelectCardsPopup`). */
     public async perCardMenuButtonAsync(arg: string, cardUuid: string, promptUuid: string): Promise<void> {
-        await this.sendGameMessageAsync('perCardMenuButton', arg, cardUuid, promptUuid);
+        await this.sendGameMessageAsync(GameCommand.PerCardMenuButton, arg, cardUuid, promptUuid);
     }
 
     /** `statefulPromptResults`: the result of a distribution prompt (`Game.context`'s `sendGameMessage`). */
     public async statefulPromptResultsAsync(results: IStatefulPromptResults, promptUuid: string): Promise<void> {
-        await this.sendGameMessageAsync('statefulPromptResults', results, promptUuid);
+        await this.sendGameMessageAsync(GameCommand.StatefulPromptResults, results, promptUuid);
     }
 
     /** `rollbackToSnapshot`: an undo (`ChatDrawer`, `CurrentGameTab`). */
     public async rollbackToSnapshotAsync(settings: IGetSnapshotSettings): Promise<void> {
-        await this.sendGameMessageAsync('rollbackToSnapshot', settings);
+        await this.sendGameMessageAsync(GameCommand.RollbackToSnapshot, settings);
     }
 
     /**
@@ -540,16 +551,7 @@ export class TestClient {
 
     /** `toggleOptionSetting`: an in-game option, such as `autoSingleTarget` (`GameOptionsTab`). */
     public async toggleOptionSettingAsync(settingName: string, enabled: boolean): Promise<void> {
-        await this.sendGameMessageAsync('toggleOptionSetting', settingName, enabled);
-    }
-
-    /**
-     * `resetActionTimer`: sent when the bug-report or player-report dialog opens (`CurrentGameTab`). The server ignores it,
-     * as a player's messages do not affect their action timer (open finding #11). Not on the allowlist:
-     * `Lobby.onGameMessage` returns before checking.
-     */
-    public async resetActionTimerAsync(): Promise<void> {
-        await this.sendGameMessageAsync('resetActionTimer');
+        await this.sendGameMessageAsync(GameCommand.ToggleOptionSetting, settingName, enabled);
     }
 
     /** `requeue`: puts this player back in the queue after a quick match ends (`EndGameOptions`, `LobbyConcededPopup`). */
@@ -591,6 +593,11 @@ export class TestClient {
         return this.lastPayload('lobbystate');
     }
 
+    /** This player's own entry in their latest lobby state: the one that carries their full deck and its errors. */
+    public get ownLobbyEntry(): any | undefined {
+        return this.lobbyState?.users?.find((user: { id: string }) => user.id === this.id);
+    }
+
     /** The most recent `gamestate` payload received, or `undefined` if none yet. */
     public get gameState(): any | undefined {
         return this.lastPayload('gamestate');
@@ -612,21 +619,55 @@ export class TestClient {
     }
 
     /**
-     * `player`'s action timer as this client was last sent it. `player` is this client, its opponent, or a player it
-     * is watching. The client counts down between game states, so this is the time left as of the latest one.
+     * How a spectator is sent this player (`SpectatorView`): by the seat they sit in, numbered in the order the game
+     * lists its players, which is the order of this player's own latest game state. Throws if they have not been sent one.
      */
-    public timerOf(player: TestClient): IActionTimerView {
-        const playerState = this.gameState?.players?.[player.id];
-        if (!playerState) {
-            throw new Error(`TestClient: user ${this.id} has not been sent a game state with player ${player.id} in it`);
+    public get spectatorSeat(): ISpectatorSeat {
+        const index = Object.keys(this.gameState?.players ?? {}).indexOf(this.id);
+        if (index === -1) {
+            throw new Error(`TestClient: user ${this.id} has not been sent a game state with themselves in it`);
         }
 
+        return SpectatorView.seatAt(index);
+    }
+
+    /**
+     * `player`'s action timer as this client was last sent it. `player` is this client, its opponent, or a player it
+     * is watching (whom a spectator is sent by {@link spectatorSeat}). The client counts down between game states, so
+     * this is the time left as of the latest one.
+     */
+    public timerOf(player: TestClient): IActionTimerView {
+        const playerState = this.playerStateOf(player);
         return {
             turnTimeRemainingSeconds: playerState.turnTimeRemainingSeconds ?? null,
             mainTimeRemainingSeconds: playerState.mainTimeRemainingSeconds,
             timeRemainingStatus: playerState.timeRemainingStatus,
             isRunning: playerState.timerIsRunning,
         };
+    }
+
+    /**
+     * The main time `player` was last given back at the end of a round, as this client was last sent it (`mainTimeGrant`,
+     * which forceteki-client animates), or null before any round has ended or in a game without timers (the game state
+     * leaves the field out then, as it does every null). Kept apart from {@link timerOf} because it is a record of a past
+     * event, not the timer's current state.
+     */
+    public mainTimeGrantOf(player: TestClient): IMainTimeGrant | null {
+        return this.playerStateOf(player).mainTimeGrant ?? null;
+    }
+
+    /**
+     * `player`'s part of the latest game state this client was sent (keyed by {@link spectatorSeat} when this client is
+     * a spectator); throws if it has not been sent one with them in it.
+     */
+    private playerStateOf(player: TestClient): any {
+        const playerKey = this.connectedAsSpectator ? player.spectatorSeat.id : player.id;
+        const playerState = this.gameState?.players?.[playerKey];
+        if (!playerState) {
+            throw new Error(`TestClient: user ${this.id} has not been sent a game state with player ${playerKey} in it`);
+        }
+
+        return playerState;
     }
 
     /**
@@ -651,6 +692,11 @@ export class TestClient {
     /** Every `connection_error` message received so far. */
     public get connectionErrors(): string[] {
         return this.receivedEvents('connection_error').map((e) => e.args[0]);
+    }
+
+    /** Every command of this client's the server has refused so far, oldest first (the `commandRejected` event). */
+    public get rejections(): ICommandRejection[] {
+        return this.receivedEvents(commandRejectedEvent).map((e) => e.args[0]);
     }
 
     /** The lobby chat as of this client's latest `lobbystate`, oldest line first: chat messages, alerts and log lines. */

@@ -13,6 +13,9 @@
     "build-dev": "node scripts/build-dev.js",
     "build-test": "node scripts/build-test.js",
     "benchmark-swupgn": "node scripts/swupgn-benchmark.js",
+    "docker-build": "node scripts/docker/build-image.js",
+    "docker-prod-test": "node scripts/docker/prod-test-image.js",
+    "docker-run": "node scripts/docker/run-image.js",
     "test": "cross-env NODE_ENV=test node scripts/build-test.js && npm run jasmine",
     "test-fail-fast": "cross-env NODE_ENV=test node scripts/build-test.js && npm run jasmine-fail-fast",
     "test-fast": "cross-env NODE_ENV=test node scripts/build-test.js --fast-build && npm run jasmine",
@@ -41,12 +44,15 @@
     "check-card-data": "node ./scripts/checkCardData.js",
     "validate-cards": "ts-node scripts/validateCards.ts",
     "validate-specs": "ts-node scripts/validateSpecs.ts",
-    "capture-states": "node scripts/captureStates.js"
+    "capture-states": "node scripts/captureStates.js",
+    "lki-audit": "node scripts/lki-audit/run.js"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.758.0",
     "@aws-sdk/client-s3": "^3.933.0",
     "@aws-sdk/lib-dynamodb": "^3.758.0",
+    "cookie": "^0.7.1",
+    "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
     "form-data": "^4.0.6",

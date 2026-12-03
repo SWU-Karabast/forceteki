@@ -48,8 +48,8 @@ describe('In-game connections', function () {
                 expect(owner.gameState).toBeDefined();
             });
 
-            // No spec for the inactivity kick: it is a dead feature, to be removed (open finding #11, in the game-timer
-            // area's step d). That a player's messages leave their action timer alone is covered with the timers.
+            // No spec for the inactivity kick: it was a dead feature, removed in the game-timer area's step d (open finding
+            // #11). That a player's messages leave their action timer alone is covered with the timers.
         });
     });
 });

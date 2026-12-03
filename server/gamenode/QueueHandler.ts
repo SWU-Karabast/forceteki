@@ -3,12 +3,11 @@ import { logger } from '../logger';
 import type { User } from '../utils/user/User';
 import { Contract } from '../game/core/utils/Contract';
 import type { ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { CardPool } from '../game/core/Constants';
-import { GamesToWinMode } from '../game/core/Constants';
-import { SwuGameFormat } from '../game/core/Constants';
+import type { CardPool, GamesToWinMode, SwuGameFormat } from '../game/core/Constants';
 import { MatchmakingCompetitivenessPreference } from '../game/core/Constants';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
 
+import { queueFormatKeys } from './MatchConfigurations';
 import type { IMatchmakingPlayerEntry, IMatchmakingRule } from './MatchmakingRules';
 import { getQueueMatchmakingStatus, MatchmakingRule } from './MatchmakingRules';
 import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
@@ -80,13 +79,8 @@ export class QueueHandler {
         this.queues = new Map<string, QueuedPlayer[]>();
         this.playerPreviousMatch = new Map<string, PreviousMatchEntry>();
 
-        for (const format of Object.values(SwuGameFormat)) {
-            for (const cardPool of Object.values(CardPool)) {
-                for (const gamesToWinMode of Object.values(GamesToWinMode)) {
-                    const key: IQueueFormatKey = { format, cardPool, gamesToWinMode };
-                    this.queues.set(JSON.stringify(key), []);
-                }
-            }
+        for (const key of queueFormatKeys) {
+            this.queues.set(this.queueKeyFor(key), []);
         }
 
         // Cleanup previous match entries periodically
@@ -512,8 +506,13 @@ export class QueueHandler {
         return player.searchStartedAt == null ? undefined : this.scheduler.now() - player.searchStartedAt;
     }
 
+    /** The map key for a queue, built field by field so it does not depend on the order a caller's object has them in. */
+    private queueKeyFor({ format, cardPool, gamesToWinMode }: IQueueFormatKey): string {
+        return JSON.stringify({ format, cardPool, gamesToWinMode });
+    }
+
     private getQueueByFormat(key: IQueueFormatKey): QueuedPlayer[] | null {
-        const queue = this.queues.get(JSON.stringify(key));
+        const queue = this.queues.get(this.queueKeyFor(key));
         Contract.assertNotNullLike(queue, `No queue found for ${this.queueKeyToString(key)}`);
         return queue;
     }

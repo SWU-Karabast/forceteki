@@ -3,9 +3,9 @@ import { saltedPlayerId } from '../../../server/game/core/swupgn/swuPgnIdentity'
 import type { SwuPgnFileView, SwuPgnWriter } from '../../../server/game/core/swupgn/SwuPgnWriter';
 
 /**
- * No real username, player id, owner, spectator name or email may appear anywhere in a written file, in any view
- * (W-56..W-58). The spec stamps distinctive sentinel identities onto the live game before the game is played, so a
- * substring match against a sentinel is a real leak.
+ * No real username, player id, owner or email may appear anywhere in a written file, in any view (W-56..W-58). The
+ * spec stamps distinctive sentinel identities onto the live game before the game is played, so a substring match
+ * against a sentinel is a real leak. Spectators are kept by the Lobby, not the game, so the writer never sees one.
  */
 describe('SWU-PGN file PII scan', function() {
     integration(function(contextRef) {
@@ -37,14 +37,13 @@ describe('SWU-PGN file PII scan', function() {
             return writer;
         }
 
-        it('never leaks a real username, player id, owner, spectator name or email', function () {
+        it('never leaks a real username, player id, owner or email', function () {
             const { context } = contextRef;
             const game = context.game;
             const writer = writerOf();
 
             const aliceUsername = 'PII_LEAK_user_alice_aaaa';
             const bobUsername = 'PII_LEAK_user_bob_bbbb';
-            const carolSpectator = 'PII_LEAK_spectator_carol_cccc';
             const aliceEmail = 'pii.leak.alice@example.com';
 
             const p1 = context.player1Object;
@@ -56,10 +55,6 @@ describe('SWU-PGN file PII scan', function() {
             Object.assign(p1.user, { email: aliceEmail });
             p2.user.username = bobUsername;
             game.owner = aliceUsername;
-            game.allowSpectators = true;
-            expect(game.watch('spectator-socket-1', { id: 'spectator-id-1', username: carolSpectator, blockList: [], promptedActionWindows: p1.user.promptedActionWindows, settings: {} }))
-                .withContext('the spectator was added')
-                .toBeTrue();
 
             context.player1.clickCard(context.wampa);
             context.player1.clickCard(context.p2Base);
@@ -71,7 +66,7 @@ describe('SWU-PGN file PII scan', function() {
             game.concede(p2.id);
             context.ignoreUnresolvedActionPhasePrompts = true;
 
-            const forbidden = [aliceUsername, bobUsername, carolSpectator, aliceEmail, ...realNames];
+            const forbidden = [aliceUsername, bobUsername, aliceEmail, ...realNames];
             for (const view of views) {
                 const text = writer.fileFor(view);
                 for (const needle of forbidden) {

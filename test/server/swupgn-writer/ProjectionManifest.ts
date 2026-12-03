@@ -72,6 +72,7 @@ export const PROJECTION_MANIFEST: Record<string, ProjectionRow> = {
     'player.isActionPhaseActivePlayer': { recordedAs: 'active' },
     'player.leaders': { recordedAs: 'card' },
     'player.left': { uiOnly: 'connection state; the game outcome is recorded as result' },
+    'player.mainTimeGrant': { uiOnly: 'timer display' },
     'player.mainTimeRemainingSeconds': { uiOnly: 'timer display' },
     'player.name': { uiOnly: 'account identity; headers carry only Player 1 and Player 2 (W-56..W-58)' },
     'player.numCardsInDeck': { recordedAs: 'deckCount' },

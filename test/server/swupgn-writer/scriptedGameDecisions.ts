@@ -1,5 +1,6 @@
 import fs from 'fs';
 import type { Game } from '../../../server/game/core/Game';
+import { GameCommand } from '../../../server/gamenode/SocketCommands';
 
 /**
  * The decision log of the scripted games, for workload L of the SWU-PGN writer benchmark
@@ -94,19 +95,18 @@ export function fingerprintOfGame(game: Game): IScriptedGameFingerprint {
     return fingerprintOf(game.getState(players[0].id), players.map((player) => player.id), players.map((player) => player.name));
 }
 
-/**
- * The `Game` methods the scripted games' harness calls, each one a `game` socket command a client sends (and the Lobby
- * allows: `Lobby.allowedGameCommands`).
- */
-const recordedCommands = ['cardClicked', 'menuButton', 'perCardMenuButton', 'statefulPromptResults', 'concede'];
+/** The `Game` methods the scripted games' harness calls, each one a `game` socket command a client sends. */
+const recordedCommands: readonly GameCommand[] = [
+    GameCommand.CardClicked, GameCommand.MenuButton, GameCommand.PerCardMenuButton, GameCommand.StatefulPromptResults, GameCommand.Concede
+];
 
-type GameCommand = (playerId: string, ...args: unknown[]) => unknown;
+type GameCommandMethod = (playerId: string, ...args: unknown[]) => unknown;
 
 /** Records every player decision made on `game` into `log.decisions`, from now on. */
 export function recordDecisions(game: Game, log: IScriptedGameLog): void {
     const [first, second] = game.getPlayers();
     for (const command of recordedCommands) {
-        const method: GameCommand = Reflect.get(game, command);
+        const method: GameCommandMethod = Reflect.get(game, command);
         Reflect.set(game, command, (playerId: string, ...args: unknown[]) => {
             if (playerId !== first.id && playerId !== second.id) {
                 throw new Error(`scripted game decision log: ${command} from ${playerId}, who is no player`);
@@ -137,7 +137,7 @@ export interface IDecisionTime {
  */
 export function timeDecisions(game: Game, time: IDecisionTime): void {
     let depth = 0;
-    const timed = (method: GameCommand, counts: boolean): GameCommand => (playerId: string, ...args: unknown[]) => {
+    const timed = (method: GameCommandMethod, counts: boolean): GameCommandMethod => (playerId: string, ...args: unknown[]) => {
         if (depth > 0) {
             return method.call(game, playerId, ...args);
         }
