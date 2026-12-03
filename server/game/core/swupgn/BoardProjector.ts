@@ -162,6 +162,9 @@ export class BoardProjector {
     /** `g`, the seats and the effects as the last projection wrote them, by entity id. */
     private lastAlwaysProjected = new Map<string, Entity>();
 
+    /** The map the next projection fills in place of `lastAlwaysProjected`: the two are swapped, so none is built per projection. */
+    private nextAlwaysProjected = new Map<string, Entity>();
+
     /** Each card's index in `game.allCards`, the order a projection reads new cards in (so ids are assigned as in `projectFull`). */
     private readonly cardOrder = new Map<Card, number>();
 
@@ -409,7 +412,7 @@ export class BoardProjector {
             : this.keepEffects(entities);
         this.limitChanged = false;
         this.lastEffectIds = effectIds;
-        this.keepUnchangedAlwaysProjected(entities, ['g', 'p1', 'p2', ...effectIds], changed);
+        this.keepUnchangedAlwaysProjected(entities, effectIds, changed);
         return this.liveBoard;
     }
 
@@ -626,16 +629,14 @@ export class BoardProjector {
      * `g`, the seats and the effect entities are projected every time. One equal to its entity at the last projection
      * is replaced by that object, so the diff skips it; one that differs, appeared or went is added to `changed`.
      */
-    private keepUnchangedAlwaysProjected(entities: Board['entities'], ids: readonly string[], changed: Set<string> | null): void {
-        const now = new Map<string, Entity>();
-        for (const id of ids) {
-            const last = this.lastAlwaysProjected.get(id);
-            if (last !== undefined && sameValue(last, entities[id])) {
-                entities[id] = last;
-            } else {
-                changed?.add(id);
-            }
-            now.set(id, entities[id]);
+    private keepUnchangedAlwaysProjected(entities: Board['entities'], effectIds: readonly string[], changed: Set<string> | null): void {
+        const now = this.nextAlwaysProjected;
+        now.clear();
+        for (const id of seatAndGameIds) {
+            this.keepIfUnchanged(entities, id, now, changed);
+        }
+        for (const id of effectIds) {
+            this.keepIfUnchanged(entities, id, now, changed);
         }
         for (const id of this.lastAlwaysProjected.keys()) {
             if (!now.has(id)) {
@@ -645,7 +646,18 @@ export class BoardProjector {
                 }
             }
         }
+        this.nextAlwaysProjected = this.lastAlwaysProjected;
         this.lastAlwaysProjected = now;
+    }
+
+    private keepIfUnchanged(entities: Board['entities'], id: string, now: Map<string, Entity>, changed: Set<string> | null): void {
+        const last = this.lastAlwaysProjected.get(id);
+        if (last !== undefined && sameValue(last, entities[id])) {
+            entities[id] = last;
+        } else {
+            changed?.add(id);
+        }
+        now.set(id, entities[id]);
     }
 
     /** `project()` reading every card, with no cache: the oracle. It neither reads nor changes the cache. */
@@ -668,11 +680,17 @@ export class BoardProjector {
     }
 
     private cardAudiences(ending: LookFilter | null): ICardAudiences {
-        return {
-            audienceFor: (card, zone, owner) => this.audiences.audienceFor(card, zone, owner),
-            viewedDeckCards: new Set(this.audiences.viewedDeckCards(ending))
-        };
+        const viewed = this.audiences.viewedDeckCards(ending);
+        // no look is open on most projections: the same audiences then, with no new set
+        if (viewed.length === 0) {
+            this.noLookAudiences ??= { audienceFor: this.audienceFor, viewedDeckCards: new Set() };
+            return this.noLookAudiences;
+        }
+        return { audienceFor: this.audienceFor, viewedDeckCards: new Set(viewed) };
     }
+
+    private readonly audienceFor: ICardAudiences['audienceFor'] = (card, zone, owner) => this.audiences.audienceFor(card, zone, owner);
+    private noLookAudiences: ICardAudiences | null = null;
 
     private addSeatAndGameEntities(entities: Board['entities'], players: readonly Player[], seatOf: SeatOf): void {
         entities.g = this.projectGame(seatOf);
@@ -967,6 +985,9 @@ export class BoardProjector {
  * printed-attribute override takes hold as the card enters play, which marks it).
  */
 const inPlayZones: ReadonlySet<string> = new Set(['ground', 'space', 'base']);
+
+/** The entities every board has. */
+const seatAndGameIds = ['g', 'p1', 'p2'];
 
 /** The same cards in the same order. */
 function sameCards(a: readonly Card[], b: readonly Card[]): boolean {
