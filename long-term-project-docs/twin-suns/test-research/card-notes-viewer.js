@@ -1,7 +1,8 @@
 // A small local viewer for the per-card multiplayer test notes: browse cards, read the card text, edit the
 // Twin Suns and Always Two tests (one per line), and save to card-notes.json.
 //   node card-notes-viewer.js          (http://localhost:8123/, this computer only)
-//   LAN=1 node card-notes-viewer.js    (also reachable from a phone on the same Wi-Fi)
+//   LAN=1 node card-notes-viewer.js    (also reachable from a phone on the same Wi-Fi; there is no sign-in, so
+//                                       anyone on that network can edit the notes: use it only on a trusted network)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -48,7 +49,8 @@ http.createServer((req, res) => {
         req.on('end', () => {
             try {
                 const { id, ts, a2 } = JSON.parse(body);
-                if (!loadCards()[id]) {
+                // hasOwn, so inherited keys such as "toString" are not taken for card ids.
+                if (typeof id !== 'string' || !Object.hasOwn(loadCards(), id)) {
                     throw new Error('unknown card');
                 }
                 const notes = readNotes();
