@@ -130,5 +130,48 @@ describe('Yellow Aces bomber', function() {
 
             expect(context.player2).toBeActivePlayer();
         });
+
+        it('should not throw or deal damage to a base if it was defeated before its On Attack resolves', async function() {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    leader: 'luke-skywalker#hero-of-yavin',
+                    spaceArena: [{ card: 'yellow-aces-bomber', damage: 3 }]
+                },
+                player2: {
+                    spaceArena: ['awing'],
+                    hand: ['daring-raid', 'daring-raid']
+                }
+            });
+
+            const { context } = contextRef;
+
+            // Luke deploys as a Pilot on the bomber (+5 HP), so it gains his On Attack: deal 3 damage to a unit
+            context.player1.clickCard(context.lukeSkywalker);
+            context.player1.clickPrompt('Deploy Luke Skywalker as a Pilot');
+            context.player1.clickCard(context.yellowAcesBomber);
+
+            // bring the bomber (9 HP, 3 damage) down to 3 HP remaining, within reach of Luke's 3 damage
+            const [firstRaid, secondRaid] = context.player2.findCardsByName('daring-raid');
+            context.player2.clickCard(firstRaid);
+            context.player2.clickCard(context.yellowAcesBomber);
+            context.player1.passAction();
+            context.player2.clickCard(secondRaid);
+            context.player2.clickCard(context.yellowAcesBomber);
+            expect(context.yellowAcesBomber.damage).toBe(7);
+
+            context.player1.clickCard(context.yellowAcesBomber);
+            context.player1.clickCard(context.p2Base);
+
+            // both On Attack triggers are on the bomber: resolve Luke's first, defeating the bomber
+            expect(context.player1).toHaveExactPromptButtons(['Deal 3 damage to a unit', 'Deal 2 damage to a base']);
+            context.player1.clickPrompt('Deal 3 damage to a unit');
+            context.player1.clickCard(context.yellowAcesBomber);
+
+            expect(context.yellowAcesBomber).toBeInZone('discard');
+            expect(context.p1Base.damage).toBe(0);
+            expect(context.p2Base.damage).toBe(0);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });
