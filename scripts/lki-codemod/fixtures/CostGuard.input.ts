@@ -1,0 +1,33 @@
+// `cost` only compiles on a `Card` that a guard or its type has narrowed, and the guard carries over to the local.
+// An untyped receiver (`event.card`) might be a card with no cost, whose `cost` is `undefined` today: in a comparison
+// the rewrite is `hasCost() && …`, false where `undefined <= 3` is false, and anywhere else
+// `hasCost() ? cost : undefined`.
+import type { IAbilityHelper } from '../../AbilityHelper';
+import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
+
+export default class CostGuard extends NonLeaderUnitCard {
+    protected override getImplementationId() {
+        return { id: 'fixture-cost-guard', internalName: 'fixture-cost-guard' };
+    }
+
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.addWhenPlayedAbility({
+            title: 'Exhaust a card that costs 3 or less',
+            targetResolver: {
+                cardCondition: (card) => card.hasCost() && card.cost <= 3,
+                immediateEffect: AbilityHelper.immediateEffects.exhaust()
+            }
+        });
+
+        registrar.addTriggeredAbility({
+            title: 'When you play a card that costs 3 or less, deal damage equal to its cost to a unit',
+            when: {
+                onCardPlayed: (event, context) => event.player === context.player && event.card.cost <= 3
+            },
+            targetResolver: {
+                immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({ amount: context.event.card.cost }))
+            }
+        });
+    }
+}

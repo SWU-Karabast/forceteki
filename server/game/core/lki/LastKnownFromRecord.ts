@@ -17,11 +17,12 @@ import type {
 import type { IRecordedCardState, RecordedGroup } from './CardRecord';
 import { notOfKind, refusePresence } from './ViewHelpers';
 
-function asList<T>(items: T | T[] | Set<T>): T[] {
+function asList<T>(items: T | readonly T[] | ReadonlySet<T>): readonly T[] {
+    // a read-only set or array is a `Set` or an `Array` at runtime, which the compiler cannot narrow to
     if (items instanceof Set) {
-        return [...items];
+        return [...(items as ReadonlySet<T>)];
     }
-    return Array.isArray(items) ? items : [items];
+    return Array.isArray(items) ? items as readonly T[] : [items as T];
 }
 
 /**
@@ -97,23 +98,23 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.group('cost', 'printedCost').printedCost;
     }
 
-    public hasSomeTrait(traits: Trait | Trait[] | Set<Trait>): boolean {
+    public hasSomeTrait(traits: Trait | readonly Trait[] | ReadonlySet<Trait>): boolean {
         return asList(traits).some((trait) => this.record.traits.includes(trait));
     }
 
-    public hasEveryTrait(traits: Trait[] | Set<Trait>): boolean {
+    public hasEveryTrait(traits: readonly Trait[] | ReadonlySet<Trait>): boolean {
         return asList(traits).every((trait) => this.record.traits.includes(trait));
     }
 
-    public hasSomeAspect(aspects: Aspect | Aspect[] | Set<Aspect>): boolean {
+    public hasSomeAspect(aspects: Aspect | readonly Aspect[] | ReadonlySet<Aspect>): boolean {
         return asList(aspects).some((aspect) => this.record.aspects.includes(aspect));
     }
 
-    public hasEveryAspect(aspects: Aspect[] | Set<Aspect>): boolean {
+    public hasEveryAspect(aspects: readonly Aspect[] | ReadonlySet<Aspect>): boolean {
         return asList(aspects).every((aspect) => this.record.aspects.includes(aspect));
     }
 
-    public hasSomeKeyword(keywords: KeywordName | KeywordName[] | Set<KeywordName>): boolean {
+    public hasSomeKeyword(keywords: KeywordName | readonly KeywordName[] | ReadonlySet<KeywordName>): boolean {
         return asList(keywords).some((name) => this.record.keywords.some((keyword) => keyword.name === name));
     }
 
