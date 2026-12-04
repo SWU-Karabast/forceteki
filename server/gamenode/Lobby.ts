@@ -2669,11 +2669,11 @@ export class Lobby {
     }
 
     /** Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. */
-    private sendRetransmitResponse(
+    private sendRetransmitResponse<T extends ISpectatorMessage>(
         socket: Socket,
         startIndex: number,
         endIndex: number,
-        view: (messages: ISerializedMessage[]) => ISpectatorMessage[]
+        view: (messages: ISerializedMessage[]) => T[]
     ): void {
         rejectCommandUnless(this.game != null, CommandRejectionReason.NoGame, 'the lobby has no game');
         rejectCommandUnless(Number.isInteger(startIndex) && Number.isInteger(endIndex), CommandRejectionReason.InvalidArguments, 'the indices are not whole numbers');

@@ -23,9 +23,10 @@ const replyWords = 'cobblemere reply';
 
 /**
  * A spectator is shown the players by seat ("Player 1", "Player 2"), never by name or account, and is never shown what
- * the players say to each other: everything the server sends a spectator goes through `SpectatorView`. Every line of the game log that names a player must name them as a
- * part (`IChatEntry.playerIds`) for that to work, since a username written into the text of a line cannot be
- * swapped. The lobby chat names the players the same way, though a spectator is never sent it.
+ * the players say to each other: everything the server sends a spectator goes through `SpectatorView`. Every line of
+ * the game log that names a player must name them as a part (`IChatEntry.playerIds`) for that to work, since a username
+ * written into the text of a line cannot be swapped. The lobby chat names the players the same way, though a spectator
+ * is never sent it.
  */
 describe('Spectator identity', function () {
     /** A logged-in spectator, connected to the game in `lobbyId`. */
