@@ -17,7 +17,7 @@ export default class YellowAcesBomber extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: CardType.Base,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: (context) => context.source.isUpgraded(),
+                    condition: (context) => context.source.isInPlay() && context.source.isUpgraded(),
                     onTrue: AbilityHelper.immediateEffects.damage({ amount: 2 }),
                 })
             },
