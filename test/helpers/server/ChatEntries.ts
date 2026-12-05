@@ -1,4 +1,5 @@
 import type { ISerializedMessage } from '../../../server/game/Interfaces';
+import type { ISpectatorRedactedMessage } from '../../../server/gamenode/SpectatorView';
 
 /**
  * One line of a lobby or game chat, read the way a player sees it. The server sends each line as a list
@@ -12,6 +13,12 @@ export interface IChatEntry {
 
     /** For an alert, its type (for example `notification` or `warning`). Absent otherwise. */
     alertType?: string;
+
+    /**
+     * For a message a spectator may not see (`ISpectatorRedactedMessage`), what it stands in for, such as
+     * `playerChat`; its `text` is empty. Absent otherwise.
+     */
+    redacted?: string;
 
     /**
      * For a player's chat message, what they wrote. Otherwise the whole line, with each player or card it
@@ -72,8 +79,12 @@ function playerIdsIn(part: unknown): string[] {
     return [];
 }
 
-function toChatEntry(serialized: ISerializedMessage): IChatEntry {
+function toChatEntry(serialized: ISerializedMessage | ISpectatorRedactedMessage): IChatEntry {
     const message: unknown = serialized?.message;
+
+    if (message !== null && typeof message === 'object' && 'redacted' in message) {
+        return { redacted: String((message as { redacted: unknown }).redacted), text: '', playerIds: [] };
+    }
 
     if (message !== null && typeof message === 'object' && 'alert' in message) {
         const alert = (message as { alert: { type: string; message: unknown } }).alert;
@@ -89,7 +100,10 @@ function toChatEntry(serialized: ISerializedMessage): IChatEntry {
     return { text: render(message), playerIds: playerIdsIn(message) };
 }
 
-/** Reads a chat's serialized messages (`lobbystate.gameChat.messages`, or `gamestate.newMessages`) as entries. */
-export function toChatEntries(messages: readonly ISerializedMessage[] | undefined): IChatEntry[] {
+/**
+ * Reads a chat's serialized messages (`lobbystate.gameChat.messages`, `gamestate.newMessages`, or a
+ * `retransmitResponse`'s `messages`) as entries.
+ */
+export function toChatEntries(messages: readonly (ISerializedMessage | ISpectatorRedactedMessage)[] | undefined): IChatEntry[] {
     return (messages ?? []).map(toChatEntry);
 }

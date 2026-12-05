@@ -730,6 +730,11 @@ export class TestClient {
         return this.receivedEvents('gamestate').flatMap((e) => toChatEntries(e.args[0]?.newMessages));
     }
 
+    /** The game chat lines this client has been sent again on request ({@link retransmitGameMessagesAsync}), in order. */
+    public get resentGameChat(): IChatEntry[] {
+        return this.receivedEvents('retransmitResponse').flatMap((e) => toChatEntries(e.args[0]?.messages));
+    }
+
     /** What `sender` has said in the lobby chat, as this client sees it. */
     public lobbyChatFrom(sender: TestClient): string[] {
         return TestClient.messagesFrom(this.lobbyChat, sender);

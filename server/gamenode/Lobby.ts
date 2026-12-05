@@ -8,7 +8,7 @@ import { CommandRejectedError, CommandRejectionReason, commandRejectedEvent, Gam
 import { logger } from '../logger';
 import { GameChat } from '../game/core/chat/GameChat';
 import { SpectatorView } from './SpectatorView';
-import type { ISpectatorGameState, ISpectatorLobbyState } from './SpectatorView';
+import type { ISpectatorGameState, ISpectatorLobbyState, ISpectatorMessage } from './SpectatorView';
 import type { IChatPlayer } from '../game/core/chat/GameChat';
 import type { User } from '../utils/user/User';
 import type { IUser } from '../Settings';
@@ -2669,11 +2669,11 @@ export class Lobby {
     }
 
     /** Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. */
-    private sendRetransmitResponse(
+    private sendRetransmitResponse<T extends ISpectatorMessage>(
         socket: Socket,
         startIndex: number,
         endIndex: number,
-        view: (messages: ISerializedMessage[]) => ISerializedMessage[]
+        view: (messages: ISerializedMessage[]) => T[]
     ): void {
         rejectCommandUnless(this.game != null, CommandRejectionReason.NoGame, 'the lobby has no game');
         rejectCommandUnless(Number.isInteger(startIndex) && Number.isInteger(endIndex), CommandRejectionReason.InvalidArguments, 'the indices are not whole numbers');
