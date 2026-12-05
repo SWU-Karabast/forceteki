@@ -1,6 +1,8 @@
 import { CardPool, GamesToWinMode, SwuGameFormat } from '../../../../server/game/core/Constants';
 import type { IQueueFormatKey } from '../../../../server/gamenode/QueueHandler';
+import { UnitTestCardDataGetter } from '../../../../server/utils/cardData/UnitTestCardDataGetter';
 import { DeckValidator } from '../../../../server/utils/deck/DeckValidator';
+import { hasTestDecklistLeadersAndBase } from '../../../../server/utils/deck/TestDecklistBuilder';
 import { premierBestOfOne } from '../../../helpers/server/MatchConfigs';
 import { expectMatched, queueClientAsync } from '../../../helpers/server/QueueClients';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -33,22 +35,25 @@ const expectedLobbies = combinations([
 ]);
 
 /**
- * Whether a Limited set is in preview, so that Limited's next-set pool has a set to play. Read from the set catalog only
- * to choose which of the two states a spec checks: outside a preview, the pool has no set, and deck validation refuses
- * every deck for it (decided 2026-12-01: listed all year anyway).
+ * Whether Limited's next-set pool has a deck to play: a Limited set is in preview, and its cards revealed so far include a
+ * leader and a base. Read from the local card data only to choose which of the two states a spec checks: otherwise deck
+ * validation refuses every deck for the pool (decided 2026-12-01: listed all year anyway).
  */
-function isLimitedSetInPreview(): boolean {
-    try {
-        DeckValidator.getLegalSets(SwuGameFormat.Limited, CardPool.NextSet);
-        return true;
-    } catch {
-        return false;
-    }
+function canPlayLimitedNextSet(): boolean {
+    const cardDataGetter = new UnitTestCardDataGetter('test/json');
+    const allCardsData = cardDataGetter.cardIds.map((cardId) => cardDataGetter.getCardSync(cardId));
+    const deckValidator = DeckValidator.createForTesting(allCardsData, cardDataGetter.setCodeMap);
+    return hasTestDecklistLeadersAndBase(deckValidator, SwuGameFormat.Limited, CardPool.NextSet);
 }
 
-/** Whether no deck can be played in this combination right now, though the tables list it: Limited outside a preview. */
-function hasNoSetToPlay({ format, cardPool }: IQueueFormatKey): boolean {
-    return format === SwuGameFormat.Limited && cardPool === CardPool.NextSet && !isLimitedSetInPreview();
+const isLimitedNextSetPlayable = canPlayLimitedNextSet();
+
+/**
+ * Whether no deck can be played in this combination right now, though the tables list it: Limited outside a preview, or
+ * early in one, before the set's first leader and base are revealed.
+ */
+function hasNoDeckToPlay({ format, cardPool }: IQueueFormatKey): boolean {
+    return format === SwuGameFormat.Limited && cardPool === CardPool.NextSet && !isLimitedNextSetPlayable;
 }
 
 /** Every combination of format, card pool and best-of mode `expected` does not list. */
@@ -121,7 +126,7 @@ describe('Match configuration', function () {
         });
 
         describe('each queue decided on', function () {
-            for (const queue of expectedQueues.filter(hasNoSetToPlay)) {
+            for (const queue of expectedQueues.filter(hasNoDeckToPlay)) {
                 it(`is let through by enter-queue, whose deck check then refuses every deck: ${describeCombination(queue)}`, async function () {
                     const { harness } = contextRef;
                     const client = harness.createClient();
@@ -134,7 +139,7 @@ describe('Match configuration', function () {
                 });
             }
 
-            for (const queue of expectedQueues.filter((combination) => !hasNoSetToPlay(combination))) {
+            for (const queue of expectedQueues.filter((combination) => !hasNoDeckToPlay(combination))) {
                 it(`matches two players: ${describeCombination(queue)}`, async function () {
                     const { harness } = contextRef;
                     // only signed-in players may queue for a best-of-three match
@@ -166,7 +171,7 @@ describe('Match configuration', function () {
         });
 
         describe('each lobby decided on', function () {
-            for (const lobby of expectedLobbies.filter(hasNoSetToPlay)) {
+            for (const lobby of expectedLobbies.filter(hasNoDeckToPlay)) {
                 it(`is let through by create-lobby, whose deck check then refuses every deck: ${describeCombination(lobby)}`, async function () {
                     const { harness } = contextRef;
                     const client = harness.createClient();
@@ -183,7 +188,7 @@ describe('Match configuration', function () {
                 });
             }
 
-            for (const lobby of expectedLobbies.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns && !hasNoSetToPlay(configuration))) {
+            for (const lobby of expectedLobbies.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns && !hasNoDeckToPlay(configuration))) {
                 it(`can be created: ${describeCombination(lobby)}`, async function () {
                     const { harness } = contextRef;
 
