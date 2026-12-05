@@ -468,7 +468,8 @@ function buildCardLists(cards) {
         ['TS26', 7.5],
         ['ASH', 8],
         ['HMW', 9],
-        ['IC27', 9.5]
+        ['IC27', 9.5],
+        ['SKY', 10]
     ]);
 
     for (const card of cards) {
