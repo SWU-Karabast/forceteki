@@ -16,7 +16,7 @@ You write clean, minimal, correctly-structured code. You follow every convention
 
 Before writing any code, read the repo's `CLAUDE.md` (auto-loaded from the project root) and `.claude/reference/forceteki-dev-guide.md` in full. Together these are your primary reference for:
 - Card class hierarchy (NonLeaderUnitCard, LeaderUnitCard, UpgradeCard, EventCard, BaseCard)
-- The `setupCardAbilities(registrar, AbilityHelper)` method signature
+- The `setupCardAbilities(registrar, AbilityHelper, cardStates)` method signature, and reading a card through `cardStates`
 - File layout conventions (`server/game/cards/<SET>/<type>/CardName.ts`)
 - Critical conventions (context.source vs this, override keyword, import type, no direct AbilityHelper imports)
 
@@ -61,6 +61,7 @@ Write the card file to `server/game/cards/<SET>/<type>/CardName.ts` following th
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class CardName extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -70,11 +71,21 @@ export default class CardName extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         // abilities here
     }
 }
 ```
+
+Leave out the `cardStates` parameter and its import if the card reads no card.
+
+**Reading a card** (its title, traits, cost, power, zone, …) goes through `cardStates`, never directly on the `Card`:
+- a characteristic: `cardStates.getLastKnownProperties(context.source).title`
+- where a card is (`zoneName`, `zone`, `isInPlay()`, `isAttached()`, the attack members): `cardStates.getCurrentProperties(card).zoneName`
+- every read of a selector's candidate (the card in `cardCondition`, `matchTarget`, `attackerCondition`, …) and of a card taken from a zone (a zone helper's `condition`): `cardStates.getCurrentProperties(card)`. The lint rule `forceteki/lki-read-candidates-now` enforces this.
+- `getPower()` and `getHp()` are `power` and `hp` on the views; a unit's members need `asUnit()`, and in-play members `asInPlay()`.
+
+The card itself stays a `Card`: compare it and pass it to systems as it is. A helper method that reads a card takes `cardStates` as a parameter. `long-term-project-docs/lki-migration-guide.md` shows each case before and after; follow it rather than the style of an unswept card you are copying from.
 
 **Critical rules:**
 - **Never import `AbilityHelper` directly** — it is always the second parameter to `setupCardAbilities`

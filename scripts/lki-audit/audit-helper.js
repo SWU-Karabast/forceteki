@@ -10,8 +10,10 @@
  * tracks these itself), and of a card whose record belongs to an earlier identity (it left play, then
  * moved into a hidden zone or re-entered play).
  *
- * It instruments `Card` members, so it measures card code that reads cards directly. Once card code
- * reads through the card state getter, point it at the properties classes instead.
+ * It instruments `Card` members, for card code that reads cards directly, and the members of the card
+ * state views, for card code the LKI codemod has swept (plan, step 3.2). A read through a view counts as
+ * a read of the `Card` member it replaced, at card code's call site, so the classification is the same
+ * either way; what the view answered is kept beside it.
  *
  * It also measures option (c), the bind-time rule proposed in the 2026-11-17 review: a record answers
  * only a reference bound before the record was written, and anything else reads the present. Each
@@ -747,6 +749,22 @@ function recordHit(card, name, args, hit, live, threw) {
         site.liveThrew++;
     }
 
+    // A read through a view: which view answered, and whether its answer, which is what card code now gets,
+    // differs from the card's.
+    if (hit.view) {
+        site.member = hit.view.member;
+        site.views = site.views || {};
+        site.views[hit.view.name] = (site.views[hit.view.name] || 0) + 1;
+        site.viewDiffers = site.viewDiffers || 0;
+        site.viewExamples = site.viewExamples || [];
+        if (!sameResult(hit.view.answer, liveValue)) {
+            site.viewDiffers++;
+            if (site.viewExamples.length < 3) {
+                site.viewExamples.push({ spec: currentSpec, live: liveValue, view: hit.view.answer });
+            }
+        }
+    }
+
     const via = invokedBy.join(' < ');
     site.invokedBy[via] = (site.invokedBy[via] || 0) + 1;
     const subject = `${card.internalName}${hit.subject.entry ? ` (left ${hit.subject.entry.fromZone})` : ''}`;
@@ -837,6 +855,107 @@ for (const cardClass of cardIndex.cards.values()) {
 }
 for (const cardClass of cardIndex.overrideNotImplementedCards.values()) {
     wrapPrototypeChain(cardClass.prototype);
+}
+
+// ---- the card state views, which swept card code reads through
+
+/** View members named differently from the `Card` member they replace. `type` is a getter on both. */
+const CARD_MEMBER_OF_VIEW = { power: 'getPower', hp: 'getHp', printedPower: 'getPrintedPower', printedHp: 'getPrintedHp', wasInPlay: 'isInPlay' };
+
+/** The view members that answer a `Card` member the audit records. */
+const VIEW_MEMBERS = new Set([
+    ...[...ALL_NAMES].map((name) => (name in PROPERTIES_MEMBER ? PROPERTIES_MEMBER[name] : name)).filter((member) => member !== null),
+    'wasInPlay'
+]);
+
+/** What the card itself answers now, without recording it: the value the classification compares. */
+function readCard(card, name, args) {
+    suppress++;
+    try {
+        const value = card[name];
+        return { live: typeof value === 'function' ? value.apply(card, args) : value, threw: null };
+    } catch (error) {
+        return { live: undefined, threw: error };
+    } finally {
+        suppress--;
+    }
+}
+
+function makeViewWrapper(originalFn, member, kind) {
+    const name = CARD_MEMBER_OF_VIEW[member] ?? member;
+
+    /** @this {object} the view whose member is being read */
+    const wrapper = function (...args) {
+        let hit = null;
+        let card = null;
+        if (suppress === 0) {
+            try {
+                card = this.ref.getCardForEngine();
+                const subject = subjectState(card);
+                if (subject) {
+                    const caller = rawCallSites(wrapper, 1)[0];
+                    const file = caller && caller.getFileName();
+                    if (file && file.includes(CARDS_DIR)) {
+                        hit = { subject, callSites: rawCallSites(wrapper, 14), view: { name: this.constructor.name, member } };
+                    }
+                }
+            } catch (error) {
+                noteAuditError(error);
+            }
+        }
+
+        // what card code gets
+        let answer;
+        let answerThrew = null;
+        try {
+            answer = kind === 'get' ? originalFn.call(this) : originalFn.apply(this, args);
+        } catch (error) {
+            answerThrew = error;
+        }
+
+        if (hit) {
+            const { live, threw } = readCard(card, name, args);
+            hit.view.answer = answerThrew ? { threw: String((answerThrew && answerThrew.message) || answerThrew).slice(0, 160) } : { ok: normalize(answer) };
+            suppress++;
+            try {
+                recordHit(card, name, args, hit, live, threw);
+            } catch (error) {
+                noteAuditError(error);
+            } finally {
+                suppress--;
+            }
+        }
+
+        if (answerThrew) {
+            throw answerThrew;
+        }
+        return answer;
+    };
+    return wrapper;
+}
+
+function wrapViewPrototypeChain(prototype) {
+    for (let current = prototype; current && current !== Object.prototype; current = Object.getPrototypeOf(current)) {
+        if (wrappedPrototypes.has(current)) {
+            continue;
+        }
+        wrappedPrototypes.add(current);
+        for (const member of VIEW_MEMBERS) {
+            const descriptor = Object.getOwnPropertyDescriptor(current, member);
+            if (!descriptor || !descriptor.configurable) {
+                continue;
+            }
+            if (descriptor.get) {
+                Object.defineProperty(current, member, { ...descriptor, get: makeViewWrapper(descriptor.get, member, 'get') });
+            } else if (typeof descriptor.value === 'function') {
+                Object.defineProperty(current, member, { ...descriptor, value: makeViewWrapper(descriptor.value, member, 'method') });
+            }
+        }
+    }
+}
+
+for (const view of ['CurrentFromCard', 'LastKnownFromCard', 'LastKnownFromRecord', 'CurrentOfFormerCopy']) {
+    wrapViewPrototypeChain(requireBuilt(`server/game/core/lki/${view}.js`)[view].prototype);
 }
 
 jasmine.getEnv().addReporter({
