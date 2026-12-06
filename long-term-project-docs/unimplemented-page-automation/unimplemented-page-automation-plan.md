@@ -2,6 +2,8 @@
 
 **Status:** tracked in [unimplemented-page-automation-progress.md](unimplemented-page-automation-progress.md) · **Date:** 2026-12-05 · **Branch:** `ammayberry1/unimplemented-project` · **Design:** [unimplemented-page-automation-proposal.md](unimplemented-page-automation-proposal.md) (approved)
 
+**Rendered copies:** [design](https://claude.ai/artifact/QgGnPPMPsGESmNABKDigM1) · [implementation plan](https://claude.ai/artifact/GsaBndVk6m9YMNwCcUh5zJ)
+
 This plan turns the approved design into pull requests. For each PR it gives what it adds, how it's tested, and what it waits for. Section 1 shows which PRs different developers can work on at the same time. "Design §7" means section 7 of the design doc.
 
 ## 1. Who can work on what at the same time
