@@ -141,6 +141,9 @@ class GameStateBuilder {
             context.player2Object.user.settings.optionSettings.autoSingleTarget = !!options.player2.autoSingleTarget;
         }
 
+        // both player wrappers share the game flow wrapper, which holds this setting
+        context.player1.testContext.autoSkipPlotPause = options.autoSkipPlotPause ?? true;
+
         // pass decklists to players. they are initialized into real card objects in the startGame() call
         const [deck1, namedCards1, resources1, drawDeck1] = this.deckBuilder.customDeck(1, player1OwnedCards, options.phase);
         const [deck2, namedCards2, resources2, drawDeck2] = this.deckBuilder.customDeck(2, player2OwnedCards, options.phase);
@@ -346,6 +349,7 @@ class GameStateBuilder {
             'phase',
             'phaseTransitionHandler',
             'autoSingleTarget',
+            'autoSkipPlotPause',
             'testUndo',
             'enableConfirmationToUndo',
             'format'

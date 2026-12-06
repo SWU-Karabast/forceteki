@@ -7,13 +7,17 @@ import type { IButton, IDisplayCard, ISelectableCard } from '../PromptInterfaces
 import { DisplayCardSelectionState, type IDisplayCardsSelectProperties, SelectCardMode } from '../PromptInterfaces';
 import { DisplayCardPrompt } from './DisplayCardPrompt';
 
+const SelectAllButtonArg = 'selectAll';
+
 export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCardsSelectProperties> {
+    private readonly alwaysConfirmSelection: boolean;
     private readonly canChooseFewer: boolean;
     private readonly displayCards: ISelectableCard[];
     private readonly doneButton?: IButton;
     private readonly maxCards: number;
     private readonly multiSelectCardCondition: (card: Card, currentlySelectedCards: Card[]) => boolean;
     private readonly noSelectedCardsButtonText: string;
+    private readonly selectAllButton?: IButton;
     private readonly selectedCardsButtonText: string;
     private readonly selectedCardsHandler: (cards: Card[]) => void;
     private readonly showSelectionOrder: boolean;
@@ -23,11 +27,13 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
 
     public constructor(game: Game, choosingPlayer: Player, properties: IDisplayCardsSelectProperties) {
         const maxCards = properties.maxCards || 1;
-        const selectCardMode = maxCards > 1 ? SelectCardMode.Multiple : SelectCardMode.Single;
+        const alwaysConfirmSelection = !!properties.alwaysConfirmSelection;
+        const selectCardMode = maxCards > 1 || alwaysConfirmSelection ? SelectCardMode.Multiple : SelectCardMode.Single;
 
         super(game, choosingPlayer, properties, selectCardMode);
 
         this.maxCards = maxCards;
+        this.alwaysConfirmSelection = alwaysConfirmSelection;
         this.selectedCardsHandler = properties.selectedCardsHandler;
         this.multiSelectCardCondition = properties.multiSelectCondition || (() => true);
 
@@ -52,13 +58,17 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
 
         if (this.canChooseFewer) {
             this.doneButton = { text: this.noSelectedCardsButtonText, arg: 'done' };
-        } else if (this.maxCards > 1) {
+        } else if (this.maxCards > 1 || this.alwaysConfirmSelection) {
             this.doneButton = { text: this.selectedCardsButtonText, arg: 'done', disabled: true };
         } else if (selectableCardCount === 0) {
             // If no cards are selectable, the prompt should be dismissable
             this.doneButton = { text: this.selectedCardsButtonText, arg: 'done' };
         }
         // if there is only one card to select, the done button is not needed as we'll auto-fire when it's clicked
+
+        if (properties.selectAllButtonText) {
+            this.selectAllButton = { text: properties.selectAllButtonText, arg: SelectAllButtonArg, disabled: selectableCardCount === 0 };
+        }
 
         if (properties.displayTextByCardUuid) {
             const mapKeys = Array.from(properties.displayTextByCardUuid.keys());
@@ -78,7 +88,7 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
 
     public override activePromptDisplayCardInternal() {
         return {
-            buttons: this.doneButton ? [this.doneButton] : []
+            buttons: [this.doneButton, this.selectAllButton].filter((button) => button != null)
         };
     }
 
@@ -102,6 +112,17 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
             return true;
         }
 
+        if (arg === SelectAllButtonArg) {
+            if (!this.selectAllButton || this.selectAllButton.disabled) {
+                return false;
+            }
+
+            this.selectAllCards();
+            this.selectedCardsHandler(this.selectedCards);
+            this.complete();
+            return true;
+        }
+
         const selectedCard = this.displayCards.find(({ card }) => card.uuid === arg);
         Contract.assertNotNullLike(selectedCard, `Unexpected menu command: '${arg}'`);
 
@@ -115,7 +136,7 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
                 selectedCard.selectionState = DisplayCardSelectionState.Selected;
                 this.selectedCards.push(selectedCard.card);
 
-                if (this.maxCards === 1) {
+                if (this.maxCards === 1 && !this.alwaysConfirmSelection) {
                     this.selectedCardsHandler([selectedCard.card]);
                     this.complete();
                     return true;
@@ -146,6 +167,23 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
 
     public override waitingPrompt() {
         return { menuTitle: this.properties.waitingPromptTitle || 'Waiting for opponent' };
+    }
+
+    /** Chooses every card that can still be chosen, in display order, until `maxCards` are chosen */
+    private selectAllCards() {
+        for (const displayCard of this.displayCards) {
+            if (this.selectedCards.length === this.maxCards) {
+                return;
+            }
+
+            if (
+                displayCard.selectionState === DisplayCardSelectionState.Selectable &&
+                this.multiSelectCardCondition(displayCard.card, this.selectedCards)
+            ) {
+                displayCard.selectionState = DisplayCardSelectionState.Selected;
+                this.selectedCards.push(displayCard.card);
+            }
+        }
     }
 
     private refreshCardSelectableStatus() {

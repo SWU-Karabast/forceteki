@@ -44,6 +44,7 @@ describe('Naboo Royal Starship, Fit For A Queen', function () {
             // Deploy leader to open Plot window
             context.player1.clickCard(context.hanSolo);
             context.player1.clickPrompt('Deploy Han Solo');
+            context.player1.revealPlotCards([context.nabooRoyalStarshipFitForAQueen]);
 
             // Expect Plot prompt for the Starship
             expect(context.player1).toHavePassAbilityPrompt('Play Naboo Royal Starship using Plot');

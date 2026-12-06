@@ -72,6 +72,7 @@ describe('Mas Amedda, Accomplice To Power', function () {
             // Deploy the leader to open Plot window
             context.player1.clickCard(context.admiralPiett);
             context.player1.clickPrompt('Deploy Admiral Piett');
+            context.player1.revealPlotCards([context.masAmeddaAccompliceToPower]);
 
             // Expect Plot prompt for Mas Amedda
             expect(context.player1).toHavePassAbilityPrompt('Play Mas Amedda using Plot');

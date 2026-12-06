@@ -5,8 +5,11 @@ import type { Game } from '../../Game';
 import { PreResolvedOptionalChoice } from '../AbilityResolver';
 import type { IResolutionChoice } from '../PromptInterfaces';
 import { TriggerWindowBase } from './TriggerWindowBase';
+import { queuePlotRevealSteps } from '../../../abilities/keyword/PlotReveal';
 
 export class TriggeredAbilityWindow extends TriggerWindowBase {
+    private plotRevealsChecked = false;
+
     public constructor(
         game: Game,
         triggerAbilityType: AbilityType.Triggered | AbilityType.DelayedEffect,
@@ -17,6 +20,21 @@ export class TriggeredAbilityWindow extends TriggerWindowBase {
 
     public override shouldCleanUpTriggers(): boolean {
         return !this.choosePlayerResolutionOrderComplete;
+    }
+
+    protected override queueStepsBeforeResolution(): boolean {
+        if (this.plotRevealsChecked || this.triggerAbilityType !== AbilityType.Triggered) {
+            return false;
+        }
+
+        this.plotRevealsChecked = true;
+
+        return queuePlotRevealSteps(
+            this.game,
+            this.triggeringEvents,
+            this.triggeredAbilities,
+            (triggers) => this.removeUnresolvedTriggers(triggers)
+        );
     }
 
     public override addTriggeredAbilityToWindow(context: TriggeredAbilityContext) {

@@ -8,6 +8,8 @@ import type { Game } from '../../server/game/core/Game.js';
 import type { InPlayCard } from '../../server/game/core/card/baseClasses/InPlayCard.js';
 import type { IStatefulPromptResults } from '../../server/game/core/gameSteps/PromptInterfaces.js';
 import { PromptType } from '../../server/game/core/gameSteps/PromptInterfaces.js';
+import { PlotPauseTitle, PlotRevealPromptTitle } from '../../server/game/abilities/keyword/PlotReveal.js';
+import { TextHelper } from '../../server/game/core/utils/TextHelper.js';
 import { nonEnumerable } from './decorators.js';
 
 /** The source card of a triggered ability, used to disambiguate abilities that share the same text. */
@@ -775,7 +777,7 @@ export class PlayerInteractionWrapper {
         }
 
         this.game.menuButton(this.player.id, promptButton.arg, promptButton.uuid, promptButton.method);
-        this.game.continue();
+        this.continueGame();
         // this.checkUnserializableGameState();
     }
 
@@ -815,7 +817,7 @@ export class PlayerInteractionWrapper {
             }
             const button = buttons.find((candidate) => candidate.arg === (mode === 'trigger' ? 'trigger' : 'pass'));
             this.game.menuButton(this.player.id, button.arg, button.uuid, button.method);
-            this.game.continue();
+            this.continueGame();
             return;
         }
 
@@ -829,7 +831,7 @@ export class PlayerInteractionWrapper {
             const candidates = mode === 'pass' ? buttons.filter((button) => button.passArg != null) : buttons;
             const button = this.resolveSingleTriggerButton(candidates, abilityText, sourceCard, mode);
             this.game.menuButton(this.player.id, mode === 'pass' ? button.passArg : button.arg, button.uuid, button.method);
-            this.game.continue();
+            this.continueGame();
             return;
         }
 
@@ -910,7 +912,7 @@ export class PlayerInteractionWrapper {
 
         // @ts-ignore
         this.game.menuButton(this.player.id, text, currentPrompt.promptUuid);
-        this.game.continue();
+        this.continueGame();
         // this.checkUnserializableGameState();
     }
 
@@ -945,7 +947,7 @@ export class PlayerInteractionWrapper {
         };
 
         this.game.statefulPromptResults(this.player.id, promptResults, currentPrompt.promptUuid);
-        this.game.continue();
+        this.continueGame();
         // this.checkUnserializableGameState();
     }
 
@@ -954,7 +956,7 @@ export class PlayerInteractionWrapper {
 
         // @ts-ignore
         this.game.perCardMenuButton(this.player.id, arg, cardUuid, currentPrompt.promptUuid);
-        this.game.continue();
+        this.continueGame();
     }
 
     public clickCardInDisplayCardPrompt(card: { uuid: any; internalName: any }, allowClickUnselectable = false) {
@@ -973,7 +975,7 @@ export class PlayerInteractionWrapper {
         }
 
         this.game.menuButton(this.player.id, card.uuid, currentPrompt.promptUuid, 'menuButton');
-        this.game.continue();
+        this.continueGame();
 
         // this.checkUnserializableGameState();
         return card;
@@ -991,7 +993,7 @@ export class PlayerInteractionWrapper {
         for (let i = 0; i < nCardsToChoose; i++) {
             this.game.cardClicked(this.player.id, availableCards[i].uuid);
         }
-        this.game.continue();
+        this.continueGame();
 
         // this.checkUnserializableGameState();
     }
@@ -1019,7 +1021,7 @@ export class PlayerInteractionWrapper {
         }
 
         this.game.cardClicked(this.player.id, card.uuid);
-        this.game.continue();
+        this.continueGame();
 
         if (expectChange) {
             const afterClick = Util.getPlayerPromptState(this.player);
@@ -1088,7 +1090,7 @@ export class PlayerInteractionWrapper {
 
         // @ts-ignore - Need to ignore type error because menuItemClick expects a MenuItem object but we're only passing the text property of the MenuItem for testing purposes
         this.game.menuItemClick(this.player.id, card.uuid, items[0]);
-        this.game.continue();
+        this.continueGame();
         // this.checkUnserializableGameState();
     }
 
@@ -1103,7 +1105,7 @@ export class PlayerInteractionWrapper {
     public dragCard(card: { uuid: any; zoneName: any }, targetZone: any) {
         // @ts-ignore
         this.game.drop(this.player.id, card.uuid, card.zoneName, targetZone);
-        this.game.continue();
+        this.continueGame();
         // this.checkUnserializableGameState();
     }
 
@@ -1122,7 +1124,7 @@ export class PlayerInteractionWrapper {
         }
         // @ts-ignore - Need to ignore type error because moveTo expects a Zone object but we're only passing the zone name for testing purposes
         card.moveTo(targetZone === ZoneName.Deck ? DeckZoneDestination.DeckTop : targetZone);
-        this.game.continue();
+        this.continueGame();
         return card;
     }
 
@@ -1172,7 +1174,62 @@ export class PlayerInteractionWrapper {
         }
 
         this.game.menuButton(this.player.id, doneButton.arg, doneButton.uuid, doneButton.method);
+        this.continueGame();
+    }
+
+    /**
+     * Answers the prompt this player gets on deploying a leader while they have cards they can play using Plot: reveals
+     * `cards` (none if empty), so that only those can be played using Plot, and has the opponent close their view of them.
+     */
+    public revealPlotCards(cards: Card[]) {
+        if (this.player.currentPrompt().menuTitle !== PlotRevealPromptTitle) {
+            throw new TestSetupError(`${this.name} is not choosing cards to reveal for ${TextHelper.Plot}. Current prompt is:\n${Util.formatBothPlayerPrompts(this.testContext)}`);
+        }
+
+        for (const card of cards) {
+            this.clickCardInDisplayCardPrompt(card);
+        }
+
+        this.clickPrompt(cards.length > 0 ? 'Reveal' : 'Reveal None');
+
+        if (cards.length > 0) {
+            this.testContext.allPlayers.find((player) => player !== this).clickDone();
+        }
+    }
+
+    /** Whether this player is at the pause they get on deploying a leader with no card they can play using Plot */
+    public get isAtPlotPause(): boolean {
+        const prompt = this.player.currentPrompt();
+        return prompt.promptType === PromptType.PassDelay && prompt.menuTitle === PlotPauseTitle;
+    }
+
+    /**
+     * Continues the game after this player's input. Then, unless the test turned off `autoSkipPlotPause`, skips each
+     * pause a player gets on deploying a leader with no card they can play using Plot.
+     */
+    private continueGame() {
         this.game.continue();
+
+        if (!this.testContext.autoSkipPlotPause) {
+            return;
+        }
+
+        let pausedPlayer = this.findPlayerAtPlotPause();
+        while (pausedPlayer != null) {
+            const pause = pausedPlayer.currentPrompt();
+            const skipButton = pause.buttons[0];
+            this.game.menuButton(pausedPlayer.player.id, skipButton.arg, skipButton.uuid, skipButton.method);
+            this.game.continue();
+
+            pausedPlayer = this.findPlayerAtPlotPause();
+            if (pausedPlayer?.currentPrompt().promptUuid === pause.promptUuid) {
+                throw new TestSetupError(`Skipping the ${TextHelper.Plot} pause for ${pausedPlayer.name} did not close it. Current prompt is:\n${Util.formatBothPlayerPrompts(this.testContext)}`);
+            }
+        }
+    }
+
+    private findPlayerAtPlotPause(): PlayerInteractionWrapper | undefined {
+        return this.testContext.allPlayers.find((player) => player.isAtPlotPause);
     }
 
     /**

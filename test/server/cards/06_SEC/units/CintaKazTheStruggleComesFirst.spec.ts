@@ -39,6 +39,7 @@ describe('Cinta Kaz, The Struggle Comes First', function() {
 
             context.player1.clickCard(context.sabineWren);
             context.player1.clickPrompt('Deploy Sabine Wren');
+            context.player1.revealPlotCards([context.cintaKaz]);
 
             expect(context.player1).toHavePassAbilityPrompt('Play Cinta Kaz using Plot');
             context.player1.clickPrompt('Trigger');

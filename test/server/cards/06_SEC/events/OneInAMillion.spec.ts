@@ -20,6 +20,7 @@ describe('One in a Million', function () {
 
             context.player1.clickCard(context.chewbacca);
             context.player1.clickPrompt('Deploy Chewbacca');
+            context.player1.revealPlotCards([context.oneInAMillion]);
             expect(context.player1).toHavePassAbilityPrompt('Play One in a Million using Plot');
             context.player1.clickPrompt('Trigger');
 

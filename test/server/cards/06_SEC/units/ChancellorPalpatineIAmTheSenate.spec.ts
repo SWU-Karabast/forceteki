@@ -71,6 +71,7 @@ describe('Chancellor Palpatine, I Am The Senate', function() {
                 context.player1.clickCard(context.darthVader);
                 context.player1.clickPrompt('Deploy Darth Vader as a Pilot');
                 context.player1.clickCard(context.lurkingTiePhantom);
+                context.player1.revealPlotCards([context.chancellorPalpatineIAmTheSenate]);
 
                 // Resolve Vader's deploy trigger first
                 context.player1.clickPrompt('Create 2 TIE Fighter Tokens');
@@ -133,6 +134,7 @@ describe('Chancellor Palpatine, I Am The Senate', function() {
             // Deploy leader to open Plot window
             context.player1.clickCard(context.idenVersio);
             context.player1.clickPrompt('Deploy Iden Versio');
+            context.player1.revealPlotCards([context.chancellorPalpatineIAmTheSenate]);
             context.player1.clickPrompt('Shielded');
 
             // Expect Plot prompt for Palpatine

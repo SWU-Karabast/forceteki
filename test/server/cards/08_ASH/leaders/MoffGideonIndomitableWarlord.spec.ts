@@ -296,6 +296,7 @@ describe('Moff Gideon, Indomitable Warlord', function () {
 
                 context.player1.clickCard(context.moffGideon);
                 context.player1.clickPrompt('Deploy Moff Gideon');
+                context.player1.revealPlotCards([context.cintaKaz]);
                 expect(context.player1).toHaveExactPromptButtons([
                     'Play Cinta Kaz using Plot', 'Ambush', 'Shielded', 'Support'
                 ]);

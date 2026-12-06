@@ -118,6 +118,11 @@ export abstract class TriggerWindowBase extends BaseStep {
     public override continue() {
         if (this.shouldCleanUpTriggers()) {
             this.cleanUpTriggers();
+
+            if (this.queueStepsBeforeResolution()) {
+                return false;
+            }
+
             // if no abilities trigged, continue with game flow
             if (this.unresolved.size === 0) {
                 return true;
@@ -146,6 +151,29 @@ export abstract class TriggerWindowBase extends BaseStep {
         }
 
         return false;
+    }
+
+    /**
+     * Queues any steps that must happen once this window's triggers are known but before any of them resolves (e.g. the
+     * reveal of the cards a player may play using Plot). Called each time the window cleans up its triggers, until the
+     * order of resolution is chosen, so an override that queues steps must queue them only once.
+     * @returns true if it queued any step, in which case the window waits for them before going on
+     */
+    protected queueStepsBeforeResolution(): boolean {
+        return false;
+    }
+
+    /** Takes the given triggers out of the window, as though they had never triggered */
+    protected removeUnresolvedTriggers(triggers: TriggeredAbilityContext[]) {
+        for (const [player, unresolvedTriggers] of Array.from(this.unresolved)) {
+            const remainingTriggers = unresolvedTriggers.filter((context) => !triggers.includes(context));
+
+            if (remainingTriggers.length > 0) {
+                this.unresolved.set(player, remainingTriggers);
+            } else {
+                this.unresolved.delete(player);
+            }
+        }
     }
 
     /** Record that `ability` was inactive when `event` was emitted, so it cannot trigger on a later emit of the same event */

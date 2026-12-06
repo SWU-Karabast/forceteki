@@ -47,6 +47,7 @@ describe('Strike Force X-Wing', function () {
 
             context.player1.clickCard(context.cassianAndor);
             context.player1.clickPrompt('Deploy Cassian Andor');
+            context.player1.revealPlotCards([context.strikeForceXwing]);
             expect(context.player1).toHavePassAbilityPrompt('Play Strike Force X-Wing using Plot');
             context.player1.clickPrompt('Trigger');
 

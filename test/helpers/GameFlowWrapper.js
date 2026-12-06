@@ -51,6 +51,13 @@ class GameFlowWrapper {
         this.allPlayers = [this.player1, this.player2];
 
         this.snapshotManager = this.game.snapshotManager;
+
+        /**
+         * Whether a player's input is followed by skipping the pause a player gets on deploying a leader with no card they
+         * can play using Plot, so that tests which aren't about Plot needn't. Set by the `autoSkipPlotPause` setup option.
+         * @type {boolean}
+         */
+        this.autoSkipPlotPause = true;
     }
 
     getAllNonLeaderCardTitles() {

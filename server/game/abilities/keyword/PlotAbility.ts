@@ -7,9 +7,14 @@ import { TextHelper } from '../../core/utils/TextHelper';
 import { PlayCardSystem } from '../../gameSystems/PlayCardSystem';
 import { ResourceCardSystem } from '../../gameSystems/ResourceCardSystem';
 import type { ITriggeredAbilityProps } from '../../Interfaces';
+import { getPlotDeployingPlayer } from './PlotReveal';
 
 import { registerState } from '../../core/GameObjectUtils';
 
+/**
+ * A card's Plot keyword: when its controller deploys a leader, they may play it from their resources. Only the cards
+ * they reveal as the leader deploys keep this trigger (see `queuePlotRevealSteps`).
+ */
 @registerState()
 export class PlotAbility extends TriggeredAbilityBase {
     public readonly keyword: KeywordName = KeywordName.Plot;
@@ -19,7 +24,7 @@ export class PlotAbility extends TriggeredAbilityBase {
             title: `Play ${cardTitle} using ${TextHelper.Plot}`,
             optional: true,
             when: {
-                onLeaderDeployed: (event, context) => event.card.owner === context.source.controller && context.source.zoneName === ZoneName.Resource // TODO See if we can remove this zone check once we update Plot registration
+                onLeaderDeployed: (event, context) => getPlotDeployingPlayer(event) === context.source.controller && context.source.zoneName === ZoneName.Resource // TODO See if we can remove this zone check once we update Plot registration
             },
             zoneFilter: ZoneName.Resource,
             immediateEffect: new PlayCardSystem((context) => ({
@@ -36,12 +41,17 @@ export class PlotAbility extends TriggeredAbilityBase {
         };
     }
 
-    public constructor(game: Game, card: Card) {
+    /**
+     * @param generalProperties the card's name and this ability's identifier on it
+     */
+    public constructor(game: Game, card: Card, generalProperties: { cardName: string; abilityIdentifier: string }) {
         Contract.assertTrue(card.isPlayable());
         Contract.assertFalse(card.isLeader()); // Leaders can't have Plot
 
-        const properties = PlotAbility.buildPlotAbilityProperties(card.title);
+        super(game, card, { ...generalProperties, ...PlotAbility.buildPlotAbilityProperties(card.title) });
+    }
 
-        super(game, card, properties);
+    public override isPlotAbility(): this is PlotAbility {
+        return true;
     }
 }
