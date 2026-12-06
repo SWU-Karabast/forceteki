@@ -1,6 +1,6 @@
-# Preview card automation
+# Unimplemented page automation
 
-**Status:** draft for lead review · **Date:** 2026-11-13 · **Repos:** forceteki, forceteki-client, forceteki-infra
+**Status:** approved · **Date:** 2026-12-05 · **Repos:** forceteki, forceteki-client, forceteki-infra · **Plan:** [unimplemented-page-automation-plan.md](unimplemented-page-automation-plan.md)
 
 ## Summary
 
@@ -11,10 +11,10 @@ During preview season the Unimplemented page goes stale. It also lists only card
    - Once a day at 4 AM US Eastern, a full run re-checks every image in each preview set and picks up localized images.
    - Both kinds of run upload our image variants to S3 with a few labels on each file, and keep a small index of each set up to date.
 
-   Named people can also start a run by hand from GitHub.
+   People with write access to forceteki-infra can also start a run by hand from GitHub.
 2. **A card-status endpoint on the game server.** It reads each set's index when the page asks for it, checks the index before using it, and joins it with the server's card data. The page then shows every revealed card in a preview set as implemented or not implemented, with no deploy needed for new reveals.
 3. **One image pipeline, in TypeScript.** `images-scripts/process_cards.py` (client repo) is ported into forceteki as a command-line tool that the workflow runs. Developers can still run it locally for manual corrections. The port is validated against the Python output, first against a local S3 and then in a second S3 bucket alongside production. Only then is the Python script retired.
-4. **Nothing that can get permanently out of sync.** The images and their labels are the only source of truth. The index is a cache that any run can rebuild, the server never uses an index that fails its checks, and S3 versioning allows rollback.
+4. **Nothing that can get permanently out of sync.** The images and their labels are the only source of truth. The index is a cache that any run can rebuild, the server never uses an index that fails its checks, and S3 versioning, if adopted (section 17), allows rollback.
 
 **Why GitHub Actions and not the game node:** swudb's Cloudflare already throttles some of the game node's deck-list requests. Scanning from the same IP would compete with those requests, and with deck imports in general. Moving the work off the game node also keeps image processing, a native image library and image-bucket write access away from the server. Section 13 covers the game-node design we considered.
 
@@ -41,7 +41,7 @@ Goals:
 - The page shows every revealed card in a preview set with its implementation status.
 - One image pipeline that behaves like the Python script and still runs locally.
 - No work on the game node beyond reading a small index.
-- Only named people can start a run by hand.
+- Only people with write access to forceteki-infra can start a run by hand.
 - No shared state that a failed write or a mistake can leave permanently inconsistent.
 
 Non-goals:
@@ -62,8 +62,9 @@ Non-goals:
 
 One request per set therefore tells us every revealed card, its name, both image paths, and each face's orientation. Leaders, bases and two-landscape-face leaders are recognisable without per-set configuration. The API is undocumented and we can't coordinate with swudb, so the workflow:
 
-- validates the response shape strictly,
-- falls back to probing image URLs, the way the Python script does, if the call fails or the shape changes.
+- validates the response shape strictly;
+- when a call fails or the shape changes, reports a clear error that says which call failed or which field changed, in the run summary and on Discord;
+- falls back to probing image URLs, the way the Python script does, so reveals are still picked up until the tool is fixed.
 
 **Not yet verified:** whether Cloudflare treats GitHub's runners the way it treats a home connection. The first rollout step checks this.
 
@@ -77,9 +78,9 @@ One request per set therefore tells us every revealed card, its name, both image
 ## 5. Image pipeline (TypeScript port)
 
 - **Location.**
-  - The tool lives in `scripts/cardImages/`, run with ts-node like `validate-cards`. It takes the Python script's options: `--set`, `--locales`, `--from` / `--to`, `--dry-run`, `--bucket`, `--tokens`, `--ffg-en-fallback`, `--strict-locales`, `--overwrite-downloads` and the tuning flags. A new S3 endpoint option lets it target a local S3 for testing (section 11).
+  - The tool lives in `server/scripts/cardImages/`, so its specs run in the non-game group, and runs with ts-node like `validate-cards`. It takes the Python script's options: `--set`, `--locales`, `--from` / `--to`, `--dry-run`, `--bucket`, `--tokens`, `--ffg-en-fallback`, `--strict-locales`, `--overwrite-downloads` and the tuning flags. A new S3 endpoint option lets it target a local S3 for testing (section 11).
   - The definitions of the index and the file labels live in `server/utils/cardImages/`, so the server can read and check the index.
-  - sharp, the image library, is a devDependency imported only under `scripts/`. The server never loads it.
+  - sharp, the image library, is a devDependency imported only by the tool. The server never loads it, and the Docker image's runtime stage installs production dependencies only.
 - **Kept exactly as today:**
   - the S3 key layout and file names, including the leader naming convention and `-base2`,
   - FFG index filtering (variants and Token-typed entries skipped) and the FFG-to-swudb leader face swap,
@@ -208,19 +209,16 @@ Full runs don't depend on the saved counts, so they also catch what the checks c
 
 So the restriction comes from where the workflow lives and from what a run is allowed to do:
 
-1. **The workflow lives in forceteki-infra.** Fewer people have write access there than to forceteki, and only they can start a run.
+1. **The workflow lives in forceteki-infra, and access to that repo is the allowlist.** Only people with write access to forceteki-infra can start a run, so who can run it is managed through that repo's collaborators. Fewer people have write access there than to forceteki.
 2. **Two environments, usable only from `main`.**
    - Scheduled update and full runs use `card-images-scheduled`, and manual runs use `card-images-manual`. The workflow picks one by event type. The update runs' check needs no credentials and uses neither.
    - Both environments' deployment-branch rules allow only `main`.
    - Only repository admins can configure environments, and "Allow administrators to bypass configured protection rules" is turned off.
 3. **AWS trusts only those two environments.** The role's trust policy matches their OIDC subjects exactly, for example `repo:SWU-Karabast/forceteki-infra:environment:card-images-manual`. A run from another branch, from a fork, or from a workflow that doesn't use the environments can't get credentials, so it can't touch our images.
-4. **Named people for manual runs.** The first step fails any manual run unless `github.triggering_actor` is on an allowlist kept in the workflow file on `main`.
-   - `triggering_actor` is whoever started this run or re-run, so someone off the list can't re-run a listed person's run.
-   - Scheduled runs skip this check, since their actor is whoever last touched the schedule.
-5. **Optional: second-admin sign-off.**
-   - Required reviewers on `card-images-manual` (up to 6 people or teams), with "Prevent self-review" on, make every manual run wait for approval from a different admin.
-   - Scheduled runs use the other environment, so they're unaffected, and switching sign-off on or off is a settings change, not a code change.
-   - With few admins this could hold up an urgent fix, so we suggest leaving it off to start.
+4. **Second-admin sign-off is not turned on, but can be.**
+   - Required reviewers on `card-images-manual` (up to 6 people or teams), with "Prevent self-review" on, would make every manual run wait for approval from a different admin.
+   - With few admins that could hold up an urgent fix, so it stays off for now.
+   - Scheduled runs use the other environment, so turning it on later is a settings change that leaves them unaffected, not a code change.
 
 **What this does not stop:**
 
@@ -230,7 +228,8 @@ So the restriction comes from where the workflow lives and from what a run is al
 
 **Options we didn't choose:**
 
-- **Hosting the workflow in forceteki** with the same environments and allowlist. It works the same way, but more people have write access there.
+- **Hosting the workflow in forceteki.** More people have write access there, so it would need an allowlist of named people checked inside the workflow (`github.triggering_actor`).
+- **An allowlist inside the workflow.** It isn't needed while write access to forceteki-infra is limited to the people who should be able to run it.
 - **Required reviewers on a single environment.** Protection rules apply to every job that uses the environment, so scheduled runs would also wait for approval.
 
 **Two notes:**
@@ -253,13 +252,13 @@ The tool works on a developer's machine the way the Python script does, for back
 
 ## 10. Recovery
 
-**S3 versioning** is turned on for `karabast-data`, with a lifecycle rule that deletes old versions after about 90 days. Every overwritten file stays recoverable for that long. Once turned on, versioning can be suspended but never fully removed.
+**S3 versioning is an open decision (section 17).** If it is turned on for `karabast-data`, with a lifecycle rule that deletes old versions after about 90 days, every overwritten file stays recoverable for that long, and `restore` works there. Without it, wrong images are fixed by re-running the tool for those cards from swudb and FFG.
 
 | What goes wrong | What happens | How to recover |
 |---|---|---|
 | A run stops partway | Unfinished cards still look unprocessed, and the index isn't saved | The next run redoes them |
-| The index is wrong or mangled | The server rejects it, keeps its last good copy, and posts a Discord alert | The next run rebuilds it, or start one by hand; or restore the previous version |
-| Wrong images are uploaded (a bad correction or an operator mistake) | Visible on the site | `restore` the card or set to its versions from before the mistake |
+| The index is wrong or mangled | The server rejects it, keeps its last good copy, and posts a Discord alert | The next run rebuilds it, or start one by hand; with versioning, restoring the previous version also works |
+| Wrong images are uploaded (a bad correction or an operator mistake) | Visible on the site | With versioning, `restore` the card or set to its versions from before the mistake. Without it, re-run the tool for those cards; a hand correction whose original isn't on swudb has to be redone by hand |
 | Two runs mix one card's files | `verify` lists the card | Re-run that card |
 | A file is uploaded by hand without labels | A main file is treated as unprocessed; a locale file is left alone | Re-run the card with the tool, using `--pin` if it's a correction |
 
@@ -293,7 +292,7 @@ Testing moves through three places, in order: a local S3 in Docker, a second S3 
 
 1. **Dry run against production.** Run `--to check-exists` against the live bucket for every set. The plan should contain only re-encoded images: no new or missing keys and no header changes. That shows the key layout and header logic match.
 2. **Cutover.**
-   - Turn on versioning, then re-upload every set with the new tool. Every file is re-encoded anyway, and this gives every file its labels.
+   - If versioning is adopted, turn it on first. Then re-upload every set with the new tool. Every file is re-encoded anyway, and this gives every file its labels.
    - Build the indexes for the current preview sets.
    - Point the workflow at production, in dry-run mode for a few days, then let it write.
    - The re-encoded images look the same, so no cache bust is needed.
@@ -359,7 +358,7 @@ The values above are illustrative.
 
 **Client:**
 
-- The Unimplemented page shows each preview set as a full grid of revealed cards with an implemented / not-implemented marker, and progress such as "194 of 194 revealed, 150 implemented".
+- The Unimplemented page keeps its name and route. It shows each preview set as a full grid of revealed cards with an implemented / not-implemented marker, and progress such as "194 of 194 revealed, 150 implemented".
 - A filter shows all cards, only implemented cards, or only unimplemented cards.
 - Name search covers every card. Cards known only from swudb are searchable by title.
 - Unimplemented cards from released sets keep their own section.
@@ -368,13 +367,13 @@ The values above are illustrative.
 
 ## 13. Alternative considered: the game node
 
-The first version of this proposal ran the job on the game node, as a separate low-priority child process. We dropped it because Cloudflare already throttles some of the game node's swudb deck-list requests, and scanning from the same IP would make that worse. It would also have needed:
+The job could run on the game node instead, as a separate low-priority child process. We chose not to, because Cloudflare already throttles some of the game node's swudb deck-list requests, and scanning from the same IP would make that worse. It would also need:
 
-- a native image library in the server image, plus a Dockerfile change, because the image is built from a developer machine's `node_modules`,
+- a native image library among the server's runtime dependencies,
 - write access to the image bucket for the game node,
 - CPU and memory safeguards on a 2 vCPU / 4 GiB task.
 
-Its advantages were a "run now" button on our own site and no wait for the server to notice a change. Neither matters much with update runs every six hours and GitHub's run button.
+Its advantages would be a "run now" button on our own site and no wait for the server to notice a change. Neither matters much with update runs every six hours and GitHub's run button.
 
 ## 14. Infra and repo setup
 
@@ -382,9 +381,9 @@ Its advantages were a "run now" button on our own site and no wait for the serve
   - the workflow,
   - in CDK, the GitHub OIDC provider (if the account doesn't have one yet) and the role from section 7,
   - in the repo settings (admins), the two environments (only `main` may deploy to them, admin bypass off) and the Discord webhook secret.
-- **The `karabast-data` bucket:** turn on versioning, and add a lifecycle rule that deletes old versions after about 90 days.
-- **A second bucket** for stage 2 testing (section 11), set up like production: public-read, with versioning on. While testing, the workflow's role gets the same permissions on it as on `karabast-data`.
-- **forceteki:** add the S3 mock service to `docker-compose.yml`, and exclude sharp's packages (`node_modules/sharp`, `node_modules/@img`) in `.dockerignore`, so the server image doesn't carry an unused native library. The server needs no new permissions.
+- **The `karabast-data` bucket,** if versioning is adopted (section 17): turn it on, and add a lifecycle rule that deletes old versions after about 90 days.
+- **A second bucket** for stage 2 testing (section 11), set up like production: public-read, with versioning on. During the trial the workflow's role has permissions on this bucket only; production permissions are added at cutover.
+- **forceteki:** add the S3 mock service to `docker-compose.yml`. The server needs no new permissions.
 - **Both repos:** confirm that `main` requires a reviewed PR. The workflow file lives in forceteki-infra, and the code it runs comes from forceteki.
 
 ## 15. Rollout
@@ -400,7 +399,7 @@ Its advantages were a "run now" button on our own site and no wait for the serve
    It confirms that the runners aren't challenged and pins down the trust-policy strings. It also checks the two things the update runs' check and the keepalive depend on.
 2. **Port, tested against local S3** (section 5, and section 11 stage 1).
 3. **Second bucket** (section 11, stage 2). Create the bucket, set up the AWS role, environments and workflow against it, then run the comparison and a few days on the real schedule. The endpoint and new page can be built against it at the same time.
-4. **Production cutover** (section 11, stage 3). Turn on versioning, re-upload with labels, build the indexes, and point the workflow at production, dry-run first. The Python script is retired after sign-off.
+4. **Production cutover** (section 11, stage 3). Turn on versioning if it was adopted, re-upload with labels, build the indexes, and point the workflow at production, dry-run first. The Python script is retired after sign-off.
 5. **Switch the client** to the new page, then remove `get-unimplemented`.
 
 ## 16. Risks
@@ -408,21 +407,42 @@ Its advantages were a "run now" button on our own site and no wait for the serve
 | Risk | Mitigation |
 |---|---|
 | Cloudflare challenges or throttles GitHub's runners | Spike first. Update runs start with one small API call and stop there unless something changed; the only full re-check is the daily full run. If blocked, run the tool by hand as today; the indexes and the new page still work |
-| swudb changes or removes its API | Strict response validation; fall back to image probing; the run summary and Discord show it |
+| swudb changes or removes its API | Strict response validation, with a clear error naming the failed call or changed field in the run summary and on Discord; fall back to image probing until the tool is fixed |
 | swudb changes its image URLs | The run fails visibly; the tool is fixed and re-run |
-| Someone runs the workflow without permission | Section 8: workflow in forceteki-infra, `main`-only environments, AWS trust pinned to them, named allowlist, optional second-admin sign-off |
+| Someone runs the workflow without permission | Section 8: only people with write access to forceteki-infra can run it, `main`-only environments, AWS trust pinned to them; second-admin sign-off can be turned on if needed |
 | GitHub delays or drops a scheduled run | The next run catches up; runs are idempotent |
 | GitHub switches the schedule off after 60 days without activity in forceteki-infra | The workflow keeps itself enabled through GitHub's API; the spike confirms this |
 | An update run's check misses a change: a swapped image, a new translation, or lost saved counts | The daily full run doesn't depend on the check |
 | A scheduled run overwrites a hand correction | Pinned cards are skipped |
-| An index is wrong or corrupted | The server rejects it and keeps its last good copy; the next run rebuilds it; versioning can restore it |
+| An index is wrong or corrupted | The server rejects it and keeps its last good copy; the next run rebuilds it; with versioning, restoring it also works |
 | Two runs mix one card's files | `verify` finds it and a re-run fixes it; an optional lock can prevent it |
 | The port changes image output | A local side-by-side comparison, a full trial in a second bucket, and a dry run against production before cutover |
 
-## 17. Decisions for the leads
+## 17. Open decision: S3 versioning for `karabast-data`
 
-1. Who goes on the manual-run allowlist?
-2. Second-admin sign-off: turn it on now, or leave it available but off (suggested)?
-3. Turn on S3 versioning for `karabast-data`? It can be suspended later but never fully removed.
-4. Use swudb's undocumented API for discovery and names, with image probing as the fallback, or probe images only?
-5. Rename the page, for example to "Card status"?
+Whether to turn on S3 versioning for the production image bucket is still undecided. Everything else in this design works either way. The staging bucket has versioning regardless, so `restore` gets built and tested.
+
+**What it buys: an exact, fast undo of any overwrite.**
+
+- Wrong images from a bad hand correction, an operator mistake or a pipeline bug can be put back with `restore`, for one card or a whole set.
+- The cutover re-uploads every card image once. If the new tool's output turns out wrong, `restore --before <cutover time>` puts every set back exactly as it was.
+- A bad index can be restored, though a rebuild from the images works without versioning too.
+
+**What happens without it.**
+
+- The index doesn't need it: a run can always rebuild it from the images.
+- Most card images can be recreated by re-running the tool from swudb and FFG. That is slower, and not byte-identical.
+- A broken cutover can be undone with the Python script's local cache, but only until the script is retired (FE3 in the plan).
+- Lost for good: a hand-corrected image whose original isn't on swudb, and any image swudb has since changed or removed.
+
+**Cost.** Turning versioning on is free; the old copies it keeps are what cost money.
+
+- The card images are about 1 GB (about 300 KB per card across five languages).
+- The cutover's re-upload keeps one old copy of all of them for 90 days: about $0.02 a month, about $0.07 in total.
+- Ordinary use adds a few megabytes. Expiring old versions is free, and rollbacks cost only request charges.
+
+**If adopted:**
+
+- Turn it on before the cutover's re-upload.
+- Apply the 90-day expiry rule to the whole bucket, not just `cards/`. Versioning covers every prefix, and anything else in the bucket that gets overwritten (`ui/`, `game/`) would otherwise keep its old copies forever.
+- Once turned on, versioning can be suspended but never fully removed.
