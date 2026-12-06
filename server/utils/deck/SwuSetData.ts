@@ -47,6 +47,14 @@ export function isReleased(set: ISwuSet): boolean {
     return set.releaseStage === ReleaseStage.Released;
 }
 
+/**
+ * True if the set is in preview: the next set to release, or one previewing further out. The
+ * card-image workflow checks swudb for newly revealed cards in these sets.
+ */
+export function isInPreview(set: ISwuSet): boolean {
+    return set.releaseStage === ReleaseStage.Next || set.releaseStage === ReleaseStage.Future;
+}
+
 export interface INonRotatingSet extends ISwuSet {
     legalFormats: Set<SwuGameFormat>;
 }

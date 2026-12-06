@@ -315,7 +315,7 @@ On the server side, the index fetching, the checks and the endpoint are tested w
 - the format matches,
 - the set code matches,
 - card numbers are unique and in range,
-- it lists no fewer cards than the last good copy, since the pipeline never deletes images, unless the run that built it was explicitly told to allow removals.
+- it still lists every card the last good copy listed, since the pipeline never deletes images, unless the run that built it was explicitly told to allow removals.
 
 A valid index replaces the server's copy. An invalid one is ignored: the server keeps its last good copy and posts one Discord alert per bad version to the existing error channel.
 

@@ -56,17 +56,20 @@ Both the tool (which writes) and the server (which reads) use these, so layout a
 
 - `server/utils/cardImages/CardImageKeys.ts`
   - The S3 key layout: `cards/{SET}/{locale}/{format}/{size}/{stem}.webp`, token keys `cards/_tokens/{locale}/{format}/{id}.webp`, and the index key `cards/{SET}/index.json`.
-  - File stems `NNN`, `NNN-base` and `NNN-base2`.
+  - File stems `NNN`, `NNN-base` and `NNN-base2`, chosen by the enum `CardImageFace`.
   - Enums `CardImageLocale`, `CardImageFormat` and `CardImageSize`.
+  - `cardMainFileLocation` / `cardMainFileKey`: the card's English, standard, large image. For a two-landscape-face leader that is `NNN-base`.
+  - `parseCardImageKey`: turns a listed key back into its parts, and rejects anything that isn't written exactly as the builder writes it.
 - `server/utils/cardImages/CardImageLabels.ts`
-  - Label keys (S3 metadata), such as `kb-source`, `kb-source-etag`, `kb-card-name`, `kb-orientation`, `kb-pinned` and `kb-processing-version`.
-  - The enum `CardImageSource`: swudb, FFG, FFG English, English copy, manual.
-  - A zod schema to read and write labels.
+  - Label keys (S3 metadata): `kb-source`, `kb-source-etag`, `kb-processing-version` on every image, plus `kb-card-name`, `kb-orientation` and `kb-pinned` on a card's main file.
+  - The enums `CardImageSource` (swudb, FFG, FFG English, English copy, manual) and `CardImageOrientation`.
+  - Read and write functions backed by zod schemas. Reading returns `null` for missing or malformed labels, such as on a file uploaded in the AWS console.
   - The processing version lets a deliberate change to image settings find files made with older settings.
   - S3 metadata values must be ASCII, so card names are URI-encoded (Chirrut Îmwe, for example).
 - `server/utils/cardImages/CardStatusIndex.ts`
-  - The index schema (zod).
-  - `validateIndex(index, { set, lastGood, allowRemovals })` with the checks from design §12: format, set code, unique numbers in range, and no fewer cards than the last good copy unless removals were allowed.
+  - The index schema (zod). Cards are a list, so a duplicate number can be caught, and the index records whether the run that built it allowed removals (`removalsAllowed`).
+  - `checkCardStatusIndex(index, { setCode, lastGood })` and `parseCardStatusIndex(text, …)` run the checks from design §12: format, set code, each card number once and within the set's scan limit, and every card the last good copy listed still listed unless the index allows removals.
+  - A rejection names its problem (an enum) and gives a message saying what was wrong, for the server's Discord alert.
 - `server/utils/cardImages/CardImageSetConfig.ts`: the Python script's per-set table.
   - Scan limits: 265 by default, TS26 100, IBH 110, HMW 272, IC27 200.
   - Leader probing: numbers up to 30, plus IBH #53.
@@ -74,9 +77,9 @@ Both the tool (which writes) and the server (which reads) use these, so layout a
   - swudb number widths: TS26 tries 2 digits then 1; everything else uses 3.
 - `server/utils/deck/SwuSetData.ts`: `isInPreview(set)` (stage `Next` or `Future`) next to the existing `isReleased`.
 
-**Tests** in `test/server/utils/cardImages/`:
-- key layout, including leader stems and tokens;
-- labels round-trip, including non-ASCII names;
+**Tests** in `test/server/utils/cardImages/`, plus `test/server/utils/deck/SwuSetData.spec.ts` for `isInPreview`:
+- key layout, including leader stems and tokens, and parsing keys back;
+- labels round-trip, including non-ASCII names and malformed labels;
 - every index-check outcome;
 - set config lookups;
 - `isInPreview`.
@@ -177,7 +180,7 @@ This can be built alongside BE2 and BE3.
 This can run alongside BE5 once BE2 is in.
 
 - `index/IndexMaintainer.ts` implements design §6:
-  - load the index, rebuilding it if it's missing or fails `validateIndex`;
+  - load the index, rebuilding it if it's missing or fails `checkCardStatusIndex`;
   - catch up by listing the set's main-file folder, then reading labels only for main files that are new or newer than their entry;
   - save only if something changed, with `Cache-Control: no-cache`.
 - Locale-file rules:
@@ -239,7 +242,7 @@ This can be built alongside the whole of track A.
   - One fetch at a time per set.
   - Conditional GET through the server's `IHttpClient`:
     - 304 → keep the copy and reset its age;
-    - 200 → run `validateIndex`, then accept it, or keep the last good copy and post one alert per rejected ETag;
+    - 200 → run `parseCardStatusIndex`, then accept it, or keep the last good copy and post one alert per rejected ETag;
     - network error → keep the last good copy and log a warning.
 - `server/utils/cardStatus/CardStatusService.ts`
   - Builds the response from design §12.
