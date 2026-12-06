@@ -150,7 +150,7 @@ const mockCards = [
         types: ['unit'],
         setId: {
             set: 'SKY',
-            number: 67 // TODO: spoiler image is low resolution, could be 87
+            number: 67
         },
         unique: true,
         arena: 'ground',
@@ -169,7 +169,7 @@ const mockCards = [
         types: ['unit'],
         setId: {
             set: 'SKY',
-            number: 98 // TODO: spoiler image is low resolution, could be 96
+            number: 98
         },
         unique: true,
         arena: 'ground',
