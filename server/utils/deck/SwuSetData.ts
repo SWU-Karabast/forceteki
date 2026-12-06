@@ -12,13 +12,15 @@ export enum SwuSetId {
     TS26 = 'ts26',
     ASH = 'ash',
     HMW = 'hmw',
-    IC27 = 'ic27'
+    IC27 = 'ic27',
+    SKY = 'sky'
 }
 
 export enum BlockId {
     Zero = '0',
     A = 'A',
-    B = 'B'
+    B = 'B',
+    C = 'C'
 }
 
 /**
@@ -89,6 +91,12 @@ export const rotationBlocks: IRotationBlock[] = [
             { id: SwuSetId.ASH, releaseStage: ReleaseStage.Released, mainline: true },
             { id: SwuSetId.HMW, releaseStage: ReleaseStage.Released, mainline: true },
             { id: SwuSetId.IC27, releaseStage: ReleaseStage.Released, mainline: false }
+        ]
+    },
+    {
+        id: BlockId.C,
+        sets: [
+            { id: SwuSetId.SKY, releaseStage: ReleaseStage.Next, mainline: true }
         ]
     },
 ];
