@@ -23,7 +23,7 @@ const forcetekiPlugin = {
 
 export default tseslint.config(
     {
-        ignores: ["build/**", "legacy_jigoku/**", "node_modules/**"],
+        ignores: ["build/**", "legacy_jigoku/**", "node_modules/**", "swupgn/dist/**", "swupgn/build-test/**", "swupgn/src/generated/**"],
     },
     {
         files: ["**/*.js", "**/*.ts"],
