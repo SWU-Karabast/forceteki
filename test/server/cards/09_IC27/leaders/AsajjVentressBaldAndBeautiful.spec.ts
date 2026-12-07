@@ -122,6 +122,75 @@ describe('Asajj Ventress, Bald and Beautiful', function () {
             });
         });
 
+        describe('Asajj\'s undeployed ability, when Asajj Ventress, Death From Above replaces the attacker', function () {
+            const attackPrompt = 'Attack with a unit. After completing this attack, if the attacker survived, you may ready a resource.';
+
+            it('should ready a resource if the new attacker survived', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'asajj-ventress#bald-and-beautiful',
+                        hand: ['asajj-ventress#death-from-above'],
+                        groundArena: ['battlefield-marine'],
+                        resources: 8
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.asajjVentressBaldAndBeautiful);
+                context.player1.clickPrompt(attackPrompt);
+                context.player1.clickCard(context.battlefieldMarine);
+                context.player1.clickCard(context.p2Base);
+                context.player1.clickPrompt('Trigger');
+
+                expect(context.battlefieldMarine).toBeInZone('hand');
+                expect(context.asajjVentressDeathFromAbove).toBeInZone('groundArena');
+                expect(context.p2Base.damage).toBe(5);
+                expect(context.player1.exhaustedResourceCount).toBe(5);
+
+                expect(context.player1).toHavePrompt('Choose a player to ready a resource');
+                expect(context.player1).toHaveExactPromptButtons(['You', 'Opponent', 'Pass']);
+                context.player1.clickPrompt('You');
+
+                expect(context.player1.exhaustedResourceCount).toBe(4);
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('should not ready a resource if the new attacker was defeated', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'asajj-ventress#bald-and-beautiful',
+                        hand: ['asajj-ventress#death-from-above'],
+                        groundArena: ['asajj-ventress#death-from-above', 'battlefield-marine'],
+                        resources: 8
+                    }
+                });
+
+                const { context } = contextRef;
+                const [inHand] = context.player1.findCardsByName('asajj-ventress#death-from-above', 'hand');
+                const [inPlay] = context.player1.findCardsByName('asajj-ventress#death-from-above', 'groundArena');
+
+                context.player1.clickCard(context.asajjVentressBaldAndBeautiful);
+                context.player1.clickPrompt(attackPrompt);
+                context.player1.clickCard(context.battlefieldMarine);
+                context.player1.clickCard(context.p2Base);
+                context.player1.clickPrompt('Trigger');
+
+                // the unique rule: defeat the copy that just became the attacker
+                expect(context.player1).toHavePrompt('Choose which copy of Asajj Ventress, Death From Above to defeat');
+                context.player1.clickCard(inHand);
+
+                expect(inHand).toBeInZone('discard');
+                expect(inPlay).toBeInZone('groundArena');
+                expect(context.battlefieldMarine).toBeInZone('hand');
+                expect(context.p2Base.damage).toBe(0);
+                expect(context.player1.exhaustedResourceCount).toBe(5);
+                expect(context.player2).toBeActivePlayer();
+            });
+        });
+
         describe('Asajj\'s undeployed ability', function () {
             beforeEach(function () {
                 return contextRef.setupTestAsync({
