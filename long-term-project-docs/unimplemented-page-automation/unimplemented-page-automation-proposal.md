@@ -66,7 +66,7 @@ One request per set therefore tells us every revealed card, its name, both image
 - when a call fails or the shape changes, reports a clear error that says which call failed or which field changed, in the run summary and on Discord;
 - falls back to probing image URLs, the way the Python script does, so reveals are still picked up until the tool is fixed.
 
-**Not yet verified:** whether Cloudflare treats GitHub's runners the way it treats a home connection. The first rollout step checks this.
+**Checked from GitHub's runners on 2026-12-07** (plan I0): Cloudflare let them through as it does a home connection. The API answered JSON, images answered 200 and then 304 to conditional requests, and a burst of 40 images per runner, 4 at a time, was never challenged or throttled.
 
 ## 4. Configuration
 
@@ -180,7 +180,7 @@ Full runs don't depend on the saved counts, so they also catch what the checks c
 - **The full run** once a day at 09:07 UTC, which is 4:07 AM Eastern Standard Time.
 - **Daylight saving.** GitHub's schedules are UTC-only and ignore daylight saving, so from March to November every run lands an hour later in Eastern time.
 - **Delays.** GitHub can delay scheduled runs, and drop some under load, especially at the start of every hour; hence the odd minutes. A late or dropped run is caught up by the next one.
-- **Keepalive.** In a public repository, GitHub switches scheduled workflows off after 60 days without repository activity, and forceteki-infra changes rarely. The workflow therefore includes a step that keeps itself enabled through GitHub's API. The spike confirms this works.
+- **Keepalive.** In a public repository, GitHub switches scheduled workflows off after 60 days without repository activity, and forceteki-infra changes rarely. The workflow therefore includes a step that keeps itself enabled through GitHub's API. The spike showed that `GITHUB_TOKEN` can make that call (204). Whether it resets the 60-day timer can't be seen from one run, so the first quiet stretch will show it.
 
 **Request budget.**
 
@@ -235,7 +235,7 @@ So the restriction comes from where the workflow lives and from what a run is al
 **Two notes:**
 
 - Environment protection rules are ignored if a public repo is made private on the free plan. forceteki-infra is public today.
-- GitHub gives repositories created after July 15, 2026 a different default OIDC subject format. Ours are older, but the spike confirms the exact subject before the trust policy is written.
+- GitHub gives repositories created after July 15, 2026 a different default OIDC subject format. Ours are older, and the spike confirmed the default format: `repo:SWU-Karabast/forceteki-infra:environment:<name>`.
 
 ## 9. Running it locally
 
@@ -406,12 +406,12 @@ Its advantages would be a "run now" button on our own site and no wait for the s
 
 | Risk | Mitigation |
 |---|---|
-| Cloudflare challenges or throttles GitHub's runners | Spike first. Update runs start with one small API call and stop there unless something changed; the only full re-check is the daily full run. If blocked, run the tool by hand as today; the indexes and the new page still work |
+| Cloudflare challenges or throttles GitHub's runners | The spike (2026-12-07) saw no challenge or throttling from three runners, a burst included; that is one sample, so the rest stays. Update runs start with one small API call and stop there unless something changed; the only full re-check is the daily full run. If blocked, run the tool by hand as today; the indexes and the new page still work |
 | swudb changes or removes its API | Strict response validation, with a clear error naming the failed call or changed field in the run summary and on Discord; fall back to image probing until the tool is fixed |
 | swudb changes its image URLs | The run fails visibly; the tool is fixed and re-run |
 | Someone runs the workflow without permission | Section 8: only people with write access to forceteki-infra can run it, `main`-only environments, AWS trust pinned to them; second-admin sign-off can be turned on if needed |
 | GitHub delays or drops a scheduled run | The next run catches up; runs are idempotent |
-| GitHub switches the schedule off after 60 days without activity in forceteki-infra | The workflow keeps itself enabled through GitHub's API; the spike confirms this |
+| GitHub switches the schedule off after 60 days without activity in forceteki-infra | The workflow keeps itself enabled through GitHub's API; the spike showed the call works with `GITHUB_TOKEN`, though not yet that it resets the timer. If it doesn't, re-enable by hand or add a scheduled commit |
 | An update run's check misses a change: a swapped image, a new translation, or lost saved counts | The daily full run doesn't depend on the check |
 | A scheduled run overwrites a hand correction | Pinned cards are skipped |
 | An index is wrong or corrupted | The server rejects it and keeps its last good copy; the next run rebuilds it; with versioning, restoring it also works |
