@@ -9,7 +9,7 @@ This file tracks the status of the work in [unimplemented-page-automation-plan.m
 - Record a decision in [Decisions](#decisions) when it settles, and update the design or plan in the same PR.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-12-07. BE1 merged with these docs in #3239. BE2, BE3 and BE4 are in progress together, as one PR, on `ammayberry1/unimplemented-tool-foundation`.
+**Last updated:** 2026-12-07. BE1 merged with these docs in #3239. BE2, BE3 and BE4 are in review together, as one PR, in #3246.
 
 ## Gates
 
@@ -30,9 +30,9 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 | ID | Repo | What | Waiting on | State | Owner | PR | Updated |
 |---|---|---|---|---|---|---|---|
 | BE1 | forceteki | Shared definitions | — | ✅ | AMMayberry1 | #3239 | 2026-12-06 |
-| BE2 | forceteki | Tool skeleton, storage, local S3 | — | **in progress** (one PR with BE3 and BE4) | AMMayberry1 | — | 2026-12-07 |
-| BE3 | forceteki | swudb and FFG clients | — | **in progress** (one PR with BE2 and BE4) | AMMayberry1 | — | 2026-12-07 |
-| BE4 | forceteki | Image processing | — | **in progress** (one PR with BE2 and BE3) | AMMayberry1 | — | 2026-12-07 |
+| BE2 | forceteki | Tool skeleton, storage, local S3 | — | **in review** (one PR with BE3 and BE4) | AMMayberry1 | #3246 | 2026-12-07 |
+| BE3 | forceteki | swudb and FFG clients | — | **in review** (one PR with BE2 and BE4) | AMMayberry1 | #3246 | 2026-12-07 |
+| BE4 | forceteki | Image processing | — | **in review** (one PR with BE2 and BE3) | AMMayberry1 | #3246 | 2026-12-07 |
 | BE5 | forceteki | Stage pipeline at parity with Python | BE2, BE3, BE4 | ⬜ | — | — | 2026-12-06 |
 | BE6 | forceteki | Labels, index upkeep, maintenance commands | BE2 | ⬜ | — | — | 2026-12-06 |
 | BE7 | forceteki | Update runs and full runs | BE3, BE5, BE6 | ⬜ | — | — | 2026-12-06 |
