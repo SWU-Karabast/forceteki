@@ -1050,6 +1050,66 @@ setup cannot reach, and two of the game-timer area's rows had been waived for wa
 - The plan's fragility register lists the seam, with the timer configuration it mirrors and the card interactions the
   two specs rely on. 1308 → 1311 non-game specs.
 
+### Undo in live games — steps a to c (2026-12-02 to 2026-12-07)
+
+On branch `ammayberry1/gameserver-undo-tests`.
+
+- *a (2026-12-02):* read the undo code (the policy each lobby runs, `rollbackToSnapshot` and when it asks, the request
+  prompt, what each player is shown, the bookkeeping that survives a rollback, undo past the end of a game) and the local
+  security documents, and wrote the area's plan (rows U1 to U19). The owner took three decisions: a public custom
+  lobby's owner may keep turning undo confirmation off; `updateSetting` is refused while a game is running; a refused
+  undo gets the rejection event. The step found a security item, held privately.
+- *b (2026-12-02):* the scripted game (`harness.startScriptedGameAsync`), which was split out and merged first with
+  action timers added (the game-timer follow-up above, #3232); the undo driver on `TestClient` (`phaseUndoAsync`,
+  `answerUndoRequestAsync`, `availableUndo`); `IAvailableSnapshotsState` and `UndoRequestAnswer`; and the `undo/` area,
+  with its first three specs.
+- *Merged with `main` (2026-12-07):* after #3232, eight files conflicted, all over the scripted game: the branch's early
+  copy (an `undoMode` argument, and its own `IScriptedGameOptions` in the harness) gave way to `main`'s, and the branch's
+  `availableUndo` reader and its check in the scripted game's spec were kept beside `main`'s `cardNamed` and timer spec.
+- *c (2026-12-07):* `UndoPolicy`, `UndoRequests` and `UndoPastTheEnd` (23 undo specs), on scripted games where a board
+  matters and on live games for the policy, the rematch and the first undo at a game's first action. Three harness
+  additions: `startLobbyGameAsync`, the player to give the initiative to in `playThroughSetupAsync`, and
+  `TestClient.unitsInPlayOf`. Throwaway probes settled what each player is shown at each point before the specs were
+  written, and found open finding #23 (an undo to the start of the regroup phase is announced with the current round
+  rather than the round it went back to), that an undo with nothing to undo still asks the opponent once the free undo
+  is spent (row U15, for step d), and two security items, held privately. Fourteen deliberate breaks each failed at least
+  one spec. The coverage run found no unlisted gap; the plan lists what it did not reach. U13's best-of-three half went to
+  the best-of-three area, since a scripted game is always best of one. 1394 → 1416 non-game specs.
+
+### Undo in live games step d — resolve what it found (2026-12-07)
+
+Committed in one commit with step c's specs, which share their files; each fix's specs were run against the code before
+its change (and failed):
+
+- **A refused undo gets the rejection event** (decision 3, row U15). `Lobby.onGameMessage` reads what
+  `Game.rollbackToSnapshot` returns, and when it is `false` (undo off, the game over, nothing to undo, the player's
+  requests blocked) sends the sender `commandRejected` with `notAllowed`, logs the warning, and sends no game state.
+  `Game.rollbackToSnapshot` refuses an undo with nothing to undo before it decides whether to ask:
+  `SnapshotManager.getRollbackInformation` now returns the snapshot the rollback would go back to
+  (`ICanRollBackResult.snapshot`), and a missing one used to count as needing approval, so in request mode the opponent
+  was asked to allow an undo of nothing, the free undo unspent or not (step c had seen it only once the free undo was
+  spent). Specs: nothing to undo (a new one in `UndoRequests`, *a player's free undo*), requests blocked and the game
+  over (the `TODO`s in `UndoRequests` and `UndoPastTheEnd`). Without the event all three fail; without the early refusal
+  the first does, its opponent shown a request.
+- **The lobby settings are refused while a game is in progress** (decision 2, row U19). `updateSetting` refuses both
+  settings with `notAllowed` while the lobby's game has not ended, and accepts them again once it has. It was first
+  applied to the undo setting alone, since the spectators setting takes effect at once (a registered spectator is
+  refused when they connect); the owner confirmed both, as the client offers neither during a game (`DeckSelectionCard`
+  on the `SetUp` screen is the only place it sends `updateSetting`). Specs: the undo setting in `UndoPolicy`, the
+  spectators setting in `protocol/CommandRejections`. The lobby area's `SpectatorConnections` spec, which turned
+  spectators off during a game, now does it between a rematch's games, where the lobby still counts as having a game
+  for a spectator (open finding #15).
+- **Open finding #23.** The chat line for an undo to the start of a phase names the round of the snapshot it goes back to
+  (`ICanRollBackResult.snapshot.roundNumber`), not the round the game is in. `UndoPolicy`'s regroup-phase spec asserts
+  "(round 1)"; before the fix it read "(round 2)".
+- **Dead code removed:** `UndoLimit`'s `reset` and `isPerGameLimit`. `Game.setUndoConfirmationRequired` and
+  `SnapshotManager.setUndoConfirmationRequired`, which step c listed as dead, stay: the engine's test harness
+  (`GameStateBuilder`) calls them to put a game it has just built into request mode (`enableConfirmationToUndo`, which
+  the engine's undo scenarios set). Step c's coverage run was over the non-game specs only. A comment on the method now says who calls it.
+
+The repeated coverage run found no unlisted gap (the plan lists what moved). The engine's undo scenarios pass (207
+specs). 1416 → 1419 non-game specs.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)
@@ -1734,3 +1794,12 @@ The numbers are the plan's *Open findings* numbers.
     player to pass stayed active into the resource step, so their timer ran on from their last action. The owner's rule:
     both players' turn timers restart at that step. Raised by the independent review. *Fixed:* the regroup phase stops
     both timers before the resource step (main time kept); covered in `ActionTimer` (row T2).
+
+23. **The chat named the wrong round after an undo to the start of the regroup phase — fixed in the undo area's step d
+    (2026-12-07).** An undo to the start of a phase is announced as "… has rolled back to the start of the {phase} phase
+    (round {n})", and `Game.rollbackToSnapshot` filled in `n` from the round the game was in when the undo was made, not
+    the round of the phase it went back to. "Advanced Undo" (`CurrentGameTab`) sends the regroup phase with no offset,
+    meaning the most recent one, which from the next round's action phase is the previous round's: so the chat said
+    "(round 2)" for an undo to round 1's regroup phase. An undo to the action phase named its round correctly, being in
+    the same round. Found by the undo area's step c. *Fixed:* the line names the round of the snapshot the undo goes back
+    to; covered in `UndoPolicy` (*free undo*, row U11).
