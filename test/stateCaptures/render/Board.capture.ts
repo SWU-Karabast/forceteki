@@ -15,6 +15,8 @@ describe('Render captures: board', function() {
                 leader: { card: 'leia-organa#alliance-general', deployed: true },
                 base: { card: 'nevarro-city', damage: 7 },
                 resources: { readyCount: 3, exhaustedCount: 3 },
+                // a card removed from the game (purged)
+                outsideTheGame: ['yoda#old-master'],
             };
             await contextRef.setupTestAsync({
                 phase: 'action',

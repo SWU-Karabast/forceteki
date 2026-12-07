@@ -30,24 +30,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "111",
-                  "ownerId": "111",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-1",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -218,24 +201,7 @@
                   "unselectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "222",
-                  "ownerId": "222",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-2",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -404,24 +370,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "111",
-                  "ownerId": "111",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-1",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -587,24 +536,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "222",
-                  "ownerId": "222",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-2",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -771,24 +703,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "111",
-                  "ownerId": "111",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-1",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -959,24 +874,7 @@
                   "unselectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "222",
-                  "ownerId": "222",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-2",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -1141,24 +1039,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "111",
-                  "ownerId": "111",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-1",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -1324,24 +1205,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "222",
-                  "ownerId": "222",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-2",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -1558,24 +1422,7 @@
                   "unselectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "111",
-                  "ownerId": "111",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-1",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -1706,24 +1553,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "222",
-                  "ownerId": "222",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-2",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -1866,24 +1696,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "111",
-                  "ownerId": "111",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-1",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [],
               "groundArena": [],
@@ -2025,24 +1838,7 @@
                   "selectable": false
                 }
               ],
-              "outsideTheGame": [
-                {
-                  "id": "4571900905",
-                  "setId": {
-                    "set": "LOF"
-                  },
-                  "controllerId": "222",
-                  "ownerId": "222",
-                  "aspects": [],
-                  "zone": "outsideTheGame",
-                  "name": "The Force",
-                  "type": "tokenCard",
-                  "uuid": "Card-the-force-2",
-                  "printedType": "tokenCard",
-                  "isBlanked": false,
-                  "selectable": false
-                }
-              ],
+              "outsideTheGame": [],
               "capturedZone": [],
               "resources": [
                 {

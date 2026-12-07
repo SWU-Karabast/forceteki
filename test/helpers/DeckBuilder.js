@@ -9,7 +9,7 @@ const { Deck } = require('../../server/utils/deck/Deck.js');
 // defaults to fill in with if not explicitly provided by the test case
 const defaultLeader = { 1: 'darth-vader#dark-lord-of-the-sith', 2: 'luke-skywalker#faithful-friend' };
 const defaultBase = { 1: 'kestro-city', 2: 'administrators-tower' };
-const playerCardProperties = ['groundArena', 'spaceArena', 'hand', 'resources', 'deck', 'discard', 'leader', 'secondLeader', 'base', 'opponentAttachedUpgrades', 'unitsCapturedByOpponent'];
+const playerCardProperties = ['groundArena', 'spaceArena', 'hand', 'resources', 'deck', 'discard', 'outsideTheGame', 'leader', 'secondLeader', 'base', 'opponentAttachedUpgrades', 'unitsCapturedByOpponent'];
 const deckFillerCard = 'underworld-thug';
 const defaultResourceCount = 20;
 const defaultDeckSize = 8; // buffer decks to prevent re-shuffling
@@ -151,10 +151,13 @@ class DeckBuilder {
 
         /**
          * Create the deck from cards in test - deck consists of cards in decks,
-         * hand and discard
+         * hand, discard and outside the game
          */
         if (playerCards.discard) {
             deckCards.push(...playerCards.discard);
+        }
+        if (playerCards.outsideTheGame) {
+            deckCards.push(...playerCards.outsideTheGame);
         }
         if (playerCards.hand) {
             deckCards.push(...playerCards.hand);

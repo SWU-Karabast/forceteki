@@ -127,6 +127,15 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         return this._outsideTheGameZone;
     }
 
+    /**
+     * The cards this player owns that have been removed from the game (purged). The outside-the-game zone also holds
+     * tokens (the spent Force token, and tokens that left play waiting for the end-of-round cleanup), which no longer
+     * exist in the game, so they are left out.
+     */
+    public get purgedCards(): Card[] {
+        return this.outsideTheGameZone.cards.filter((card) => !card.isToken());
+    }
+
     @stateRef() private accessor _baseZone: BaseZone | null = null;
     public get baseZone(): BaseZone | null {
         return this._baseZone;
@@ -1207,7 +1216,7 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         const summary = {
             cardPiles: {
                 hand: this.getSummaryForZone(ZoneName.Hand, activePlayer),
-                outsideTheGame: this.getSummaryForZone(ZoneName.OutsideTheGame, activePlayer),
+                outsideTheGame: this.purgedCards.map((card) => card.getSummary(activePlayer)),
                 capturedZone: this.getSummaryForZone(ZoneName.Capture, activePlayer),
                 resources: this.getSummaryForZone(ZoneName.Resource, activePlayer),
                 groundArena: this.getSummaryForZone(ZoneName.GroundArena, activePlayer),
@@ -1333,6 +1342,12 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             // Discard pile, top card first to match the test setup format (the zone stores the top card last)
             if (this.discardZone.count > 0) {
                 state.discard = [...this.discardZone.cards].reverse().map((card) => card.internalName);
+            }
+
+            // Cards removed from the game
+            const purgedCards = this.purgedCards;
+            if (purgedCards.length > 0) {
+                state.outsideTheGame = purgedCards.map((card) => card.internalName);
             }
 
             // Deck, top card first. A short deck is listed completely, otherwise only a few cards from the top and the bottom

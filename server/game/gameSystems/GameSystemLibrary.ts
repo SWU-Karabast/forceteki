@@ -155,6 +155,10 @@ import type { IRandomSelectionSystemProperties } from './RandomSelectionSystem';
 import { RandomSelectionSystem } from './RandomSelectionSystem';
 import type { IDiscloseAspectsProperties } from './DiscloseAspectsSystem';
 import { DiscloseAspectsSystem } from './DiscloseAspectsSystem';
+import type { IInheritProperties } from './InheritSystem';
+import { InheritSystem } from './InheritSystem';
+import type { IPurgeProperties } from './PurgeSystem';
+import { PurgeSystem } from './PurgeSystem';
 import { AllCardsForPlayerLastingEffectSystem, type IAllCardsForPlayerLastingEffectProperties } from './AllCardsForPlayerLastingEffectSystem';
 import type { IWinGameProperties } from './WinGameSystem';
 import { WinGameSystem } from './WinGameSystem';
@@ -536,6 +540,21 @@ export function returnToHand<TContext extends AbilityContext = AbilityContext>(p
 
 export function disclose<TContext extends AbilityContext = AbilityContext>(propertyFactory: PropsFactory<IDiscloseAspectsProperties, TContext>) {
     return new DiscloseAspectsSystem<TContext>(propertyFactory);
+}
+
+/**
+ * The player may purge another card with the given trait from their discard pile ("inherit [trait]").
+ * The resolved event carries the trait as `inheritedTrait` and the purged card as `inheritedCard`.
+ */
+export function inherit<TContext extends AbilityContext = AbilityContext>(propertyFactory: PropsFactory<IInheritProperties, TContext>) {
+    return new InheritSystem<TContext>(propertyFactory);
+}
+
+/**
+ * Purges a card (removes it from the game) from its owner's discard pile, hand or deck.
+ */
+export function purge<TContext extends AbilityContext = AbilityContext>(propertyFactory: PropsFactory<IPurgeProperties, TContext> = {}) {
+    return new PurgeSystem<TContext>(propertyFactory);
 }
 
 /**

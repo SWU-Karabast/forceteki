@@ -309,6 +309,7 @@ class GameStateBuilder {
             'spaceArena',
             'hand',
             'discard',
+            'outsideTheGame',
             'leader',
             'secondLeader',
             'base',

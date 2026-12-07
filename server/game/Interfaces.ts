@@ -498,6 +498,8 @@ export interface IPlayerSerializedState {
     groundArena?: ISafeSerializedArrayType<string | ISerializedCardState>;
     spaceArena?: ISafeSerializedArrayType<string | ISerializedCardState>;
     discard?: ISafeSerializedArrayType<string>;
+    /** Cards removed from the game (purged) */
+    outsideTheGame?: ISafeSerializedArrayType<string>;
     resources?: ISafeSerializedType<number | IResourceState> | ISafeSerializedArrayType<(string | ISerializedCardState)>;
     base?: ISafeSerializedType<string | ISerializedCardState>;
     leader?: ISafeSerializedType<string | ISerializedCardState>;

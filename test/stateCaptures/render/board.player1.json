@@ -52,18 +52,24 @@
         ],
         "outsideTheGame": [
           {
-            "id": "4571900905",
+            "id": "4405415770",
             "setId": {
-              "set": "LOF"
+              "set": "SOR",
+              "number": 45
             },
             "controllerId": "111",
             "ownerId": "111",
-            "aspects": [],
+            "aspects": [
+              "vigilance",
+              "heroism"
+            ],
             "zone": "outsideTheGame",
-            "name": "The Force",
-            "type": "tokenCard",
-            "uuid": "Card-the-force-1",
-            "printedType": "tokenCard",
+            "name": "Yoda",
+            "power": 2,
+            "hp": 4,
+            "type": "basicUnit",
+            "uuid": "Card-yoda#old-master-1",
+            "printedType": "basicUnit",
             "isBlanked": false,
             "selectable": false
           }
@@ -482,18 +488,24 @@
         ],
         "outsideTheGame": [
           {
-            "id": "4571900905",
+            "id": "4405415770",
             "setId": {
-              "set": "LOF"
+              "set": "SOR",
+              "number": 45
             },
             "controllerId": "222",
             "ownerId": "222",
-            "aspects": [],
+            "aspects": [
+              "vigilance",
+              "heroism"
+            ],
             "zone": "outsideTheGame",
-            "name": "The Force",
-            "type": "tokenCard",
-            "uuid": "Card-the-force-2",
-            "printedType": "tokenCard",
+            "name": "Yoda",
+            "power": 2,
+            "hp": 4,
+            "type": "basicUnit",
+            "uuid": "Card-yoda#old-master-2",
+            "printedType": "basicUnit",
             "isBlanked": false,
             "selectable": false
           }
