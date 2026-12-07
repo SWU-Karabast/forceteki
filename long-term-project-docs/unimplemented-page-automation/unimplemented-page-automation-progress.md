@@ -42,7 +42,7 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 | FE1 | forceteki-client | Configurable card image base URL | — | ⬜ | — | — | 2026-12-06 |
 | FE2 | forceteki-client | New page | — (builds against a mocked response) | ⬜ | — | — | 2026-12-06 |
 | FE3 | forceteki-client | Delete `images-scripts/`, update docs | Gate 3 | ⬜ | — | — | 2026-12-06 |
-| I0 | forceteki-infra | Spike workflow | — | **in review** | moyerr | (this PR) | 2026-12-07 |
+| I0 | forceteki-infra | Spike workflow | — | **in review** | moyerr | #3248 | 2026-12-07 |
 | I1 | forceteki-infra | CDK: GitHub OIDC provider, workflow role, staging bucket | — | ⬜ | moyerr | — | 2026-12-07 |
 | I2 | forceteki-infra | The workflow | BE7 (drafting can start after BE2) | ⬜ | — | — | 2026-12-06 |
 | I3 | forceteki-infra | Point the workflow at production | Gate 3 | ⬜ | — | — | 2026-12-06 |
