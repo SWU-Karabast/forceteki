@@ -40,13 +40,15 @@ export function getPlotDeployingPlayer(leaderDeployedEvent: GameEvent): Player {
  *   play using Plot (see `PassDelayPrompt`).
  *
  * @param removeTriggers takes the given triggers out of the window, as though they had never triggered
+ * @param onCardsRevealed told the cards a player reveals, as they reveal them
  * @returns true if any step was queued
  */
 export function queuePlotRevealSteps(
     game: Game,
     triggeringEvents: GameEvent[],
     triggers: TriggeredAbilityContext[],
-    removeTriggers: (triggers: TriggeredAbilityContext[]) => void
+    removeTriggers: (triggers: TriggeredAbilityContext[]) => void,
+    onCardsRevealed: (cards: Card[]) => void
 ): boolean {
     const deployingPlayers = new Set(
         triggeringEvents
@@ -58,7 +60,7 @@ export function queuePlotRevealSteps(
         const plotTriggers = triggers.filter((trigger) => trigger.ability.isPlotAbility() && trigger.player === player);
 
         if (plotTriggers.length > 0) {
-            queueRevealPrompt(game, player, plotTriggers, removeTriggers);
+            queueRevealPrompt(game, player, plotTriggers, removeTriggers, onCardsRevealed);
         } else {
             game.promptForPassDelay(player, { source: TextHelper.Plot, activePromptTitle: PlotPauseTitle });
         }
@@ -71,12 +73,11 @@ function queueRevealPrompt(
     game: Game,
     player: Player,
     plotTriggers: TriggeredAbilityContext[],
-    removeTriggers: (triggers: TriggeredAbilityContext[]) => void
+    removeTriggers: (triggers: TriggeredAbilityContext[]) => void,
+    onCardsRevealed: (cards: Card[]) => void
 ) {
-    // By title, rather than in the order the triggers were collected: that follows the order the cards' abilities last
-    // started listening, which depends on how each card has moved between zones during the game
-    const plotCards = Array.from(new Set(plotTriggers.map((trigger) => trigger.source)))
-        .sort((card1, card2) => card1.title.localeCompare(card2.title, 'en'));
+    // in the order the window lists their triggers, which the player is offered the revealed cards to play in afterwards
+    const plotCards = Array.from(new Set(plotTriggers.map((trigger) => trigger.source)));
     const source = new OngoingEffectSource(game, TextHelper.Plot);
 
     game.promptDisplayCardsForSelection(player, {
@@ -98,6 +99,7 @@ function queueRevealPrompt(
             removeTriggers(plotTriggers.filter((trigger) => !revealedCards.includes(trigger.source)));
 
             if (revealedCards.length > 0) {
+                onCardsRevealed(revealedCards);
                 revealToOpponent(game, player, revealedCards, source);
             }
         }

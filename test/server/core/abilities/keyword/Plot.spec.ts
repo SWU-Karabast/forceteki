@@ -1,3 +1,5 @@
+import { PlotRevealStatus } from '../../../../../server/game/core/Constants';
+
 describe('Plot keyword', function() {
     integration(function(contextRef) {
         describe('When a leader is deployed', function() {
@@ -512,7 +514,7 @@ describe('Plot keyword', function() {
                 context.player1.clickPrompt('Reveal All');
 
                 expect(context.player2).toHaveExactViewableDisplayPromptCards([context.sneakingSuspicion, context.dogmaticShockSquad]);
-                expect(context.getChatLogs(1)[0]).toContain('player1 reveals Dogmatic Shock Squad and Sneaking Suspicion to play using Plot');
+                expect(context.getChatLogs(1)[0]).toContain('player1 reveals Sneaking Suspicion and Dogmatic Shock Squad to play using Plot');
                 context.player2.clickDone();
 
                 expect(context.player1).toHaveExactPromptButtons(['Play Sneaking Suspicion using Plot', 'Play Dogmatic Shock Squad using Plot']);
@@ -609,6 +611,130 @@ describe('Plot keyword', function() {
                 expect(context.dogmaticShockSquad).toBeInZone('resource');
 
                 expect(context.player2).toBeActivePlayer();
+            });
+        });
+
+        describe('A card revealed to be played using Plot is sent to every participant in its controller\'s resources', function() {
+            /** What a participant is sent of resources they may not see */
+            const hiddenCards = (count: number) => Array(count).fill({ name: undefined, revealedForPlot: undefined });
+
+            const wampas = (count: number) => Array(count).fill({ name: 'Wampa', revealedForPlot: undefined });
+
+            // deploying Iden Versio also triggers her Shielded, so the deploy has a trigger left once the cards with Plot are done
+            const boardWithPlotCards = () => ({
+                phase: 'action' as const,
+                player1: {
+                    leader: 'iden-versio#inferno-squad-commander',
+                    resources: ['dogmatic-shock-squad', 'cad-bane#impressed-now', 'sneaking-suspicion', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa'],
+                    deck: ['pyke-sentinel', 'moisture-farmer']
+                },
+                player2: {
+                    groundArena: [{ card: 'battlefield-marine', damage: 1 }]
+                }
+            });
+
+            it('face up from the moment it is revealed, while a card with Plot left unrevealed stays hidden', async function () {
+                await contextRef.setupTestAsync(boardWithPlotCards());
+
+                const { context } = contextRef;
+
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(hiddenCards(16));
+
+                context.player1.clickCard(context.idenVersio);
+                context.player1.clickPrompt('Deploy Iden Versio');
+
+                // nothing is revealed while player1 chooses
+                context.player1.clickCardInDisplayCardPrompt(context.dogmaticShockSquad);
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(hiddenCards(16));
+                expect(context.player1.resourcesSentTo('spectator')).toEqual(hiddenCards(16));
+
+                context.player1.clickCardInDisplayCardPrompt(context.cadBane);
+                context.player1.clickPrompt('Reveal');
+
+                const revealedAmongHiddenCards = jasmine.arrayWithExactContents([
+                    { name: 'Dogmatic Shock Squad', revealedForPlot: PlotRevealStatus.Pending },
+                    { name: 'Cad Bane', revealedForPlot: PlotRevealStatus.Pending },
+                    ...hiddenCards(14),
+                ]);
+                const revealedAmongOwnCards = jasmine.arrayWithExactContents([
+                    { name: 'Dogmatic Shock Squad', revealedForPlot: PlotRevealStatus.Pending },
+                    { name: 'Cad Bane', revealedForPlot: PlotRevealStatus.Pending },
+                    { name: 'Sneaking Suspicion', revealedForPlot: undefined },
+                    ...wampas(13),
+                ]);
+
+                // while player2 looks at the revealed cards
+                expect(context.player2).toHavePrompt('Cards Revealed for Plot');
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(revealedAmongHiddenCards);
+                expect(context.player1.resourcesSentTo('spectator')).toEqual(revealedAmongHiddenCards);
+                expect(context.player1.resourcesSentTo(context.player1.id)).toEqual(revealedAmongOwnCards);
+
+                // and while player1 decides which of them to play
+                context.player2.clickDone();
+                expect(context.player1).toHaveExactPromptButtons(['Play Dogmatic Shock Squad using Plot', 'Play Cad Bane using Plot', 'Shielded']);
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(revealedAmongHiddenCards);
+                expect(context.player1.resourcesSentTo('spectator')).toEqual(revealedAmongHiddenCards);
+                expect(context.player1.resourcesSentTo(context.player1.id)).toEqual(revealedAmongOwnCards);
+
+                // player2's own resources are not player1's to see
+                expect(context.player2.resourcesSentTo(context.player1.id)).toEqual(hiddenCards(context.player2.resources.length));
+
+                context.player1.clickPass('Play Dogmatic Shock Squad using Plot');
+                context.player1.clickPass('Play Cad Bane using Plot');
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('until the triggers of the deploy are all done: marked as passed once it is passed on, and a resource no longer once it is played', async function () {
+                await contextRef.setupTestAsync(boardWithPlotCards());
+
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.idenVersio);
+                context.player1.clickPrompt('Deploy Iden Versio');
+                context.player1.revealPlotCards([context.dogmaticShockSquad, context.cadBane]);
+
+                context.player1.clickPass('Play Dogmatic Shock Squad using Plot');
+                expect(context.player1).toHaveExactPromptButtons(['Play Cad Bane using Plot', 'Shielded']);
+
+                const onePassedOnePending = jasmine.arrayWithExactContents([
+                    { name: 'Dogmatic Shock Squad', revealedForPlot: PlotRevealStatus.Passed },
+                    { name: 'Cad Bane', revealedForPlot: PlotRevealStatus.Pending },
+                    ...hiddenCards(14),
+                ]);
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(onePassedOnePending);
+                expect(context.player1.resourcesSentTo('spectator')).toEqual(onePassedOnePending);
+
+                // Cad Bane's ability resolves before the triggers of the deploy that are left, so the deploy is not done
+                context.player1.clickPrompt('Play Cad Bane using Plot');
+                expect(context.cadBane).toBeInZone('groundArena');
+                expect(context.pykeSentinel).toBeInZone('resource');
+                expect(context.player1).toHavePrompt('Defeat a unit with 2 or less remaining HP');
+
+                // the card that replaced Cad Bane is hidden like any other resource
+                const onePassed = jasmine.arrayWithExactContents([
+                    { name: 'Dogmatic Shock Squad', revealedForPlot: PlotRevealStatus.Passed },
+                    ...hiddenCards(15),
+                ]);
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(onePassed);
+                expect(context.player1.resourcesSentTo('spectator')).toEqual(onePassed);
+                expect(context.player1.resourcesSentTo(context.player1.id)).toEqual(jasmine.arrayWithExactContents([
+                    { name: 'Dogmatic Shock Squad', revealedForPlot: PlotRevealStatus.Passed },
+                    { name: 'Sneaking Suspicion', revealedForPlot: undefined },
+                    { name: 'Pyke Sentinel', revealedForPlot: undefined },
+                    ...wampas(13),
+                ]));
+
+                // once the deploy is done nothing is revealed any more
+                context.player1.clickCard(context.battlefieldMarine);
+                expect(context.player2).toBeActivePlayer();
+                expect(context.player1.resourcesSentTo(context.player2.id)).toEqual(hiddenCards(16));
+                expect(context.player1.resourcesSentTo('spectator')).toEqual(hiddenCards(16));
+                expect(context.player1.resourcesSentTo(context.player1.id)).toEqual(jasmine.arrayWithExactContents([
+                    { name: 'Dogmatic Shock Squad', revealedForPlot: undefined },
+                    { name: 'Sneaking Suspicion', revealedForPlot: undefined },
+                    { name: 'Pyke Sentinel', revealedForPlot: undefined },
+                    ...wampas(13),
+                ]));
             });
         });
 

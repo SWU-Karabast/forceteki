@@ -25,6 +25,7 @@ import * as GameSystems from '../gameSystems/GameSystemLibrary';
 import { GameEvent } from './event/GameEvent';
 import type { OngoingEffect } from './ongoingEffect/OngoingEffect';
 import { EventWindow, SubwindowEventHandlingMode, TriggerHandlingMode } from './event/EventWindow';
+import { TriggeredAbilityWindow } from './gameSteps/abilityWindow/TriggeredAbilityWindow';
 import { AbilityResolver } from './gameSteps/AbilityResolver';
 import type { PreResolvedOptionalChoice } from './gameSteps/AbilityResolver';
 import { AbilityContext } from './ability/AbilityContext';
@@ -50,7 +51,7 @@ import {
     WildcardZoneName,
     ZoneName
 } from './Constants';
-import type { ClaimCounterType, TokenName } from './Constants';
+import type { ClaimCounterType, PlotRevealStatus, TokenName } from './Constants';
 import { StateWatcherRegistrar } from './stateWatcher/StateWatcherRegistrar';
 import { DistributeAmongTargetsPrompt } from './gameSteps/prompts/DistributeAmongTargetsPrompt';
 import HandlerMenuMultipleSelectionPrompt from './gameSteps/prompts/HandlerMenuMultipleSelectionPrompt';
@@ -862,6 +863,15 @@ export class Game extends EventEmitter {
      */
     public findAnyCardsInAnyList(predicate: (card: Card) => boolean) {
         return this.allCards.filter(predicate);
+    }
+
+    /**
+     * Where the card stands in the game's list of its cards ({@link allCards}), or -1 if it is not in it. The list holds each
+     * player's cards, the first player's first (their deck in the order of their decklist, then their base and leader), then
+     * the tokens in the order they were made, and a card keeps its place for the rest of the game.
+     */
+    public getCardListPosition(card: Card): number {
+        return this.state.allCards.indexOf(card.getObjectId());
     }
 
     /**
@@ -1791,6 +1801,22 @@ export class Game extends EventEmitter {
     public getNextGameEventId(): number {
         this.state.lastGameEventId += 1;
         return this.state.lastGameEventId;
+    }
+
+    /**
+     * The cards now revealed in their controller's resources to be played using Plot off a leader deploy, each with
+     * where it stands. Read from the trigger windows now open, so there is nothing to clear when one finishes or is undone.
+     */
+    public getPlotRevealStatuses(): Map<Card, PlotRevealStatus> {
+        const statuses = new Map<Card, PlotRevealStatus>();
+
+        for (const step of this.pipeline.allSteps()) {
+            if (step instanceof TriggeredAbilityWindow) {
+                step.plotRevealStatuses.forEach((status, card) => statuses.set(card, status));
+            }
+        }
+
+        return statuses;
     }
 
     /**

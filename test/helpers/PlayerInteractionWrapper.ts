@@ -4,6 +4,7 @@ import { Card } from '../../server/game/core/card/Card.js';
 import TestSetupError from './TestSetupError.js';
 import Util from './Util.js';
 import { TrackedGameCardMetric, GameCardMetric } from '../../server/gameStatistics/GameStatisticsTracker.js';
+import type { PlotRevealStatus } from '../../server/game/core/Constants.js';
 import type { Game } from '../../server/game/core/Game.js';
 import type { InPlayCard } from '../../server/game/core/card/baseClasses/InPlayCard.js';
 import type { IStatefulPromptResults } from '../../server/game/core/gameSteps/PromptInterfaces.js';
@@ -1201,6 +1202,18 @@ export class PlayerInteractionWrapper {
     public get isAtPlotPause(): boolean {
         const prompt = this.player.currentPrompt();
         return prompt.promptType === PromptType.PassDelay && prompt.menuTitle === PlotPauseTitle;
+    }
+
+    /**
+     * This player's resources as the participant `viewerId` is sent them (any id that is not a player's is a spectator):
+     * each card's name, which is missing when the card is hidden from that participant, and where it stands if it is
+     * revealed to be played using Plot.
+     */
+    public resourcesSentTo(viewerId: string): { name?: string; revealedForPlot?: PlotRevealStatus }[] {
+        const resources: { name?: string; revealedForPlot?: PlotRevealStatus }[] =
+            this.game.getState(viewerId).players[this.player.id].cardPiles.resources;
+
+        return resources.map(({ name, revealedForPlot }) => ({ name, revealedForPlot }));
     }
 
     /**

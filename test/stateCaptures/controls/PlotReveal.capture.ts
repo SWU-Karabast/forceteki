@@ -57,11 +57,19 @@ describe('Control captures: Plot reveal', function() {
             chain.step('player2');
             context.player2.clickDone();
 
-            // player2 waits while player1 decides whether to play the revealed cards
+            // player2 waits while player1 decides whether to play the revealed cards, which stay face up in
+            // player1's resources
             chain.step('player2');
+
+            // player1 has a trigger to play each of them, and passes on Tala Durith (`render/plot-revealed` has the
+            // board then)
+            chain.step('player1');
+            context.player1.clickPass('Play Tala Durith using Plot');
+
+            // which leaves the one to play Sneaking Suspicion
+            chain.step('player1');
             chain.save();
 
-            context.player1.clickPass('Play Sneaking Suspicion using Plot');
             context.player1.clickPass();
         });
 

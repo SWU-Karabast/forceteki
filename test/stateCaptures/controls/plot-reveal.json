@@ -964,7 +964,8 @@
                   "printedType": "basicUpgrade",
                   "isBlanked": false,
                   "selectable": false,
-                  "exhausted": false
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
                 }
               ],
               "groundArena": [

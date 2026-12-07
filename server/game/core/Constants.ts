@@ -440,6 +440,19 @@ export enum KeywordName {
     Support = 'support',
 }
 
+/**
+ * Where a card revealed to be played using Plot stands. It stays revealed in its controller's resources until the
+ * triggers of the leader's deploy are all done.
+ */
+export enum PlotRevealStatus {
+
+    /** Its controller has yet to play it or pass on it */
+    Pending = 'pending',
+
+    /** Its controller passed on it, or could not play it */
+    Passed = 'passed',
+}
+
 export enum Trait {
     Armor = 'armor',
     Bounty = 'bounty',
