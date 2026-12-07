@@ -1866,6 +1866,11 @@ export class Game extends EventEmitter {
         }
     }
 
+    /**
+     * Turns request mode on or off for a game that has not started: the engine's test harness builds its game before a
+     * spec's setup says which mode it wants (`enableConfirmationToUndo`). A game on the server takes its mode from its
+     * lobby when it is built, and the lobby refuses a change while a game is in progress.
+     */
     public setUndoConfirmationRequired(enabled: boolean): void {
         if (
             enabled && this.snapshotManager.undoMode === UndoMode.Request ||
@@ -1931,7 +1936,8 @@ export class Game extends EventEmitter {
     /**
      * Attempts to restore the designated snapshot
      *
-     * @return True if the rollback was successful or we prompted the opponent to confirm, false otherwise
+     * @return True if the rollback was successful or we prompted the opponent to confirm, false if it was refused (undo
+     * off, the game over, nothing to undo, or the player's requests blocked) or failed
      */
     public rollbackToSnapshot(playerId: string, settings: IGetSnapshotSettings): boolean {
         if (!this.isUndoEnabled || this.isUndoBlockedByGameEnd) {
@@ -1942,13 +1948,19 @@ export class Game extends EventEmitter {
 
         const rollbackInformation = this.snapshotManager.getRollbackInformation(settings);
 
+        // with nothing to undo, the opponent is not asked to allow it
+        if (rollbackInformation.snapshot == null) {
+            return false;
+        }
+
         let message: string;
         switch (settings.type) {
             case SnapshotType.Manual:
                 message = 'a previous bookmark';
                 break;
             case SnapshotType.Phase:
-                message = `the start of the ${settings.phaseName} phase (round ${this.roundNumber})`;
+                // the round of the phase the undo goes back to, which may be an earlier one than the game is in
+                message = `the start of the ${settings.phaseName} phase (round ${rollbackInformation.snapshot.roundNumber})`;
                 break;
             case SnapshotType.Quick:
                 message = `their ${rollbackInformation.isSameTimepoint ? 'current' : 'previous'} action`;

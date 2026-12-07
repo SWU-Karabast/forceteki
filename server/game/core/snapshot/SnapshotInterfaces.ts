@@ -88,6 +88,9 @@ interface IRollbackResultFailure extends IRollbackResultBase {
 }
 
 export interface ICanRollBackResult {
+
+    /** The snapshot the rollback would go back to, or `null` when there is none: nothing to undo */
+    snapshot: ISnapshotProperties | null;
     requiresConfirmation: boolean;
     isSameTimepoint?: boolean;
 }

@@ -137,6 +137,14 @@ const refusedCommands: IRefusedCommand[] = [
         read: ({ owner }) => owner.lobbyState.settings,
     },
     {
+        sent: 'updateSetting while a game is in progress',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.AllowSpectators, !sender.lobbyState.settings.allowSpectators),
+        read: ({ guest }) => guest.lobbyState.settings,
+    },
+    {
         sent: 'updateSetting turning spectators off in a public lobby',
         command: LobbyCommand.UpdateSetting,
         reason: CommandRejectionReason.NotAllowed,

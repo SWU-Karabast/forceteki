@@ -284,16 +284,21 @@ export class SnapshotManager {
     public getRollbackInformation(settings: IGetSnapshotSettings): ICanRollBackResult {
         switch (settings.type) {
             case SnapshotType.Action: {
-                const actionSnapshotProperties = this.actionSnapshots.getSnapshotProperties(settings.playerId, this.checkGetOffset(settings.actionOffset));
+                const snapshot = this.actionSnapshots.getSnapshotProperties(settings.playerId, this.checkGetOffset(settings.actionOffset));
                 return {
-                    requiresConfirmation: actionSnapshotProperties?.requiresConfirmationToRollback ?? true,
-                    isSameTimepoint: actionSnapshotProperties != null && actionSnapshotProperties.snapshotId === this.currentSnapshotId
+                    snapshot,
+                    requiresConfirmation: snapshot?.requiresConfirmationToRollback ?? true,
+                    isSameTimepoint: snapshot != null && snapshot.snapshotId === this.currentSnapshotId
                 };
             }
-            case SnapshotType.Manual:
-                return { requiresConfirmation: this.manualSnapshots.get(settings.playerId)?.getSnapshotProperties(settings.snapshotId)?.requiresConfirmationToRollback ?? true };
-            case SnapshotType.Phase:
-                return { requiresConfirmation: this.phaseSnapshots.getSnapshotProperties(settings.phaseName, this.checkGetOffset(settings.phaseOffset))?.requiresConfirmationToRollback ?? true };
+            case SnapshotType.Manual: {
+                const snapshot = this.manualSnapshots.get(settings.playerId)?.getSnapshotProperties(settings.snapshotId) ?? null;
+                return { snapshot, requiresConfirmation: snapshot?.requiresConfirmationToRollback ?? true };
+            }
+            case SnapshotType.Phase: {
+                const snapshot = this.phaseSnapshots.getSnapshotProperties(settings.phaseName, this.checkGetOffset(settings.phaseOffset));
+                return { snapshot, requiresConfirmation: snapshot?.requiresConfirmationToRollback ?? true };
+            }
             case SnapshotType.Quick:
                 return this.getQuickRollbackInformation(settings.playerId);
             default:
@@ -445,18 +450,18 @@ export class SnapshotManager {
 
     private getQuickRollbackInformation(playerId: string): ICanRollBackResult {
         const rollbackPoint = this.getQuickRollbackPoint(playerId);
-        const quickSnapshotProperties = this.quickSnapshots.get(playerId)?.getSnapshotProperties(rollbackPoint);
-        const isSameTimepoint = quickSnapshotProperties?.snapshotId === this.currentSnapshotId;
+        const snapshot = this.quickSnapshots.get(playerId)?.getSnapshotProperties(rollbackPoint) ?? null;
+        const isSameTimepoint = snapshot?.snapshotId === this.currentSnapshotId;
 
-        if (!quickSnapshotProperties) {
-            return { requiresConfirmation: true, isSameTimepoint };
+        if (!snapshot) {
+            return { snapshot, requiresConfirmation: true, isSameTimepoint };
         }
 
-        if (this.opponentActedSinceLastSnapshot(rollbackPoint, quickSnapshotProperties)) {
-            return { requiresConfirmation: true, isSameTimepoint };
+        if (this.opponentActedSinceLastSnapshot(rollbackPoint, snapshot)) {
+            return { snapshot, requiresConfirmation: true, isSameTimepoint };
         }
 
-        return { requiresConfirmation: quickSnapshotProperties.requiresConfirmationToRollback, isSameTimepoint };
+        return { snapshot, requiresConfirmation: snapshot.requiresConfirmationToRollback, isSameTimepoint };
     }
 
     private opponentActedSinceLastSnapshot(rollbackPoint: QuickRollbackPoint, snapshotProperties: ISnapshotProperties) {

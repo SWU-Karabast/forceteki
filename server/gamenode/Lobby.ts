@@ -1851,7 +1851,14 @@ export class Lobby {
                 }
             }
 
-            await this.game[command](socket.user.getId(), ...args);
+            const result = await this.game[command](socket.user.getId(), ...args);
+
+            // the game refuses an undo by returning false, having changed nothing, and the sender is told so; the results of
+            // its other commands are not reported to the sender
+            if (command === GameCommand.RollbackToSnapshot && result === false) {
+                this.rejectCommand(socket, command, CommandRejectionReason.NotAllowed, 'the game refused the undo');
+                return;
+            }
 
             this.game.continue();
 
@@ -2714,6 +2721,14 @@ export class Lobby {
 
         const user = this.getUser(socket.user.getId());
         rejectCommandUnless(user.id === this.lobbyOwnerId, CommandRejectionReason.NotAllowed, 'only the lobby\'s owner may change its settings');
+
+        // the settings belong to the pre-game lobby, the only place the client offers them: a game takes the lobby's undo
+        // mode when it starts, so a change while one is running would reach only the next
+        rejectCommandUnless(
+            this.game == null || this.game.isEnded,
+            CommandRejectionReason.NotAllowed,
+            'the lobby settings cannot be changed while a game is in progress'
+        );
 
         switch (settingName) {
             case LobbySettingKeys.RequestUndo:
