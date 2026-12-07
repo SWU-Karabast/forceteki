@@ -11,7 +11,7 @@ import type { ITriggeredAbilityProps } from '../../Interfaces';
 /**
  * Bolster N: "When a friendly unit enters play, you may defeat this unit to give N Experience tokens to that unit."
  *
- * Registered just in time when a friendly unit enters play (see `checkRegisterBolsterKeywordAbility` in UnitProperties).
+ * Registered just in time when a friendly unit enters play (see `checkRegisterWhenUnitEntersPlayKeywordAbilities` in UnitProperties).
  */
 @registerState()
 export class BolsterAbility extends TriggeredAbilityBase {
