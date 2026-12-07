@@ -1,5 +1,4 @@
 import { PromptType } from '../../../server/game/core/gameSteps/PromptInterfaces';
-import { UndoMode } from '../../../server/game/core/snapshot/SnapshotManager';
 import type { IUser } from '../../../server/Settings';
 import path from 'path';
 import request from 'supertest';
@@ -9,6 +8,7 @@ import { v4 as uuid } from 'uuid';
 import { DeckValidator } from '../../../server/utils/deck/DeckValidator';
 import type { IQueueFormatKey } from '../../../server/gamenode/QueueHandler';
 import type { ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
+import type { IScriptedGameOptions } from '../../../server/gamenode/Lobby';
 import { Lobby } from '../../../server/gamenode/Lobby';
 import { AnonymousUser } from '../../../server/utils/user/User';
 import { DecklistFixtures } from './DecklistFixtures';
@@ -102,13 +102,6 @@ export function initiativeChooserOf(player1: TestClient, player2: TestClient): {
     }
 
     return { chooser, other: chooser === player1 ? player2 : player1 };
-}
-
-/** What {@link ServerTestHarness.startScriptedGameAsync} can be asked for. */
-export interface IScriptedGameOptions {
-
-    /** The game's undo policy. Default `UndoMode.Free`, as `start-test-game` runs. */
-    undoMode?: UndoMode;
 }
 
 /** The two players of a scripted game, seated as the board's `player1` and `player2`. */
@@ -461,10 +454,10 @@ export class ServerTestHarness {
 
     /**
      * A game built from `setup`, a board in the `setupTestAsync` schema, played by two new anonymous clients over real
-     * sockets: the way `start-test-game` builds a test game, but with the spec's own board and players, and with
-     * `options.undoMode` as its undo policy. Use it for a situation a game from its setup would take many moves to reach.
-     * Like a test game, it has no action timers, and the game pushes no state on its own: each player is sent the state after
-     * every command, as in any game.
+     * sockets: the way `start-test-game` builds a test game, but with the spec's own board and players, played as
+     * `options` say (`IScriptedGameOptions`: the undo policy, and whether the players have action timers). Use it for a
+     * situation a game from its setup would take many moves to reach. Without action timers, as a test game, the game pushes
+     * no state on its own: each player is sent the state after every command, as in any game.
      *
      * Throws, rather than failing an expectation, if either player is not sent the game.
      */
@@ -474,7 +467,7 @@ export class ServerTestHarness {
         // the server makes each player's user from their client's identity, as it does for their socket
         const userOf = (client: TestClient) => this.server.getUserFactory().createAnonymousUserFromQuery({ user: JSON.stringify(client.userPayload()) });
 
-        const lobby = await this.server.startScriptedGameAsync(setup, userOf(player1), userOf(player2), options.undoMode ?? UndoMode.Free);
+        const lobby = await this.server.startScriptedGameAsync(setup, userOf(player1), userOf(player2), options);
         for (const client of [player1, player2]) {
             await client.connectAsync();
             if (!client.gameState) {

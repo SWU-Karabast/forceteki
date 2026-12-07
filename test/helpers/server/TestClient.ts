@@ -86,8 +86,8 @@ export type IPromptState = Omit<ReturnType<PlayerPromptState['getState']>, 'butt
 };
 
 /**
- * The parts of a card in a player's hand a spec reads, as the game state carries it. Production has no type to take this
- * from: `Card.getSummary` returns `any`.
+ * The parts of a card a spec reads (in a player's hand, and for {@link TestClient.cardNamed} in play too), as the game state
+ * carries it. Production has no type to take this from: `Card.getSummary` returns `any`.
  */
 export interface IHandCard {
 
@@ -646,6 +646,23 @@ export class TestClient {
     }
 
     /**
+     * A card of `owner`'s by name, as this client was last sent it: in their hand, in an arena, or their base or leader. For
+     * clicking a card on a board a spec wrote (`ServerTestHarness.startScriptedGameAsync`). Throws if there is none, naming
+     * the cards there are.
+     */
+    public cardNamed(name: string, owner: TestClient = this): IHandCard {
+        const state = this.playerStateOf(owner);
+        const piles = state.cardPiles ?? {};
+        const cards: IHandCard[] = [...(piles.hand ?? []), ...(piles.groundArena ?? []), ...(piles.spaceArena ?? []), state.base, state.leader]
+            .filter((card) => card != null);
+        const card = cards.find((candidate) => candidate.name === name);
+        if (!card) {
+            throw new Error(`TestClient: user ${owner.id} has no '${name}' in hand, in play, or as their base or leader; they have ${JSON.stringify(cards.map((candidate) => candidate.name))}`);
+        }
+        return card;
+    }
+
+    /**
      * How a spectator is sent this player (`SpectatorView`): by the seat they sit in, numbered in the order the game
      * lists its players, which is the order of this player's own latest game state. Throws if they have not been sent one.
      */
@@ -738,6 +755,11 @@ export class TestClient {
      */
     public get gameChat(): IChatEntry[] {
         return this.receivedEvents('gamestate').flatMap((e) => toChatEntries(e.args[0]?.newMessages));
+    }
+
+    /** The game chat lines this client has been sent again on request ({@link retransmitGameMessagesAsync}), in order. */
+    public get resentGameChat(): IChatEntry[] {
+        return this.receivedEvents('retransmitResponse').flatMap((e) => toChatEntries(e.args[0]?.messages));
     }
 
     /** What `sender` has said in the lobby chat, as this client sees it. */

@@ -12,13 +12,15 @@ export enum SwuSetId {
     TS26 = 'ts26',
     ASH = 'ash',
     HMW = 'hmw',
-    IC27 = 'ic27'
+    IC27 = 'ic27',
+    SKY = 'sky'
 }
 
 export enum BlockId {
     Zero = '0',
     A = 'A',
-    B = 'B'
+    B = 'B',
+    C = 'C'
 }
 
 /**
@@ -45,6 +47,14 @@ export interface ISwuSet {
 /** True if the set is released and therefore legal under the Current card pool. */
 export function isReleased(set: ISwuSet): boolean {
     return set.releaseStage === ReleaseStage.Released;
+}
+
+/**
+ * True if the set is in preview: the next set to release, or one previewing further out. The
+ * card-image workflow checks swudb for newly revealed cards in these sets.
+ */
+export function isInPreview(set: ISwuSet): boolean {
+    return set.releaseStage === ReleaseStage.Next || set.releaseStage === ReleaseStage.Future;
 }
 
 export interface INonRotatingSet extends ISwuSet {
@@ -81,6 +91,12 @@ export const rotationBlocks: IRotationBlock[] = [
             { id: SwuSetId.ASH, releaseStage: ReleaseStage.Released, mainline: true },
             { id: SwuSetId.HMW, releaseStage: ReleaseStage.Released, mainline: true },
             { id: SwuSetId.IC27, releaseStage: ReleaseStage.Released, mainline: false }
+        ]
+    },
+    {
+        id: BlockId.C,
+        sets: [
+            { id: SwuSetId.SKY, releaseStage: ReleaseStage.Next, mainline: true }
         ]
     },
 ];

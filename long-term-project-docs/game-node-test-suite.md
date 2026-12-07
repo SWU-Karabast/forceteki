@@ -192,7 +192,7 @@ should not need to change.
 | `Lobby.prototype` (`addLobbyUserAsync`, `startTestGameAsync` and `cleanLobby` are spied) and `Lobby`'s private `discordDispatcher` (overwritten in `LobbyReports`, the one `eslint-disable`) | specs | listed in the fragility register |
 | `SocketCommands.ts` (`LobbyCommand`, `GameCommand`, `LobbySettingKeys`, `commandRejectedEvent`, `ICommandRejection`) and `DecklistSection` (`DeckInterfaces.ts`) | `TestClient`, `StateCapture` (`GameCommand`), the protocol specs | the client's commands and the rejection event by name, as the server defines them |
 | `server/logger`'s `warn` and `error` (spied) | `watchServerLog` (`ServerLog.ts`) | which level a refusal is logged at; listed in the fragility register |
-| `GameServer.startScriptedGameAsync` (`protected`) and `UserFactory.createAnonymousUserFromQuery` | `TestGameServer`, `ServerTestHarness.startScriptedGameAsync` | a game from a board written in a spec, with users made the way the server makes them |
+| `GameServer.startScriptedGameAsync()` (`protected`, which `start-test-game` uses too), `IScriptedGameOptions` (`Lobby.ts`), and `getUserFactory().createAnonymousUserFromQuery()`; through `Lobby.startTestGameAsync`, the engine harness's `GameStateBuilder` and `GameFlowWrapper` with their `liveGameOptions` | `TestGameServer`, `ServerTestHarness.startScriptedGameAsync` | a game on a board a spec writes, seated with the harness's anonymous clients as the server would make their users; listed in the fragility register |
 
 ### Hazards to know about
 
@@ -490,8 +490,8 @@ each player's game state, the chat, and the winners.
 | T7 | the draw rule (decided 2026-11-08): when a player's main time runs out, the game is a draw if the opponent's timer is running and the opponent is 3 s or less from running out too, counting turn and main time; otherwise the opponent wins: a waiting opponent however little time they have, and a running one more than 3 s from timing out, counting their turn time | covered (`ActionTimer`, *running out*): a waiting opponent with 2 s of main time, and a running one either side of the 3 s margin, through the setup's resource step. `ByoyomiTimer`'s unit spec (*the timeout draw rule*) has the same cases, and that the margin counts turn time, since without cards both timers always start together |
 | T8 | both players running out at the same moment is a draw, and a timer that has run out shows no main time left | covered (`ActionTimer`, *running out*; `ByoyomiTimer` for the rule and the reading at the same instant) |
 | T9 | an undo request pauses the requester's timer while the opponent's runs; if the opponent denies it the requester resumes where they were, and if they allow it no time comes back (the main time spent stays spent) | covered (`ActionTimerPauses`) |
-| T10 | a cost-payment recovery rollback pauses and resumes the timer | waived unless the scripted-game seam below is added: it needs a board on which a cost cannot be paid |
-| T11 | the end of a game (won, conceded, a player leaving, or a draw on time) stops both timers; a game that has ended sends no timer updates and times no one out, even if the players play on; a game ended by a concession, a player leaving or a player running out of time (including a draw on time) cannot be undone, even by an undo request allowed after the end (decided 2026-11-23); only after a base-damage end can an undo take the game back before its end, and then the timers pick back up (decided 2026-11-09) | covered: running out (`ActionTimer`); a concession, playing on, an undo request allowed after the requesting player has left or after the deciding player ran out of time, and an undo requested after a player ran out of time (`TimedGames`, *the end of a game*); the timers picking back up after an undo past a base-damage end is waived unless the scripted-game seam below is added, as for T10 (the engine side, the game reopening, is in `UndoConfirmation`) |
+| T10 | a cost-payment recovery rollback pauses and resumes the timer, so the undo it offers gives the player back none of the turn time they had used | covered (`ActionTimerPauses`, *the undo offered when a cost can no longer be paid*, on a timed scripted game with `CostPaymentRecovery`'s board; added in the follow-up below) |
+| T11 | the end of a game (won, conceded, a player leaving, or a draw on time) stops both timers; a game that has ended sends no timer updates and times no one out, even if the players play on; a game ended by a concession, a player leaving or a player running out of time (including a draw on time) cannot be undone, even by an undo request allowed after the end (decided 2026-11-23); only after a base-damage end can an undo take the game back before its end, and then the timers pick back up (decided 2026-11-09) | covered: running out (`ActionTimer`); a concession, playing on, an undo request allowed after the requesting player has left or after the deciding player ran out of time, an undo requested after a player ran out of time, and the timers picking back up after an undo past a base-damage win, on a timed scripted game (`TimedGames`, *the end of a game*; the engine side, the game reopening, is in `UndoConfirmation`) |
 | T12 | a player's messages do not change their timer (by design, decided 2026-11-08): chat, a click the prompt does not take, an option toggle, the client's automatic messages, a reconnect, and `resetActionTimer` while the client still sends it | covered (`ActionTimerPauses`, *a player's messages*, with a click on the opponent's base; the reconnect in `TimedGames`) |
 | T13 | a reconnect does not reset the timer; a spectator is sent the same timer fields, as they stand when the spectator joins | covered (`TimedGames`) |
 | T14 | shutdown cancels a live game's timers | covered (`GameServerScheduling`, row L5) |
@@ -521,7 +521,7 @@ each player's game state, the chat, and the winners.
   - a fragility-register row for the driver.
 
   Considered, not planned: a seam that lets a scripted test game run on the lobby's scheduler with real timers. It would
-  cover T10 and help V-34; add it in step c only if a row needs it.
+  cover T10 and help V-34; add it in step c only if a row needs it. It was added in the follow-up below.
 - **c: ✅ done (2026-11-09).** 19 specs (835 → 854): `ActionTimer` filled out, and `ActionTimerPauses` and `TimedGames`
   added. Rows T7 (in part), T8 and T11 (in part) wait on open findings #16 and #18, each with a `TODO` where its specs
   belong. Each spec was checked against a deliberate break of the behaviour it pins (the state push when the turn time runs
@@ -569,6 +569,14 @@ each player's game state, the chat, and the winners.
   best-of-three area, a game the lobby is done with starting no timers, a unit spec for the draw rule's turn time (with
   a behaviour-neutral seam), specs for what the review found unpinned, the layout of `TimedGames` and
   `ActionTimerPauses`, and fixes to this document and the history. 861 → 868 non-game specs.
+- **Follow-up: the timed scripted game (2026-12-02).** Ahead of the undo area, which needs boards a game from its setup
+  cannot reach. `harness.startScriptedGameAsync(setup, { undoMode, actionTimers })` starts a game on a board in the
+  `setupTestAsync` schema, built as `start-test-game` builds one (`GameServer.startScriptedGameAsync`, split out of that
+  route), played by two anonymous clients; with `actionTimers` its timers run on the lobby's scheduler and push the state
+  as a live game's do. `TestClient.cardNamed` finds a card in hand or in play to click. Rows T10 and T11's last part are
+  covered with it, each spec checked against a deliberate break (no pause around the recovery's rollback; the timer guard
+  reading `finishedAt`, which an undo does not clear, instead of `isEnded`), so the pause in
+  `rollbackForCostPaymentRecovery`, which the coverage runs above list as waived, now runs. 1308 → 1311 non-game specs.
 - **What remains:** nothing of this area. The client part of #11 shipped (forceteki-client #881), and the server's no-op
   branch for `resetActionTimer` went in the protocol-surface area's step d (2026-11-30).
 - **Not this area's:** the best-of-three ready and transition timers, and the set forfeit on a timeout (the best-of-three
@@ -814,7 +822,8 @@ core and game timers (the timers' undo rows T9 to T11 stay there).
   and the game state is sent again as after any game command.
 - *Specs today:* the engine's rules in `test/scenarios/undo` (confirmation, limits, snapshot types, cost-payment
   recovery). Through the server only the timer specs undo anything (`ActionTimerPauses`, `TimedGames`, `RoundEndMainTime`,
-  all with the quick undo at the first action).
+  with the quick undo at the first action, and since the game-timer follow-up two on a scripted game: the cost-payment
+  recovery's undo, and an undo past a base-damage win).
 
 **The local security documents** (read 2026-12-02) touch this area: V-7, V-34, V-37 (fixed in the game-timer area) and
 V-42 (found in this step). Tracked files cite them by number only.
@@ -837,7 +846,7 @@ in `Game.ts`, `Player.ts`, `UndoConfirmationPrompt.js`, `UndoLimit.ts` and `Lobb
 | U10 | what each player is shown of the undo they can make (`availableSnapshots`), through each `QuickUndoAvailableState`, and `undoEnabled` | to do |
 | U11 | free mode: the start of the action or regroup phase ("Advanced Undo") rolls back at once | to do |
 | U12 | request mode: a rollback other than the quick undo | held (V-7) |
-| U13 | undo past the end of a game ended by its rules: the game goes on, and the win history the players are shown reverts (best of one and best of three) | to do; needs step b's scripted game |
+| U13 | undo past the end of a game ended by its rules: the game goes on, and the win history the players are shown reverts (best of one and best of three) | to do, on a scripted game (the timers picking back up are T11's, in `TimedGames`) |
 | U14 | after a concession, a player leaving or a timeout: no undo is shown, a request is refused, and one already open cannot be allowed | in part (`TimedGames`: the timeout, a player leaving) |
 | U15 | a refused undo (nothing to undo, requests blocked, a request already open, the game over) changes nothing for anyone, and the sender gets the rejection event, `notAllowed` (decision 3) | to do, with step d's fix |
 | U16 | the timers during an undo request and after an undo | covered (the game-timer area's T9 to T11) |
@@ -863,24 +872,21 @@ in `Game.ts`, `Player.ts`, `UndoConfirmationPrompt.js`, `UndoLimit.ts` and `Lobb
 - **a: ✅ done (2026-12-02).** The owner took the three decisions. The step found V-42, held privately, which the owner
   acknowledged.
 - **b: ✅ done (2026-12-02).**
-  - *Production (behaviour-neutral):*
-    - `GameServer.startTestGame`'s lobby building is now `startScriptedGameAsync(setupData, player1, player2, undoMode)`
-      (`protected`), which `start-test-game` calls with the file's board and the development accounts.
-    - `Lobby.startTestGameAsync` takes the undo mode, still free by default, and the lobby then reports the mode its game
-      runs (a test game's lobby used to report request mode while its game ran free undo).
+  - *A scripted game over the wire:* `harness.startScriptedGameAsync(setup, { undoMode, actionTimers })` builds a lobby's
+    game from a board in the `setupTestAsync` schema, as `start-test-game` does from a file, played by two new anonymous
+    clients over real sockets. It was written in this step and merged first, with action timers added, as the game-timer
+    area's follow-up (#3232, which the history records): `GameServer.startScriptedGameAsync` (`protected`), which
+    `start-test-game` now calls, and `IScriptedGameOptions` (`Lobby.ts`). With it, a test game's lobby reports the undo
+    mode its game runs (it used to report request mode while the game ran free undo).
+  - *Production (behaviour-neutral), this area's own:*
     - `IAvailableSnapshotsState` (`SnapshotInterfaces.ts`) types what a player is shown of their undo.
     - `UndoRequestAnswer` (`Constants.ts`) names the undo prompt's three buttons, which `UndoConfirmationPrompt` now uses.
-  - *A scripted game over the wire:* `harness.startScriptedGameAsync(setup, { undoMode })` builds a lobby's game from a
-    board in the `setupTestAsync` schema, as `start-test-game` does from a file, played by two new anonymous clients over
-    real sockets. Each player's server-side user comes from the same `UserFactory` path as their socket's. Like a test
-    game, it has no action timers and pushes no state on its own; the players are sent the state after each command.
-    Action timers were left out, since this area's timer rows are the game-timer area's.
   - *The driver:* `TestClient.phaseUndoAsync(phaseName)` ("Advanced Undo"), `answerUndoRequestAsync(answer)`, and the
     `availableUndo` reader.
   - *Specs:* the new `undo/` area (with its bullet in `CLAUDE.md`): `UndoRequests` (a free first undo; a request that the
     opponent allows) and `UndoPolicy` (the policy a public and a private lobby start with); the scripted game's own spec
-    in `ServerTestHarness`.
-  - A fragility-register row for the scripted game.
+    in `ServerTestHarness` checks the free undo it runs by default.
+  - The undo specs added to the scripted game's fragility-register row.
 - **c:** the rows; then the coverage run.
 - **d:** `updateSetting` refused while a game is in progress (decision 2, U19); the rejection event for a refused undo
   (decision 3, U9 and U15), which needs the game channel to learn that `Game.rollbackToSnapshot` refused, as it returns
@@ -1132,13 +1138,13 @@ list exists so none is mistaken for a stable contract when the refactor starts.
 | `ServerTestHarness.playThroughSetupAsync` and `TestClient.clickButtonAsync` (the timer specs, and `protocol/SocketCommands`'s `cardClicked` spec) | Plays setup by its prompts' types and button texts (`initiative`, 'Yourself', 'Keep', 'Confirm Resources', `actionWindow`), and resources the first two cards in hand; the specs click 'Pass', 'Skip Resourcing', 'Allow' and 'Deny' by their text too | update the builder if setup changes; it throws, naming the prompt it found, rather than failing a spec obscurely |
 | `ActionTimerPauses` and `TimedGames`: the undo request | Raises the request with the client's quick undo (`TestClient.quickUndoAsync`) at the first action, which needs the opponent's approval because it would undo the setup; depends on the snapshot rules for when a quick undo needs approval, and on where it lands: the setup's resource step, which waits on both players (the undo specs expect both timers there, or the requester back on the main time it had) | make the request another way if those rules change; the spec checks the opponent was asked before anything else |
 | `ActionTimer` (*running out*): how the draw cases are built | The margin and same-moment cases rely on the setup's resource step running both players' timers at once, the one prompt that does since the mulligan has the player with the initiative choose first (2026-11-24) | rebuild the cases if that changes (`ByoyomiTimer`'s unit spec keeps the rule covered); each spec checks it reached the resource step with both timers running |
+| `ServerTestHarness.startScriptedGameAsync` (`ActionTimerPauses`' cost-payment spec, `TimedGames`' undo past a base-damage win, the undo specs, and its own specs in `ServerTestHarness`) | Builds the game as `start-test-game` does, on a board in the schema `setupTestAsync` takes, through the engine harness (`GameStateBuilder`, `GameFlowWrapper`) rather than a lobby's own start; with `actionTimers`, `Lobby.startTestGameAsync` sets up the timers and the state push itself, mirroring the live-game configuration, and whatever the option says rather than the lobby's rule for which games are timed. The two specs rely on card interactions (`CostPaymentRecovery`'s board, which makes The Marauder's cost unpayable; a Wampa's 4 power against Kestro City's 30 HP) and on the recovery prompt's title and 'Undo' button | keep the live-game configuration and `startTestGameAsync`'s in step if either changes (the scripted game's own spec checks the timer starts and pushes); rewrite against whatever replaces `start-test-game`'s set-up; rebuild a board if its cards change (each spec checks the board reached the situation before acting on it) |
 | `ByoyomiTimer` (unit spec) | Builds the timer directly on a `TestScheduler`, through the narrow `IActionTimerPlayer` / `IActionTimerGame` types, to pin what no game without cards reaches | keep it while those types stay narrow; a card-driven wire spec could replace it |
 | `SaveDeck`: `spyOn(harness.db, 'saveDeckAsync').and.callThrough()` | Checks what the server hands the database through the fake's method name | the decks area's alignment; keep it if the contract suite names that method |
 | `CosmeticCreation`: `spyOn(harness.db, 'getCosmeticsAsync').and.rejectWith(...)` | Forces the cosmetics list's re-read to fail after a save; depends on the route re-reading through that method | the cosmetics area's alignment |
 | `SocketCommands` (protocol): *the command lists name only methods of Lobby / Game* | Reads `Lobby.prototype` and `Game.prototype` (row P1), because `Lobby` runs a command by calling the method of the same name | rewrite against whatever dispatches commands after the refactor; a table of handlers would make the check unnecessary |
 | `protocol/CommandRejections`: `watchServerLog` | Spies `logger.warn` and `logger.error` to show that a refused command is logged as a warning and never as an error, and matches the warning's wording (`refused command '<command>' (<reason>)`); depends on the server logging through those two methods of `server/logger` | the operations area's step a, which may give the harness a log capture instead |
 | `protocol/CommandRejections`: the refresh before any game | After a refused lobby command, the other player changes their ready status, so that everyone is sent the lobby state again and the spec reads the server's state; depends on a player being able to change it before a game | another change of the other player's own, if ready changes are ever restricted |
-| `ServerTestHarness.startScriptedGameAsync` (the undo specs) | Builds the game the way `start-test-game` does: `GameStateBuilder` from the engine harness sets up the board, on a no-op scheduler with no action timers and no state pushed on its own; depends on that test-game path and on the board schema `setupTestAsync` takes | follow `start-test-game` if it changes; a spec that needs timers or pushed state uses a game from its setup instead |
 | `DynamoDBService.spec.ts`: the exact commands sent | Asserts update expressions and placeholder names (`#field0`, `:value0`) as well as keys and items | the database layer's step a, which decides what is the contract |
 | `TestGameServer`, `TestClient` and `FakeIoSocket`: `GameServer`'s `protected` constructor, `lobbies`, `httpServer`, `authenticateSocketAsync` and `handleSocketConnectionAsync` | The harness itself is the main consumer of these members (see *What the harness depends on in production* in the Handoff) | re-wire the three helpers to whatever replaces them; the behaviour specs should not change |
 

@@ -1,4 +1,5 @@
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 
@@ -6,8 +7,8 @@ const { turnTimeMs } = actionTimerLimits;
 
 /**
  * What can hold a player's action timer, and what cannot: an undo request pauses the requester's time while the
- * opponent decides, and nothing else a player sends affects it. The game-timer area's rows T9 and T12. Row T10, the
- * pause during a cost-payment recovery, is waived: it needs a board on which a cost cannot be paid.
+ * opponent decides, the undo a player is offered when they can no longer pay a cost gives them no time back, and nothing
+ * else a player sends affects it. The game-timer area's rows T9, T10 and T12.
  */
 describe('Action timer pauses', function () {
     serverIntegration(function (contextRef) {
@@ -86,6 +87,39 @@ describe('Action timer pauses', function () {
                             .toBeNull();
                     },
                 });
+            });
+        });
+
+        describe('the undo offered when a cost can no longer be paid', function () {
+            it('gives the player back none of the turn time they had used', async function () {
+                const { harness } = contextRef;
+                // the board of `CostPaymentRecovery` (test/scenarios/undo): Queen Amidala and The Starhawk share the Mandalorian
+                // trait from Foundling, so Queen Amidala can defeat The Starhawk to prevent damage from The Marauder, whose cost
+                // of 6 can only be paid while The Starhawk halves it
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'hera-syndulla#spectre-two',
+                        hand: ['the-marauder#a-new-home'],
+                        groundArena: ['battlefield-marine', { card: 'queen-amidala#championing-her-people', upgrades: ['foundling'] }],
+                        spaceArena: [{ card: 'the-starhawk#prototype-battleship', upgrades: ['foundling'] }],
+                        resources: 3,
+                    },
+                }, { undoMode: UndoMode.Request, actionTimers: true });
+                await harness.clock.advanceAsync(5_000);
+
+                await player1.clickCardAsync(player1.cardNamed('The Marauder').uuid);
+                await player1.clickCardAsync(player1.cardNamed('Queen Amidala').uuid);
+                await player1.clickButtonAsync('Done');
+                await player1.clickButtonAsync('Trigger');
+                await player1.clickCardAsync(player1.cardNamed('The Starhawk').uuid);
+                expect(player1.prompt.menuTitle).toBe('You can no longer pay the cost for The Marauder');
+
+                await player1.clickButtonAsync('Undo');
+
+                expect(player1.hand.map((card) => card.name)).withContext('back at the start of the action')
+                    .toContain('The Marauder');
+                expect(player2.timerOf(player1)).toEqual(jasmine.objectContaining({ turnTimeRemainingSeconds: (turnTimeMs - 5_000) / 1000, isRunning: true }));
             });
         });
     }, { config: { actionTimersEnabled: true } });

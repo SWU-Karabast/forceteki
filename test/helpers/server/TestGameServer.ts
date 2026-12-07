@@ -1,7 +1,6 @@
 import { GameServer } from '../../../server/gamenode/GameServer';
 import type { IGameNodeConfig } from '../../../server/gamenode/GameNodeConfig';
-import type { Lobby } from '../../../server/gamenode/Lobby';
-import type { UndoMode } from '../../../server/game/core/snapshot/SnapshotManager';
+import type { IScriptedGameOptions, Lobby } from '../../../server/gamenode/Lobby';
 import type { User } from '../../../server/utils/user/User';
 import type { DeckValidator } from '../../../server/utils/deck/DeckValidator';
 import { UserFactory } from '../../../server/utils/user/UserFactory';
@@ -165,8 +164,8 @@ export class TestGameServer extends GameServer {
     }
 
     /** `GameServer.startScriptedGameAsync`, for `ServerTestHarness.startScriptedGameAsync`. */
-    public override async startScriptedGameAsync(setupData: SwuSetupTestOptions, player1: User, player2: User, undoMode: UndoMode): Promise<Lobby> {
-        return await super.startScriptedGameAsync(setupData, player1, player2, undoMode);
+    public override async startScriptedGameAsync(setupData: SwuSetupTestOptions, player1: User, player2: User, options: IScriptedGameOptions): Promise<Lobby> {
+        return await super.startScriptedGameAsync(setupData, player1, player2, options);
     }
 
     /** The lobby this user is in, or `undefined` if they are in none. */
