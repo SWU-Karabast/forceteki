@@ -236,6 +236,17 @@ describe('ServerTestHarness', function () {
                 expect(owner.gameState.winners).toEqual([owner.username]);
                 expect(guest.gameState.winners).toEqual([owner.username]);
             });
+
+            it('starts the game of a lobby that a spec has set up itself', async function () {
+                const { harness } = contextRef;
+                const lobby = await harness.createLobbyWithGuestAsync();
+                expect(lobby.owner.gameState).toBeUndefined();
+
+                await harness.startLobbyGameAsync(lobby);
+
+                expect(lobby.owner.gameState).toBeDefined();
+                expect(lobby.guest.gameState).toBeDefined();
+            });
         });
     });
 
@@ -254,6 +265,18 @@ describe('ServerTestHarness', function () {
                 expect(active.hand.length).withContext('six drawn, two resourced')
                     .toBe(4);
                 expect(waiting.hand.length).toBe(4);
+            });
+
+            it('gives the initiative to the player asked for, even when the other won the flip', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync();
+                const { other } = initiativeChooserOf(owner, guest);
+
+                const { active, waiting } = await harness.playThroughSetupAsync(owner, guest, other);
+
+                expect(active).toBe(other);
+                expect(active.prompt.promptType).toBe(PromptType.ActionWindow);
+                expect(waiting.prompt.buttons).toEqual([]);
             });
 
             it('plays a quick-match game through setup as well', async function () {
@@ -297,6 +320,9 @@ describe('ServerTestHarness', function () {
                 expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine']);
                 expect(player2.hand.map((card) => card.name)).toEqual(['AT-ST']);
                 expect(player2.cardNamed('Wampa', player1).uuid).toBeDefined();
+                expect(player2.unitsInPlayOf(player1)).toEqual(['Wampa']);
+                expect(player1.unitsInPlayOf()).withContext('their own, by default')
+                    .toEqual(['Wampa']);
                 expect(player1.prompt.promptType).toBe(PromptType.ActionWindow);
                 expect(player2.prompt.buttons).toEqual([]);
                 expect(player2.timerOf(player1).isRunning).withContext('untimed, as a test game')

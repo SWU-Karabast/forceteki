@@ -433,10 +433,21 @@ export class ServerTestHarness {
         options: ILiveGameOptions = {}
     ): Promise<ILobbyWithGuest> {
         const lobby = await this.createLobbyWithGuestAsync(owner, guest, options);
+        await this.startLobbyGameAsync(lobby, options.guestDeck);
+        return lobby;
+    }
 
-        const deckChanged = await lobby.guest.changeDeckAsync(lobby.lobbyId, options.guestDeck ?? this.decklists.validDecklist());
+    /**
+     * Starts the first game of a lobby from {@link createLobbyWithGuestAsync}, the way {@link startLiveGameAsync} does: the
+     * guest picks its deck (`change-deck`, default {@link DecklistFixtures.validDecklist}), both mark themselves ready, and
+     * the owner starts the game. For a spec that does something in the lobby before its game starts.
+     *
+     * Throws, rather than failing an expectation, if any step is refused or no game starts.
+     */
+    public async startLobbyGameAsync(lobby: ILobbyWithGuest, guestDeck: ISwuDbFormatDecklist = this.decklists.validDecklist()): Promise<void> {
+        const deckChanged = await lobby.guest.changeDeckAsync(lobby.lobbyId, guestDeck);
         if (deckChanged.status !== 200) {
-            throw new Error(`startLiveGameAsync: user ${lobby.guest.id} was refused its deck: ${deckChanged.status} ${JSON.stringify(deckChanged.body)}`);
+            throw new Error(`startLobbyGameAsync: user ${lobby.guest.id} was refused its deck: ${deckChanged.status} ${JSON.stringify(deckChanged.body)}`);
         }
 
         await lobby.owner.setReadyStatusAsync(true);
@@ -445,11 +456,9 @@ export class ServerTestHarness {
 
         for (const client of [lobby.owner, lobby.guest]) {
             if (!client.gameState) {
-                throw new Error(`startLiveGameAsync: no game had started for user ${client.id} in lobby ${lobby.lobbyId}`);
+                throw new Error(`startLobbyGameAsync: no game had started for user ${client.id} in lobby ${lobby.lobbyId}`);
             }
         }
-
-        return lobby;
     }
 
     /**
@@ -480,15 +489,21 @@ export class ServerTestHarness {
 
     /**
      * Plays a game that has just started ({@link startLiveGameAsync}, {@link startQuickGameAsync}) through its setup phase
-     * the way two players would: whoever won the flip takes the initiative, both keep their hands, and each puts the
-     * first two cards of their hand into their resources. Returns once the first action is up.
+     * the way two players would: whoever won the flip takes the initiative (or gives it to `first`, when a spec needs a
+     * given player to act first), both keep their hands, and each puts the first two cards of their hand into their
+     * resources. Returns once the first action is up.
      *
      * Throws, rather than failing an expectation, if a prompt is not the one expected.
      */
-    public async playThroughSetupAsync(player1: TestClient, player2: TestClient): Promise<IPlayersAtFirstAction> {
-        const { chooser: active, other: waiting } = initiativeChooserOf(player1, player2);
+    public async playThroughSetupAsync(player1: TestClient, player2: TestClient, first?: TestClient): Promise<IPlayersAtFirstAction> {
+        if (first != null && first !== player1 && first !== player2) {
+            throw new Error(`playThroughSetupAsync: user ${first.id} is not one of the game's players`);
+        }
+        const { chooser } = initiativeChooserOf(player1, player2);
+        const active = first ?? chooser;
+        const waiting = active === player1 ? player2 : player1;
 
-        await active.clickButtonAsync('Yourself');
+        await chooser.clickButtonAsync(active === chooser ? 'Yourself' : 'Opponent');
         for (const player of [active, waiting]) {
             await player.clickButtonAsync('Keep');
         }

@@ -652,14 +652,23 @@ export class TestClient {
      */
     public cardNamed(name: string, owner: TestClient = this): IHandCard {
         const state = this.playerStateOf(owner);
-        const piles = state.cardPiles ?? {};
-        const cards: IHandCard[] = [...(piles.hand ?? []), ...(piles.groundArena ?? []), ...(piles.spaceArena ?? []), state.base, state.leader]
+        const cards: IHandCard[] = [...(state.cardPiles?.hand ?? []), ...this.unitCardsOf(owner), state.base, state.leader]
             .filter((card) => card != null);
         const card = cards.find((candidate) => candidate.name === name);
         if (!card) {
             throw new Error(`TestClient: user ${owner.id} has no '${name}' in hand, in play, or as their base or leader; they have ${JSON.stringify(cards.map((candidate) => candidate.name))}`);
         }
         return card;
+    }
+
+    /** The names of `owner`'s units in the ground and space arenas, as this client was last sent them. */
+    public unitsInPlayOf(owner: TestClient = this): string[] {
+        return this.unitCardsOf(owner).map((card) => card.name);
+    }
+
+    private unitCardsOf(owner: TestClient): IHandCard[] {
+        const piles = this.playerStateOf(owner).cardPiles ?? {};
+        return [...(piles.groundArena ?? []), ...(piles.spaceArena ?? [])];
     }
 
     /**
