@@ -13,7 +13,7 @@ import { WithPrintedPower } from './PrintedPower';
 import { EnumHelpers } from '../../utils/EnumHelpers';
 import type { Card } from '../Card';
 import { InitializeCardStateOption } from '../Card';
-import type { IAbilityPropsWithType, IConstantAbilityProps, IGainCondition, IKeywordPropertiesWithGainCondition, ISerializedCardState, ITriggeredAbilityBaseProps, ITriggeredAbilityProps, ITriggeredAbilityPropsWithGainCondition, IWhenAttackEndsAbilityProps, WhenTypeOrStandard } from '../../../Interfaces';
+import type { IAbilityPropsWithType, IConstantAbilityProps, IGainCondition, IKeywordPropertiesWithGainCondition, ISerializedCardState, NumericKeywordName, ITriggeredAbilityBaseProps, ITriggeredAbilityProps, ITriggeredAbilityPropsWithGainCondition, IWhenAttackEndsAbilityProps, WhenTypeOrStandard } from '../../../Interfaces';
 import type { BountyKeywordInstance } from '../../ability/KeywordInstance';
 import { KeywordWithAbilityDefinition } from '../../ability/KeywordInstance';
 import { TriggeredAbilityBase } from '../../ability/TriggeredAbility';
@@ -33,6 +33,7 @@ import OngoingEffectLibrary from '../../../ongoingEffects/OngoingEffectLibrary';
 import { giveAbilityToAttachedUnitTitle, giveKeywordToAttachedUnitTitle } from '../../ongoingEffect/effectImpl/GainAbilityDescription';
 import type { Player } from '../../Player';
 import { BountyAbility } from '../../../abilities/keyword/BountyAbility';
+import { BolsterAbility } from '../../../abilities/keyword/BolsterAbility';
 import type { ICardWithUpgrades, IUpgradeCard } from '../CardInterfaces';
 import type { ActionAbilityBase } from '../../ability/ActionAbility';
 import type { ILeaderCard } from './LeaderProperties';
@@ -93,7 +94,7 @@ export interface IUnitCard extends IInPlayCard, ICardWithDamageProperty, ICardWi
     checkDefeatedByOngoingEffect();
     refreshWhileInPlayKeywordAbilityEffects();
     canAttachPilot(pilot: IUnitCard): boolean;
-    getNumericKeywordTotal(keywordName: KeywordName.Exploit | KeywordName.Restore | KeywordName.Raid): number | null;
+    getNumericKeywordTotal(keywordName: NumericKeywordName): number | null;
     getMaxUnitAttackLimit(): number;
 }
 
@@ -186,7 +187,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
         private accessor _whenPlayedKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
 
         @stateRefArray()
-        private accessor _whileInPlayKeywordAbilities: (readonly ConstantAbility[]) | null = null;
+        private accessor _whileInPlayKeywordAbilities: (readonly (ConstantAbility | TriggeredAbilityBase)[]) | null = null;
 
         @stateRefArray()
         protected accessor pilotingActionAbilities: readonly ActionAbilityBase[] = [];
@@ -621,6 +622,9 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             if (this._whenPlayedKeywordAbilities != null) {
                 triggeredAbilities = triggeredAbilities.concat(this._whenPlayedKeywordAbilities);
             }
+            if (this._whileInPlayKeywordAbilities != null) {
+                triggeredAbilities = triggeredAbilities.concat(this._whileInPlayKeywordAbilities.filter((ability) => ability instanceof TriggeredAbilityBase));
+            }
 
             return triggeredAbilities as TriggeredAbilityBase[];
         }
@@ -646,7 +650,10 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
 
             // add any registered abilities from keywords effective while in play
             if (this._whileInPlayKeywordAbilities != null) {
-                constantAbilities = constantAbilities.concat(this._whileInPlayKeywordAbilities);
+                constantAbilities = constantAbilities.concat(
+                    this._whileInPlayKeywordAbilities.filter((ability) => !(ability instanceof TriggeredAbilityBase))
+                        .map((ability) => ability as ConstantAbility)
+                );
             }
 
             return constantAbilities as ConstantAbility[];
@@ -684,6 +691,11 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             Contract.assertTrue(Array.isArray(this._whileInPlayKeywordAbilities), 'Keyword ability while in play registration was skipped');
 
             for (const keywordAbility of this._whileInPlayKeywordAbilities) {
+                if (keywordAbility instanceof TriggeredAbilityBase) {
+                    keywordAbility.unregisterEvents();
+                    continue;
+                }
+
                 this.removeEffectFromEngine(keywordAbility.registeredEffects);
                 keywordAbility.registeredEffects = [];
             }
@@ -694,7 +706,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
         private registerWhileInPlayKeywordAbilityEffects() {
             Contract.assertIsNullLike(
                 this._whileInPlayKeywordAbilities,
-                () => `Failed to unregister when played abilities from previous play: ${this._whileInPlayKeywordAbilities?.map((ability) => ability.title).join(', ')}`
+                () => `Failed to unregister when played abilities from previous play: ${this._whileInPlayKeywordAbilities?.map((ability) => (ability instanceof TriggeredAbilityBase ? ability.getTitle() : ability.title)).join(', ')}`
             );
 
             this._whileInPlayKeywordAbilities = [];
@@ -730,6 +742,15 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
                 hiddenKeywordAbility.registeredEffects = this.addEffectToEngine(hiddenKeywordAbility.buildEffectFactoryProps());
 
                 this._whileInPlayKeywordAbilities = [...this._whileInPlayKeywordAbilities, hiddenKeywordAbility];
+            }
+
+            // Bolster is a unit-side keyword, guarded the same way as Hidden above
+            if (this.hasSomeKeyword(KeywordName.Bolster) && this.isUnit()) {
+                const bolsterProps = Object.assign(this.buildGeneralAbilityProps('keyword_bolster'), BolsterAbility.buildBolsterAbilityProperties(this));
+                const bolsterAbility = this.createTriggeredAbility(bolsterProps);
+                bolsterAbility.registerEvents();
+
+                this._whileInPlayKeywordAbilities = [...this._whileInPlayKeywordAbilities, bolsterAbility];
             }
         }
 
