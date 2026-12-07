@@ -113,6 +113,7 @@ export = {
     cannotAttack: () => OngoingEffectBuilder.card.static(EffectName.CannotAttack),
     dealsCombatDamageFirst: () => OngoingEffectBuilder.card.static(EffectName.DealsCombatDamageFirst),
     dealsCombatDamageLast: () => OngoingEffectBuilder.card.static(EffectName.DealsCombatDamageLast),
+    dealsCombatDamageEqualToRemainingHp: () => OngoingEffectBuilder.card.static(EffectName.DealsCombatDamageEqualToRemainingHp),
     cardCannot,
     playerCannot,
     // changeContributionFunction: (func) => OngoingEffectBuilder.card.static(EffectName.ChangeContributionFunction, func),

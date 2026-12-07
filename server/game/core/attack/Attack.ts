@@ -23,7 +23,6 @@ export class Attack {
 
     private _attacker: IUnitCard;
     private _attackerInPlayId: number;
-    private attackerCombatDamageOverride?: (attack: Attack, context: AbilityContext) => number;
     private unitControllersChanged = new Set<IAttackableCard>();
     private targets: IAttackableCard[];
     private defendingPlayer: Player;
@@ -35,7 +34,6 @@ export class Attack {
         attacker: IUnitCard,
         targets: IAttackableCard[],
         isAmbush: boolean = false,
-        attackerCombatDamageOverride?: (attack: Attack, context: AbilityContext) => number,
     ) {
         Contract.assertTrue(attacker.isInPlay(), `Attempting to construct an Attack but designated attacker ${attacker.internalName} is not in play`);
 
@@ -50,7 +48,6 @@ export class Attack {
         this.targets = targets;
         this.defendingPlayer = targets[0].controller;
         this.targetInPlayMap = new Map(targets.filter((target) => target.isUnit()).map((target) => [target, target.inPlayId]));
-        this.attackerCombatDamageOverride = attackerCombatDamageOverride;
 
         // we grab the in-play IDs of the attacker and defender cards in case other abilities need to refer back to them later.
         // e.g., to check if the defender was defeated
@@ -89,7 +86,6 @@ export class Attack {
 
         this._attacker = newAttacker;
         this._attackerInPlayId = newAttacker.inPlayId;
-        this.attackerCombatDamageOverride = undefined;
 
         newAttacker.setActiveAttack(this);
     }
@@ -99,8 +95,8 @@ export class Attack {
             return null;
         }
 
-        const attackDamage = this.attackerCombatDamageOverride
-            ? this.attackerCombatDamageOverride(this, context)
+        const attackDamage = this.attacker.hasOngoingEffect(EffectName.DealsCombatDamageEqualToRemainingHp)
+            ? this.attacker.remainingHp
             : this.getUnitPower(this.attacker);
 
         Contract.assertNonNegative(attackDamage, `Attacker combat damage cannot be negative: ${attackDamage}`);
@@ -158,10 +154,12 @@ export class Attack {
         _context: AbilityContext,
         targets: IAttackableCard[] = this.targets
     ): number {
-        // If we ever need to override the combat damage for the defender, we can follow the same pattern as attackerCombatDamageOverride
         return targets.reduce((totalDamage: number, target: IAttackableCard): number => {
             if (target.isBase() || target.hasRestriction(AbilityRestriction.DealCombatDamage)) {
                 return totalDamage;
+            }
+            if (target.isUnit() && target.hasOngoingEffect(EffectName.DealsCombatDamageEqualToRemainingHp)) {
+                return totalDamage + target.remainingHp;
             }
             return totalDamage + this.getUnitPower(target);
         }, 0);
