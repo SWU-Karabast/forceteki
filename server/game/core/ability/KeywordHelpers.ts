@@ -198,7 +198,7 @@ export const isNumericType: Record<KeywordName, boolean> = {
 
 export const hasWhileInPlayAbility: Record<KeywordName, boolean> = {
     [KeywordName.Ambush]: false,
-    [KeywordName.Bolster]: true,
+    [KeywordName.Bolster]: false,
     [KeywordName.Bounty]: false,
     [KeywordName.Coordinate]: true,
     [KeywordName.Exploit]: false,

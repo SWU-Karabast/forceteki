@@ -87,6 +87,7 @@ export interface IUnitCard extends IInPlayCard, ICardWithDamageProperty, ICardWi
     checkRegisterOnAttackKeywordAbilities(event: GameEvent);
     checkRegisterWhenDefeatedKeywordAbilities(event: GameEvent);
     checkRegisterWhenCapturedKeywordAbilities(event: GameEvent);
+    checkRegisterWhenUnitEntersPlayKeywordAbilities(event: GameEvent);
     unregisterWhenPlayedKeywords();
     unregisterAttackKeywords();
     unregisterWhenDefeatedKeywords();
@@ -118,6 +119,10 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
                 const card = event.card as Card;
                 if (card.isUnit()) {
                     card.checkRegisterWhenPlayedKeywordAbilities(event);
+
+                    for (const friendlyUnit of card.controller.getArenaUnits({ otherThan: card })) {
+                        friendlyUnit.checkRegisterWhenUnitEntersPlayKeywordAbilities(event);
+                    }
                 }
             });
 
@@ -184,10 +189,13 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
         private accessor _whenDefeatedKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
 
         @stateRefArray()
+        private accessor _whenUnitEntersPlayKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
+
+        @stateRefArray()
         private accessor _whenPlayedKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
 
         @stateRefArray()
-        private accessor _whileInPlayKeywordAbilities: (readonly (ConstantAbility | TriggeredAbilityBase)[]) | null = null;
+        private accessor _whileInPlayKeywordAbilities: (readonly ConstantAbility[]) | null = null;
 
         @stateRefArray()
         protected accessor pilotingActionAbilities: readonly ActionAbilityBase[] = [];
@@ -622,8 +630,8 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             if (this._whenPlayedKeywordAbilities != null) {
                 triggeredAbilities = triggeredAbilities.concat(this._whenPlayedKeywordAbilities);
             }
-            if (this._whileInPlayKeywordAbilities != null) {
-                triggeredAbilities = triggeredAbilities.concat(this._whileInPlayKeywordAbilities.filter((ability) => ability instanceof TriggeredAbilityBase));
+            if (this._whenUnitEntersPlayKeywordAbilities != null) {
+                triggeredAbilities = triggeredAbilities.concat(this._whenUnitEntersPlayKeywordAbilities);
             }
 
             return triggeredAbilities as TriggeredAbilityBase[];
@@ -650,10 +658,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
 
             // add any registered abilities from keywords effective while in play
             if (this._whileInPlayKeywordAbilities != null) {
-                constantAbilities = constantAbilities.concat(
-                    this._whileInPlayKeywordAbilities.filter((ability) => !(ability instanceof TriggeredAbilityBase))
-                        .map((ability) => ability as ConstantAbility)
-                );
+                constantAbilities = constantAbilities.concat(this._whileInPlayKeywordAbilities);
             }
 
             return constantAbilities as ConstantAbility[];
@@ -691,11 +696,6 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             Contract.assertTrue(Array.isArray(this._whileInPlayKeywordAbilities), 'Keyword ability while in play registration was skipped');
 
             for (const keywordAbility of this._whileInPlayKeywordAbilities) {
-                if (keywordAbility instanceof TriggeredAbilityBase) {
-                    keywordAbility.unregisterEvents();
-                    continue;
-                }
-
                 this.removeEffectFromEngine(keywordAbility.registeredEffects);
                 keywordAbility.registeredEffects = [];
             }
@@ -706,7 +706,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
         private registerWhileInPlayKeywordAbilityEffects() {
             Contract.assertIsNullLike(
                 this._whileInPlayKeywordAbilities,
-                () => `Failed to unregister when played abilities from previous play: ${this._whileInPlayKeywordAbilities?.map((ability) => (ability instanceof TriggeredAbilityBase ? ability.getTitle() : ability.title)).join(', ')}`
+                () => `Failed to unregister when played abilities from previous play: ${this._whileInPlayKeywordAbilities?.map((ability) => ability.title).join(', ')}`
             );
 
             this._whileInPlayKeywordAbilities = [];
@@ -742,15 +742,6 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
                 hiddenKeywordAbility.registeredEffects = this.addEffectToEngine(hiddenKeywordAbility.buildEffectFactoryProps());
 
                 this._whileInPlayKeywordAbilities = [...this._whileInPlayKeywordAbilities, hiddenKeywordAbility];
-            }
-
-            // Bolster is a unit-side keyword, guarded the same way as Hidden above
-            if (this.hasSomeKeyword(KeywordName.Bolster) && this.isUnit()) {
-                const bolsterProps = Object.assign(this.buildGeneralAbilityProps('keyword_bolster'), BolsterAbility.buildBolsterAbilityProperties(this));
-                const bolsterAbility = this.createTriggeredAbility(bolsterProps);
-                bolsterAbility.registerEvents();
-
-                this._whileInPlayKeywordAbilities = [...this._whileInPlayKeywordAbilities, bolsterAbility];
             }
         }
 
@@ -890,6 +881,37 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             event.addCleanupHandler(() => this.unregisterWhenCapturedKeywords());
         }
 
+        /**
+         * Checks if the unit currently has any keywords that trigger when another friendly unit enters play and registers
+         * them if so. Also adds a listener to remove the registered abilities after the effect resolves.
+         *
+         * Several friendly units can enter play in the same event window (e.g. a card creating two tokens). The abilities
+         * registered for the first of them trigger for each, so they are not registered again for the others.
+         */
+        public checkRegisterWhenUnitEntersPlayKeywordAbilities(event: GameEvent) {
+            if (this._whenUnitEntersPlayKeywordAbilities != null) {
+                return;
+            }
+
+            const hasBolster = this.hasSomeKeyword(KeywordName.Bolster);
+
+            if (!hasBolster) {
+                return;
+            }
+
+            this._whenUnitEntersPlayKeywordAbilities = [];
+
+            if (hasBolster) {
+                const bolsterAmount = this.getNumericKeywordTotal(KeywordName.Bolster);
+                const bolsterProps = Object.assign(this.buildGeneralAbilityProps('keyword_bolster'), BolsterAbility.buildBolsterAbilityProperties(bolsterAmount));
+                const bolsterAbility = this.createTriggeredAbility(bolsterProps);
+                bolsterAbility.registerEvents();
+                this._whenUnitEntersPlayKeywordAbilities = [...this._whenUnitEntersPlayKeywordAbilities, bolsterAbility];
+            }
+
+            event.addCleanupHandler(() => this.unregisterWhenUnitEntersPlayKeywords());
+        }
+
         private registerBountyKeywords(bountyKeywords: BountyKeywordInstance[]): TriggeredAbilityBase[] {
             const registeredAbilities: TriggeredAbilityBase[] = [];
 
@@ -945,6 +967,16 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             }
 
             this._attackKeywordAbilities = null;
+        }
+
+        private unregisterWhenUnitEntersPlayKeywords() {
+            Contract.assertTrue(Array.isArray(this._whenUnitEntersPlayKeywordAbilities), 'Keyword ability when unit enters play registration was skipped');
+
+            for (const ability of this._whenUnitEntersPlayKeywordAbilities) {
+                ability.unregisterEvents();
+            }
+
+            this._whenUnitEntersPlayKeywordAbilities = null;
         }
 
         public unregisterWhenDefeatedKeywords() {
