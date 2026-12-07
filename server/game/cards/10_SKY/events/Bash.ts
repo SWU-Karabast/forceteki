@@ -1,7 +1,7 @@
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import { EventCard } from '../../../core/card/EventCard';
 import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
-import { RelativePlayer, WildcardCardType, WildcardZoneName } from '../../../core/Constants';
+import { RelativePlayer, WildcardCardType, WildcardZoneName, ZoneName } from '../../../core/Constants';
 
 export default class Bash extends EventCard {
     protected override getImplementationId() {
@@ -23,7 +23,7 @@ export default class Bash extends EventCard {
                 },
                 damageTarget: {
                     dependsOn: 'friendlyUnit',
-                    activePromptTitle: 'Choose another unit in the same arena to take damage',
+                    activePromptTitle: (context) => `Deal ${context.targets.friendlyUnit.remainingHp} damage to another ${context.targets.friendlyUnit.zoneName === ZoneName.GroundArena ? 'ground' : 'space'} unit`,
                     cardTypeFilter: WildcardCardType.Unit,
                     cardCondition: (card, context) =>
                         card !== context.targets.friendlyUnit &&

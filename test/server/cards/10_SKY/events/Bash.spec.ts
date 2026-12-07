@@ -22,7 +22,7 @@ describe('Bash', function() {
             context.player1.clickCard(context.wampa);
 
             // only other units in the ground arena are selectable — not Wampa itself, not the TIE in space
-            expect(context.player1).toHavePrompt('Choose another unit in the same arena to take damage');
+            expect(context.player1).toHavePrompt('Deal 3 damage to another ground unit');
             expect(context.player1).toBeAbleToSelectExactly([context.battlefieldMarine, context.cadBane]);
             context.player1.clickCard(context.cadBane);
 
@@ -52,7 +52,7 @@ describe('Bash', function() {
             context.player1.clickCard(p1Tie);
 
             // only the enemy unit in the space arena is a legal target
-            expect(context.player1).toHavePrompt('Choose another unit in the same arena to take damage');
+            expect(context.player1).toHavePrompt('Deal 1 damage to another space unit');
             expect(context.player1).toBeAbleToSelectExactly([p2Tie]);
             context.player1.clickCard(p2Tie);
 
