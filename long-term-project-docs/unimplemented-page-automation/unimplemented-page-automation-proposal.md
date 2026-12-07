@@ -56,9 +56,9 @@ Non-goals:
 
 **A JSON API.** swudb's own pages use an undocumented JSON API. On 2026-11-08 it answered from a home connection without logging in:
 
-- `GET /api/card/getAllSets` lists every set with its code, release date, `previewedCount`, and `cardCount`, the printed set size. For IC27, `cardCount` is 194. HMW has no `cardCount`.
-- `POST /api/card/getSetInfo`, with body `{"expansionAbbreviation": "IC27", "fullSet": false}`, returns every revealed printing in groups named Normal, Hyperspace, Showcase and Promo. Each printing has `cardName` (title only, no subtitle), `cardNumber`, `frontImagePath`, `backImagePath`, `isFrontPortrait` and `isBackPortrait`.
-- For IC27 the Normal group held cards 1–194 plus the tokens T01 and T02. Variants are numbered above that: Hyperspace 195–217, Showcase 559–566.
+- `GET /api/card/getAllSets` lists every set with its code, release date, `previewedCount`, and `cardCount`, the printed set size. For IC27, `cardCount` is 194. HMW's `cardCount` is null. `previewedCount` counts every printing, variants included (568 for IC27).
+- `POST /api/card/getSetInfo`, with body `{"expansionAbbreviation": "IC27", "fullSet": false}`, returns every revealed printing in groups named Normal, Hyperspace, Hyperfoil, Showcase and Promo. Each printing has `cardName` (title only, no subtitle), `cardNumber` (a string: `"001"`, or `"T01"` for a token), `frontImagePath`, `backImagePath`, `isFrontPortrait` and `isBackPortrait`.
+- For IC27 the Normal group held cards 1–194 plus the tokens T01 and T02, whose images are in the set's own folder (`/cards/IC27/T01.png`) rather than a separate `TIC27` folder as for older sets. Variants are numbered above that: Hyperspace 195–217, Showcase 559–566.
 
 One request per set therefore tells us every revealed card, its name, both image paths, and each face's orientation. Leaders, bases and two-landscape-face leaders are recognisable without per-set configuration. The API is undocumented and we can't coordinate with swudb, so the workflow:
 
@@ -84,9 +84,10 @@ One request per set therefore tells us every revealed card, its name, both image
 - **Kept exactly as today:**
   - the S3 key layout and file names, including the leader naming convention and `-base2`,
   - FFG index filtering (variants and Token-typed entries skipped) and the FFG-to-swudb leader face swap,
-  - token mode, the retry policy and dry-run,
+  - token mode and dry-run,
+  - the retry policy, now applied to every request (the script fetches swudb card images only once),
   - the upload check: new, changed, header-only or up to date, including multipart ETags.
-- **Output.** Pillow and libvips never produce identical bytes, so the target is visual equivalence, checked in section 11. To stay close, the port applies Pillow's unsharp-mask formula itself on raw pixels instead of libvips' different sharpen operation.
+- **Output.** Pillow and libvips never produce identical bytes, so the target is visual equivalence, checked in section 11. To stay close, the port applies Pillow's unsharp mask itself on raw pixels, ported from Pillow's C code and matching it byte for byte, instead of libvips' different sharpen operation. It drops PNG transparency the way the Python loader does.
 - **One deliberate improvement.** Each locale file's label records whether it is FFG's image or an English copy. Today an English copy is never refreshed when the English image improves. With the label, copies are refreshed, and a real FFG image is still never overwritten.
 
 ## 6. Where the state lives

@@ -9,7 +9,7 @@ This file tracks the status of the work in [unimplemented-page-automation-plan.m
 - Record a decision in [Decisions](#decisions) when it settles, and update the design or plan in the same PR.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-12-06. The design is approved and the plan is written. BE1 is in review in #3239, which also adds these docs. Nothing else has started.
+**Last updated:** 2026-12-07. BE1 merged with these docs in #3239. BE2, BE3 and BE4 are in progress together, as one PR, on `ammayberry1/unimplemented-tool-foundation`.
 
 ## Gates
 
@@ -29,15 +29,15 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 
 | ID | Repo | What | Waiting on | State | Owner | PR | Updated |
 |---|---|---|---|---|---|---|---|
-| BE1 | forceteki | Shared definitions | — | **in review** | AMMayberry1 | #3239 | 2026-12-06 |
-| BE2 | forceteki | Tool skeleton, storage, local S3 | BE1 merging | ⬜ | — | — | 2026-12-06 |
-| BE3 | forceteki | swudb and FFG clients | BE1 merging | ⬜ | — | — | 2026-12-06 |
-| BE4 | forceteki | Image processing | BE1 merging | ⬜ | — | — | 2026-12-06 |
+| BE1 | forceteki | Shared definitions | — | ✅ | AMMayberry1 | #3239 | 2026-12-06 |
+| BE2 | forceteki | Tool skeleton, storage, local S3 | — | **in progress** (one PR with BE3 and BE4) | AMMayberry1 | — | 2026-12-07 |
+| BE3 | forceteki | swudb and FFG clients | — | **in progress** (one PR with BE2 and BE4) | AMMayberry1 | — | 2026-12-07 |
+| BE4 | forceteki | Image processing | — | **in progress** (one PR with BE2 and BE3) | AMMayberry1 | — | 2026-12-07 |
 | BE5 | forceteki | Stage pipeline at parity with Python | BE2, BE3, BE4 | ⬜ | — | — | 2026-12-06 |
 | BE6 | forceteki | Labels, index upkeep, maintenance commands | BE2 | ⬜ | — | — | 2026-12-06 |
 | BE7 | forceteki | Update runs and full runs | BE3, BE5, BE6 | ⬜ | — | — | 2026-12-06 |
 | BE8 | forceteki | Comparison tools | BE2, BE4 | ⬜ | — | — | 2026-12-06 |
-| BE9 | forceteki | Server `card-status` endpoint | BE1 merging | ⬜ | — | — | 2026-12-06 |
+| BE9 | forceteki | Server `card-status` endpoint | — | ⬜ | — | — | 2026-12-07 |
 | BE10 | forceteki | Remove `get-unimplemented` | Gate 3 | ⬜ | — | — | 2026-12-06 |
 | FE1 | forceteki-client | Configurable card image base URL | — | ⬜ | — | — | 2026-12-06 |
 | FE2 | forceteki-client | New page | — (builds against a mocked response) | ⬜ | — | — | 2026-12-06 |
@@ -67,15 +67,15 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 | The SSIM threshold for the comparison with the Python output | Plan BE8 | Open: calibrate it in BE8. |
 | Gate the new page with a feature flag during the trial and cutover? | Plan FE2, BE9 | Open. Recommended: yes. |
 | Does the workflow run forceteki's `main` or a reviewed tag? | Design §8 | Open |
-| How does the Python pipeline treat PNG transparency? | Plan BE4 | Open: settle it in BE4, confirm with BE8. |
-| Which S3 features does S3Mock lack? | Plan section 5 | Open: anything it lacks moves to the trial. |
+| How does the Python pipeline treat PNG transparency? | Plan BE4 | Settled 2026-12-07: it drops transparency without blending, so a transparent pixel keeps the colour stored under it (checked against the Python loader in Docker for RGBA, palette and greyscale PNGs). The port does the same; BE8 confirms it on real images. |
+| Which S3 features does S3Mock lack? | Plan section 5 | Settled 2026-12-07: S3Mock 5.2.3 passes the store contract except a copy of an earlier version onto its own key, which it ignores. `restore` is checked against the in-memory store and in the trial. |
 
 ## External coordination
 
-| Item | Affects | State (2026-12-06) |
+| Item | Affects | State (2026-12-07) |
 |---|---|---|
 | `santiagovazquez/include-last-update-to-unimplemented-cards` adds a last-updated time to `get-unimplemented` | BE10, which removes that endpoint | Not yet discussed with its author |
-| No set is in preview (IC27 is Released) | BE7 and the trial test with `--sets` until the next set's preview season starts. That season needs the set added to `SwuSetData` and, if it differs from the defaults, to `CardImageSetConfig`. | No preview set |
+| No set is in preview (IC27 is Released) | BE7 and the trial test with `--set` until the next set's preview season starts. That season needs the set added to `SwuSetData` and, if it differs from the defaults, to `CardImageSetConfig`. | No preview set. swudb already lists the next set, WAR (Galaxy at War, releasing 2027-10-01), with nothing previewed; it isn't in `SwuSetData` yet. |
 
 ## Merged PRs
 
@@ -83,4 +83,4 @@ Newest first.
 
 | Date | PR | IDs | What it delivered |
 |---|---|---|---|
-| — | — | — | None yet |
+| 2026-12-06 | #3239 | BE1 | The design, plan and progress docs, and the shared card-image definitions: S3 keys, labels, the card-status index and its checks, the per-set config, `isInPreview` |

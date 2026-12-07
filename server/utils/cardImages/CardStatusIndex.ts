@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { describeZodIssues } from '../ZodIssues';
 import { isCardImageSetCode } from './CardImageKeys';
 import { CardImageOrientation, CardImageSource } from './CardImageLabels';
 import { getCardImageSetConfig } from './CardImageSetConfig';
@@ -76,8 +77,6 @@ export interface ICardStatusIndexCheckOptions {
     lastGood?: ICardStatusIndex;
 }
 
-const maxIssuesInDetail = 5;
-
 /** Parses an index file's text and checks it with {@link checkCardStatusIndex}. */
 export function parseCardStatusIndex(json: string, options: ICardStatusIndexCheckOptions): CardStatusIndexCheckResult {
     let raw: unknown;
@@ -100,7 +99,7 @@ export function parseCardStatusIndex(json: string, options: ICardStatusIndexChec
 export function checkCardStatusIndex(raw: unknown, options: ICardStatusIndexCheckOptions): CardStatusIndexCheckResult {
     const parsed = cardStatusIndexSchema.safeParse(raw);
     if (!parsed.success) {
-        return invalid(CardStatusIndexProblem.BadFormat, `The index doesn't match the index format: ${describeIssues(parsed.error.issues)}`);
+        return invalid(CardStatusIndexProblem.BadFormat, `The index doesn't match the index format: ${describeZodIssues(parsed.error.issues)}`);
     }
 
     const index = parsed.data;
@@ -138,13 +137,4 @@ export function checkCardStatusIndex(raw: unknown, options: ICardStatusIndexChec
 
 function invalid(problem: CardStatusIndexProblem, detail: string): CardStatusIndexCheckResult {
     return { valid: false, problem, detail };
-}
-
-function describeIssues(issues: readonly { path: PropertyKey[]; message: string }[]): string {
-    const described = issues
-        .slice(0, maxIssuesInDetail)
-        .map((issue) => (issue.path.length > 0 ? `${issue.path.map(String).join('.')}: ` : '') + issue.message);
-
-    const more = issues.length > maxIssuesInDetail ? ` (and ${issues.length - maxIssuesInDetail} more)` : '';
-    return described.join('; ') + more;
 }

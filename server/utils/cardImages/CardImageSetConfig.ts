@@ -67,13 +67,24 @@ export function getConfiguredCardImageSetCodes(): string[] {
     return Array.from(cardImageSetOverrides.keys());
 }
 
-/** True if a card number should be probed for a second leader face. */
-export function isLeaderCandidate(setCode: string, cardNumber: number): boolean {
-    const config = getCardImageSetConfig(setCode);
+/**
+ * True if a card number should be probed for a second leader face.
+ * @param set A set code, or a set's config with any command-line overrides applied (such as the
+ * card-image tool's `--leader-attempts`).
+ */
+export function isLeaderCandidate(set: string | ICardImageSetConfig, cardNumber: number): boolean {
+    const config = configFor(set);
     return cardNumber <= config.leaderProbeLimit || config.extraLeaderNumbers.has(cardNumber);
 }
 
-/** True if a card is a leader whose two faces are both landscape, stored as `NNN-base` and `NNN-base2`. */
-export function isLandscapeDoubleLeader(setCode: string, cardNumber: number): boolean {
-    return getCardImageSetConfig(setCode).landscapeDoubleLeaderNumbers.has(cardNumber);
+/**
+ * True if a card is a leader whose two faces are both landscape, stored as `NNN-base` and `NNN-base2`.
+ * @param set A set code, or a set's config.
+ */
+export function isLandscapeDoubleLeader(set: string | ICardImageSetConfig, cardNumber: number): boolean {
+    return configFor(set).landscapeDoubleLeaderNumbers.has(cardNumber);
+}
+
+function configFor(set: string | ICardImageSetConfig): ICardImageSetConfig {
+    return typeof set === 'string' ? getCardImageSetConfig(set) : set;
 }

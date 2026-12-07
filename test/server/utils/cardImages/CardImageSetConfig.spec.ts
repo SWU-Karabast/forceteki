@@ -44,6 +44,14 @@ describe('CardImageSetConfig', function() {
         expect(isLandscapeDoubleLeader('SOR', 17)).toBeFalse();
     });
 
+    it('answers for a config given in place of a set code, such as one with command-line overrides', function() {
+        const sor = { ...getCardImageSetConfig('SOR'), leaderProbeLimit: 10, landscapeDoubleLeaderNumbers: new Set([5]) };
+
+        expect(isLeaderCandidate(sor, 10)).toBeTrue();
+        expect(isLeaderCandidate(sor, 11)).toBeFalse();
+        expect(isLandscapeDoubleLeader(sor, 5)).toBeTrue();
+    });
+
     it('keeps every listed leader within its set scan limit', function() {
         for (const setCode of getConfiguredCardImageSetCodes()) {
             const config = getCardImageSetConfig(setCode);
