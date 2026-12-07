@@ -102,7 +102,7 @@ function buildReplacementKeywordInstance(instance: KeywordInstance, replacementN
  * Deduplicates keyword instances per CR 7.5.4 stacking rules:
  * - Non-stacking keywords (Ambush, Grit, Hidden, Overwhelm, Plot, Saboteur, Sentinel, Shielded, Support):
  *   collapse to a single instance per name.
- * - Numeric-stacking keywords (Raid, Restore, Exploit): collapse to a single instance per name with summed value.
+ * - Numeric-stacking keywords (Bolster, Raid, Restore, Exploit): collapse to a single instance per name with summed value.
  * - Cost-bearing keywords (Smuggle, Piloting) and ability-definition keywords (Bounty, Coordinate):
  *   each instance is its own independent ability, so all are kept.
  *
@@ -141,6 +141,7 @@ export function dedupeKeywords(instances: KeywordInstance[], card: Card): Keywor
 
 export function keywordFromProperties(properties: IKeywordProperties, card: Card) {
     switch (properties.keyword) {
+        case KeywordName.Bolster:
         case KeywordName.Restore:
         case KeywordName.Raid:
         case KeywordName.Exploit:
@@ -176,6 +177,7 @@ export function keywordFromProperties(properties: IKeywordProperties, card: Card
 
 export const isNumericType: Record<KeywordName, boolean> = {
     [KeywordName.Ambush]: false,
+    [KeywordName.Bolster]: true,
     [KeywordName.Bounty]: false,
     [KeywordName.Coordinate]: false,
     [KeywordName.Exploit]: true,
@@ -196,6 +198,7 @@ export const isNumericType: Record<KeywordName, boolean> = {
 
 export const hasWhileInPlayAbility: Record<KeywordName, boolean> = {
     [KeywordName.Ambush]: false,
+    [KeywordName.Bolster]: false,
     [KeywordName.Bounty]: false,
     [KeywordName.Coordinate]: true,
     [KeywordName.Exploit]: false,
@@ -246,7 +249,7 @@ function isKeywordEnabled(keyword: KeywordName, cardText: string, cardName: stri
  * @returns null if the keyword is not enabled, or the numeric value if enabled
  */
 function parseNumericKeywordValueIfEnabled(keyword: KeywordName, cardText: string, cardName: string): number | null {
-    Contract.assertTrue([KeywordName.Exploit, KeywordName.Raid, KeywordName.Restore].includes(keyword));
+    Contract.assertTrue(isNumericType[keyword]);
 
     const regex = getRegexForKeyword(keyword);
     const matchIter = cardText.matchAll(regex);
@@ -306,6 +309,8 @@ function getRegexForKeyword(keyword: KeywordName) {
     switch (keyword) {
         case KeywordName.Ambush:
             return /(?:^|(?:\n))Ambush/g;
+        case KeywordName.Bolster:
+            return /(?:^|(?:\n))Bolster ([\d]+)/g;
         case KeywordName.Bounty:
             return /(?:^|(?:\n))Bounty/g;
         case KeywordName.Coordinate:

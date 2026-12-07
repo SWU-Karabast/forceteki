@@ -314,7 +314,7 @@ const mockCards = [
         power: 1,
         hp: 3,
         hasNonKeywordAbility: true,
-        // TODO: add 'bolster 2' to keywords once Bolster is added to KeywordName
+        keywords: ['bolster 2'],
         text: 'Bolster 2\nWhen Played: Choose an arena. Exhaust each other unit in that arena.\nWhen the regroup phase starts: Defeat this unit.',
         aspects: ['cunning', 'heroism'],
         traits: ['force', 'jedi'],
