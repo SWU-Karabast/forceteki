@@ -7,7 +7,7 @@ describe('Mace Windu, Double Whammy', function() {
                     groundArena: ['mace-windu#double-whammy']
                 },
                 player2: {
-                    groundArena: [{ card: 'wampa', damage: 0 }]
+                    groundArena: ['wampa']
                 }
             });
 
@@ -43,10 +43,12 @@ describe('Mace Windu, Double Whammy', function() {
             expect(context.p2Base.damage).toBe(4);
         });
 
-        it('doubled power should account for power modifiers on him', async function() {
+        it('doubled power should account for power modifiers on him (upgrades, Raid and lasting effects)', async function() {
             await contextRef.setupTestAsync({
                 phase: 'action',
                 player1: {
+                    base: { card: 'kestro-city', upgrades: ['verdant-fortress'] }, // friendly units gain Raid 1
+                    hand: ['surprise-strike'],
                     groundArena: [{ card: 'mace-windu#double-whammy', upgrades: ['experience', 'experience'] }]
                 },
                 player2: {
@@ -56,15 +58,17 @@ describe('Mace Windu, Double Whammy', function() {
 
             const { context } = contextRef;
 
-            // 4 base + 2 from two Experience tokens = 6 power, doubled means +6 for attack
+            // 4 base + 2 from two Experience tokens = 6 power
             expect(context.maceWindu.getPower()).toBe(6);
 
+            // attack with Surprise Strike: +3 lasting effect and +1 Raid apply for the attack, so doubling sees 10 power
+            context.player1.clickCard(context.surpriseStrike);
             context.player1.clickCard(context.maceWindu);
             context.player1.clickCard(context.atst);
 
-            // attack with 12 total power: AT-ST (7 hp) is defeated, 5 excess damage goes to the base
+            // attack with 20 total power: AT-ST (7 hp) is defeated, 13 excess damage goes to the base
             expect(context.atst).toBeInZone('discard');
-            expect(context.p2Base.damage).toBe(5);
+            expect(context.p2Base.damage).toBe(13);
 
             expect(context.maceWindu.getPower()).toBe(6);
         });
