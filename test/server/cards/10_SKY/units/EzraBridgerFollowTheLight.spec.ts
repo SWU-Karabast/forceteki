@@ -15,10 +15,10 @@ describe('Ezra Bridger, Follow the Light', function() {
 
             const { context } = contextRef;
 
-            context.player1.clickCard(context.ezraBridgerFollowTheLight);
+            context.player1.clickCard(context.ezraBridger);
 
             // choose to use the optional ability
-            expect(context.player1).toHaveEnabledPromptButton('Pass');
+            expect(context.player1).toHavePassableTriggerPrompt('Discard a card from your hand. If you do, return a non-leader unit that costs the same as the discarded card to its owner\'s hand.');
             context.player1.clickPrompt('Trigger');
 
             // discard Resupply (costs 3)
@@ -27,7 +27,7 @@ describe('Ezra Bridger, Follow the Light', function() {
             expect(context.resupply).toBeInZone('discard', context.player1);
 
             // only cost-3 non-leader units match: Superlaser Technician, Swoop Racer and Ezra himself (cost 3)
-            expect(context.player1).toBeAbleToSelectExactly([context.superlaserTechnician, context.swoopRacer, context.ezraBridgerFollowTheLight]);
+            expect(context.player1).toBeAbleToSelectExactly([context.superlaserTechnician, context.swoopRacer, context.ezraBridger]);
             context.player1.clickCard(context.superlaserTechnician);
 
             expect(context.superlaserTechnician).toBeInZone('hand', context.player2);
@@ -46,11 +46,11 @@ describe('Ezra Bridger, Follow the Light', function() {
 
             const { context } = contextRef;
 
-            context.player1.clickCard(context.ezraBridgerFollowTheLight);
+            context.player1.clickCard(context.ezraBridger);
             context.player1.clickPrompt('Trigger');
             context.player1.clickCard(context.resupply);
 
-            expect(context.player1).toBeAbleToSelectExactly([context.echoBaseDefender, context.ezraBridgerFollowTheLight]);
+            expect(context.player1).toBeAbleToSelectExactly([context.echoBaseDefender, context.ezraBridger]);
             context.player1.clickCard(context.echoBaseDefender);
 
             expect(context.echoBaseDefender).toBeInZone('hand', context.player1);
@@ -66,15 +66,15 @@ describe('Ezra Bridger, Follow the Light', function() {
 
             const { context } = contextRef;
 
-            context.player1.clickCard(context.ezraBridgerFollowTheLight);
+            context.player1.clickCard(context.ezraBridger);
             context.player1.clickPrompt('Trigger');
             context.player1.clickCard(context.resupply);
 
             // Ezra costs 3, same as the discarded Resupply
-            expect(context.player1).toBeAbleToSelectExactly([context.ezraBridgerFollowTheLight]);
-            context.player1.clickCard(context.ezraBridgerFollowTheLight);
+            expect(context.player1).toBeAbleToSelectExactly([context.ezraBridger]);
+            context.player1.clickCard(context.ezraBridger);
 
-            expect(context.ezraBridgerFollowTheLight).toBeInZone('hand', context.player1);
+            expect(context.ezraBridger).toBeInZone('hand', context.player1);
         });
 
         it('should do nothing if passed', async function() {
@@ -90,7 +90,7 @@ describe('Ezra Bridger, Follow the Light', function() {
 
             const { context } = contextRef;
 
-            context.player1.clickCard(context.ezraBridgerFollowTheLight);
+            context.player1.clickCard(context.ezraBridger);
             context.player1.clickPrompt('Pass');
 
             expect(context.resupply).toBeInZone('hand', context.player1);
@@ -112,7 +112,7 @@ describe('Ezra Bridger, Follow the Light', function() {
 
             const { context } = contextRef;
 
-            context.player1.clickCard(context.ezraBridgerFollowTheLight);
+            context.player1.clickCard(context.ezraBridger);
             context.player1.clickPrompt('Trigger');
             context.player1.clickCard(context.wampa);
 
