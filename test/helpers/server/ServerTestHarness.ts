@@ -483,9 +483,13 @@ export class ServerTestHarness {
      * situation a game from its setup would take many moves to reach. Without action timers, as a test game, the game pushes
      * no state on its own: each player is sent the state after every command, as in any game.
      *
-     * Throws, rather than failing an expectation, if either player is not sent the game.
+     * Throws, rather than failing an expectation, if either player is not sent the game, or if `setup` gives the undo
+     * mode (`enableConfirmationToUndo`), which a spec gives as `options.undoMode`.
      */
     public async startScriptedGameAsync(setup: SwuSetupTestOptions, options: IScriptedGameOptions = {}): Promise<IScriptedGame> {
+        if (setup.enableConfirmationToUndo != null) {
+            throw new Error('startScriptedGameAsync: give the undo mode as `options.undoMode`, not as the setup\'s enableConfirmationToUndo');
+        }
         const player1 = this.createClient();
         const player2 = this.createClient();
         // the server makes each player's user from their client's identity, as it does for their socket

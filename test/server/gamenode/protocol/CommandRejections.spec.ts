@@ -256,6 +256,7 @@ const refusedCommands: IRefusedCommand[] = [
         () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: -SnapshotManager.SnapshotLimits.get(SnapshotType.Phase) })
     ),
     unusableRollback('with an offset that is not a whole number', () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: -0.5 })),
+    unusableRollback('with an offset ahead of the present', () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: 1 })),
     {
         sent: 'toggleOptionSetting naming an option the game does not have',
         command: GameCommand.ToggleOptionSetting,

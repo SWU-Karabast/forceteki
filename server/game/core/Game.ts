@@ -1914,12 +1914,46 @@ export class Game extends EventEmitter {
             return QuickUndoAvailableState.NoSnapshotAvailable;
         }
 
-        const rollbackInformation = this.snapshotManager.getRollbackInformation({ type: SnapshotType.Quick, playerId });
-        if (this.confirmationRequiredForRollback(playerId, rollbackInformation)) {
+        const settings: IGetSnapshotSettings = { type: SnapshotType.Quick, playerId };
+        return this.availableUndoAsAllowed(player, settings, this.snapshotManager.getRollbackInformation(settings));
+    }
+
+    /**
+     * What an undo to the start of the latest `phaseName` phase ("Advanced Undo") would do now for player `playerId`, in
+     * the quick undo's terms: the same rules `rollbackToSnapshot` applies to it.
+     */
+    public availablePhaseUndo(playerId: string, phaseName: PhaseName.Action | PhaseName.Regroup): QuickUndoAvailableState {
+        Contract.assertNotNullLike(playerId);
+
+        if (this.undoConfirmationOpen) {
+            return QuickUndoAvailableState.WaitingForConfirmation;
+        }
+
+        const settings: IGetSnapshotSettings = { type: SnapshotType.Phase, phaseName };
+        const rollbackInformation = this.snapshotManager.getRollbackInformation(settings);
+        if (rollbackInformation.snapshot == null) {
+            return QuickUndoAvailableState.NoSnapshotAvailable;
+        }
+
+        return this.availableUndoAsAllowed(this.getPlayerById(playerId), settings, rollbackInformation);
+    }
+
+    /** For an undo with something to undo and no request open: free, a request, or refused because the player's requests are blocked. */
+    private availableUndoAsAllowed(player: Player, settings: IGetSnapshotSettings, rollbackInformation: ICanRollBackResult): QuickUndoAvailableState {
+        if (this.rollbackRequiresApproval(player.id, settings, rollbackInformation)) {
             return player.undoRequestsBlocked ? QuickUndoAvailableState.UndoRequestsBlocked : QuickUndoAvailableState.RequestUndoAvailable;
         }
 
         return QuickUndoAvailableState.FreeUndoAvailable;
+    }
+
+    /**
+     * Whether an undo needs the opponent's approval: when the engine says so (`confirmationRequiredForRollback`), and in
+     * request mode for an undo to the start of a phase, which also takes back the opponent's actions in it.
+     */
+    private rollbackRequiresApproval(playerId: string, settings: IGetSnapshotSettings, rollbackInformation: ICanRollBackResult): boolean {
+        return this.snapshotManager.undoMode === UndoMode.Request && settings.type === SnapshotType.Phase ||
+          this.confirmationRequiredForRollback(playerId, rollbackInformation);
     }
 
     /**
@@ -1995,11 +2029,7 @@ export class Game extends EventEmitter {
             return true;
         };
 
-        // in request mode an undo to the start of a phase also takes back the opponent's actions in it, so it is theirs to allow
-        const requiresApproval = this.snapshotManager.undoMode === UndoMode.Request && settings.type === SnapshotType.Phase ||
-          this.confirmationRequiredForRollback(playerId, rollbackInformation);
-
-        if (requiresApproval) {
+        if (this.rollbackRequiresApproval(playerId, settings, rollbackInformation)) {
             if (player.undoRequestsBlocked) {
                 return UndoOutcome.Refused;
             }

@@ -1452,11 +1452,11 @@ export class Lobby {
         player2Info: Pick<IUser, 'id' | 'username'>,
         options: IScriptedGameOptions = {}
     ) {
-        const undoMode = options.undoMode ?? UndoMode.Free;
-
         // cardPool and the undo mode are lobby settings, not board-setup options, so they are not passed on to the test
-        // harness: the game runs the undo mode its lobby reports (`options.undoMode`), whatever the setup says
+        // harness. The game runs the undo mode its lobby reports: `options.undoMode`, or else request mode for a setup
+        // that asks for undo confirmation (`enableConfirmationToUndo`, as a setup file for `start-test-game` may), or else free
         const { cardPool, enableConfirmationToUndo, ...setupData } = testSetupData;
+        const undoMode = options.undoMode ?? (enableConfirmationToUndo === true ? UndoMode.Request : UndoMode.Free);
         if (setupData.autoSingleTarget == null) {
             setupData.autoSingleTarget = false;
         }

@@ -186,7 +186,7 @@ const gameCommands: Record<GameCommand, CommandEntry> = {
             });
 
             await player1.toggleOptionSettingAsync(PlayerOptionSetting.AutoSingleTarget, true);
-            await player1.clickCardAsync(player1.cardNamed('Vanquish').uuid);
+            await player1.playFromHandAsync('Vanquish');
 
             expect(player2.unitsInPlayOf(player2)).toEqual([]);
             expect(player2.prompt.promptType).withContext('the opponent\'s action next, with no target to choose first')

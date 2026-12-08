@@ -1275,7 +1275,13 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         }
 
         if (this.game.isUndoBlockedByGameEnd) {
-            return { quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable };
+            return {
+                quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable,
+                phaseSnapshotsAvailable: {
+                    action: QuickUndoAvailableState.NoSnapshotAvailable,
+                    regroup: QuickUndoAvailableState.NoSnapshotAvailable,
+                },
+            };
         }
 
         let availableActionSnapshots = this.countAvailableActionSnapshots();
@@ -1292,6 +1298,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             actionPhaseSnapshots: this.game.countAvailablePhaseSnapshots(PhaseName.Action),
             regroupPhaseSnapshots: this.game.countAvailablePhaseSnapshots(PhaseName.Regroup),
             quickSnapshotAvailable: this.game.hasAvailableQuickSnapshot(this.id),
+            phaseSnapshotsAvailable: {
+                action: this.game.availablePhaseUndo(this.id, PhaseName.Action),
+                regroup: this.game.availablePhaseUndo(this.id, PhaseName.Regroup),
+            },
         };
     }
 

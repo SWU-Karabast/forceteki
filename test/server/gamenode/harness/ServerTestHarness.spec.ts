@@ -347,22 +347,13 @@ describe('ServerTestHarness', function () {
                     .toBe(QuickUndoAvailableState.NoSnapshotAvailable);
             });
 
-            it('runs the undo mode its lobby reports, whatever the board\'s setup says', async function () {
-                const { player1 } = await contextRef.harness.startScriptedGameAsync({
+            it('refuses a board whose setup gives the undo mode, which a spec gives as an option', async function () {
+                await expectAsync(contextRef.harness.startScriptedGameAsync({
                     phase: 'action',
                     enableConfirmationToUndo: true,
-                    player1: { hand: ['battlefield-marine'], resources: 20 },
+                    player1: { hand: ['battlefield-marine'] },
                     player2: { hand: ['atst'] },
-                });
-                const playMarineAsync = () => player1.clickCardAsync(player1.cardNamed('Battlefield Marine').uuid);
-
-                await playMarineAsync();
-                await player1.quickUndoAsync();
-                await playMarineAsync();
-
-                expect(player1.lobbyState.settings.requestUndo).toBeFalse();
-                expect(player1.availableUndo?.quickSnapshotAvailable).withContext('still free after an undo, as free undo is')
-                    .toBe(QuickUndoAvailableState.FreeUndoAvailable);
+                })).toBeRejectedWithError(/options\.undoMode/);
             });
 
             it('times a scripted game when asked, from a fresh turn at the board\'s first action, pushing what the timer does', async function () {
@@ -414,7 +405,7 @@ describe('ServerTestHarness', function () {
                 await guest.concedeAsync();
 
                 expect(guest.gameChatFrom(owner)).toEqual(['good luck']);
-                expect(owner.gameChat.map((entry) => entry.text)).toContain(`${guest.username} concedes the game`);
+                expect(owner.gameChatLines).toContain(`${guest.username} concedes the game`);
             });
         });
     });

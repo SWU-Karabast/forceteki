@@ -494,6 +494,15 @@ export class TestClient {
         await this.sendGameMessageAsync(GameCommand.CardClicked, cardUuid);
     }
 
+    /** Clicks the first card named `name` in this player's hand, as a player does to play it. Throws if there is none. */
+    public async playFromHandAsync(name: string): Promise<void> {
+        const card = this.hand.find((candidate) => candidate.name === name);
+        if (!card) {
+            throw new Error(`TestClient: user ${this.id} has no '${name}' in hand; they have ${JSON.stringify(this.hand.map((inHand) => inHand.name))}`);
+        }
+        await this.clickCardAsync(card.uuid);
+    }
+
     /**
      * A prompt button from the game state, sent the way the real client's popups send one:
      * `[button.command, button.arg, button.uuid]` (`DefaultPopup`, `CardActionTray` and others).
@@ -764,6 +773,11 @@ export class TestClient {
      */
     public get gameChat(): IChatEntry[] {
         return this.receivedEvents('gamestate').flatMap((e) => toChatEntries(e.args[0]?.newMessages));
+    }
+
+    /** The text of each line of {@link gameChat}, in order. */
+    public get gameChatLines(): string[] {
+        return this.gameChat.map((entry) => entry.text);
     }
 
     /** The game chat lines this client has been sent again on request ({@link retransmitGameMessagesAsync}), in order. */

@@ -1,12 +1,14 @@
 import { PhaseName, RematchMode } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
+import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
 import { CommandRejectionReason, LobbyCommand, LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { TestClient } from '../../../helpers/server/TestClient';
+import { unitsInHandGameAsync } from '../../../helpers/server/UndoSteps';
 
 /** What a client is sent when the server refuses to change a lobby setting. */
 const settingRefused: ICommandRejection = { command: LobbyCommand.UpdateSetting, reason: CommandRejectionReason.NotAllowed };
@@ -20,27 +22,10 @@ async function undoOfferedAtFirstActionAsync(harness: ServerTestHarness, player1
     return active.availableUndo?.quickSnapshotAvailable;
 }
 
-/** A free-undo game on a board, at player1's action, with units in both hands that each player can play. */
-async function freeUndoGameAsync(harness: ServerTestHarness) {
-    return await harness.startScriptedGameAsync({
-        phase: 'action',
-        player1: { hand: ['battlefield-marine', 'battlefield-marine'], resources: 20 },
-        player2: { hand: ['wampa'], resources: 20 },
-    });
-}
-
-/** Plays the card named `name` from `player`'s hand. */
-async function playFromHandAsync(player: TestClient, name: string): Promise<void> {
-    const card = player.hand.find((candidate) => candidate.name === name);
-    expect(card).withContext(`${name} in hand`)
-        .toBeDefined();
-    await player.clickCardAsync(card.uuid);
-}
-
 /**
  * The undo policy each lobby runs (the undo area's rows U1 to U3, U11, U18 and U19): request mode in public and quick
  * lobbies, free undo in private ones, the owner's `requestUndo` setting, which only a private lobby has and only before a
- * game, and what free undo does. Requests are `UndoRequests`'.
+ * game, and what free undo does and what a free-undo player is shown of it. Requests are `UndoRequests`'.
  */
 describe('Undo policy', function () {
     serverIntegration(function (contextRef) {
@@ -187,35 +172,35 @@ describe('Undo policy', function () {
 
         describe('free undo', function () {
             it('rolls each quick undo back at once, as often as the player likes, without asking the opponent', async function () {
-                const { player1, player2 } = await freeUndoGameAsync(contextRef.harness);
-                await playFromHandAsync(player1, 'Battlefield Marine');
+                const { player1, player2 } = await unitsInHandGameAsync(contextRef.harness, UndoMode.Free);
+                await player1.playFromHandAsync('Battlefield Marine');
                 await player2.clickButtonAsync('Pass');
-                await playFromHandAsync(player1, 'Battlefield Marine');
+                await player1.playFromHandAsync('Battlefield Marine');
 
                 await player1.quickUndoAsync();
                 await player1.quickUndoAsync();
 
                 expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine', 'Battlefield Marine']);
                 expect(player2.unitsInPlayOf(player1)).toEqual([]);
-                const chat = player2.gameChat.map((entry) => entry.text);
+                const chat = player2.gameChatLines;
                 expect(chat.filter((text) => text === `${player1.username} has rolled back to their previous action`).length).toBe(2);
                 expect(chat).not.toContain(`${player1.username} has requested to undo`);
             });
 
             it('rolls back to the start of the action phase at once ("Advanced Undo")', async function () {
-                const { player1, player2 } = await freeUndoGameAsync(contextRef.harness);
-                await playFromHandAsync(player1, 'Battlefield Marine');
-                await playFromHandAsync(player2, 'Wampa');
+                const { player1, player2 } = await unitsInHandGameAsync(contextRef.harness, UndoMode.Free);
+                await player1.playFromHandAsync('Battlefield Marine');
+                await player2.playFromHandAsync('Wampa');
 
                 await player1.phaseUndoAsync(PhaseName.Action);
 
                 expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine', 'Battlefield Marine']);
-                expect(player2.hand.map((card) => card.name)).toEqual(['Wampa']);
-                expect(player2.gameChat.map((entry) => entry.text)).toContain(`${player1.username} has rolled back to the start of the action phase (round 1)`);
+                expect(player2.hand.map((card) => card.name)).toEqual(['Wampa', 'Wampa']);
+                expect(player2.gameChatLines).toContain(`${player1.username} has rolled back to the start of the action phase (round 1)`);
             });
 
             it('rolls back to the start of the regroup phase at once ("Advanced Undo")', async function () {
-                const { player1, player2 } = await freeUndoGameAsync(contextRef.harness);
+                const { player1, player2 } = await unitsInHandGameAsync(contextRef.harness, UndoMode.Free);
                 await player1.clickButtonAsync('Pass');
                 await player2.clickButtonAsync('Pass');
                 await player2.clickButtonAsync('Skip Resourcing');
@@ -228,8 +213,49 @@ describe('Undo policy', function () {
                 expect(player1.prompt.promptType).withContext('back in the resource step')
                     .toBe(PromptType.Resource);
                 expect(player2.prompt.promptType).toBe(PromptType.Resource);
-                expect(player2.gameChat.map((entry) => entry.text)).withContext('the round undone to, not the one the game was in')
+                expect(player2.gameChatLines).withContext('the round undone to, not the one the game was in')
                     .toContain(`${player1.username} has rolled back to the start of the regroup phase (round 1)`);
+            });
+
+            it('shows each player how many actions and phases they can go back to, and that each undo is free', async function () {
+                const { player1, player2 } = await unitsInHandGameAsync(contextRef.harness, UndoMode.Free);
+                // the board starts in the action phase, so there is no regroup phase to go back to yet
+                const phaseUndoOnlyToTheActionPhase = {
+                    action: QuickUndoAvailableState.FreeUndoAvailable,
+                    regroup: QuickUndoAvailableState.NoSnapshotAvailable,
+                };
+                expect(player1.availableUndo).withContext('at the board\'s first action')
+                    .toEqual({
+                        startOfCurrentAction: true,
+                        actionSnapshots: 0,
+                        actionPhaseSnapshots: 1,
+                        regroupPhaseSnapshots: 0,
+                        quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable,
+                        phaseSnapshotsAvailable: phaseUndoOnlyToTheActionPhase,
+                    });
+
+                await player1.playFromHandAsync('Battlefield Marine');
+                await player2.clickButtonAsync('Pass');
+                await player1.playFromHandAsync('Battlefield Marine');
+
+                expect(player1.availableUndo).withContext('after two actions of their own, waiting on the opponent')
+                    .toEqual({
+                        startOfCurrentAction: false,
+                        actionSnapshots: 2,
+                        actionPhaseSnapshots: 1,
+                        regroupPhaseSnapshots: 0,
+                        quickSnapshotAvailable: QuickUndoAvailableState.FreeUndoAvailable,
+                        phaseSnapshotsAvailable: phaseUndoOnlyToTheActionPhase,
+                    });
+                expect(player2.availableUndo).withContext('the opponent, at their action')
+                    .toEqual({
+                        startOfCurrentAction: true,
+                        actionSnapshots: 1,
+                        actionPhaseSnapshots: 1,
+                        regroupPhaseSnapshots: 0,
+                        quickSnapshotAvailable: QuickUndoAvailableState.FreeUndoAvailable,
+                        phaseSnapshotsAvailable: phaseUndoOnlyToTheActionPhase,
+                    });
             });
         });
     });

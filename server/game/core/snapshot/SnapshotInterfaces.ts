@@ -155,6 +155,10 @@ export interface IGameState {
     movedCards: GameObjectId<Card>[];
 }
 
+/**
+ * What an undo would do if the player asked for it now, for each undo button the client shows (the quick undo, and each
+ * phase of "Advanced Undo"): a client enables a button only on `FreeUndoAvailable` or `RequestUndoAvailable`.
+ */
 export enum QuickUndoAvailableState {
     NoSnapshotAvailable = 'noSnapshotAvailable',
     UndoRequestsBlocked = 'undoRequestsBlocked',
@@ -181,12 +185,22 @@ export enum UndoOutcome {
 
 /**
  * What a player is shown of the undo they can make, in their game state as `availableSnapshots` (`null` when undo is off).
- * Once a game has ended in a way that cannot be undone, only `quickSnapshotAvailable` is sent.
+ * Once a game has ended in a way that cannot be undone, only `quickSnapshotAvailable` and `phaseSnapshotsAvailable` are
+ * sent, each saying there is nothing to undo.
  */
 export interface IAvailableSnapshotsState {
     quickSnapshotAvailable: QuickUndoAvailableState;
+
+    /** What an undo to the start of the latest action or regroup phase ("Advanced Undo") would do now. */
+    phaseSnapshotsAvailable: IPhaseUndoAvailableStates;
     startOfCurrentAction?: boolean;
     actionSnapshots?: number;
     actionPhaseSnapshots?: number;
     regroupPhaseSnapshots?: number;
+}
+
+/** {@link IAvailableSnapshotsState.phaseSnapshotsAvailable}: one state per phase "Advanced Undo" offers. */
+export interface IPhaseUndoAvailableStates {
+    action: QuickUndoAvailableState;
+    regroup: QuickUndoAvailableState;
 }

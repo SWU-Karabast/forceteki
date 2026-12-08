@@ -1113,9 +1113,8 @@ specs). 1416 → 1419 non-game specs.
 ### Undo in live games step e — independent review (2026-12-07 to 2026-12-08)
 
 A separate agent (Claude Opus 5.5, extra-high effort) reviewed the branch against `main`, read-only, with throwaway
-probes and deliberate breaks of the built output. It raised one security item (V-46, held privately) and found that the
-premise of decision 1, and of V-42, was wrong. The owner decided its four questions and chose to fix V-42 and V-46 in
-this area rather than in PRs of their own; both are recorded in the local security document.
+probes and deliberate breaks of the built output. It raised one security item, held privately, and found that the
+premise of decision 1 was wrong. The owner decided its four questions.
 
 **Fixed:**
 
@@ -1136,13 +1135,6 @@ this area rather than in PRs of their own; both are recorded in the local securi
   a bookmark (below). A field the game does not read is ignored, since the client's quick undo sends an `actionOffset`.
   The check is at the server's boundary, not in the engine, because the engine's cost-payment recovery rolls back with
   the active player's settings on another player's behalf. New row U21.
-
-**From the security scan before the PR** (2026-12-08). The owner set a new policy: a security fix may ship inside this
-project's PRs, mentioned briefly in the description, by severity (a low one with the owner's confirmation, a medium or
-higher one when the owner chooses), and before each PR the local security documents are scanned for items that fit it.
-This PR's scan found four, which the owner chose to include (V-7, V-40, V-44 and V-45; the details stay in the local
-documents). What changed, each with specs that fail without it:
-
 - *In request mode an undo to the start of a phase always asks the opponent* ("Advanced Undo"), even as the player's
   first undo, since it also takes back the opponent's actions in that phase. `RoundEndMainTime`'s undo across several
   rounds, a phase undo in a public game, now has the opponent allow it.
@@ -1153,6 +1145,12 @@ documents). What changed, each with specs that fail without it:
 - *`toggleOptionSetting`'s arguments are checked* (`GameCommandArguments.ts`): an option the game has (the new
   `PlayerOptionSetting` enum, `autoSingleTarget` for now) and a boolean, otherwise `invalidArguments`. Row P4's spec,
   held until now, turns the option on and sees a single target chosen without a prompt.
+
+**Security items.** The owner set a new policy (2026-12-08): a security fix may ship inside this project's PRs, mentioned
+briefly in the description, by severity (a low one with the owner's confirmation, a medium or higher one when the owner
+chooses), and before each PR the local security documents are scanned for items that fit it. With the review's item and
+those the scan found, this area's PR fixes V-7, V-40, V-42, V-44, V-45 and V-46 (and, after the second review below,
+V-48), in one commit by the owner's choice; which change fixed which is recorded only in the local documents.
 
 **Re-decided by the owner:**
 
@@ -1176,9 +1174,8 @@ documents). What changed, each with specs that fail without it:
   its own spec, matches two clients without the countdown starting their game.
 - U21: six rows in `CommandRejections`' table, and *is spent only on the player's own actions* in `UndoRequests`.
   `toggleOptionSetting` has two rows of its own there.
-- From the scan: in `UndoRequests`, a phase undo's request, a second request while one is open (U9), the opponent's
-  undo while one is open (U20), and the refused action and bookmark undos (U12); in `SocketCommands`, P4's
-  `toggleOptionSetting`.
+- In `UndoRequests`, a phase undo's request, a second request while one is open (U9), the opponent's undo while one is
+  open (U20), and the refused action and bookmark undos (U12); in `SocketCommands`, P4's `toggleOptionSetting`.
 
 **Documents:** decision 3's exception ("Advanced Undo" after a game ended by a concession, a timeout or a player
 leaving, whose buttons stay enabled, so a click is refused and the player sees nothing happen); the coverage list's
@@ -1200,12 +1197,82 @@ agreement).
 | A rematch's game in free undo | 1 |
 | A setup's `enableConfirmationToUndo` passed on | 1 |
 | A phase undo in request mode not asking | 1 |
-| Undos to an earlier action or a bookmark let through | 1 |
+| Undos to an earlier action or a bookmark let through (the action half fails; the game refuses a bookmark on its own) | 1 |
 | A second request accepted while one is open | 2 |
 | `toggleOptionSetting`'s check removed | 2 |
 | `toggleOptionSetting` doing nothing | 1 |
 
 The engine's undo scenarios pass (207 specs). 1419 → 1436 non-game specs.
+
+### Undo in live games step e — second review (2026-12-08)
+
+A second agent (Claude Opus 5.5, extra-high effort) reviewed the branch as pushed (`73efbbf09`, with the first review's
+follow-up) the same way. It found no regression and nothing a real client sends that is now refused. Its own runs:
+- 1436 non-game specs and the 207 engine undo scenarios pass;
+- a V8 coverage pass over the non-game group finds unreached only what the plan's coverage list names;
+- six breaks of the built output.
+
+It raised one security item, held privately, which the owner chose to fix here. It also noted that the one commit and
+the history's account of the security scan did not follow the policy as written; the owner kept the one commit and had the
+policy and the account reworded.
+
+**Changed:**
+
+- *Specs that could not fail:*
+  - nothing checked that one denial does not offer Deny and Block (a break to one denial passed every spec); *blocking
+    requests* now checks the request after one denial;
+  - nothing sent a phase offset ahead of the present (with the check loosened, it reached the engine and was logged as a
+    server error); `CommandRejections` now has the row.
+- *Test games* had lost request mode altogether, since step e dropped the setup's `enableConfirmationToUndo`. By the
+  owner's decision, `Lobby.startTestGameAsync` now maps it to the lobby's mode, so the lobby and its game still agree. A
+  new spec in `GameServerTestGameSetups` starts one through `start-test-game` from a setup file. The server harness
+  refuses a setup that sets it, since a spec gives the mode as `{ undoMode }`.
+- *The log of a successful rollback* carried the boards before and after it and the client's settings as sent. By the
+  owner's decision, it now gives the lobby, the game, the snapshot type and the duration. The boards had been logged to
+  check undo when it first launched. The board kept for a severe rollback failure's report is unchanged.
+- *Shared steps:*
+  - `test/helpers/server/UndoSteps.ts` (`unitsInHandGameAsync`, `spendFreeUndoAsync`, `undoRefused`), with
+    `TestClient.playFromHandAsync` and `gameChatLines`, replaces copies in the three undo specs and the chat idiom in
+    the timer, lobby and harness specs;
+  - the free-mode counts spec moved to `UndoPolicy`'s *free undo*;
+  - the two refusals no state allows (an action or a bookmark; naming the opponent) have a describe of their own.
+- *Documents:*
+  - U14's claim is narrowed to what `TimedGames` checks, with a waiver for the rest;
+  - U8, U10, U12 and U21 name the specs where they now are, and U18 comes before U19;
+  - "Specs today" became "Specs before this area";
+  - the fragility register gains the undo specs that tell the modes apart, the exact snapshot counts, the spectators spec
+    that needs open finding #15, and the Vanquish board;
+  - open finding #24: "Advanced Undo" stays enabled when the server will refuse it, for which the owner asked for a clear
+    contract, with a client PR if needed.
+- *Open finding #24's contract* (the owner chose a state per phase over counts of 0):
+  - `availableSnapshots.phaseSnapshotsAvailable` gives, for the action and the regroup phase, what an undo to its start
+    would do now, in the quick undo's states (`Game.availablePhaseUndo`);
+  - `Game.rollbackRequiresApproval` is now the one rule for both the undo and what the players are shown;
+  - a game ended in a way that cannot be undone sends no snapshot for either phase;
+  - a client enables an undo button only on free or request.
+
+  Specs: the free-mode counts spec, a request-mode spec through each state (ending with the blocked player's phase undo
+  refused), and the concession spec, which now also sends a phase undo. The captured states do not change (their games
+  have undo off). The client's half is a forceteki-client PR.
+- *Cleanup:* the engine harness's `UndoMode.Full` (`IntegrationHelper.js`), which does not exist and so fell back to
+  free undo, now says `UndoMode.Free`.
+- *Not changed:* the reviewer's suggestion to refuse a quick undo naming another player in the engine as well; the
+  server's boundary already refuses it.
+
+**The breaks**, run against the final specs:
+
+| Break | Failures |
+|---|---|
+| Deny and Block offered after one denial | 1 |
+| A phase offset ahead of the present accepted | 1 |
+| A test game's `enableConfirmationToUndo` ignored | 1 |
+| The timeout's clause of the game-end check removed (U14's waiver) | 2 |
+| A phase undo's state ignoring an open request | 1 |
+| A phase undo's state always free when there is a snapshot | 1 |
+| A phase undo's state ignoring that there is no snapshot | 2 |
+| No phase states sent after a concession | 1 |
+
+1436 → 1439 non-game specs.
 
 ## The account-auth PR
 
