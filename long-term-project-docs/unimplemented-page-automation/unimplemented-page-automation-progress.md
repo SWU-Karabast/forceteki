@@ -9,7 +9,7 @@ This file tracks the status of the work in [unimplemented-page-automation-plan.m
 - Record a decision in [Decisions](#decisions) when it settles, and update the design or plan in the same PR.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-12-06. The design is approved and the plan is written. BE1 is in review in #3239, which also adds these docs. Nothing else has started.
+**Last updated:** 2026-12-07. The I0 spike has run, and its results are in the plan: swudb, FFG, OIDC and the Actions cache all work from GitHub's runners. SKY is now in preview.
 
 ## Gates
 
@@ -42,8 +42,8 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 | FE1 | forceteki-client | Configurable card image base URL | — | ⬜ | — | — | 2026-12-06 |
 | FE2 | forceteki-client | New page | — (builds against a mocked response) | ⬜ | — | — | 2026-12-06 |
 | FE3 | forceteki-client | Delete `images-scripts/`, update docs | Gate 3 | ⬜ | — | — | 2026-12-06 |
-| I0 | forceteki-infra | Spike workflow | — | ⬜ | — | — | 2026-12-06 |
-| I1 | forceteki-infra | CDK: GitHub OIDC provider, workflow role, staging bucket | — | ⬜ | — | — | 2026-12-06 |
+| I0 | forceteki-infra | Spike workflow | — | **in review** | moyerr | #3248 | 2026-12-07 |
+| I1 | forceteki-infra | CDK: GitHub OIDC provider, workflow role, staging bucket | — | ⬜ | moyerr | — | 2026-12-07 |
 | I2 | forceteki-infra | The workflow | BE7 (drafting can start after BE2) | ⬜ | — | — | 2026-12-06 |
 | I3 | forceteki-infra | Point the workflow at production | Gate 3 | ⬜ | — | — | 2026-12-06 |
 
@@ -75,7 +75,7 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 | Item | Affects | State (2026-12-06) |
 |---|---|---|
 | `santiagovazquez/include-last-update-to-unimplemented-cards` adds a last-updated time to `get-unimplemented` | BE10, which removes that endpoint | Not yet discussed with its author |
-| No set is in preview (IC27 is Released) | BE7 and the trial test with `--sets` until the next set's preview season starts. That season needs the set added to `SwuSetData` and, if it differs from the defaults, to `CardImageSetConfig`. | No preview set |
+| SKY is in preview (`releaseStage: Next`, added in #3238) | SKY's `cardCount` on swudb is 267, above the default scan limit of 265, so SKY needs a `CardImageSetConfig` entry or `checkCardStatusIndex` will reject its index once cards 266–267 are revealed | Found by the I0 spike on 2026-12-07; not yet fixed |
 
 ## Merged PRs
 
