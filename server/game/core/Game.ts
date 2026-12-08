@@ -2183,21 +2183,14 @@ export class Game extends EventEmitter {
                 this._router.handleUndoGameEnd();
             }
 
-            const postUndoState = this.captureGameState('any');
-
             const end = process.hrtime.bigint();
             const durationMs = Number(end - start) / 1_000_000;
-            const gameStates = {
-                preUndoState: this.preUndoStateForError,
-                postUndoState,
-            };
             if (process.env.NODE_ENV !== 'test') {
                 logger.info('Rollback operation completed', {
                     lobbyId: this.lobbyId,
                     gameId: this.id,
-                    rollbackSettings: settings,
-                    durationMs,
-                    gameStates
+                    rollbackType: settings.type,
+                    durationMs
                 });
             }
 
