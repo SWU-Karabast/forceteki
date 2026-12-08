@@ -327,6 +327,27 @@ A throwaway `.github/workflows/card-images-spike.yml`, run by hand. It:
 
 **Done when** the results are written into this doc and the risk table in design §16 is updated.
 
+**Results (2026-12-07).** The spike ran as `task/card-images-spike` in forceteki-infra ([run 47888428264](https://github.com/SWU-Karabast/forceteki-infra/actions/runs/47888428264)), on pushes to that branch so it never reached `main`. Three runner VMs sampled swudb and FFG in parallel, with the tool's User-Agent (`Karabast card images (+https://github.com/SWU-Karabast/forceteki)`).
+
+- **swudb lets the runners in.** No request on any runner was challenged (`cf-mitigated` never set) or answered with HTML. The requests went through Cloudflare's ATL, DFW and SEA data centres, and one through FRA.
+  - `getAllSets` and `getSetInfo` answered 200 with JSON, with the shapes in BE3's fixtures.
+  - Images answered 200, and the same images with `If-None-Match` answered 304.
+  - A missing number answered 404. Images and 404s both carry `Cache-Control: max-age=14400` (4 hours), as design §3 says.
+  - A burst of 40 images per runner, 4 at a time (120 in all, at about a full run's pace), took 3–7 s per runner and every request answered 200.
+  - One sample at one moment can't rule out throttling later, so the risk stays in design §16, with less weight.
+- **SKY is in preview.** `getAllSets` gives SKY `previewedCount` 19 and `cardCount` 267. Its Normal group lists 21 image paths, back faces included. The config then gave every set without its own limit a scan limit of 265, below 267, so `checkCardStatusIndex` would have rejected SKY's index once card 266 or 267 was revealed. Each set now has its own card count in `SwuSetData` (BE1), and SKY's is 267.
+- **FFG answers the runners.** It has nothing for SKY yet (`total: 0`). For IC27 it lists 568 entries over 6 pages, variants included, so its filtering matters. The first page took 2.6–3.2 s.
+- **OIDC subjects.** The repo uses GitHub's default subject format (`use_immutable_subject: false`). The claims were:
+  - with an environment: `sub` `repo:SWU-Karabast/forceteki-infra:environment:card-images-spike`;
+  - without one: `sub` `repo:SWU-Karabast/forceteki-infra:ref:refs/heads/task/card-images-spike`;
+  - `aud` `sts.amazonaws.com`, `iss` `https://token.actions.githubusercontent.com`.
+
+  I1's trust policy can therefore match `repo:SWU-Karabast/forceteki-infra:environment:card-images-scheduled` and `…:card-images-manual` exactly.
+- **Actions cache.** A cache entry can't be overwritten, so each save needs its own key (the run id and attempt), and a restore takes the newest entry by key prefix (`restore-keys`). A re-run restored the value the first attempt saved. I2's counts file must use this pattern. The spike ran on a branch, so it didn't test that scheduled runs on `main` read only `main`'s entries; GitHub's documented scoping covers that.
+- **Keepalive.** `PUT /actions/workflows/{id}/enable` with `GITHUB_TOKEN` (`actions: write`) answered 204 and left the workflow active. Whether that resets the 60-day inactivity timer can't be seen from one run. If it doesn't, the fallback is the "re-enable" button, or a scheduled commit to the repo.
+
+Once these results are merged, delete the spike branch and the `card-images-spike` environment that its run created.
+
 ### I1: CDK (infra)
 
 This can start immediately. It must be deployed (A2) before I2 runs.

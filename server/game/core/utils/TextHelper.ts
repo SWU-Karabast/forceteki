@@ -71,6 +71,10 @@ export namespace TextHelper {
     export function Restore(amount: number) {
         return keyword({ keyword: KeywordName.Restore, amount });
     }
+    /** The display representation of the Bolster keyword, stylized on the client side */
+    export function Bolster(amount: number) {
+        return keyword({ keyword: KeywordName.Bolster, amount });
+    }
     /** The display representation of the Exploit keyword, stylized on the client side */
     export function Exploit(amount: number) {
         return keyword({ keyword: KeywordName.Exploit, amount });
