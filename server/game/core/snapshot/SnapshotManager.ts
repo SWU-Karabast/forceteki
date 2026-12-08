@@ -34,7 +34,8 @@ export enum QuickSnapshotType {
  * Also manages the GameStateManager which is used to manage GameObjects and overall game state.
  */
 export class SnapshotManager {
-    private static readonly SnapshotLimits = new Map<SnapshotType, number>([
+    /** How many snapshots of each type with a history the game keeps: an offset reaches back at most one fewer. */
+    public static readonly SnapshotLimits: ReadonlyMap<SnapshotType.Action | SnapshotType.Phase, number> = new Map([
         [SnapshotType.Action, 3],
         [SnapshotType.Phase, 2],
     ]);

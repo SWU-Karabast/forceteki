@@ -1,6 +1,7 @@
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { Lobby } from '../../../../server/gamenode/Lobby';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -247,6 +248,21 @@ describe('ServerTestHarness', function () {
                 expect(lobby.owner.gameState).toBeDefined();
                 expect(lobby.guest.gameState).toBeDefined();
             });
+
+            it('matches two clients in a quick lobby without starting its game, which the countdown then starts', async function () {
+                const { harness } = contextRef;
+                const { first, second, lobbyId } = await harness.matchQuickLobbyAsync();
+
+                expect(first.lobbyId).toBe(lobbyId);
+                expect(second.lobbyId).toBe(lobbyId);
+                expect(first.gameState).toBeUndefined();
+                expect(second.gameState).toBeUndefined();
+
+                await harness.clock.advanceAsync(Lobby.QuickLobbyCountdownMs);
+
+                expect(first.gameState).toBeDefined();
+                expect(second.gameState).toBeDefined();
+            });
         });
     });
 
@@ -329,6 +345,24 @@ describe('ServerTestHarness', function () {
                     .toBeFalse();
                 expect(player1.availableUndo?.quickSnapshotAvailable).withContext('free undo by default, with nothing to undo yet')
                     .toBe(QuickUndoAvailableState.NoSnapshotAvailable);
+            });
+
+            it('runs the undo mode its lobby reports, whatever the board\'s setup says', async function () {
+                const { player1 } = await contextRef.harness.startScriptedGameAsync({
+                    phase: 'action',
+                    enableConfirmationToUndo: true,
+                    player1: { hand: ['battlefield-marine'], resources: 20 },
+                    player2: { hand: ['atst'] },
+                });
+                const playMarineAsync = () => player1.clickCardAsync(player1.cardNamed('Battlefield Marine').uuid);
+
+                await playMarineAsync();
+                await player1.quickUndoAsync();
+                await playMarineAsync();
+
+                expect(player1.lobbyState.settings.requestUndo).toBeFalse();
+                expect(player1.availableUndo?.quickSnapshotAvailable).withContext('still free after an undo, as free undo is')
+                    .toBe(QuickUndoAvailableState.FreeUndoAvailable);
             });
 
             it('times a scripted game when asked, from a fresh turn at the board\'s first action, pushing what the timer does', async function () {

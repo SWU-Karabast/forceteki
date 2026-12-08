@@ -1,4 +1,5 @@
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { PlayerOptionSetting } from '../../../../server/game/core/Constants';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -70,7 +71,7 @@ describe('Action timer pauses', function () {
                 await active.sendGameChatAsync('one moment');
                 await active.sendChatMessageAsync('still here');
                 await active.typingStateAsync(true);
-                await active.toggleOptionSettingAsync('autoSingleTarget', true);
+                await active.toggleOptionSettingAsync(PlayerOptionSetting.AutoSingleTarget, true);
                 await active.reportScreenResolutionAsync(1920, 1080);
                 await active.retransmitGameMessagesAsync(0, 1);
                 await active.clickCardAsync(active.gameState.players[waiting.id].base.uuid);

@@ -3,7 +3,7 @@ import type { Response as SupertestResponse } from 'supertest';
 
 import type { IByoyomiTimer, IMainTimeGrant } from '../../../server/game/core/actionTimer/IByoyomiTimer';
 import type { CardPool, GamesToWinMode, MatchmakingCompetitivenessPreference, RematchMode, SwuGameFormat } from '../../../server/game/core/Constants';
-import type { PhaseName, UndoRequestAnswer } from '../../../server/game/core/Constants';
+import type { PhaseName, PlayerOptionSetting, UndoRequestAnswer } from '../../../server/game/core/Constants';
 import { SnapshotType } from '../../../server/game/core/Constants';
 import type { IButton, IStatefulPromptResults } from '../../../server/game/core/gameSteps/PromptInterfaces';
 import type { PlayerPromptState } from '../../../server/game/core/PlayerPromptState';
@@ -565,7 +565,7 @@ export class TestClient {
     }
 
     /** `toggleOptionSetting`: an in-game option, such as `autoSingleTarget` (`GameOptionsTab`). */
-    public async toggleOptionSettingAsync(settingName: string, enabled: boolean): Promise<void> {
+    public async toggleOptionSettingAsync(settingName: PlayerOptionSetting, enabled: boolean): Promise<void> {
         await this.sendGameMessageAsync(GameCommand.ToggleOptionSetting, settingName, enabled);
     }
 

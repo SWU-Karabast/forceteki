@@ -163,6 +163,22 @@ export enum QuickUndoAvailableState {
     WaitingForConfirmation = 'waitingForConfirmation',
 }
 
+/** What became of an undo a player asked for (`Game.rollbackToSnapshot`). */
+export enum UndoOutcome {
+
+    /** Rolled back at once. */
+    RolledBack = 'rolledBack',
+
+    /** The opponent was asked to allow it. */
+    Requested = 'requested',
+
+    /** Not allowed, and nothing changed: undo off, the game over, a request already open, nothing to undo, or the player's requests blocked. */
+    Refused = 'refused',
+
+    /** Allowed, but the rollback failed: the game restored what it could and reported the error. */
+    Failed = 'failed',
+}
+
 /**
  * What a player is shown of the undo they can make, in their game state as `availableSnapshots` (`null` when undo is off).
  * Once a game has ended in a way that cannot be undone, only `quickSnapshotAvailable` is sent.

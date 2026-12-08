@@ -333,23 +333,38 @@ export class ServerTestHarness {
         second: ITestClientOptions | TestClient = {},
         config: Readonly<IQueueFormatKey> = premierBestOfOne
     ): Promise<{ first: TestClient; second: TestClient; lobbyId: string }> {
+        const match = await this.matchQuickLobbyAsync(first, second, config);
+
+        await this.clock.advanceAsync(Lobby.QuickLobbyCountdownMs);
+
+        for (const client of [match.first, match.second]) {
+            if (!client.gameState) {
+                throw new Error(`startQuickGameAsync: no game had started for user ${client.id} after the ${Lobby.QuickLobbyCountdownMs}ms countdown`);
+            }
+        }
+
+        return match;
+    }
+
+    /**
+     * The first half of {@link startQuickGameAsync}: both clients enter the queue and connect their sockets, which matches
+     * them in a quick lobby whose countdown has begun but whose game has not started. Advancing the clock by
+     * `Lobby.QuickLobbyCountdownMs` then starts it. Throws if either side is refused by the queue.
+     */
+    public async matchQuickLobbyAsync(
+        first: ITestClientOptions | TestClient = {},
+        second: ITestClientOptions | TestClient = {},
+        config: Readonly<IQueueFormatKey> = premierBestOfOne
+    ): Promise<{ first: TestClient; second: TestClient; lobbyId: string }> {
         const clients = [first, second].map((side) => (side instanceof TestClient ? side : this.createClient(side)));
 
         for (const client of clients) {
             const response = await client.enterQueueAsync({ deck: this.decklists.validDecklist(), ...config });
             if (response.status !== 200) {
-                throw new Error(`startQuickGameAsync: user ${client.id} was refused by the queue: ${response.status} ${JSON.stringify(response.body)}`);
+                throw new Error(`matchQuickLobbyAsync: user ${client.id} was refused by the queue: ${response.status} ${JSON.stringify(response.body)}`);
             }
 
             await client.connectAsync();
-        }
-
-        await this.clock.advanceAsync(Lobby.QuickLobbyCountdownMs);
-
-        for (const client of clients) {
-            if (!client.gameState) {
-                throw new Error(`startQuickGameAsync: no game had started for user ${client.id} after the ${Lobby.QuickLobbyCountdownMs}ms countdown`);
-            }
         }
 
         return { first: clients[0], second: clients[1], lobbyId: clients[0].lobbyId };

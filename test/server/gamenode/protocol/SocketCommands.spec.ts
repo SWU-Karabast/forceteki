@@ -1,5 +1,6 @@
-import { RematchMode } from '../../../../server/game/core/Constants';
+import { PlayerOptionSetting, RematchMode } from '../../../../server/game/core/Constants';
 import { Game } from '../../../../server/game/core/Game';
+import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import { GameCommand, LobbyCommand, LobbySettingKeys, spectatorCommands } from '../../../../server/gamenode/SocketCommands';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
@@ -174,7 +175,24 @@ const gameCommands: Record<GameCommand, CommandEntry> = {
     [GameCommand.StatefulPromptResults]: {
         coveredBy: 'the engine\'s card specs: their harness calls `Game.statefulPromptResults` with the arguments `Lobby` passes it, which reach no other code',
     },
-    [GameCommand.ToggleOptionSetting]: { held: 'V-40' },
+    [GameCommand.ToggleOptionSetting]: {
+        does: 'turns on the sender\'s automatic choice of a lone target, so that their next such play asks them nothing',
+        runAsync: async (harness) => {
+            // a scripted game starts with the option off; the opponent's Wampa is the only unit Vanquish can defeat
+            const { player1, player2 } = await harness.startScriptedGameAsync({
+                phase: 'action',
+                player1: { hand: ['vanquish'], resources: 20 },
+                player2: { groundArena: ['wampa'] },
+            });
+
+            await player1.toggleOptionSettingAsync(PlayerOptionSetting.AutoSingleTarget, true);
+            await player1.clickCardAsync(player1.cardNamed('Vanquish').uuid);
+
+            expect(player2.unitsInPlayOf(player2)).toEqual([]);
+            expect(player2.prompt.promptType).withContext('the opponent\'s action next, with no target to choose first')
+                .toBe(PromptType.ActionWindow);
+        },
+    },
 };
 
 /** An `it` for each command with a spec here, and a pending one for each that is held. */

@@ -1,10 +1,15 @@
 import { PhaseName, RematchMode } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
+import { Lobby } from '../../../../server/gamenode/Lobby';
+import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
 import { CommandRejectionReason, LobbyCommand, LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { TestClient } from '../../../helpers/server/TestClient';
+
+/** What a client is sent when the server refuses to change a lobby setting. */
+const settingRefused: ICommandRejection = { command: LobbyCommand.UpdateSetting, reason: CommandRejectionReason.NotAllowed };
 
 /**
  * The undo the first player is offered at a game's first action, which tells the game's policy apart: in request mode it
@@ -33,8 +38,9 @@ async function playFromHandAsync(player: TestClient, name: string): Promise<void
 }
 
 /**
- * The undo policy each lobby runs (the undo area's rows U1 to U3, U11 and U19): request mode in public and quick lobbies,
- * free undo in private ones, the owner's `requestUndo` setting, and what free undo does. Requests are `UndoRequests`'.
+ * The undo policy each lobby runs (the undo area's rows U1 to U3, U11, U18 and U19): request mode in public and quick
+ * lobbies, free undo in private ones, the owner's `requestUndo` setting, which only a private lobby has and only before a
+ * game, and what free undo does. Requests are `UndoRequests`'.
  */
 describe('Undo policy', function () {
     serverIntegration(function (contextRef) {
@@ -74,19 +80,7 @@ describe('Undo policy', function () {
         });
 
         describe('the owner\'s setting', function () {
-            it('turns confirmation off for a public lobby\'s game, as the players are shown it and the lobby chat announces it', async function () {
-                const { harness } = contextRef;
-                const lobby = await harness.createLobbyWithGuestAsync();
-
-                await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
-
-                expect(lobby.guest.lobbyState.settings.requestUndo).toBeFalse();
-                expect(lobby.guest.lobbyChat.map((entry) => entry.text)).toContain(`${lobby.owner.username} has disabled undo confirmation`);
-                await harness.startLobbyGameAsync(lobby);
-                expect(await undoOfferedAtFirstActionAsync(harness, lobby.owner, lobby.guest)).toBe(QuickUndoAvailableState.FreeUndoAvailable);
-            });
-
-            it('turns confirmation on for a private lobby\'s game', async function () {
+            it('turns confirmation on for a private lobby\'s game, as the players are shown it and the lobby chat announces it', async function () {
                 const { harness } = contextRef;
                 const lobby = await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
 
@@ -98,10 +92,23 @@ describe('Undo policy', function () {
                 expect(await undoOfferedAtFirstActionAsync(harness, lobby.owner, lobby.guest)).toBe(QuickUndoAvailableState.RequestUndoAvailable);
             });
 
+            it('turns confirmation off again before a private lobby\'s game', async function () {
+                const { harness } = contextRef;
+                const lobby = await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+                await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, true);
+
+                await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
+
+                expect(lobby.guest.lobbyState.settings.requestUndo).toBeFalse();
+                expect(lobby.guest.lobbyChat.map((entry) => entry.text)).toContain(`${lobby.owner.username} has disabled undo confirmation`);
+                await harness.startLobbyGameAsync(lobby);
+                expect(await undoOfferedAtFirstActionAsync(harness, lobby.owner, lobby.guest)).toBe(QuickUndoAvailableState.FreeUndoAvailable);
+            });
+
             it('carries over to a rematch', async function () {
                 const { harness } = contextRef;
-                const lobby = await harness.createLobbyWithGuestAsync();
-                await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
+                const lobby = await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+                await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, true);
                 await harness.startLobbyGameAsync(lobby);
                 const { owner, guest } = lobby;
                 await guest.concedeAsync();
@@ -112,29 +119,69 @@ describe('Undo policy', function () {
                 await guest.setReadyStatusAsync(true);
                 await owner.startGameAsync();
 
-                expect(guest.lobbyState.settings.requestUndo).toBeFalse();
-                expect(await undoOfferedAtFirstActionAsync(harness, owner, guest)).toBe(QuickUndoAvailableState.FreeUndoAvailable);
+                expect(guest.lobbyState.settings.requestUndo).toBeTrue();
+                expect(await undoOfferedAtFirstActionAsync(harness, owner, guest)).toBe(QuickUndoAvailableState.RequestUndoAvailable);
             });
 
-            it('cannot be changed while a game is in progress, and can be once it is over', async function () {
+            it('cannot be changed in a public lobby, whose game keeps request mode', async function () {
                 const { harness } = contextRef;
-                const { owner, guest } = await harness.startLiveGameAsync();
+                const lobby = await harness.createLobbyWithGuestAsync();
+                const guestEvents = lobby.guest.receivedEvents().length;
 
-                await owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
+                await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
 
-                expect(owner.rejections).toEqual([{ command: LobbyCommand.UpdateSetting, reason: CommandRejectionReason.NotAllowed }]);
-                for (const client of [owner, guest]) {
-                    expect(client.lobbyState.settings.requestUndo).withContext(client.id)
-                        .toBeTrue();
+                expect(lobby.owner.rejections).toEqual([settingRefused]);
+                expect(lobby.guest.receivedEvents().length).withContext('the guest is sent nothing')
+                    .toBe(guestEvents);
+                await harness.startLobbyGameAsync(lobby);
+                expect(lobby.guest.lobbyState.settings.requestUndo).toBeTrue();
+                expect(await undoOfferedAtFirstActionAsync(harness, lobby.owner, lobby.guest)).toBe(QuickUndoAvailableState.RequestUndoAvailable);
+            });
+
+            it('cannot be changed by either player of a quick match before its game starts, whose game keeps request mode', async function () {
+                const { harness } = contextRef;
+                const { first, second } = await harness.matchQuickLobbyAsync();
+
+                await first.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
+                await second.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
+
+                for (const client of [first, second]) {
+                    expect(client.rejections).withContext(client.id)
+                        .toEqual([settingRefused]);
                 }
-                expect(guest.lobbyChat.map((entry) => entry.text)).not.toContain(`${owner.username} has disabled undo confirmation`);
+                await harness.clock.advanceAsync(Lobby.QuickLobbyCountdownMs);
+                expect(first.lobbyState.settings.requestUndo).toBeTrue();
+                expect(await undoOfferedAtFirstActionAsync(harness, first, second)).toBe(QuickUndoAvailableState.RequestUndoAvailable);
+            });
 
+            it('cannot be changed while the lobby has a game, even one that is over, and can once a rematch has replaced it', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+                const guestEventsInTheGame = guest.receivedEvents().length;
+
+                await owner.updateSettingAsync(LobbySettingKeys.RequestUndo, true);
+
+                expect(owner.rejections).toEqual([settingRefused]);
+                expect(guest.receivedEvents().length).withContext('the guest is sent nothing during the game')
+                    .toBe(guestEventsInTheGame);
+
+                // the game that ended can still be undone past its end, in the undo mode it started with
                 await guest.concedeAsync();
-                await owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
+                const guestEventsAfterTheEnd = guest.receivedEvents().length;
+                await owner.updateSettingAsync(LobbySettingKeys.RequestUndo, true);
+
+                expect(owner.rejections).toEqual([settingRefused, settingRefused]);
+                expect(guest.receivedEvents().length).withContext('the guest is sent nothing after the end')
+                    .toBe(guestEventsAfterTheEnd);
+
+                await guest.requestRematchAsync(RematchMode.Regular);
+                await owner.rematchAsync();
+                await owner.updateSettingAsync(LobbySettingKeys.RequestUndo, true);
 
                 expect(owner.rejections.length).withContext('no new refusal')
-                    .toBe(1);
-                expect(guest.lobbyState.settings.requestUndo).toBeFalse();
+                    .toBe(2);
+                expect(guest.lobbyState.settings.requestUndo).toBeTrue();
+                expect(guest.lobbyChat.map((entry) => entry.text)).toContain(`${owner.username} has enabled undo confirmation`);
             });
         });
 

@@ -77,10 +77,15 @@ describe('Undo past the end of a game', function () {
                     expect(client.availableUndo).withContext(client.id)
                         .toEqual({ quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable });
                 }
+                const [playerEvents, opponentEvents] = [player1.receivedEvents().length, player2.receivedEvents().length];
+
                 await player1.quickUndoAsync();
+
                 expect(player1.rejections).toEqual([{ command: GameCommand.RollbackToSnapshot, reason: CommandRejectionReason.NotAllowed }]);
-                expect(chatOf(player2)).not.toContain(`${player1.username} has requested to undo`);
-                expect(player2.prompt.menuTitle).toBe('Choose an action');
+                expect(player1.receivedEvents().length).withContext('the player is sent only the refusal')
+                    .toBe(playerEvents + 1);
+                expect(player2.receivedEvents().length).withContext('the opponent is sent nothing, so no request is made')
+                    .toBe(opponentEvents);
             });
 
             it('cannot allow a request that was open when the game ended', async function () {

@@ -1110,6 +1110,103 @@ its change (and failed):
 The repeated coverage run found no unlisted gap (the plan lists what moved). The engine's undo scenarios pass (207
 specs). 1416 → 1419 non-game specs.
 
+### Undo in live games step e — independent review (2026-12-07 to 2026-12-08)
+
+A separate agent (Claude Opus 5.5, extra-high effort) reviewed the branch against `main`, read-only, with throwaway
+probes and deliberate breaks of the built output. It raised one security item (V-46, held privately) and found that the
+premise of decision 1, and of V-42, was wrong. The owner decided its four questions and chose to fix V-42 and V-46 in
+this area rather than in PRs of their own; both are recorded in the local security document.
+
+**Fixed:**
+
+- *A rollback that fails was handled as a refusal* (since step d). When a restore throws, `GameStateManager` puts back
+  what it can, adds an error alert and returns `false`, and step d's `Lobby` read every `false` as a refusal: the sender
+  got `notAllowed`, and nobody was sent the restored board or the alert. `Game.rollbackToSnapshot` now returns an
+  `UndoOutcome` (`SnapshotInterfaces.ts`: rolled back, requested, refused or failed), `Lobby` refuses only a refusal,
+  and a failure is sent as it was before step d. The engine harness maps the outcome back to the boolean its scenarios
+  expect. Nothing makes a restore throw through the server, so the path is on the coverage list as defensive.
+- *A scripted game's setup could override its lobby's undo mode.* `GameStateBuilder` honours `enableConfirmationToUndo`,
+  so a setup that set it ran request mode while the lobby reported free undo. `Lobby.startTestGameAsync` now drops it, as
+  it drops `cardPool`; a new spec in `ServerTestHarness` fails without that.
+- *`rollbackToSnapshot`'s settings are checked at the server* (the owner's decision; `GameCommandArguments.ts`, called
+  from `Lobby.onGameMessage`). Refused with `invalidArguments`: settings that are not an object, an unknown snapshot type
+  or phase, a quick undo naming no player, and a phase offset that is not a whole number from 0 back to within the
+  history the game keeps (`SnapshotManager.SnapshotLimits`). Before, four of these were logged as server errors with no
+  rejection event. Settings naming another player are refused with `notAllowed`, as is an undo to an earlier action or
+  a bookmark (below). A field the game does not read is ignored, since the client's quick undo sends an `actionOffset`.
+  The check is at the server's boundary, not in the engine, because the engine's cost-payment recovery rolls back with
+  the active player's settings on another player's behalf. New row U21.
+
+**From the security scan before the PR** (2026-12-08). The owner set a new policy: a security fix may ship inside this
+project's PRs, mentioned briefly in the description, by severity (a low one with the owner's confirmation, a medium or
+higher one when the owner chooses), and before each PR the local security documents are scanned for items that fit it.
+This PR's scan found four, which the owner chose to include (V-7, V-40, V-44 and V-45; the details stay in the local
+documents). What changed, each with specs that fail without it:
+
+- *In request mode an undo to the start of a phase always asks the opponent* ("Advanced Undo"), even as the player's
+  first undo, since it also takes back the opponent's actions in that phase. `RoundEndMainTime`'s undo across several
+  rounds, a phase undo in a public game, now has the opponent allow it.
+- *An undo to an earlier action or a bookmark is refused* (`notAllowed`) at the server. No client sends either; the
+  engine's own rollbacks still use them. Row U12.
+- *One undo request at a time.* While a request is open, neither player's undo is accepted (`Game.rollbackToSnapshot`
+  refuses it), so the opponent is asked once, and their own undo waits until they have answered. Rows U9 and U20.
+- *`toggleOptionSetting`'s arguments are checked* (`GameCommandArguments.ts`): an option the game has (the new
+  `PlayerOptionSetting` enum, `autoSingleTarget` for now) and a boolean, otherwise `invalidArguments`. Row P4's spec,
+  held until now, turns the option on and sees a single target chosen without a prompt.
+
+**Re-decided by the owner:**
+
+- *Decision 1.* The client shows its Game Settings only in a private lobby (`DeckSelectionCard`, since
+  forceteki-client #596), which step a missed. The owner chose to refuse both settings outside a private lobby (row U18,
+  now covered). Step a's record above gives the decision as it was taken then.
+- *Decision 2.* The settings were accepted once the lobby's game had ended. But a game ended by its rules can be undone
+  past its end and played on in the mode it started with, while the lobby state would report the new one. The owner
+  chose to refuse them while the lobby has any game; a rematch or the set's next game replaces it with none (U19).
+
+**Specs:**
+
+- A rematch that switched to free undo passed every spec: *comes back in each new game* ended on the free-undo state,
+  which free mode shows too. It now checks the setting, and spends the new game's free undo so that the next is a
+  request.
+- The refusal specs (nothing to undo, requests blocked, the game over) read each client's last state, which a refusal
+  does not replace, and one of their checks could not fail. They now count what both players are sent.
+- `UndoPolicy`'s setting specs follow the new decisions: on, and off again, in a private lobby; a private request-mode
+  lobby's rematch; refused in a public lobby, and to both players of a quick match before its game; and refused during
+  and after a game until a rematch replaces it. `harness.matchQuickLobbyAsync`, split out of `startQuickGameAsync` with
+  its own spec, matches two clients without the countdown starting their game.
+- U21: six rows in `CommandRejections`' table, and *is spent only on the player's own actions* in `UndoRequests`.
+  `toggleOptionSetting` has two rows of its own there.
+- From the scan: in `UndoRequests`, a phase undo's request, a second request while one is open (U9), the opponent's
+  undo while one is open (U20), and the refused action and bookmark undos (U12); in `SocketCommands`, P4's
+  `toggleOptionSetting`.
+
+**Documents:** decision 3's exception ("Advanced Undo" after a game ended by a concession, a timeout or a player
+leaving, whose buttons stay enabled, so a click is refused and the player sees nothing happen); the coverage list's
+unknown snapshot type; step b's claim about the scripted game; a fragility row for the event counts; P7's pointer to
+U21; and the new security-fix policy (`CLAUDE.md`, the plan's decisions row, roadmap steps d and e, and a working
+agreement).
+
+**The breaks**, each run against the final specs:
+
+| Break | Failures |
+|---|---|
+| The settings accepted outside a private lobby | 3 |
+| The settings accepted while the lobby has a game | 2 |
+| Step d's guard (accepted once the game has ended) | 1 |
+| The rollback settings check removed | 8 |
+| Only its check of the player named removed | 1 |
+| The offset allowed one snapshot further back | 1 |
+| A refused undo followed by a game state | 3 |
+| A rematch's game in free undo | 1 |
+| A setup's `enableConfirmationToUndo` passed on | 1 |
+| A phase undo in request mode not asking | 1 |
+| Undos to an earlier action or a bookmark let through | 1 |
+| A second request accepted while one is open | 2 |
+| `toggleOptionSetting`'s check removed | 2 |
+| `toggleOptionSetting` doing nothing | 1 |
+
+The engine's undo scenarios pass (207 specs). 1419 → 1436 non-game specs.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)

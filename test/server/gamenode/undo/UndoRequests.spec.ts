@@ -1,4 +1,4 @@
-import { RematchMode, UndoRequestAnswer } from '../../../../server/game/core/Constants';
+import { PhaseName, RematchMode, SnapshotType, UndoRequestAnswer } from '../../../../server/game/core/Constants';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
@@ -45,9 +45,10 @@ function chatOf(client: TestClient): string[] {
 const undoRefused: ICommandRejection = { command: GameCommand.RollbackToSnapshot, reason: CommandRejectionReason.NotAllowed };
 
 /**
- * Undo requests through the server in request mode (the undo area's rows U4 to U10, and U15): a player's free undo, the
+ * Undo requests through the server in request mode (the undo area's rows U4 to U10, U12, U15, U20 and U21): a player's free undo, the
  * request once it is used, the answer, the block, what each player is shown, and an undo the server refuses (nothing to
- * undo, or requests blocked; the game over is `UndoPastTheEnd`'s). Which rollbacks the engine says need approval
+ * undo, requests blocked, or one naming the opponent; the game over is `UndoPastTheEnd`'s, and settings the game cannot
+ * use are `protocol/CommandRejections`'). Which rollbacks the engine says need approval
  * is `test/scenarios/undo`'s; this checks one representative through the server.
  */
 describe('Undo requests', function () {
@@ -97,7 +98,60 @@ describe('Undo requests', function () {
                 await harness.playThroughSetupAsync(owner, guest, owner);
                 await owner.clickButtonAsync('Pass');
 
+                expect(owner.lobbyState.settings.requestUndo).withContext('the new game is in request mode too')
+                    .toBeTrue();
                 expect(owner.availableUndo?.quickSnapshotAvailable).toBe(QuickUndoAvailableState.FreeUndoAvailable);
+                // and it is spent like the first game's
+                await owner.quickUndoAsync();
+                expect(chatOf(guest).filter((text) => text === `${owner.username} has rolled back to their previous action`).length).toBe(2);
+                await owner.clickButtonAsync('Pass');
+                expect(owner.availableUndo?.quickSnapshotAvailable).withContext('the new game\'s free undo spent')
+                    .toBe(QuickUndoAvailableState.RequestUndoAvailable);
+            });
+
+            it('is not used by an undo to an earlier action or a bookmark, which no client sends and which is refused, changing nothing', async function () {
+                const { player1, player2 } = await requestModeGameAsync(contextRef.harness);
+                await playFromHandAsync(player1, 'Battlefield Marine');
+                await playFromHandAsync(player2, 'Wampa');
+                const [playerEvents, opponentEvents] = [player1.receivedEvents().length, player2.receivedEvents().length];
+
+                await player1.sendGameMessageAsync(GameCommand.RollbackToSnapshot, { type: SnapshotType.Action, playerId: player1.id, actionOffset: -1 });
+                await player1.sendGameMessageAsync(GameCommand.RollbackToSnapshot, { type: SnapshotType.Manual, playerId: player1.id, snapshotId: 0 });
+
+                expect(player1.rejections).toEqual([undoRefused, undoRefused]);
+                expect(player1.receivedEvents().length).withContext('the player is sent only the refusals')
+                    .toBe(playerEvents + 2);
+                expect(player2.receivedEvents().length).withContext('the opponent is sent nothing')
+                    .toBe(opponentEvents);
+
+                // the free undo is still there, for the player's next action
+                await playFromHandAsync(player1, 'Battlefield Marine');
+                await player1.quickUndoAsync();
+                expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine']);
+                expect(player2.unitsInPlayOf(player2)).withContext('the opponent\'s action stands')
+                    .toEqual(['Wampa']);
+                expect(chatOf(player2)).toContain(`${player1.username} has rolled back to their previous action`);
+                expect(chatOf(player2)).not.toContain(`${player1.username} has requested to undo`);
+            });
+
+            it('is spent only on the player\'s own actions: an undo naming the opponent is refused, changing nothing', async function () {
+                const { player1, player2 } = await requestModeGameAsync(contextRef.harness);
+                await playFromHandAsync(player1, 'Battlefield Marine');
+                const opponentEvents = player1.receivedEvents().length;
+
+                await player2.sendGameMessageAsync(GameCommand.RollbackToSnapshot, { type: SnapshotType.Quick, playerId: player1.id });
+
+                expect(player2.rejections).toEqual([undoRefused]);
+                expect(player1.receivedEvents().length).withContext('the opponent is sent nothing')
+                    .toBe(opponentEvents);
+
+                // the opponent's action stands, and the player's own free undo is still there
+                await playFromHandAsync(player2, 'Wampa');
+                expect(player2.unitsInPlayOf(player1)).toEqual(['Battlefield Marine']);
+                await player2.quickUndoAsync();
+                expect(player2.hand.map((card) => card.name)).toEqual(['Wampa', 'Wampa']);
+                expect(chatOf(player1)).toContain(`${player2.username} has rolled back to their previous action`);
+                expect(chatOf(player1)).not.toContain(`${player2.username} has requested to undo`);
             });
 
             it('is neither used nor turned into a request by an undo with nothing to undo, which is refused', async function () {
@@ -105,14 +159,15 @@ describe('Undo requests', function () {
                 const eventsTo = (client: TestClient) => client.receivedEvents().length;
                 expect(player1.availableUndo?.quickSnapshotAvailable).withContext('at the board\'s first action')
                     .toBe(QuickUndoAvailableState.NoSnapshotAvailable);
-                const opponentEvents = eventsTo(player2);
+                const [playerEvents, opponentEvents] = [eventsTo(player1), eventsTo(player2)];
 
                 await player1.quickUndoAsync();
 
                 expect(player1.rejections).toEqual([undoRefused]);
+                expect(eventsTo(player1)).withContext('the player is sent only the refusal')
+                    .toBe(playerEvents + 1);
                 expect(eventsTo(player2)).withContext('the opponent is sent nothing')
                     .toBe(opponentEvents);
-                expect(player1.prompt.menuTitle).toBe('Choose an action');
 
                 // the free undo is still there, and once it is spent there is again nothing to undo
                 await spendFreeUndoAsync(player1);
@@ -120,14 +175,13 @@ describe('Undo requests', function () {
                 await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
                 expect(player1.availableUndo?.quickSnapshotAvailable).withContext('back at the first action, the free undo spent')
                     .toBe(QuickUndoAvailableState.NoSnapshotAvailable);
-                const requestsBefore = chatOf(player2).filter((text) => text === `${player1.username} has requested to undo`).length;
+                const opponentEventsOnceSpent = eventsTo(player2);
 
                 await player1.quickUndoAsync();
 
                 expect(player1.rejections).toEqual([undoRefused, undoRefused]);
-                expect(chatOf(player2).filter((text) => text === `${player1.username} has requested to undo`).length).withContext('no request made')
-                    .toBe(requestsBefore);
-                expect(player2.prompt.buttons.map((button) => button.text)).not.toContain(UndoRequestAnswer.Allow);
+                expect(eventsTo(player2)).withContext('the opponent is sent nothing, so no request is made')
+                    .toBe(opponentEventsOnceSpent);
             });
         });
 
@@ -191,7 +245,67 @@ describe('Undo requests', function () {
                     .toBe(QuickUndoAvailableState.RequestUndoAvailable);
             });
 
-            // rows U9 and U20 are held (V-45, V-44)
+            it('is made for an undo to the start of a phase ("Advanced Undo"), even as the player\'s first undo, and rolls back once allowed', async function () {
+                const { player1, player2 } = await requestModeGameAsync(contextRef.harness);
+                await playFromHandAsync(player1, 'Battlefield Marine');
+                await playFromHandAsync(player2, 'Wampa');
+
+                await player1.phaseUndoAsync(PhaseName.Action);
+
+                expect(chatOf(player2)).toContain(`${player1.username} has requested to undo`);
+                expect(player2.prompt.menuTitle).toBe('Your opponent would like to undo to the start of the action phase (round 1)');
+
+                await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
+
+                expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine', 'Battlefield Marine']);
+                expect(player2.hand.map((card) => card.name)).toEqual(['Wampa', 'Wampa']);
+                expect(chatOf(player2)).toContain(`${player1.username} has rolled back to the start of the action phase (round 1)`);
+            });
+
+            it('is the only one open: another request while it is open is refused, and the opponent is asked once', async function () {
+                const { player1, player2 } = await requestModeGameAsync(contextRef.harness);
+                await spendFreeUndoAsync(player1);
+                await player1.quickUndoAsync();
+                const [playerEvents, opponentEvents] = [player1.receivedEvents().length, player2.receivedEvents().length];
+
+                await player1.quickUndoAsync();
+
+                expect(player1.rejections).toEqual([undoRefused]);
+                expect(player1.receivedEvents().length).withContext('the player is sent only the refusal')
+                    .toBe(playerEvents + 1);
+                expect(player2.receivedEvents().length).withContext('the opponent is sent nothing')
+                    .toBe(opponentEvents);
+
+                await player2.answerUndoRequestAsync(UndoRequestAnswer.Deny);
+
+                expect(player2.prompt.menuTitle).withContext('no second request to answer')
+                    .toBe('Choose an action');
+                expect(chatOf(player2).filter((text) => text === `${player1.username} has requested to undo`).length).toBe(1);
+            });
+
+            it('stays open when the opponent tries an undo of their own, which is refused', async function () {
+                const { player1, player2 } = await requestModeGameAsync(contextRef.harness);
+                await spendFreeUndoAsync(player1);
+                await player1.quickUndoAsync();
+                const [playerEvents, opponentEvents] = [player1.receivedEvents().length, player2.receivedEvents().length];
+
+                // the opponent, asked to answer the request, sends an undo of the action they are in
+                await player2.quickUndoAsync();
+
+                expect(player2.rejections).toEqual([undoRefused]);
+                expect(player2.receivedEvents().length).withContext('the opponent is sent only the refusal')
+                    .toBe(opponentEvents + 1);
+                expect(player1.receivedEvents().length).withContext('the player is sent nothing')
+                    .toBe(playerEvents);
+
+                await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
+
+                expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine', 'Battlefield Marine']);
+                for (const client of [player1, player2]) {
+                    expect(client.availableUndo?.quickSnapshotAvailable).withContext(`${client.id}, no longer waiting`)
+                        .not.toBe(QuickUndoAvailableState.WaitingForConfirmation);
+                }
+            });
         });
 
         describe('blocking requests', function () {
@@ -232,15 +346,15 @@ describe('Undo requests', function () {
                 await playFromHandAsync(player1, 'Battlefield Marine');
                 expect(player1.availableUndo?.quickSnapshotAvailable).withContext('still blocked')
                     .toBe(QuickUndoAvailableState.UndoRequestsBlocked);
-                const requestsBefore = chatOf(player2).filter((text) => text === `${player1.username} has requested to undo`).length;
+                const [playerEvents, opponentEvents] = [player1.receivedEvents().length, player2.receivedEvents().length];
 
                 await player1.quickUndoAsync();
 
                 expect(player1.rejections).toEqual([undoRefused]);
-                expect(chatOf(player2).filter((text) => text === `${player1.username} has requested to undo`).length).withContext('no request made')
-                    .toBe(requestsBefore);
-                expect(player2.prompt.menuTitle).toBe('Choose an action');
-                expect(player1.unitsInPlayOf()).toEqual(['Battlefield Marine', 'Battlefield Marine']);
+                expect(player1.receivedEvents().length).withContext('the player is sent only the refusal')
+                    .toBe(playerEvents + 1);
+                expect(player2.receivedEvents().length).withContext('the opponent is sent nothing, so no request is made')
+                    .toBe(opponentEvents);
             });
         });
 

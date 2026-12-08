@@ -50,7 +50,7 @@ import {
     WildcardZoneName,
     ZoneName
 } from './Constants';
-import type { ClaimCounterType, TokenName } from './Constants';
+import type { ClaimCounterType, PlayerOptionSetting, TokenName } from './Constants';
 import { StateWatcherRegistrar } from './stateWatcher/StateWatcherRegistrar';
 import { DistributeAmongTargetsPrompt } from './gameSteps/prompts/DistributeAmongTargetsPrompt';
 import HandlerMenuMultipleSelectionPrompt from './gameSteps/prompts/HandlerMenuMultipleSelectionPrompt';
@@ -87,7 +87,7 @@ import type { IAbilityHelper } from '../AbilityHelper';
 import { PhaseInitializeMode } from './gameSteps/phases/Phase';
 import { Randomness } from './Randomness';
 import type { IRandomness } from './Randomness';
-import { RollbackEntryPointType, QuickUndoAvailableState } from './snapshot/SnapshotInterfaces';
+import { RollbackEntryPointType, QuickUndoAvailableState, UndoOutcome } from './snapshot/SnapshotInterfaces';
 import type {
     IGameState,
     IGetSnapshotSettings,
@@ -1311,7 +1311,7 @@ export class Game extends EventEmitter {
      * This function is called by the client when a player clicks an option setting
      * toggle in the settings menu
      */
-    public toggleOptionSetting(playerId: string, settingName: string, toggle: boolean): void {
+    public toggleOptionSetting(playerId: string, settingName: PlayerOptionSetting, toggle: boolean): void {
         const player = this.getPlayerById(playerId);
         if (!player) {
             return;
@@ -1869,7 +1869,8 @@ export class Game extends EventEmitter {
     /**
      * Turns request mode on or off for a game that has not started: the engine's test harness builds its game before a
      * spec's setup says which mode it wants (`enableConfirmationToUndo`). A game on the server takes its mode from its
-     * lobby when it is built, and the lobby refuses a change while a game is in progress.
+     * lobby when it is built (a scripted game's setup does not pass the option on), and the lobby refuses a change while
+     * it has a game.
      */
     public setUndoConfirmationRequired(enabled: boolean): void {
         if (
@@ -1934,14 +1935,16 @@ export class Game extends EventEmitter {
     }
 
     /**
-     * Attempts to restore the designated snapshot
-     *
-     * @return True if the rollback was successful or we prompted the opponent to confirm, false if it was refused (undo
-     * off, the game over, nothing to undo, or the player's requests blocked) or failed
+     * Attempts to restore the designated snapshot for the player `playerId`, or asks their opponent to allow it
      */
-    public rollbackToSnapshot(playerId: string, settings: IGetSnapshotSettings): boolean {
+    public rollbackToSnapshot(playerId: string, settings: IGetSnapshotSettings): UndoOutcome {
         if (!this.isUndoEnabled || this.isUndoBlockedByGameEnd) {
-            return false;
+            return UndoOutcome.Refused;
+        }
+
+        // one undo request at a time: while one is open, neither player's undo is accepted until it is answered
+        if (this.undoConfirmationOpen) {
+            return UndoOutcome.Refused;
         }
 
         const player = this.getPlayerById(playerId);
@@ -1950,7 +1953,7 @@ export class Game extends EventEmitter {
 
         // with nothing to undo, the opponent is not asked to allow it
         if (rollbackInformation.snapshot == null) {
-            return false;
+            return UndoOutcome.Refused;
         }
 
         let message: string;
@@ -1992,9 +1995,13 @@ export class Game extends EventEmitter {
             return true;
         };
 
-        if (this.confirmationRequiredForRollback(playerId, rollbackInformation)) {
+        // in request mode an undo to the start of a phase also takes back the opponent's actions in it, so it is theirs to allow
+        const requiresApproval = this.snapshotManager.undoMode === UndoMode.Request && settings.type === SnapshotType.Phase ||
+          this.confirmationRequiredForRollback(playerId, rollbackInformation);
+
+        if (requiresApproval) {
             if (player.undoRequestsBlocked) {
-                return false;
+                return UndoOutcome.Refused;
             }
 
             let undoTypePromptMessage = message;
@@ -2004,16 +2011,16 @@ export class Game extends EventEmitter {
             this.addAlert(AlertType.Notification, '{0} has requested to undo', player);
             this.queueStep(new UndoConfirmationPrompt(this, player.opponent, undoTypePromptMessage, performRollback));
 
-            return true;
+            return UndoOutcome.Requested;
         }
 
-        const result = performRollback();
-
-        if (result) {
-            this.freeUndoLimit.incrementUses(playerId);
+        // the game has not ended (checked above), so a rollback that does not happen here has failed
+        if (!performRollback()) {
+            return UndoOutcome.Failed;
         }
 
-        return result;
+        this.freeUndoLimit.incrementUses(playerId);
+        return UndoOutcome.RolledBack;
     }
 
     private confirmationRequiredForRollback(playerId: string, rollbackInformation: ICanRollBackResult): boolean {
