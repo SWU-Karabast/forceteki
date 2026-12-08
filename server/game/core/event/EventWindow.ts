@@ -174,6 +174,11 @@ export class EventWindow extends BaseStepWithPipeline {
         this.postEventResolutionCallbacks.push(callback);
     }
 
+    /** Whether this window is `window` itself or is nested (at any depth) inside it */
+    public isSameOrNestedIn(window: EventWindow): boolean {
+        return this === window || (this.parentWindow?.isSameOrNestedIn(window) ?? false);
+    }
+
     /** Registers a delayed effect triggered by one of this window's events, to be fired at this window's {@link resolveGameState} */
     public addTriggeredDelayedEffect(effect: OngoingEffect<any>) {
         this.triggeredDelayedEffects.push(effect);

@@ -23,6 +23,7 @@ import { SaboteurDefeatShieldsAbility } from '../../../abilities/keyword/Saboteu
 import { AmbushAbility } from '../../../abilities/keyword/AmbushAbility';
 import { SupportAbility } from '../../../abilities/keyword/SupportAbility';
 import type { Game } from '../../Game';
+import type { EventWindow } from '../../event/EventWindow';
 import type { GameEvent } from '../../event/GameEvent';
 import type { IDamageSource } from '../../../IDamageOrDefeatSource';
 import { DefeatSourceType } from '../../../IDamageOrDefeatSource';
@@ -210,6 +211,12 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
         private _cardsPlayedThisWatcher: CardsPlayedThisPhaseWatcher;
         private _leadersDeployedThisPhaseWatcher: LeadersDeployedThisPhaseWatcher;
         private _cardsDefeatedThisPhaseWatcher: CardsDefeatedThisPhaseWatcher;
+
+        /**
+         * The event window whose cleanup unregisters `_whenUnitEntersPlayKeywordAbilities`. Not game state: an event window
+         * never outlives a rollback (it rebuilds the pipeline outside any window), so nothing here needs to be restored.
+         */
+        private _whenUnitEntersPlayKeywordsRegistrationWindow: EventWindow | null = null;
 
         public get capturedUnits() {
             this.assertPropertyEnabledForZone(this._captureZone, 'capturedUnits');
@@ -885,11 +892,17 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
          * Checks if the unit currently has any keywords that trigger when another friendly unit enters play and registers
          * them if so. Also adds a listener to remove the registered abilities after the effect resolves.
          *
-         * Several friendly units can enter play in the same event window (e.g. a card creating two tokens). The abilities
-         * registered for the first of them trigger for each, so they are not registered again for the others.
+         * Several friendly units can enter play in the same event window (e.g. a card creating two tokens), or in a window
+         * nested inside it (e.g. a unit played by a trigger of the first). The abilities registered for the first of them
+         * trigger for each, so they are not registered again for the others. Any other existing registration is one whose
+         * cleanup never ran.
          */
         public checkRegisterWhenUnitEntersPlayKeywordAbilities(event: GameEvent) {
             if (this._whenUnitEntersPlayKeywordAbilities != null) {
+                Contract.assertTrue(
+                    this.game.currentEventWindow?.isSameOrNestedIn(this._whenUnitEntersPlayKeywordsRegistrationWindow) ?? false,
+                    () => `Failed to unregister when unit enters play abilities from a previous event window: ${this._whenUnitEntersPlayKeywordAbilities.map((ability) => ability.getTitle()).join(', ')}`
+                );
                 return;
             }
 
@@ -909,6 +922,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
                 this._whenUnitEntersPlayKeywordAbilities = [...this._whenUnitEntersPlayKeywordAbilities, bolsterAbility];
             }
 
+            this._whenUnitEntersPlayKeywordsRegistrationWindow = this.game.currentEventWindow;
             event.addCleanupHandler(() => this.unregisterWhenUnitEntersPlayKeywords());
         }
 
@@ -977,6 +991,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             }
 
             this._whenUnitEntersPlayKeywordAbilities = null;
+            this._whenUnitEntersPlayKeywordsRegistrationWindow = null;
         }
 
         public unregisterWhenDefeatedKeywords() {
