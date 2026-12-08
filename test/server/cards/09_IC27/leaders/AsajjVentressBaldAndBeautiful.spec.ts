@@ -191,6 +191,72 @@ describe('Asajj Ventress, Bald and Beautiful', function () {
             });
         });
 
+        describe('Asajj\'s undeployed ability, when the attacker\'s "when attack ends" ability gives it a Weakness token', function () {
+            const attackPrompt = 'Attack with a unit. After completing this attack, if the attacker survived, you may ready a resource.';
+
+            it('should ready a resource if the attacker survived the Weakness token', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'asajj-ventress#bald-and-beautiful',
+                        groundArena: [{ card: 'the-great-progenitor#first-of-the-drengir', damage: 5 }],
+                        resources: {
+                            readyCount: 5,
+                            exhaustedCount: 1
+                        }
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.asajjVentress);
+                context.player1.clickPrompt(attackPrompt);
+                context.player1.clickCard(context.theGreatProgenitor);
+                context.player1.clickCard(context.p2Base);
+
+                expect(context.player1).toHavePassAbilityPrompt('Give a Weakness token to this unit. If you do, create 1 Beast token');
+                context.player1.clickPrompt('Trigger');
+
+                expect(context.theGreatProgenitor).toBeInZone('groundArena');
+                expect(context.theGreatProgenitor).toHaveExactUpgradeNames(['weakness']);
+
+                expect(context.player1).toHavePrompt('Choose a player to ready a resource');
+                context.player1.clickPrompt('You');
+
+                expect(context.player1.exhaustedResourceCount).toBe(0);
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('should not ready a resource if the Weakness token defeated the attacker', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'asajj-ventress#bald-and-beautiful',
+                        groundArena: [{ card: 'the-great-progenitor#first-of-the-drengir', damage: 6 }],
+                        resources: {
+                            readyCount: 5,
+                            exhaustedCount: 1
+                        }
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.asajjVentress);
+                context.player1.clickPrompt(attackPrompt);
+                context.player1.clickCard(context.theGreatProgenitor);
+                context.player1.clickCard(context.p2Base);
+
+                // the attack completes with it alive, then its own ability defeats it before "after completing this attack"
+                expect(context.player1).toHavePassAbilityPrompt('Give a Weakness token to this unit. If you do, create 1 Beast token');
+                context.player1.clickPrompt('Trigger');
+
+                expect(context.theGreatProgenitor).toBeInZone('discard');
+                expect(context.player1.exhaustedResourceCount).toBe(1);
+                expect(context.player2).toBeActivePlayer();
+            });
+        });
+
         describe('Asajj\'s undeployed ability', function () {
             beforeEach(function () {
                 return contextRef.setupTestAsync({
