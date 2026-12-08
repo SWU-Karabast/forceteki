@@ -101,6 +101,13 @@ describe('Card images command line', function() {
         expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC-27')).toBe('--set \'IC-27\' isn\'t a set code (letters and digits, such as IC27)');
     });
 
+    it('rejects a set that isn\'t in SwuSetData, for every command, since it has no card count', function() {
+        const message = '--set \'WAR\' isn\'t in SwuSetData.ts. A set is added there, with its card count, when its previews start';
+
+        expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27,WAR')).toBe(message);
+        expect(usageErrorOf('pin', '--bucket', 'b', '--set', 'WAR', '--cards', '1')).toBe(message);
+    });
+
     describe('--locales', function() {
         it('takes all, or a list in any order with English first', function() {
             expect(parseRun('--set', 'IC27', '--locales', 'ALL').locales.length).toBe(5);
@@ -145,10 +152,15 @@ describe('Card images command line', function() {
         });
     });
 
-    describe('scan limits', function() {
+    describe('probe limits', function() {
         it('refuses a --max-attempts below a set\'s extra leader', function() {
             expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IBH', '--max-attempts', '50'))
-                .toBe('IBH has extra leader number(s) 53 above its scan limit of 50. Raise the scan limit in CardImageSetConfig.ts, or pass a larger --max-attempts.');
+                .toBe('--max-attempts 50 stops before IBH\'s extra leader number(s) 53. Pass at least 53, or leave it out.');
+        });
+
+        it('refuses a --max-attempts above the card count of any set in the run', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY,IC27', '--max-attempts', '200'))
+                .toBe('--max-attempts 200 is above IC27\'s card count of 194. It can only lower how far probing goes; the card count is in SwuSetData.ts.');
         });
 
         it('rejects a number that isn\'t a positive whole number', function() {

@@ -56,7 +56,7 @@ Non-goals:
 
 **A JSON API.** swudb's own pages use an undocumented JSON API. On 2026-11-08 it answered from a home connection without logging in:
 
-- `GET /api/card/getAllSets` lists every set with its code, release date, `previewedCount`, and `cardCount`, the printed set size. For IC27, `cardCount` is 194. HMW's `cardCount` is null. `previewedCount` counts every printing, variants included (568 for IC27).
+- `GET /api/card/getAllSets` lists every set with its code, release date, `previewedCount`, and `cardCount`, the printed set size. For IC27, `cardCount` is 194. HMW's `cardCount` is null. SKY's (267) was already there on 2026-12-07, when only 19 of its cards had been previewed. `previewedCount` counts every printing, variants included (568 for IC27).
 - `POST /api/card/getSetInfo`, with body `{"expansionAbbreviation": "IC27", "fullSet": false}`, returns every revealed printing in groups named Normal, Hyperspace, Hyperfoil, Showcase and Promo. Each printing has `cardName` (title only, no subtitle), `cardNumber` (a string: `"001"`, or `"T01"` for a token), `frontImagePath`, `backImagePath`, `isFrontPortrait` and `isBackPortrait`.
 - For IC27 the Normal group held cards 1–194 plus the tokens T01 and T02, whose images are in the set's own folder (`/cards/IC27/T01.png`) rather than a separate `TIC27` folder as for older sets. Variants are numbered above that: Hyperspace 195–217, Showcase 559–566.
 
@@ -71,7 +71,11 @@ One request per set therefore tells us every revealed card, its name, both image
 ## 4. Configuration
 
 - **Which sets are in preview.** A set is in preview when its `releaseStage` in `server/utils/deck/SwuSetData.ts` is `Next` or `Future`. The tool reads that file directly, so there is one source of truth.
-- **Per-set config table** in forceteki, for what the Python script hardcodes today: scan limit, extra leader numbers, landscape-double leaders, swudb number widths. With API discovery these are needed only for the probing fallback and for backfills of old sets. The fallback's scan limit is `cardCount` from swudb when it is present, and the config value otherwise.
+- **Each set's card count** is entered in `SwuSetData` when the set is added. It's printed on every card, so it is known from the first preview, and the field is required, so a set can't be added without it. The probing fallback stops there, and an index may not list a card above it. The Python script instead probes up to 265 unless a set has its own limit, which misses SKY's cards 266 and 267.
+  - swudb's `cardCount` isn't enough on its own, since it can stay null for a set's whole life, as HMW's has. FFG prints the count on each card's data (`cardCount`), but FFG publishes a set only after its previews.
+  - Every update and full run checks our count against swudb's `cardCount`, and against the cards swudb reveals. If they disagree, the job fails, though the run's other sets still finish. One of the two is wrong, only a person can tell which, and a failed job emails the team. If swudb leaves the count out, there is nothing to compare.
+  - If swudb's count is the wrong one, the job keeps failing until swudb corrects it. Nothing lets us accept a wrong swudb count yet; it would take a PR either way, so one is added only if it's needed.
+- **Per-set config table** in forceteki, for the other things the Python script hardcodes today: extra leader numbers, landscape-double leaders, swudb number widths. With API discovery these are needed only for the probing fallback and for backfills of old sets.
 - **Cache headers** follow the release stage, as the script's `PREVIEW_SETS` list does today: 1 week while in preview, 1 year once Released. When a set becomes Released, the next run rewrites its headers in place.
 - **The index** is uploaded with `Cache-Control: no-cache`, so readers re-check it with its ETag instead of trusting a stale copy.
 
@@ -151,7 +155,7 @@ The check:
 The update job:
 
 1. Load the index and catch it up (section 6).
-2. Call `getSetInfo` to list the revealed cards, and compare the list with the index. If the response fails validation, probe numbers 1 to the scan limit instead.
+2. Call `getSetInfo` to list the revealed cards, and compare the list with the index. If the response fails validation, probe numbers 1 to the set's card count instead. If swudb reveals a card above that count, or publishes a different count, the job fails (section 4).
 3. Download and process only the new cards: four variants per language, English copies for languages without an FFG image, uploaded with labels, main file last. Existing images are not re-checked.
 4. Catch up the index again, and save it if anything changed.
 5. Save the new count only after every new card has been processed. If the job fails, or a card is listed before its image is up, the old count stays and the next update run retries.
@@ -163,7 +167,7 @@ A count also rises when swudb adds a variant or a promo printing to any set. Tha
 **2. Full run.** It runs once a day, and for manual runs. For each preview set:
 
 1. Load the index and catch it up (section 6).
-2. Call `getSetInfo` to list the revealed cards, with the same fallback.
+2. Call `getSetInfo` to list the revealed cards, with the same fallback and the same set-size checks.
 3. Re-check each revealed card's images with conditional GETs, using the versions recorded in the index. An unchanged image costs a 304; a new or changed one is downloaded. Pinned cards are skipped.
 4. Process the changed cards, as in an update run.
 5. Fetch the FFG index for each locale (a few paginated requests) and pick up newly published localized images.
@@ -333,7 +337,7 @@ GET /api/card-status
         { "number": 38, "name": "Admiral Holdo, We Are The Spark", "implemented": true },
         { "number": 25, "name": "…", "implemented": true, "landscape": true }
     ] },
-    { "set": "SOR", "cards": [ { "number": 12, "name": "…" } ] }
+    { "set": "SOR", "cardCount": 252, "cards": [ { "number": 12, "name": "…" } ] }
   ]
 }
 ```
@@ -344,7 +348,7 @@ The values above are illustrative.
 |---|---|
 | `set` (per set) | Image URLs and the set filter |
 | `preview` (per set) | Which sets show a full grid; sent only when true |
-| `cardCount` (per set) | The "of 194" in the progress line; left out when swudb doesn't publish it, as for HMW |
+| `cardCount` (per set) | The "of 194" in the progress line, from the set's card count in `SwuSetData` |
 | `number` | Image URLs and sorting; set plus number also identifies each card in the rendered list |
 | `name` | Name search: the server's title and subtitle, or swudb's title for cards the server has no data for |
 | `implemented` | The status marker and the implemented / not-implemented filter; sent only when true |

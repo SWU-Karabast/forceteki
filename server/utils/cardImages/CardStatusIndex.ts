@@ -70,7 +70,7 @@ export type CardStatusIndexCheckResult =
 
 export interface ICardStatusIndexCheckOptions {
 
-    /** The set the index was fetched for, such as `IC27`. */
+    /** The set the index was fetched for, such as `IC27`. It must be in `SwuSetData`, which gives its card count. */
     setCode: string;
 
     /** The last index accepted for this set, if there is one. */
@@ -93,7 +93,7 @@ export function parseCardStatusIndex(json: string, options: ICardStatusIndexChec
  * Checks an index before it is used. It must:
  * - match the index format;
  * - be for the expected set;
- * - list each card number once, within the set's scan limit;
+ * - list each card number once, none above the set's card count;
  * - still list every card the last accepted index listed, unless it allows removals.
  */
 export function checkCardStatusIndex(raw: unknown, options: ICardStatusIndexCheckOptions): CardStatusIndexCheckResult {
@@ -107,14 +107,14 @@ export function checkCardStatusIndex(raw: unknown, options: ICardStatusIndexChec
         return invalid(CardStatusIndexProblem.WrongSet, `The index is for set ${index.set}, not ${options.setCode}`);
     }
 
-    const scanLimit = getCardImageSetConfig(index.set).scanLimit;
+    const cardCount = getCardImageSetConfig(index.set).cardCount;
     const listedNumbers = new Set<number>();
     for (const card of index.cards) {
         if (listedNumbers.has(card.number)) {
             return invalid(CardStatusIndexProblem.DuplicateCard, `Card ${card.number} is listed more than once`);
         }
-        if (card.number > scanLimit) {
-            return invalid(CardStatusIndexProblem.CardNumberOutOfRange, `Card ${card.number} is above ${index.set}'s scan limit of ${scanLimit}`);
+        if (card.number > cardCount) {
+            return invalid(CardStatusIndexProblem.CardNumberOutOfRange, `Card ${card.number} is above ${index.set}'s card count of ${cardCount}`);
         }
         listedNumbers.add(card.number);
     }

@@ -1,20 +1,22 @@
-import { SwuSetId } from '../deck/SwuSetData';
+import { Contract } from '../../game/core/utils/Contract';
+import { findSwuSet, SwuSetId } from '../deck/SwuSetData';
 
 /**
- * Per-set settings for finding a set's card images on swudb, carried over from the special cases
- * the Python image pipeline (`forceteki-client/images-scripts/process_cards.py`) hardcodes.
+ * Per-set settings for finding a set's card images on swudb. The card count comes from the set's
+ * entry in `SwuSetData`. The other settings are the special cases the Python image pipeline
+ * (`forceteki-client/images-scripts/process_cards.py`) hardcodes.
  *
- * Discovery normally lists a set's cards through swudb's API and needs none of this. These settings
- * matter when it falls back to probing image URLs number by number, and for backfills of older sets.
+ * Discovery normally lists a set's cards through swudb's API, and of these settings it needs only the
+ * card count, to check that list. The others matter when it falls back to probing image URLs number by
+ * number, and for backfills of older sets.
  */
 export interface ICardImageSetConfig {
 
     /**
-     * Highest card number to probe. This is a scan limit, not the printed set size: some sets
-     * number cards past their printed total (Homeworlds' extra common bases), and probing a few
-     * numbers too many only costs a few not-found responses.
+     * The set's card count from `SwuSetData`, which is also the highest number of its normal
+     * printings. Probing stops there, and an index may not list a card above it.
      */
-    readonly scanLimit: number;
+    readonly cardCount: number;
 
     /** Card numbers up to this one are probed for a second leader face (`-portrait`, then `-back`). */
     readonly leaderProbeLimit: number;
@@ -36,35 +38,43 @@ export interface ICardImageSetConfig {
     readonly swudbNumberWidths: readonly number[];
 }
 
-const defaultCardImageSetConfig: ICardImageSetConfig = {
-    scanLimit: 265,
+/** The settings that most sets share. The card count is each set's own. */
+type ICardImageSetSpecialCases = Omit<ICardImageSetConfig, 'cardCount'>;
+
+const defaultSpecialCases: ICardImageSetSpecialCases = {
     leaderProbeLimit: 30,
     extraLeaderNumbers: new Set<number>(),
     landscapeDoubleLeaderNumbers: new Set<number>(),
     swudbNumberWidths: [3],
 };
 
-/** Settings that differ from {@link defaultCardImageSetConfig}, keyed by upper-case set code. */
-const cardImageSetOverrides = new Map<string, Partial<ICardImageSetConfig>>([
+/** Settings that differ from {@link defaultSpecialCases}, keyed by upper-case set code. */
+const specialCasesBySet = new Map<string, Partial<ICardImageSetSpecialCases>>([
     [SwuSetId.TWI.toUpperCase(), { landscapeDoubleLeaderNumbers: new Set([17]) }],
-    [SwuSetId.IBH.toUpperCase(), { scanLimit: 110, extraLeaderNumbers: new Set([53]) }],
-    [SwuSetId.TS26.toUpperCase(), { scanLimit: 100, swudbNumberWidths: [2, 1] }],
-    [SwuSetId.HMW.toUpperCase(), { scanLimit: 272 }],
-    [SwuSetId.IC27.toUpperCase(), { scanLimit: 200 }],
+    [SwuSetId.IBH.toUpperCase(), { extraLeaderNumbers: new Set([53]) }],
+    [SwuSetId.TS26.toUpperCase(), { swudbNumberWidths: [2, 1] }],
 ]);
 
+/** True if the set is in `SwuSetData`, which every set needs before the card-image tool can work on it. */
+export function hasCardImageSetConfig(setCode: string): boolean {
+    return findSwuSet(setCode) !== undefined;
+}
+
 /**
- * The card-image settings for a set. A set with no special cases gets the defaults, so a new set
- * only needs an entry here if it differs (most often its {@link ICardImageSetConfig.scanLimit}).
+ * The card-image settings for a set in `SwuSetData`. A set with no special cases gets the defaults,
+ * so a new set needs an entry here only if it differs.
  * @param setCode The set code as used in image paths, such as `IC27`; matched case-insensitively.
  */
 export function getCardImageSetConfig(setCode: string): ICardImageSetConfig {
-    return { ...defaultCardImageSetConfig, ...cardImageSetOverrides.get(setCode.toUpperCase()) };
+    const set = findSwuSet(setCode);
+    Contract.assertNotNullLike(set, `Set ${setCode} isn't in SwuSetData, so it has no card count`);
+
+    return { ...defaultSpecialCases, ...specialCasesBySet.get(setCode.toUpperCase()), cardCount: set.cardCount };
 }
 
-/** The set codes that have settings other than the defaults, for checking the table itself. */
-export function getConfiguredCardImageSetCodes(): string[] {
-    return Array.from(cardImageSetOverrides.keys());
+/** The set codes that have special cases, for checking the table itself. */
+export function getSpecialCaseCardImageSetCodes(): string[] {
+    return Array.from(specialCasesBySet.keys());
 }
 
 /**

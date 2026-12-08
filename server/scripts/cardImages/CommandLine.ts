@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { EnumHelpers } from '../../game/core/utils/EnumHelpers';
 import type { CardImageLocale } from '../../utils/cardImages/CardImageKeys';
 import { isCardImageSetCode } from '../../utils/cardImages/CardImageKeys';
+import { hasCardImageSetConfig } from '../../utils/cardImages/CardImageSetConfig';
 import { CardImagesUsageError } from './CardImagesErrors';
 import type { IImageSettings } from './CardImagesOptions';
 import {
@@ -212,7 +213,7 @@ run:
   --ffg-en-fallback      Fill English images swudb lacks from FFG
   --strict-locales       Exit with code 3 instead of copying English images into other locales
   --overwrite-downloads  Download again even when a local copy exists
-  --max-attempts N       Highest card number to probe (default: the set's scan limit)
+  --max-attempts N       Highest card number to probe, up to the set's card count (default: its card count)
   --leader-attempts N    Probe card numbers up to N for a second leader face
   --large-dimension N, --small-dimension N, --trunc-large-dimension N, --trunc-small-dimension N,
   --top-crop N, --bottom-crop N, --webp-quality N
@@ -448,6 +449,11 @@ class OptionReader {
         const invalid = codes.find((code) => !isCardImageSetCode(code));
         if (invalid) {
             this.fail(option, `'${invalid}' isn't a set code (letters and digits, such as IC27)`);
+        }
+
+        const unknown = codes.find((code) => !hasCardImageSetConfig(code));
+        if (unknown) {
+            this.fail(option, `'${unknown}' isn't in SwuSetData.ts. A set is added there, with its card count, when its previews start`);
         }
 
         return codes;

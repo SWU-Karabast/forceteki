@@ -84,14 +84,14 @@ describe('Card images tool', function() {
             const stage: ICardImageStage = {
                 stage: CardImagesStage.Download,
                 runAsync: (context) => {
-                    configs.push(context.setConfig.scanLimit, context.setConfig.leaderProbeLimit);
+                    configs.push(context.setConfig.probeLimit, context.setConfig.leaderProbeLimit);
                     return Promise.resolve(CardImagesExitCode.Success);
                 },
             };
 
             await new StageRunner([stage], new CardImagesLog(false, () => undefined)).runAsync(runLine('--set', 'IC27', '--to', 'download', '--leader-attempts', '12'));
 
-            expect(configs).toEqual([200, 12]);
+            expect(configs).toEqual([194, 12]);
         });
     });
 });

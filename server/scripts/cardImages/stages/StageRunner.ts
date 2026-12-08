@@ -1,10 +1,10 @@
-import type { ICardImageSetConfig } from '../../../utils/cardImages/CardImageSetConfig';
 import { CardImagesError } from '../CardImagesErrors';
 import type { CardImagesLog } from '../CardImagesLog';
 import type { CardImagesStage } from '../CardImagesOptions';
 import { CardImagesExitCode } from '../CardImagesOptions';
 import type { IRunCommandLine } from '../CommandLine';
 import { selectStages } from '../CommandLine';
+import type { IRunSetConfig } from '../RunConfig';
 import { resolveSetConfig } from '../RunConfig';
 
 /** What a stage works on: one set of one `run`. */
@@ -13,7 +13,7 @@ export interface IStageContext {
     setCode: string;
 
     /** The set's config, with the command line's overrides applied. */
-    setConfig: ICardImageSetConfig;
+    setConfig: IRunSetConfig;
     log: CardImagesLog;
 }
 

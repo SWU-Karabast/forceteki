@@ -5,34 +5,51 @@ import { CardImagesUsageError } from './CardImagesErrors';
 /** Command-line settings that override a set's card-image config. */
 export interface ISetConfigOverrides {
 
-    /** `--max-attempts`: the highest card number to probe, in place of the set's scan limit. */
+    /** `--max-attempts`: probe card numbers only up to this one. It can lower the set's card count, never raise it. */
     maxAttempts?: number;
 
     /** `--leader-attempts`: probe card numbers up to this one for a second leader face. */
     leaderAttempts?: number;
 }
 
+/** A set's card-image config for one run, with the command line's overrides applied. */
+export interface IRunSetConfig extends ICardImageSetConfig {
+
+    /**
+     * The highest card number the probing fallback tries: the set's card count, or a lower
+     * `--max-attempts`. The card count itself never changes, since the index and swudb checks use it.
+     */
+    readonly probeLimit: number;
+}
+
 /**
- * A set's card-image config with the command line's overrides applied. Like the Python script, it
- * refuses a set whose extra leader numbers lie beyond the scan limit, since those leaders would
- * never be probed.
+ * A set's card-image config with the command line's overrides applied. It refuses a `--max-attempts`
+ * above the set's card count, since no card is numbered there. Like the Python script, it also refuses
+ * one that stops before one of the set's extra leader numbers, since those leaders would never be probed.
  */
-export function resolveSetConfig(setCode: string, overrides: ISetConfigOverrides): ICardImageSetConfig {
+export function resolveSetConfig(setCode: string, overrides: ISetConfigOverrides): IRunSetConfig {
     const config = getCardImageSetConfig(setCode);
-    const resolved: ICardImageSetConfig = {
+    if (overrides.maxAttempts > config.cardCount) {
+        throw new CardImagesUsageError(
+            `--max-attempts ${overrides.maxAttempts} is above ${setCode}'s card count of ${config.cardCount}. ` +
+            'It can only lower how far probing goes; the card count is in SwuSetData.ts.'
+        );
+    }
+
+    const resolved: IRunSetConfig = {
         ...config,
-        scanLimit: overrides.maxAttempts ?? config.scanLimit,
+        probeLimit: overrides.maxAttempts ?? config.cardCount,
         leaderProbeLimit: overrides.leaderAttempts ?? config.leaderProbeLimit,
     };
 
     const unreachableLeaders = Array.from(resolved.extraLeaderNumbers)
-        .filter((cardNumber) => cardNumber > resolved.scanLimit)
+        .filter((cardNumber) => cardNumber > resolved.probeLimit)
         .sort((a, b) => a - b);
 
     if (unreachableLeaders.length > 0) {
         throw new CardImagesUsageError(
-            `${setCode} has extra leader number(s) ${unreachableLeaders.join(', ')} above its scan limit of ${resolved.scanLimit}. ` +
-            'Raise the scan limit in CardImageSetConfig.ts, or pass a larger --max-attempts.'
+            `--max-attempts ${resolved.probeLimit} stops before ${setCode}'s extra leader number(s) ${unreachableLeaders.join(', ')}. ` +
+            `Pass at least ${unreachableLeaders[unreachableLeaders.length - 1]}, or leave it out.`
         );
     }
 
