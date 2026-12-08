@@ -298,25 +298,30 @@ export abstract class TriggerWindowBase extends BaseStep {
      * Builds the list of selectable resolution choices for the currently resolving player. Similar triggers
      * (same base title and source card) are grouped into a single choice so the player isn't asked to order
      * several identical triggers one at a time; selecting a group lets them resolve the next instance or all
-     * remaining instances at once. Each grouped instance still resolves as its own trigger.
+     * remaining instances at once. Each grouped instance still resolves as its own trigger. Triggers of an
+     * ability that sets `disableTriggerGrouping` are never grouped.
      */
     protected buildResolutionChoices(abilitiesToResolve: TriggeredAbilityContext[]): IResolutionChoice[] {
         const groupsByKey = new Map<string, TriggeredAbilityContext[]>();
-        const orderedKeys: string[] = [];
+        const orderedGroups: TriggeredAbilityContext[][] = [];
 
         for (const context of abilitiesToResolve) {
             const key = this.getGroupKey(context);
-            if (!groupsByKey.has(key)) {
-                groupsByKey.set(key, []);
-                orderedKeys.push(key);
+            if (key == null) {
+                orderedGroups.push([context]);
+                continue;
             }
-            groupsByKey.get(key).push(context);
+
+            let group = groupsByKey.get(key);
+            if (group == null) {
+                group = [];
+                groupsByKey.set(key, group);
+                orderedGroups.push(group);
+            }
+            group.push(context);
         }
 
-        return orderedKeys.map((key) => {
-            const members = groupsByKey.get(key);
-            return members.length === 1 ? this.buildContextChoice(members[0]) : this.buildGroupChoice(members);
-        });
+        return orderedGroups.map((members) => (members.length === 1 ? this.buildContextChoice(members[0]) : this.buildGroupChoice(members)));
     }
 
     /** Builds the resolution choice for a single triggered ability context. */
@@ -349,9 +354,14 @@ export abstract class TriggerWindowBase extends BaseStep {
     /**
      * Groups similar triggers together. Keyed by the ability's grouping title and the source card's internal
      * name, which incorporates subtitles so that distinct unique cards sharing a title aren't grouped, while
-     * identical token copies (e.g. Advantage) are.
+     * identical token copies (e.g. Advantage) are. Returns null for an ability that sets `disableTriggerGrouping`,
+     * whose triggers are never grouped.
      */
-    protected getGroupKey(context: TriggeredAbilityContext): string {
+    protected getGroupKey(context: TriggeredAbilityContext): string | null {
+        if (context.ability.disableTriggerGrouping) {
+            return null;
+        }
+
         const source = context.source;
         const sourceKey = source?.isCard?.() ? source.internalName : 'no-source-card';
         return `${this.getGroupingTitle(context)}::${sourceKey}`;

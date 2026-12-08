@@ -326,6 +326,14 @@ export type IAbilityPropsWithType<TSource extends Card = Card> =
 // exported for use in situations where we need to exclude "when" and "aggregateWhen"
 export type ITriggeredAbilityBaseProps<TSource extends Card = Card> = IAbilityPropsWithSystems<TriggeredAbilityContext<TSource>> & {
     collectiveTrigger?: boolean;
+
+    /**
+     * When several triggers in a window share an ability title and source card name, the trigger resolution prompt
+     * normally groups them into one choice ("Resolve next" / "Resolve all"). Set this to `true` to offer each of this
+     * ability's triggers as its own choice instead, when which one the player resolves matters (e.g. it names a
+     * different card in its `contextTitle`, or using one stops the others from resolving).
+     */
+    disableTriggerGrouping?: boolean;
     targetResolver?: ITriggeredAbilityTargetResolver<TriggeredAbilityContext<TSource>>;
     targetResolvers?: ITriggeredAbilityTargetsResolver<TriggeredAbilityContext<TSource>>;
     immediateEffect?: GameSystem<TriggeredAbilityContext<TSource>>;

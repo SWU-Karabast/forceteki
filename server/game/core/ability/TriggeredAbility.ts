@@ -54,6 +54,7 @@ export abstract class TriggeredAbilityBase extends CardAbility {
     public readonly aggregateWhen?: (events: GameEvent[], context: TriggeredAbilityContext) => boolean;
     public readonly anyPlayer: boolean;
     public readonly collectiveTrigger: boolean;
+    public readonly disableTriggerGrouping: boolean;
     public readonly standardTriggerTypes: StandardTriggeredAbilityType[] = [];
 
     protected eventRegistrations?: IEventRegistration<(event: GameEvent, window: TriggeredAbilityWindow) => void>[];
@@ -107,6 +108,7 @@ export abstract class TriggeredAbilityBase extends CardAbility {
         }
 
         this.collectiveTrigger = !!properties.collectiveTrigger;
+        this.disableTriggerGrouping = !!properties.disableTriggerGrouping;
 
         this.mustChangeGameState = !!this.properties.ifYouDo || !!this.properties.ifYouDoNot
             ? GameStateChangeRequired.MustFullyResolve

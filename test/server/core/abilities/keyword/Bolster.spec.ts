@@ -86,17 +86,19 @@ describe('Bolster keyword', function() {
             it('should trigger once for each friendly token unit created, and can only be used once', function() {
                 const { context } = contextRef;
 
-                // Play Drop In to create two Clone Troopers, then resolve the first Bolster trigger
+                const bolsterTrooperPrompt = 'Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Clone Trooper';
+
+                // Play Drop In to create two Clone Troopers; each gets its own Bolster trigger
                 context.player1.clickCard(context.dropIn);
 
                 const cloneTroopers = context.player1.findCardsByName('clone-trooper');
                 expect(cloneTroopers.length).toBe(2);
 
-                expect(context.player1).toHavePrompt('Resolve "Bolster 2"');
-                expect(context.player1).toHaveExactPromptButtons(['Resolve next', 'Resolve all (2)']);
-                context.player1.clickPrompt('Resolve next');
-                expect(context.player1).toHavePassAbilityPrompt('Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Clone Trooper');
-                context.player1.clickPrompt('Trigger');
+                expect(context.player1).toHaveExactTriggerResolutionPrompt([
+                    { title: bolsterTrooperPrompt, optional: true, source: context.lukeSkywalker },
+                    { title: bolsterTrooperPrompt, optional: true, source: context.lukeSkywalker }
+                ]);
+                context.player1.clickPrompt(bolsterTrooperPrompt);
 
                 expect(context.lukeSkywalker).toBeInZone('discard');
 
@@ -240,13 +242,12 @@ describe('Bolster keyword', function() {
             context.player1.clickCard(context.vanquish);
             context.player1.clickCard(context.atst);
 
-            // Pass on Bolster for Battlefield Marine, then use it for Wampa
-            expect(context.player1).toHavePrompt('Resolve "Bolster 2"');
-            context.player1.clickPrompt('Resolve all (2)');
-            expect(context.player1).toHavePassAbilityPrompt('Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Battlefield Marine');
-            context.player1.clickPrompt('Pass');
-            expect(context.player1).toHavePassAbilityPrompt('Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Wampa');
-            context.player1.clickPrompt('Trigger');
+            // Each unit gets its own Bolster trigger; use the one for Wampa
+            expect(context.player1).toHaveExactTriggerResolutionPrompt([
+                { title: 'Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Battlefield Marine', optional: true, source: context.lukeSkywalker },
+                { title: 'Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Wampa', optional: true, source: context.lukeSkywalker }
+            ]);
+            context.player1.clickTrigger('Bolster 2: Defeat Luke Skywalker to give 2 Experience tokens to Wampa');
 
             expect(context.lukeSkywalker).toBeInZone('discard');
             expect(context.battlefieldMarine.isUpgraded()).toBeFalse();
@@ -272,13 +273,11 @@ describe('Bolster keyword', function() {
             const cloneTroopers = context.player1.findCardsByName('clone-trooper');
 
             expect(context.player1).toHaveExactTriggerResolutionPrompt([
-                { title: 'Bolster 2', count: 2, source: context.lukeSkywalker },
+                { title: bolsterTrooperPrompt, optional: true, source: context.lukeSkywalker },
+                { title: bolsterTrooperPrompt, optional: true, source: context.lukeSkywalker },
                 { title: 'Give that unit +1/+0 for this phase', count: 2, source: context.outcast }
             ]);
-            context.player1.clickPrompt('Bolster 2');
-            context.player1.clickPrompt('Resolve next');
-            expect(context.player1).toHavePassAbilityPrompt(bolsterTrooperPrompt);
-            context.player1.clickPrompt('Trigger');
+            context.player1.clickPrompt(bolsterTrooperPrompt);
             expect(context.lukeSkywalker).toBeInZone('discard');
 
             // Luke's other trigger is still listed beside Outcast's, but choosing it does nothing now that Luke is defeated

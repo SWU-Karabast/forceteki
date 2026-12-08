@@ -30,6 +30,8 @@ export class BolsterAbility extends TriggeredAbilityBase {
             contextTitle: (context) =>
                 `${TextHelper.Bolster(bolsterAmount)}: Defeat ${context.source.title} to give ${experienceTokens} to ${context.event.card.title}`,
             optional: true,
+            // each trigger names a different entering unit, and using one defeats its source and so ends the others
+            disableTriggerGrouping: true,
             when: {
                 onUnitEntersPlay: (event, context) => event.card !== context.source && event.card.controller === context.player
             },
