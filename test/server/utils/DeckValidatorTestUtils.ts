@@ -273,8 +273,8 @@ export const TEST_SET_CATALOG: ISetCatalog = {
         const sets = block.sets.map(withoutRealNextSet);
         return i === rotationBlocks.length - 1
             ? { ...block, sets: [...sets,
-                { id: TEST_PREVIEW_SET_ID as SwuSetId, releaseStage: ReleaseStage.Next, mainline: true },
-                { id: TEST_FUTURE_SET_ID as SwuSetId, releaseStage: ReleaseStage.Future, mainline: false },
+                { id: TEST_PREVIEW_SET_ID as SwuSetId, releaseStage: ReleaseStage.Next, mainline: true, cardCount: 101 },
+                { id: TEST_FUTURE_SET_ID as SwuSetId, releaseStage: ReleaseStage.Future, mainline: false, cardCount: 3 },
             ] }
             : { ...block, sets };
     }),
