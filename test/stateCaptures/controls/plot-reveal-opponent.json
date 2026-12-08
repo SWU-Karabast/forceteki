@@ -279,7 +279,7 @@
             "promptState": {
               "selectOrder": false,
               "dropdownListOptions": [],
-              "menuTitle": "Waiting for opponent",
+              "menuTitle": "Waiting for opponent to use Plot",
               "buttons": [],
               "displayCards": [],
               "perCardButtons": []

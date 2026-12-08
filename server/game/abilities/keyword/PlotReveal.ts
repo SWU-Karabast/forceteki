@@ -4,7 +4,6 @@ import type { Card } from '../../core/card/Card';
 import { EventName, RelativePlayer } from '../../core/Constants';
 import type { GameEvent } from '../../core/event/GameEvent';
 import type { Game } from '../../core/Game';
-import { DefaultWaitingPromptTitle } from '../../core/gameSteps/prompts/UiPrompt';
 import { OngoingEffectSource } from '../../core/ongoingEffect/OngoingEffectSource';
 import type { Player } from '../../core/Player';
 import { TextHelper } from '../../core/utils/TextHelper';
@@ -14,9 +13,6 @@ import { TextHelper } from '../../core/utils/TextHelper';
 
 /** The text of the prompt in which a player deploying a leader chooses the cards to reveal to play using Plot */
 export const PlotRevealPromptTitle = `Choose cards to reveal. Cards not revealed cannot be played with ${TextHelper.Plot}.`;
-
-/** The title of the pause a player gets on deploying a leader when they have no card they can play using Plot */
-export const PlotPauseTitle = `Pausing for ${TextHelper.Plot}`;
 
 /**
  * The player who may play cards using Plot when a leader deploys: the leader's owner.
@@ -33,15 +29,13 @@ export function getPlotDeployingPlayer(leaderDeployedEvent: GameEvent): Player {
  * time (the clarification on JTL Han Solo's deploy). A card they don't reveal can't be played using Plot off that deploy.
  *
  * Called once per triggered ability window, once its triggers are collected and before any of them resolves. For each
- * player who deployed a leader in the window's events, queues either:
- * - if they have Plot triggers in the window, a prompt to choose which of those cards to reveal, which removes the
- *   triggers of the cards they keep hidden and then reveals the chosen cards to their opponent; or
- * - otherwise a brief pause, so their opponent can't tell from how fast play goes on whether they had any card to
- *   play using Plot (see `PassDelayPrompt`).
+ * player who deployed a leader in the window's events and has Plot triggers in the window, queues a prompt to choose
+ * which of those cards to reveal, which removes the triggers of the cards they keep hidden and then reveals the chosen
+ * cards to their opponent.
  *
  * @param removeTriggers takes the given triggers out of the window, as though they had never triggered
  * @param onCardsRevealed told the cards a player reveals, as they reveal them
- * @returns true if any step was queued
+ * @returns true if any prompt was queued
  */
 export function queuePlotRevealSteps(
     game: Game,
@@ -56,17 +50,17 @@ export function queuePlotRevealSteps(
             .map((event) => getPlotDeployingPlayer(event))
     );
 
+    let queuedAnyPrompt = false;
     for (const player of deployingPlayers) {
         const plotTriggers = triggers.filter((trigger) => trigger.ability.isPlotAbility() && trigger.player === player);
 
         if (plotTriggers.length > 0) {
             queueRevealPrompt(game, player, plotTriggers, removeTriggers, onCardsRevealed);
-        } else {
-            game.promptForPassDelay(player, { source: TextHelper.Plot, activePromptTitle: PlotPauseTitle });
+            queuedAnyPrompt = true;
         }
     }
 
-    return deployingPlayers.size > 0;
+    return queuedAnyPrompt;
 }
 
 function queueRevealPrompt(
@@ -84,10 +78,6 @@ function queueRevealPrompt(
         source,
         promptTitle: `Reveal Cards for ${TextHelper.Plot}`,
         activePromptTitle: PlotRevealPromptTitle,
-
-        // the same as for the pause, so the opponent can't tell the two apart
-        waitingPromptTitle: DefaultWaitingPromptTitle,
-
         displayCards: plotCards,
         maxCards: plotCards.length,
         canChooseFewer: true,

@@ -117,12 +117,6 @@ type SwuSetupPlayerOptions = import('../../server/game/Interfaces').IPlayerSeria
 interface SwuSetupTestOptions extends Omit<ISerializedGameState, 'player1' | 'player2'> {
     // Game-level default applied to both players (per-player values override it).
     autoSingleTarget?: boolean;
-
-    /**
-     * Whether to skip the pause a player gets on deploying a leader with no card they can play using Plot, as soon as it
-     * appears. Defaults to true; set false to test the pause itself.
-     */
-    autoSkipPlotPause?: boolean;
     player1?: SwuSetupPlayerOptions;
     player2?: SwuSetupPlayerOptions;
     phaseTransitionHandler?: (phase: PhaseName) => void;

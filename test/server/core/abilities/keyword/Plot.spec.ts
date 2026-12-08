@@ -471,7 +471,7 @@ describe('Plot keyword', function() {
                 expect(context.player1).toHavePrompt(revealPrompt);
                 expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.dogmaticShockSquad, context.sneakingSuspicion]);
                 expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All']);
-                expect(context.player2).toHavePrompt('Waiting for opponent');
+                expect(context.player2).toHavePrompt('Waiting for opponent to use Plot');
 
                 context.player1.clickCardInDisplayCardPrompt(context.dogmaticShockSquad);
                 expect(context.player1).toHaveExactDisplayPromptCards({
@@ -735,59 +735,6 @@ describe('Plot keyword', function() {
                     { name: 'Pyke Sentinel', revealedForPlot: undefined },
                     ...wampas(13),
                 ]));
-            });
-        });
-
-        describe('When a leader is deployed by a player who has no card they can play using Plot', function() {
-            it('the player is shown a pause they can skip, while the opponent waits as they would for the choice of cards to reveal', async function () {
-                await contextRef.setupTestAsync({
-                    phase: 'action',
-                    autoSkipPlotPause: false,
-                    player1: {
-                        leader: 'cal-kestis#i-cant-keep-hiding',
-                        resources: 4
-                    },
-                    player2: {
-                        resources: ['sneaking-suspicion', 'wampa']
-                    }
-                });
-
-                const { context } = contextRef;
-
-                context.player1.clickCard(context.calKestis);
-                context.player1.clickPrompt('Deploy Cal Kestis');
-
-                expect(context.player1).toHavePrompt('Pausing for Plot');
-                expect(context.player1).toHaveExactPromptButtons(['Skip']);
-                expect(context.player2).toHavePrompt('Waiting for opponent');
-
-                context.player1.clickPrompt('Skip');
-                expect(context.calKestis).toBeInZone('groundArena');
-                expect(context.player2).toBeActivePlayer();
-            });
-
-            it('because the cards with Plot in their resources can\'t be paid for, the player is shown the same pause', async function () {
-                await contextRef.setupTestAsync({
-                    phase: 'action',
-                    autoSkipPlotPause: false,
-                    player1: {
-                        leader: 'cal-kestis#i-cant-keep-hiding',
-                        resources: [{ card: 'sneaking-suspicion', exhausted: true }, { card: 'wampa', exhausted: true }, { card: 'wampa', exhausted: true }, { card: 'wampa', exhausted: true }],
-                        deck: ['pyke-sentinel']
-                    }
-                });
-
-                const { context } = contextRef;
-
-                context.player1.clickCard(context.calKestis);
-                context.player1.clickPrompt('Deploy Cal Kestis');
-
-                expect(context.player1).toHavePrompt('Pausing for Plot');
-                expect(context.player2).toHavePrompt('Waiting for opponent');
-
-                context.player1.clickPrompt('Skip');
-                expect(context.sneakingSuspicion).toBeInZone('resource');
-                expect(context.player2).toBeActivePlayer();
             });
         });
 

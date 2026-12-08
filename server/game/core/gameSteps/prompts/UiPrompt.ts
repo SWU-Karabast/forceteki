@@ -8,9 +8,6 @@ import type { IButton } from '../PromptInterfaces';
 import type { Game } from '../../Game';
 import type { AllPlayerPrompt } from './AllPlayerPrompt';
 
-/** What a player is shown while a prompt waits on their opponent, unless the prompt says otherwise */
-export const DefaultWaitingPromptTitle = 'Waiting for opponent';
-
 export abstract class UiPrompt extends BaseStep {
     public readonly uuid = uuid();
 
@@ -106,7 +103,7 @@ export abstract class UiPrompt extends BaseStep {
 
     /** The prompt shown to `player` while this prompt is not waiting on them. */
     public waitingPrompt(player: Player) {
-        return { menuTitle: DefaultWaitingPromptTitle };
+        return { menuTitle: 'Waiting for opponent' };
     }
 
     public setPrompt(): void {

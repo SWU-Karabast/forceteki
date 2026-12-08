@@ -48,7 +48,7 @@ describe('Control captures: Plot reveal', function() {
 
             const chain = captureChain(context.game, 'plot-reveal-opponent');
 
-            // player2 is told only that they are waiting, the same as while a player with no card to reveal pauses
+            // player2 is told that player1 is using Plot, but not which cards they could reveal
             chain.step('player2');
 
             chain.step('player1');
@@ -71,35 +71,6 @@ describe('Control captures: Plot reveal', function() {
             chain.save();
 
             context.player1.clickPass();
-        });
-
-        it('the player deploying a leader with no card to play using Plot pauses', async function () {
-            await contextRef.setupTestAsync({
-                phase: 'action',
-                autoSkipPlotPause: false,
-                player1: {
-                    leader: 'cal-kestis#i-cant-keep-hiding',
-                    resources: 4,
-                },
-                player2: {
-                    resources: 0,
-                },
-            });
-            const { context } = contextRef;
-
-            context.player1.clickCard(context.calKestis);
-            context.player1.clickPrompt('Deploy Cal Kestis');
-
-            const chain = captureChain(context.game, 'plot-pause');
-
-            // player2 sees the same as while a player chooses cards to reveal
-            chain.step('player2');
-
-            chain.step('player1');
-            context.player1.clickPrompt('Skip');
-
-            chain.step('player1');
-            chain.save();
         });
     });
 });
