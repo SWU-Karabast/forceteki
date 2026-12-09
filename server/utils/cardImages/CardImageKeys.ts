@@ -73,7 +73,8 @@ const faceSuffixes = new Map<CardImageFace, string>([
 
 const setCodePattern = /^[A-Z0-9]+$/;
 const tokenIdPattern = /^\d+$/;
-const cardImageKeyPattern = /^cards\/([A-Z0-9]+)\/([a-z]+)\/([a-z]+)\/([a-z]+)\/(\d{3,})(-base2|-base)?\.webp$/;
+const cardImageKeyPattern = /^cards\/([A-Z0-9]+)\/([a-z]+)\/([a-z]+)\/([a-z]+)\/([^/]+)\.webp$/;
+const cardImageStemPattern = /^(\d{3,})(-base2|-base)?$/;
 
 /** True if a string is a set code as it appears in image paths: upper-case letters and digits, such as `IC27`. */
 export function isCardImageSetCode(setCode: string): boolean {
@@ -84,6 +85,28 @@ export function isCardImageSetCode(setCode: string): boolean {
 export function cardImageStem(cardNumber: number, face: CardImageFace): string {
     Contract.assertTrue(Number.isInteger(cardNumber) && cardNumber >= 1, `Card number must be a positive integer, got ${cardNumber}`);
     return String(cardNumber).padStart(3, '0') + faceSuffixes.get(face);
+}
+
+/** The card and face a file stem names. */
+export interface ICardImageStemParts {
+    cardNumber: number;
+    face: CardImageFace;
+}
+
+/**
+ * Reads a file stem such as `022`, `022-base` or `022-base2` back into its card number and face, or
+ * returns `null` for a stem that isn't written exactly as {@link cardImageStem} writes it (such as
+ * `22` or `0022` for card 22).
+ */
+export function parseCardImageStem(stem: string): ICardImageStemParts | null {
+    const match = cardImageStemPattern.exec(stem);
+    if (!match || Number(match[1]) < 1) {
+        return null;
+    }
+
+    const cardNumber = Number(match[1]);
+    const face = match[2] === '-base2' ? CardImageFace.SecondBase : match[2] === '-base' ? CardImageFace.Base : CardImageFace.Primary;
+    return cardImageStem(cardNumber, face) === stem ? { cardNumber, face } : null;
 }
 
 /** The folder holding one format and size of a set's images in one locale, ending in `/`, for listing. */
@@ -140,13 +163,13 @@ export function parseCardImageKey(key: string): ICardImageLocation | null {
         return null;
     }
 
-    const [, setCode, locale, format, size, number, suffix] = match;
-    const cardNumber = Number(number);
+    const [, setCode, locale, format, size, stem] = match;
+    const stemParts = parseCardImageStem(stem);
     if (
         !EnumHelpers.isEnumValue(locale, CardImageLocale) ||
         !EnumHelpers.isEnumValue(format, CardImageFormat) ||
         !EnumHelpers.isEnumValue(size, CardImageSize) ||
-        cardNumber < 1
+        !stemParts
     ) {
         return null;
     }
@@ -156,8 +179,7 @@ export function parseCardImageKey(key: string): ICardImageLocation | null {
         locale: locale as CardImageLocale,
         format: format as CardImageFormat,
         size: size as CardImageSize,
-        cardNumber,
-        face: suffix === '-base2' ? CardImageFace.SecondBase : suffix === '-base' ? CardImageFace.Base : CardImageFace.Primary,
+        ...stemParts,
     };
 
     return cardImageKey(location) === key ? location : null;

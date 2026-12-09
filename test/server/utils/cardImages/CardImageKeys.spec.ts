@@ -10,6 +10,7 @@ import {
     cardStatusIndexKey,
     isCardImageSetCode,
     parseCardImageKey,
+    parseCardImageStem,
     tokenImageKey
 } from '../../../../server/utils/cardImages/CardImageKeys';
 import type { ICardImageLocation } from '../../../../server/utils/cardImages/CardImageKeys';
@@ -139,6 +140,23 @@ describe('CardImageKeys', function() {
 
             for (const key of notCardImages) {
                 expect(parseCardImageKey(key)).withContext(key)
+                    .toBeNull();
+            }
+        });
+    });
+
+    describe('parseCardImageStem', function() {
+        it('reads back every stem cardImageStem writes', function() {
+            for (const cardNumber of [1, 22, 559, 1000]) {
+                for (const face of Object.values(CardImageFace)) {
+                    expect(parseCardImageStem(cardImageStem(cardNumber, face))).toEqual({ cardNumber, face });
+                }
+            }
+        });
+
+        it('returns null for stems cardImageStem would never write', function() {
+            for (const stem of ['22', '0022', '000', '022-base3', '022-portrait', 'T01', '']) {
+                expect(parseCardImageStem(stem)).withContext(stem)
                     .toBeNull();
             }
         });

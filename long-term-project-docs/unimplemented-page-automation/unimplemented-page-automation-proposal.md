@@ -253,7 +253,7 @@ The tool works on a developer's machine the way the Python script does, for back
 - **Same stages and flags.** It keeps a local working directory of downloads and processed files. To correct an image, replace the downloaded file by hand and re-run from `resize`, as you would today.
 - **Direct uploads, as today.** A local run writes straight to S3, adds the same labels, and keeps the index current with the same steps as the workflow (section 6).
 - **Credentials.** It uses the developer's AWS SSO sign-in. It keeps the Python script's start-up check: confirm the identity, and offer `aws sso login` if the token has expired.
-- **Pinning.** `--pin` marks a hand-corrected card in its labels, and scheduled runs leave pinned cards alone until someone runs `--unpin`. Every run summary lists the pinned cards, so none are forgotten.
+- **Pinning.** `--pin`, with `--cards` naming the corrected cards, pins them in the same upload as their images. Scheduled runs leave pinned cards alone until someone runs `unpin`. Naming a pinned card with `--cards` updates it anyway and keeps its pin. Every run summary lists the pinned cards, so none are forgotten.
 - **New commands:**
   - `verify` checks that each card's files have matching labels,
   - `rebuild-index` rebuilds a set's index from the images,
@@ -293,7 +293,7 @@ Testing moves through three places, in order: a local S3 in Docker, a second S3 
    - it has the same dimensions and passes the similarity check,
    - every file carries its labels.
 
-   Side-by-side sheets go to a human pass.
+   Side-by-side sheets go to a human pass. A production image that fails the similarity check is most likely a hand correction (many tokens were edited by hand to fit better), and each one is listed for the cutover.
 3. **The workflow on its real schedule.** Point the workflow at the second bucket for a few days. Update runs, the full run, pins, `verify` and `restore` all run for real.
 4. **The site against the second bucket.** A dev server and a dev build of the client read the indexes and images from the second bucket. This needs the client's image base URL to become configurable; today it is hardcoded in `s3Utils.ts`.
 
@@ -301,7 +301,9 @@ Testing moves through three places, in order: a local S3 in Docker, a second S3 
 
 1. **Dry run against production.** Run `--to check-exists` against the live bucket for every set. The plan should contain only re-encoded images: no new or missing keys and no header changes. That shows the key layout and header logic match.
 2. **Cutover.**
-   - If versioning is adopted, turn it on first. Then re-upload every set with the new tool. Every file is re-encoded anyway, and this gives every file its labels.
+   - If versioning is adopted, turn it on first.
+   - Pin each hand correction listed in stage 2, so the re-upload leaves it alone. Tokens can't be pinned yet, so hand-edited tokens are left out of the token re-upload.
+   - Re-upload every set with the new tool. Every file is re-encoded anyway, and this gives every file its labels.
    - Build the indexes for the current preview sets.
    - Point the workflow at production, in dry-run mode for a few days, then let it write.
    - The re-encoded images look the same, so no cache bust is needed.
@@ -408,7 +410,7 @@ Its advantages would be a "run now" button on our own site and no wait for the s
    It confirms that the runners aren't challenged and pins down the trust-policy strings. It also checks the two things the update runs' check and the keepalive depend on.
 2. **Port, tested against local S3** (section 5, and section 11 stage 1).
 3. **Second bucket** (section 11, stage 2). Create the bucket, set up the AWS role, environments and workflow against it, then run the comparison and a few days on the real schedule. The endpoint and new page can be built against it at the same time.
-4. **Production cutover** (section 11, stage 3). Turn on versioning if it was adopted, re-upload with labels, build the indexes, and point the workflow at production, dry-run first. The Python script is retired after sign-off.
+4. **Production cutover** (section 11, stage 3). Turn on versioning if it was adopted, pin the hand corrections, re-upload with labels, build the indexes, and point the workflow at production, dry-run first. The Python script is retired after sign-off.
 5. **Switch the client** to the new page, then remove `get-unimplemented`.
 
 ## 16. Risks
