@@ -60,6 +60,73 @@ describe('Darth Vader, Fueled by Hate', function() {
             expect(context.player2).toBeActivePlayer();
         });
 
+        it('should update his power mid-attack when a card named Anakin Skywalker enters the discard pile during the attack', async function() {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: [{ card: 'darth-vader#fueled-by-hate', upgrades: ['battle-fury'] }],
+                    hand: ['anakin-skywalker#small-fry'],
+                    discard: ['anakin-skywalker#im-taking-him-now']
+                },
+                player2: {
+                    groundArena: ['chewbacca#pykesbane'] // 10 hp: survives 9 damage but not 11
+                }
+            });
+
+            const { context } = contextRef;
+
+            // 4 printed + 3 from battle fury + 2 for the one anakin in discard
+            expect(context.darthVader.getPower()).toBe(9);
+
+            context.player1.clickCard(context.darthVader);
+            context.player1.clickCard(context.chewbaccaPykesbane);
+
+            // battle fury's on-attack trigger discards the anakin from hand mid-attack: 2 anakins -> power 11
+            expect(context.player1).toBeAbleToSelectExactly([context.anakinSkywalkerSmallFry]);
+            context.player1.clickCard(context.anakinSkywalkerSmallFry);
+
+            // the recount applies to this attack's combat damage: chewbacca (10 hp) is defeated where 9 power would have left him standing
+            expect(context.chewbaccaPykesbane).toBeInZone('discard');
+            expect(context.anakinSkywalkerSmallFry).toBeInZone('discard', context.player1);
+            expect(context.darthVader.getPower()).toBe(11);
+        });
+
+        it('should not apply saboteur gained mid-attack to the current attack', async function() {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: [{ card: 'darth-vader#fueled-by-hate', upgrades: ['battle-fury'] }],
+                    hand: ['anakin-skywalker#small-fry'],
+                    discard: ['anakin-skywalker#im-taking-him-now']
+                },
+                player2: {
+                    groundArena: [{ card: 'wampa', upgrades: ['shield'] }]
+                }
+            });
+
+            const { context } = contextRef;
+
+            // no saboteur below 10 power
+            expect(context.darthVader.getPower()).toBe(9);
+            expect(context.darthVader.hasSomeKeyword('saboteur')).toBeFalse();
+
+            context.player1.clickCard(context.darthVader);
+            context.player1.clickCard(context.wampa);
+
+            // battle fury's on-attack trigger discards the anakin from hand mid-attack: power goes to 11
+            context.player1.clickCard(context.anakinSkywalkerSmallFry);
+
+            // saboteur's defeat-shields ability is registered when the attack is declared, before the discard
+            // happens, so wampa's shield still prevents the combat damage this attack
+            expect(context.wampa).toBeInZone('groundArena');
+            expect(context.wampa.damage).toBe(0);
+            expect(context.wampa).toHaveExactUpgradeNames([]);
+
+            // but the keyword is gained for subsequent attacks
+            expect(context.darthVader.getPower()).toBe(11);
+            expect(context.darthVader.hasSomeKeyword('saboteur')).toBeTrue();
+        });
+
         it('should not gain Saboteur below 10 power', async function() {
             await contextRef.setupTestAsync({
                 phase: 'action',
