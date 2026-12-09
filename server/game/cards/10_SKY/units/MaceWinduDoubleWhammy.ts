@@ -12,7 +12,7 @@ export default class MaceWinduDoubleWhammy extends NonLeaderUnitCard {
 
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, abilityHelper: IAbilityHelper) {
         registrar.addOnAttackAbility({
-            title: 'If this unit is attacking a unit, double his power for this attack',
+            title: 'Double his power for this attack',
             immediateEffect: abilityHelper.immediateEffects.conditional({
                 condition: (context) => context.event.attack.targetIsUnit(),
                 onTrue: abilityHelper.immediateEffects.forThisAttackCardEffect((context) => ({

@@ -1,5 +1,8 @@
 describe('Mace Windu, Double Whammy', function() {
     integration(function(contextRef) {
+        const doublePowerTitle = 'Double his power for this attack';
+        const holocronBuffTitle = 'Deal 2 damage to a friendly unit. If you do, this unit gets +2/+0 for this attack';
+
         it('should double his power when attacking a unit', async function() {
             await contextRef.setupTestAsync({
                 phase: 'action',
@@ -71,6 +74,78 @@ describe('Mace Windu, Double Whammy', function() {
             expect(context.p2Base.damage).toBe(13);
 
             expect(context.maceWindu.getPower()).toBe(6);
+        });
+
+        it('doubled power should include a buff from another on-attack ability that resolves first (choose holocron first)', async function() {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: [
+                        { card: 'mace-windu#double-whammy', upgrades: ['sith-holocron'] },
+                        'battlefield-marine'
+                    ]
+                },
+                player2: {
+                    groundArena: ['wampa']
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.maceWindu);
+            context.player1.clickCard(context.wampa);
+
+            // both on-attack triggers are offered: the doubling and Sith Holocron's optional +2/+0
+            expect(context.player1).toHaveExactTriggerResolutionPrompt([
+                doublePowerTitle,
+                { title: holocronBuffTitle, optional: true },
+            ]);
+
+            // resolve the holocron buff first: deal 2 to a friendly unit, power goes to 7 (5 with the +1/+0 upgrade)
+            context.player1.clickTrigger(holocronBuffTitle);
+            context.player1.clickCard(context.battlefieldMarine);
+
+            // Mace's mandatory doubling trigger then resolves automatically, seeing the buffed power: 7 -> 14
+
+            // attack with 14 total power: wampa (5 hp) is defeated, excess 9 damage goes to the base via Overwhelm
+            expect(context.wampa).toBeInZone('discard');
+            expect(context.p2Base.damage).toBe(9);
+
+            // after the attack, power returns to 5
+            expect(context.maceWindu.getPower()).toBe(5);
+        });
+
+        it('doubled power should not include a buff from another on-attack ability that resolves after it (choose Mace first)', async function() {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: [
+                        { card: 'mace-windu#double-whammy', upgrades: ['sith-holocron'] },
+                        'battlefield-marine'
+                    ]
+                },
+                player2: {
+                    groundArena: ['wampa']
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.maceWindu);
+            context.player1.clickCard(context.wampa);
+
+            // resolve the doubling first: power goes 5 -> 10
+            context.player1.clickTrigger(doublePowerTitle);
+
+            // the remaining optional holocron trigger offers its targets directly: opting in deals 2 to a friendly unit, power goes to 12
+            context.player1.clickCard(context.battlefieldMarine);
+
+            // attack with 12 total power: wampa (5 hp) is defeated, excess 7 damage goes to the base via Overwhelm
+            expect(context.wampa).toBeInZone('discard');
+            expect(context.p2Base.damage).toBe(7);
+
+            // after the attack, power returns to 5
+            expect(context.maceWindu.getPower()).toBe(5);
         });
     });
 });
