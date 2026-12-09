@@ -17,12 +17,10 @@ describe('Ezra Bridger, Follow the Light', function() {
 
             context.player1.clickCard(context.ezraBridger);
 
-            // choose to use the optional ability
-            expect(context.player1).toHavePassableTriggerPrompt('Discard a card from your hand. If you do, return a non-leader unit that costs the same as the discarded card to its owner\'s hand.');
-            context.player1.clickPrompt('Trigger');
-
-            // discard Resupply (costs 3)
             expect(context.player1).toBeAbleToSelectExactly([context.resupply]);
+            expect(context.player1).toHavePassAbilityButton();
+            expect(context.player1).toHaveChooseNothingButton();
+
             context.player1.clickCard(context.resupply);
             expect(context.resupply).toBeInZone('discard', context.player1);
 
@@ -47,7 +45,6 @@ describe('Ezra Bridger, Follow the Light', function() {
             const { context } = contextRef;
 
             context.player1.clickCard(context.ezraBridger);
-            context.player1.clickPrompt('Trigger');
             context.player1.clickCard(context.resupply);
 
             expect(context.player1).toBeAbleToSelectExactly([context.echoBaseDefender, context.ezraBridger]);
@@ -67,7 +64,6 @@ describe('Ezra Bridger, Follow the Light', function() {
             const { context } = contextRef;
 
             context.player1.clickCard(context.ezraBridger);
-            context.player1.clickPrompt('Trigger');
             context.player1.clickCard(context.resupply);
 
             // Ezra costs 3, same as the discarded Resupply
@@ -98,6 +94,27 @@ describe('Ezra Bridger, Follow the Light', function() {
             expect(context.player2).toBeActivePlayer();
         });
 
+        it('should do nothing if AP choose nothing', async function() {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['ezra-bridger#follow-the-light', 'resupply'],
+                },
+                player2: {
+                    groundArena: ['superlaser-technician']
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.ezraBridger);
+            context.player1.clickPrompt('Choose nothing');
+
+            expect(context.resupply).toBeInZone('hand', context.player1);
+            expect(context.superlaserTechnician).toBeInZone('groundArena');
+            expect(context.player2).toBeActivePlayer();
+        });
+
         it('should not be able to target leader units or units with a different cost', async function() {
             await contextRef.setupTestAsync({
                 phase: 'action',
@@ -113,7 +130,6 @@ describe('Ezra Bridger, Follow the Light', function() {
             const { context } = contextRef;
 
             context.player1.clickCard(context.ezraBridger);
-            context.player1.clickPrompt('Trigger');
             context.player1.clickCard(context.wampa);
 
             // no valid targets (leader can't be returned, cartel-spacer costs 2, no friendly units in play)

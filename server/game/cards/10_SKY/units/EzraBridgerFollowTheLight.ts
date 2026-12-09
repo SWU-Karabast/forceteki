@@ -1,7 +1,7 @@
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
-import { WildcardCardType, WildcardZoneName } from '../../../core/Constants';
+import { RelativePlayer, WildcardCardType, WildcardZoneName, ZoneName } from '../../../core/Constants';
 
 export default class EzraBridgerFollowTheLight extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -15,18 +15,19 @@ export default class EzraBridgerFollowTheLight extends NonLeaderUnitCard {
         registrar.addWhenPlayedAbility({
             title: 'Discard a card from your hand. If you do, return a non-leader unit that costs the same as the discarded card to its owner\'s hand.',
             optional: true,
-            immediateEffect: AbilityHelper.immediateEffects.discardCardsFromOwnHand((context) => ({
+            targetResolver: {
+                controller: RelativePlayer.Self,
+                zoneFilter: ZoneName.Hand,
                 cardTypeFilter: WildcardCardType.Any,
-                target: context.player,
-                amount: 1
-            })),
+                immediateEffect: AbilityHelper.immediateEffects.discardSpecificCard(),
+            },
             ifYouDo: (ifYouDoContext) => ({
                 title: 'Return a non-leader unit that costs the same as the discarded card to its owner\'s hand',
                 targetResolver: {
-                    activePromptTitle: `Return a non-leader unit that costs ${ifYouDoContext.events[0]?.card?.printedCost} to its owner's hand`,
+                    activePromptTitle: `Return a non-leader unit that costs ${ifYouDoContext.target.printedCost} to its owner's hand`,
                     cardTypeFilter: WildcardCardType.NonLeaderUnit,
                     zoneFilter: WildcardZoneName.AnyArena,
-                    cardCondition: (card) => card.hasCost() && card.cost === ifYouDoContext.events[0]?.card?.printedCost,
+                    cardCondition: (card) => card.hasCost() && card.cost === ifYouDoContext.target.printedCost,
                     immediateEffect: AbilityHelper.immediateEffects.returnToHand()
                 }
             })
