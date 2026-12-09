@@ -73,7 +73,7 @@ One request per set therefore tells us every revealed card, its name, both image
 - **Which sets are in preview.** A set is in preview when its `releaseStage` in `server/utils/deck/SwuSetData.ts` is `Next` or `Future`. The tool reads that file directly, so there is one source of truth.
 - **Each set's card count** is entered in `SwuSetData` when the set is added. It's printed on every card, so it is known from the first preview, and the field is required, so a set can't be added without it. The probing fallback stops there, and an index may not list a card above it. The Python script instead probes up to 265 unless a set has its own limit, which misses SKY's cards 266 and 267.
   - swudb's `cardCount` isn't enough on its own, since it can stay null for a set's whole life, as HMW's has. FFG prints the count on each card's data (`cardCount`), but FFG publishes a set only after its previews.
-  - Every update and full run checks our count against swudb's `cardCount`, and against the cards swudb reveals. If they disagree, the job fails, though the run's other sets still finish. One of the two is wrong, only a person can tell which, and a failed job emails the team. If swudb leaves the count out, there is nothing to compare.
+  - Every update and full run checks our count against swudb's `cardCount`, and against the cards swudb reveals. If they disagree, the job fails, though the run's other sets still finish. One of the two is wrong, and only a person can tell which, so the failure is posted to Discord (section 7). If swudb leaves the count out, there is nothing to compare.
   - If swudb's count is the wrong one, the job keeps failing until swudb corrects it. Nothing lets us accept a wrong swudb count yet; it would take a PR either way, so one is added only if it's needed.
 - **Per-set config table** in forceteki, for the other things the Python script hardcodes today: extra leader numbers, landscape-double leaders, swudb number widths. With API discovery these are needed only for the probing fallback and for backfills of old sets.
 - **Cache headers** follow the release stage, as the script's `PREVIEW_SETS` list does today: 1 week while in preview, 1 year once Released. When a set becomes Released, the next run rewrites its headers in place.
@@ -175,7 +175,11 @@ A count also rises when swudb adds a variant or a promo printing to any set. Tha
 
 Full runs don't depend on the saved counts, so they also catch what the checks can't see: an image swapped for a better one, a localized image from FFG, or a corrected name.
 
-**Every run that writes** posts a summary of new, changed, failed and pinned cards to the run's page. It also posts failures to the existing Discord error channel, with the webhook stored as an environment secret.
+**Every run that writes** posts a summary of new, changed, failed and pinned cards to the run's page.
+
+**Alerts go to the existing Discord error channel,** with the webhook stored as an environment secret.
+- **A card that fails doesn't fail the job.** The run finishes the other cards, and the next run retries the failed one, so the job stays green and posts the card's problem to Discord. A flaky image doesn't turn every run red.
+- **A failed job** is posted too: our data disagreeing with swudb's, or a run that broke. GitHub emails a failed scheduled run only to whoever created the workflow or last changed its schedule, so Discord is how the team hears of it.
 
 **Manual runs** use `workflow_dispatch`. Its inputs are a fixed list of choices and booleans: sets, dry run, re-check all images, rebuild the index, restore. They are passed to the tool through environment variables, never pasted into shell commands, which guards against script injection.
 
