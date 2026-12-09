@@ -142,7 +142,7 @@ This can be built alongside BE2 and BE4.
 - `sources/SwudbSetSizeCheck.ts`: checks a set's card count against swudb.
   - `compareSwudbSetSize` compares it with `getAllSets`' `cardCount`. When swudb leaves the count out, as it does for HMW, there is nothing to compare.
   - `checkRevealedCardNumbers` checks that `getSetInfo` reveals no card numbered above it.
-  - A disagreement raises `SetSizeMismatchError`, which fails the job. One of the two counts is wrong, only a person can tell which, and a failed job emails the team. It isn't an API error, so it never starts the probing fallback.
+  - A disagreement raises `SetSizeMismatchError`, which fails the job. One of the two counts is wrong, and only a person can tell which. GitHub emails a failed scheduled run only to whoever created the workflow or last changed its schedule, so the job posts its failure to Discord (I2). It isn't an API error, so it never starts the probing fallback.
 - `sources/FfgClient.ts`
   - The per-set, per-locale index (100 cards per page), skipping variants and Token-typed entries.
   - Token lookup by `cardUid`, and the FFG English fallback.
@@ -231,6 +231,7 @@ This can run alongside BE5 once BE2 is in.
 - Output:
   - a Markdown summary for the run page (`$GITHUB_STEP_SUMMARY`);
   - a small JSON result: new, changed, failed and pinned cards.
+- **Per-card problems keep the job green.** A failed download or upload, or a held-back main file, is retried by the next run, so the job still succeeds and posts the problems to Discord instead. BE7 decides which problems are posted, and how a problem that repeats run after run is kept from flooding the channel.
 
 **Tests:** scenario specs for both commands, including discovery falling back to probing, a failed card leaving the counts unchanged, and a set-size mismatch failing the job while the other sets finish.
 
@@ -386,7 +387,9 @@ This depends on BE7, but drafting can start once BE2 defines the commands.
 - **Manual runs:** `workflow_dispatch` inputs are a mode choice plus sets, dry run, re-check all, rebuild index and restore time. They pass to the tool through environment variables.
 - **Credentials:** environments `card-images-scheduled` / `card-images-manual`, with AWS access through OIDC.
 - **Keepalive** step.
-- **Failure alerts:** posted to Discord on failure, with the webhook stored as an environment secret.
+- **Discord alerts,** with the webhook stored as an environment secret:
+  - a failed job (a data disagreement, a broken run). GitHub emails a failed scheduled run only to whoever created the workflow or last changed its schedule, so Discord is how the team hears of it;
+  - the per-card problems of a run that succeeded (BE7).
 - **Third-party actions** pinned to commit SHAs.
 - **Repository variables:**
   - which forceteki ref to run (`main`, or a reviewed tag; design §8);
