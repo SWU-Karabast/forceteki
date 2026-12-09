@@ -9,7 +9,7 @@ This file tracks the status of the work in [unimplemented-page-automation-plan.m
 - Record a decision in [Decisions](#decisions) when it settles, and update the design or plan in the same PR.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-12-09. BE1 merged with these docs in #3239. I0 is finished: its results merged into the plan in #3248, and swudb, FFG, OIDC and the Actions cache all work from GitHub's runners. SKY is now in preview. BE2, BE3 and BE4 merged together in #3246, which also gives each set its own card count. BE5 is in progress, and now also carries the labels, pins and locale-file rules.
+**Last updated:** 2026-12-09. BE1 merged with these docs in #3239. I0 is finished: its results merged into the plan in #3248, and swudb, FFG, OIDC and the Actions cache all work from GitHub's runners. SKY is now in preview. BE2, BE3 and BE4 merged together in #3246, which also gives each set its own card count. BE5 is in review in #3265, and now also carries the labels, pins and locale-file rules. The decisions it made that change the workflow (I2) merged ahead of it in #3264.
 
 ## Gates
 
@@ -33,7 +33,7 @@ The test stages from the plan's [trial and cutover section](unimplemented-page-a
 | BE2 | forceteki | Tool skeleton, storage, local S3 | — | ✅ (one PR with BE3 and BE4) | AMMayberry1 | #3246 | 2026-12-08 |
 | BE3 | forceteki | swudb and FFG clients | — | ✅ (one PR with BE2 and BE4) | AMMayberry1 | #3246 | 2026-12-08 |
 | BE4 | forceteki | Image processing | — | ✅ (one PR with BE2 and BE3) | AMMayberry1 | #3246 | 2026-12-08 |
-| BE5 | forceteki | Stage pipeline at parity with Python, with labels and pins | — | **in progress** | AMMayberry1 | — | 2026-12-09 |
+| BE5 | forceteki | Stage pipeline at parity with Python, with labels and pins | — | **in review** | AMMayberry1 | #3265 | 2026-12-09 |
 | BE6 | forceteki | Index upkeep, maintenance commands | BE2 | ⬜ | — | — | 2026-12-09 |
 | BE7 | forceteki | Update runs and full runs | BE3, BE5, BE6 | ⬜ | — | — | 2026-12-06 |
 | BE8 | forceteki | Comparison tools | BE2, BE4 | ⬜ | — | — | 2026-12-06 |
@@ -91,6 +91,7 @@ Newest first.
 
 | Date | PR | IDs | What it delivered |
 |---|---|---|---|
+| 2026-12-09 | #3264 | — (docs) | The plan and design for I2's alerts: a card that fails keeps the job green and is posted to Discord, and a failed job is posted to Discord too, since GitHub emails it only to whoever created the workflow or last changed its schedule |
 | 2026-12-08 | #3246 | BE2, BE3, BE4 | The card-images tool's skeleton (command line, options, run config, logging, exit codes), the S3 store with its in-memory fake and the S3Mock contract tests, the swudb and FFG clients with probing and the set-size checks, image processing matched to the Python pipeline, and a card count for each set in `SwuSetData` |
 | 2026-12-08 | #3248 | I0 | The spike's results in the plan and design: swudb and FFG answer GitHub's runners without challenge or throttling, the OIDC subject format for I1, the Actions cache pattern for I2's counts file, and the keepalive call |
 | 2026-12-06 | #3239 | BE1 | The design, plan and progress docs, and the shared card-image definitions: S3 keys, labels, the card-status index and its checks, the per-set config, `isInPreview` |
