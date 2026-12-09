@@ -5,6 +5,7 @@ import { cardPngAsync, StageTestBed, swudbImageRoot } from './StageTestBed';
 
 describe('Card images run: tokens', function() {
     const ffgArt = (tokenId: string, locale: string) => `https://cdn.ffg.test/tokens/${tokenId}-${locale}.png`;
+    const mainKey = 'cards/_tokens/en/standard/1234.webp';
 
     let bed: StageTestBed;
     let shield: Buffer;
@@ -38,13 +39,60 @@ describe('Card images run: tokens', function() {
             .sort());
         expect(bed.log).toContain('fr: 1 downloaded, 0 already here, 1 not on FFG yet');
 
-        expect(await bed.metadataOf('cards/_tokens/en/standard/1234.webp')).toEqual({
+        expect((await bed.metadataOf('cards/_tokens/fr/standard/1234.webp'))[CardImageLabelKey.Source]).toBe(CardImageSource.Ffg);
+        expect((await bed.metadataOf('cards/_tokens/fr/truncated/5678.webp'))[CardImageLabelKey.Source]).toBe(CardImageSource.EnglishCopy);
+    });
+
+    it('labels a token\'s English standard image as its main file, named by its swudb id, and uploads it last', async function() {
+        bed.serveSwudbImage('/cards/TSKY/T01.png', shield, '"shield-1"');
+        bed.serveFfgToken('1234', CardImageLocale.French, null);
+
+        await bed.runAsync('--set', 'SKY', '--tokens', 'T01=1234', '--locales', 'en,fr');
+
+        expect(await bed.metadataOf(mainKey)).toEqual({
             [CardImageLabelKey.Source]: CardImageSource.Swudb,
             [CardImageLabelKey.SourceEtag]: '"shield-1"',
             [CardImageLabelKey.ProcessingVersion]: '1',
+            [CardImageLabelKey.CardName]: 'T01',
+            [CardImageLabelKey.Orientation]: 'portrait',
+            [CardImageLabelKey.Pinned]: 'false',
         });
-        expect((await bed.metadataOf('cards/_tokens/fr/standard/1234.webp'))[CardImageLabelKey.Source]).toBe(CardImageSource.Ffg);
-        expect((await bed.metadataOf('cards/_tokens/fr/truncated/5678.webp'))[CardImageLabelKey.Source]).toBe(CardImageSource.EnglishCopy);
+        expect(await bed.metadataOf('cards/_tokens/fr/standard/1234.webp')).toEqual({
+            [CardImageLabelKey.Source]: CardImageSource.EnglishCopy,
+            [CardImageLabelKey.SourceEtag]: '"shield-1"',
+            [CardImageLabelKey.ProcessingVersion]: '1',
+        });
+        expect(bed.writtenKeys[bed.writtenKeys.length - 1]).toBe(mainKey);
+    });
+
+    describe('pinned tokens', function() {
+        beforeEach(async function() {
+            bed.serveSwudbImage('/cards/TSKY/T01.png', shield);
+            await bed.runAsync('--set', 'SKY', '--tokens', 'T01=1234', '--locales', 'en', '--pin');
+            bed.serveSwudbImage('/cards/TSKY/T01.png', experience);
+        });
+
+        it('pins the tokens of a --pin run in the same upload as their images', async function() {
+            expect((await bed.metadataOf(mainKey))[CardImageLabelKey.Pinned]).toBe('true');
+        });
+
+        it('leaves every file of a pinned token alone, though --tokens names it', async function() {
+            const written = bed.writtenKeys.length;
+
+            await bed.runAsync('--set', 'SKY', '--tokens', 'T01=1234', '--locales', 'en', '--overwrite-downloads');
+
+            expect(bed.writtenKeys.length).toBe(written);
+            expect(bed.log).toContain('Pinned, so left alone: 1234. Run with --pin to replace a pinned token anyway; it stays pinned.');
+        });
+
+        it('replaces a pinned token in a --pin run, keeping its pin', async function() {
+            const before = (await bed.store.headAsync(mainKey)).etag;
+
+            await bed.runAsync('--set', 'SKY', '--tokens', 'T01=1234', '--locales', 'en', '--overwrite-downloads', '--pin');
+
+            expect((await bed.store.headAsync(mainKey)).etag).not.toBe(before);
+            expect((await bed.metadataOf(mainKey))[CardImageLabelKey.Pinned]).toBe('true');
+        });
     });
 
     it('finds a token kept with the set\'s cards, as IC27\'s are, after the token folder\'s paths', async function() {

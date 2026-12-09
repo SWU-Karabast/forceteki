@@ -6,7 +6,8 @@ import {
     CardImageSize,
     cardMainFileKey,
     parseCardImageStem,
-    tokenImageKey
+    tokenImageKey,
+    tokenMainFileKey
 } from '../../../utils/cardImages/CardImageKeys';
 import type { IImageSettings } from '../CardImagesOptions';
 import type { ITokenMapping } from '../CommandLine';
@@ -82,8 +83,21 @@ export abstract class ImageLayout {
     public abstract standardFiles(locale: CardImageLocale, item: ILayoutItem): IProcessedFile[];
     public abstract truncatedFiles(locale: CardImageLocale, item: ILayoutItem): IProcessedFile[];
 
-    /** True for a card's main file, which carries the card's labels and is uploaded after its other files. */
-    public abstract isMainFile(file: IProcessedFile, item: ILayoutItem): boolean;
+    /**
+     * The S3 key of the main file of the card or token an item belongs to. The main file carries the
+     * card's or token's labels, including its pin, and is uploaded after its other files.
+     */
+    public abstract mainFileKey(item: ILayoutItem): string;
+
+    /** How messages name the card or token an item belongs to: a card number, or a token id. */
+    public abstract owner(item: ILayoutItem): string;
+
+    /** The name a main file is labelled with when neither its download's record nor S3's labels give one. */
+    public abstract defaultName(item: ILayoutItem): string;
+
+    public isMainFile(file: IProcessedFile, item: ILayoutItem): boolean {
+        return file.key === this.mainFileKey(item);
+    }
 
     /** The item a file stem names, or `null` if it isn't named like one. */
     protected abstract parseStem(stem: string): ILayoutItem | null;
@@ -182,8 +196,17 @@ export class CardImageLayout extends ImageLayout {
         return [CardImageSize.Large, CardImageSize.Small].map((size) => this.file(locale, CardImageFormat.Truncated, size, item));
     }
 
-    public isMainFile(file: IProcessedFile, item: ILayoutItem): boolean {
-        return file.key === cardMainFileKey(this.setCode, item.cardNumber);
+    public mainFileKey(item: ILayoutItem): string {
+        return cardMainFileKey(this.setCode, item.cardNumber);
+    }
+
+    public owner(item: ILayoutItem): string {
+        return String(item.cardNumber);
+    }
+
+    /** A card found by probing has no name until a run that uses swudb's API gives it one. */
+    public defaultName(): string {
+        return '';
     }
 
     protected parseStem(stem: string): ILayoutItem | null {
@@ -208,12 +231,12 @@ export class CardImageLayout extends ImageLayout {
 /** A token run's tokens: a standard and a truncated image per locale, keyed `cards/_tokens/{locale}/{format}/{id}.webp`. */
 export class TokenImageLayout extends ImageLayout {
     public readonly kind = ImageLayoutKind.Tokens;
-    private readonly tokenIds: ReadonlySet<string>;
+    private readonly swudbIds: ReadonlyMap<string, string>;
 
     /** @param tokens The `--tokens` mapping; only those tokens are handled, as in the Python script. */
     public constructor(workdir: LocalWorkdir, setCode: string, tokens: readonly ITokenMapping[]) {
         super(workdir, setCode);
-        this.tokenIds = new Set(tokens.map((token) => token.tokenId));
+        this.swudbIds = new Map(tokens.map((token) => [token.tokenId, token.swudbId]));
     }
 
     public downloadFolder(locale: CardImageLocale): string {
@@ -236,8 +259,17 @@ export class TokenImageLayout extends ImageLayout {
         return [this.file(locale, CardImageFormat.Truncated, item)];
     }
 
-    public isMainFile(): boolean {
-        return false;
+    public mainFileKey(item: ILayoutItem): string {
+        return tokenMainFileKey(item.stem);
+    }
+
+    public owner(item: ILayoutItem): string {
+        return item.stem;
+    }
+
+    /** Token mode looks up no names, so a token is labelled with its swudb id, such as `T01`. */
+    public defaultName(item: ILayoutItem): string {
+        return this.swudbIds.get(item.stem);
     }
 
     protected parseStem(stem: string): ILayoutItem | null {
@@ -245,7 +277,7 @@ export class TokenImageLayout extends ImageLayout {
     }
 
     protected includes(item: ILayoutItem): boolean {
-        return this.tokenIds.has(item.stem);
+        return this.swudbIds.has(item.stem);
     }
 
     protected sampleItem(): ILayoutItem {

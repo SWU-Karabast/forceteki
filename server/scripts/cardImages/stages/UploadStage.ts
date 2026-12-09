@@ -18,7 +18,7 @@ export enum UploadOutcome {
     RewroteHeaders = 'rewroteHeaders',
     Failed = 'failed',
 
-    /** A card's main file, not written because another of the card's files wasn't. */
+    /** A card's or token's main file, not written because another of its files wasn't. */
     HeldBack = 'heldBack',
 }
 
@@ -34,8 +34,8 @@ const uploadSummaryColumns: readonly ISummaryColumn<UploadOutcome>[] = [
  * Cache-Control and the files' labels. A file needing only new headers or labels is copied onto
  * itself with every label sent again, since a copy keeps none it isn't sent.
  *
- * A card's main file goes last, in a second pass, and only if all the card's other files were
- * written. Until then S3 still has the card's old main file, or none, so the next run sees the card
+ * A card's or token's main file goes last, in a second pass, and only if all its other files were
+ * written. Until then S3 still has the old main file, or none, so the next run sees the card or token
  * as unfinished and does it again. A file that fails is reported and the run carries on, as in the
  * Python script; the next run retries it.
  */
@@ -43,7 +43,7 @@ export class UploadStage implements ICardImageStage {
     public readonly stage = CardImagesStage.Upload;
 
     public async runAsync(context: IStageContext): Promise<CardImagesExitCode> {
-        const { commandLine, log } = context;
+        const { commandLine, layout, log } = context;
         const jobs = context.state.uploadJobs;
         Contract.assertNotNullLike(jobs, 'Upload runs after check-exists, which plans it');
 
@@ -65,7 +65,7 @@ export class UploadStage implements ICardImageStage {
 
         const store = await context.dependencies.stores.getStoreAsync();
         const failures: string[] = [];
-        const unfinishedCards = new Set(jobs.filter((job) => job.status === UploadCheckStatus.CheckFailed).map((job) => job.item.cardNumber));
+        const unfinished = new Set(jobs.filter((job) => job.status === UploadCheckStatus.CheckFailed).map((job) => layout.mainFileKey(job.item)));
         const outcomes = new LocaleCounts<UploadOutcome>();
         const record = (job: IUploadJob, outcome: UploadOutcome): void => {
             outcomes.add(job.file.locale, outcome);
@@ -75,15 +75,15 @@ export class UploadStage implements ICardImageStage {
         await mapWithConcurrencyAsync(toWrite.filter((job) => !job.isMainFile), commandLine.workers, async (job) => {
             const outcome = await this.writeAsync(context, store, job, failures);
             if (outcome === UploadOutcome.Failed) {
-                unfinishedCards.add(job.item.cardNumber);
+                unfinished.add(layout.mainFileKey(job.item));
             }
             record(job, outcome);
         });
 
-        const heldBack: number[] = [];
+        const heldBack: string[] = [];
         await mapWithConcurrencyAsync(toWrite.filter((job) => job.isMainFile), commandLine.workers, async (job) => {
-            if (unfinishedCards.has(job.item.cardNumber)) {
-                heldBack.push(job.item.cardNumber);
+            if (unfinished.has(layout.mainFileKey(job.item))) {
+                heldBack.push(layout.owner(job.item));
                 record(job, UploadOutcome.HeldBack);
                 return;
             }
@@ -97,8 +97,8 @@ export class UploadStage implements ICardImageStage {
         }
         if (heldBack.length > 0) {
             log.warn(
-                `Main file held back for card(s) ${heldBack.sort((a, b) => a - b).join(', ')}: some of their other files weren't written, ` +
-                'so the next run does these cards again'
+                `Main file held back for ${layout.kind}(s) ${heldBack.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', ')}: ` +
+                `some of their other files weren't written, so the next run does these ${layout.kind}s again`
             );
         }
 

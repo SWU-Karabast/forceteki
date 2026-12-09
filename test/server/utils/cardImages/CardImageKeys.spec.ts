@@ -11,7 +11,8 @@ import {
     isCardImageSetCode,
     parseCardImageKey,
     parseCardImageStem,
-    tokenImageKey
+    tokenImageKey,
+    tokenMainFileKey
 } from '../../../../server/utils/cardImages/CardImageKeys';
 import type { ICardImageLocation } from '../../../../server/utils/cardImages/CardImageKeys';
 
@@ -99,6 +100,12 @@ describe('CardImageKeys', function() {
 
         it('rejects token ids that are not numeric', function() {
             expect(() => tokenImageKey('T01', CardImageLocale.English, CardImageFormat.Standard)).toThrowError(/numeric/);
+        });
+    });
+
+    describe('tokenMainFileKey', function() {
+        it('is the token\'s English standard image', function() {
+            expect(tokenMainFileKey('3941784506')).toBe('cards/_tokens/en/standard/3941784506.webp');
         });
     });
 

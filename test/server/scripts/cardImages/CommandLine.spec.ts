@@ -152,9 +152,10 @@ describe('Card images command line', function() {
                 .toBe('--tokens takes one set, since its swudb ids belong to one set; got IC27, TWI');
         });
 
-        it('can\'t be combined with --cards or --pin', function() {
+        it('can be pinned, but can\'t be combined with --cards', function() {
+            expect(parseRun('--set', 'IC27', '--tokens', 'T01=1', '--pin').pin).toBeTrue();
             expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27', '--tokens', 'T01=1', '--cards', '1'))
-                .toBe('--cards can\'t be used with --tokens: tokens are chosen by --tokens and can\'t be pinned');
+                .toBe('--cards can\'t be used with --tokens: tokens are chosen by --tokens');
         });
 
         it('rejects an entry without =', function() {
@@ -186,8 +187,8 @@ describe('Card images command line', function() {
             expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--cards', '12,268')).toBe('--cards 268 is above SKY\'s card count of 267');
         });
 
-        it('refuses --pin without --cards, so a whole set is never pinned by accident', function() {
-            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--pin')).toBe('--pin needs --cards, so it never pins a whole set by accident');
+        it('refuses --pin without --cards or --tokens, so a whole set is never pinned by accident', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--pin')).toBe('--pin needs --cards or --tokens, so it never pins a whole set by accident');
         });
 
         it('refuses --pin in a run that doesn\'t upload, or without English', function() {

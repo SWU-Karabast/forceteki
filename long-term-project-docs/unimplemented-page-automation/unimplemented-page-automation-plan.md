@@ -190,10 +190,12 @@ This can be built alongside BE2 and BE3.
   - The main file also carries the card's name, its orientation (read from the image) and its pin.
   - The name comes from `getSetInfo`. A run that probed has no names, so it keeps the name already in S3.
 - **Locale-file rules.** An English copy replaces only a file labelled as an English copy, or an unlabelled file byte-identical to the English image beside it. An image from FFG, or one made by hand, is never replaced by an English copy. Those files count as kept.
-- **Pins.**
-  - check-exists leaves every file of a pinned card alone, and the summary lists the pinned cards. The pin is read from the English main file.
+- **Pins,** for cards and tokens alike.
+  - check-exists leaves every file of a pinned card or token alone, and the summary lists them. The pin is read from the main file: a card's English standard large image, or a token's English standard image.
   - `--cards` (one set) limits a run to the cards it names. Naming a pinned card updates it anyway and keeps its pin.
-  - `--pin` (needs `--cards`, and a run that goes on to upload) pins the named cards in the same upload as their images.
+  - `--pin` (needs `--cards` or `--tokens`, and a run that goes on to upload) pins the named cards or tokens in the same upload as their images.
+  - Every token run names its tokens, so naming one doesn't override its pin; only `--pin` replaces a pinned token, and it stays pinned.
+  - A token's main file carries the same labels as a card's. Token mode looks up no names, so its name label is its swudb id (`T01`).
 - Token mode (`--tokens T01=3941784506,…`, one set) and several sets at once (`--set A,B`).
 - **Uploads write each card's main file last** (design §6), and only once all its other files are written. If any of a card's files failed or couldn't be checked, its main file is held back, so the next run does the card again.
 - **Header-only updates copy the labels.** They use CopyObject with metadata replaced, which drops all labels unless they are sent again.
@@ -216,7 +218,7 @@ This can run alongside BE5 once BE2 is in.
   - save only if something changed, with `Cache-Control: no-cache`.
 - `run` catches the index up before its stages and after its uploads, so a local run keeps the index current (design §9).
 - Commands:
-  - `pin` / `unpin`: set or clear the pin, copying the other labels. On a card whose files carry no labels yet, as with corrections made before cutover, `pin` labels them all as manual corrections;
+  - `pin` / `unpin`: set or clear the pin of cards or tokens, copying the other labels. On a card or token whose files carry no labels yet, as with corrections made before cutover, `pin` labels them all as manual corrections;
   - `verify`: check that every file of each card carries matching labels, and list the mismatches;
   - `rebuild-index`;
   - `restore --set X --before <time> [--cards …]`: copy back the newest version older than the given time, then catch the index up. It needs a versioned bucket: staging always, production only if versioning is adopted (design §17).
@@ -465,7 +467,7 @@ At cutover:
 | 1. Announce a freeze on manual Python runs | — |
 | 2. A3, if versioning is adopted: turn it on for `karabast-data`, with the lifecycle rule | Versioning can be suspended, not removed |
 | 3. `run --to check-exists` against production: only re-encoded images should differ | — |
-| 4. Pin the hand corrections found in the trial (design §11 stage 2) with `pin`, so the re-upload leaves them alone. Hand-edited tokens can't be pinned (section 6), so leave them out of the token re-upload | `unpin` |
+| 4. Pin the hand corrections found in the trial (design §11 stage 2), cards and tokens, with `pin`, so the re-upload leaves them alone | `unpin` |
 | 5. Re-upload every set with labels, using the new tool | With versioning, `restore --before <cutover time>` per set. Without it, re-upload with the Python script from its local cache |
 | 6. `rebuild-index` for each preview set | Delete the index; the server keeps its last good copy |
 | 7. I3: point the workflow at production, dry run for a few days, then live | Disable the workflow |
@@ -498,7 +500,6 @@ At cutover:
 - The similarity threshold: calibrate it in BE8.
 - Whether to gate the new page with a feature flag. We recommend it, for the trial and cutover.
 - Whether the workflow runs forceteki's `main` or a reviewed tag (design §8).
-- **Protecting hand-edited tokens.** Tokens have no pin. Scheduled runs never touch tokens, but a manual `--tokens` run naming a hand-edited token replaces it. Either give tokens a pin (a label on the token's English standard file), or keep a list of hand-edited tokens that `--tokens` refuses without an override. Decide before cutover.
 - `santiagovazquez/include-last-update-to-unimplemented-cards` (May 2026) adds a last-updated time to `get-unimplemented`, which BE10 removes. Check with its author before that branch is closed.
 
 ## Appendix: behavior inventory

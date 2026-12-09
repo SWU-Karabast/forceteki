@@ -146,6 +146,14 @@ export function tokenImageKey(tokenId: string, locale: CardImageLocale, format: 
     return `${cardImagesRoot}/${tokenFolder}/${locale}/${format}/${tokenId}${imageExtension}`;
 }
 
+/**
+ * Where a token's main file lives: its English standard image. Like a card's main file, it carries
+ * the token's labels, including its pin, and is uploaded last.
+ */
+export function tokenMainFileKey(tokenId: string): string {
+    return tokenImageKey(tokenId, CardImageLocale.English, CardImageFormat.Standard);
+}
+
 /** The S3 key of a set's card-status index. */
 export function cardStatusIndexKey(setCode: string): string {
     assertSetCode(setCode);

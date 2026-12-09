@@ -18,10 +18,10 @@ export enum UploadCheckStatus {
     /** S3 has the same bytes but other headers or labels. Copy the object onto itself with the right ones. */
     HeadersChanged = 'headersChanged',
 
-    /** The local file or S3 couldn't be read. Nothing is written for the file, nor for its card's main file. */
+    /** The local file or S3 couldn't be read. Nothing is written for the file, nor for its card's or token's main file. */
     CheckFailed = 'checkFailed',
 
-    /** The card is pinned and wasn't named by `--cards`. None of its files are written. */
+    /** The card or token is pinned, and the run neither names it with `--cards` nor pins it with `--pin`. None of its files are written. */
     Pinned = 'pinned',
 
     /** An English copy would replace an image from FFG or one made by hand. Left alone. */

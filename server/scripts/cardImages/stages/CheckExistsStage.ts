@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { CardImageLocale, cardMainFileKey } from '../../../utils/cardImages/CardImageKeys';
+import { CardImageLocale } from '../../../utils/cardImages/CardImageKeys';
 import type { ICardImageFileLabels, ICardMainFileLabels } from '../../../utils/cardImages/CardImageLabels';
 import {
     CardImageOrientation,
@@ -13,7 +13,8 @@ import { cardImageProcessingVersion } from '../processing/ImageVariants';
 import { readImageSizeAsync } from '../processing/RgbImage';
 import type { ICardImageStore, IStoredObjectHead } from '../storage/ICardImageStore';
 import { mapWithConcurrencyAsync } from '../util/Concurrency';
-import type { ILayoutDownloads, ILayoutItem, IProcessedFile } from './ImageLayout';
+import type { ILayoutDownloads, ILayoutItem, ImageLayout, IProcessedFile } from './ImageLayout';
+import { ImageLayoutKind } from './ImageLayout';
 import type { ISummaryColumn } from './LocaleSummary';
 import { formatLocaleSummary, LocaleCounts } from './LocaleSummary';
 import type { IDownloadDescription } from './SourceRecord';
@@ -45,8 +46,9 @@ const checkSummaryColumns: readonly ISummaryColumn<UploadCheckStatus>[] = [
  * The check-exists stage: compares every processed image with S3 and decides what upload does with
  * it (see {@link UploadCheckStatus}). It reads S3 but never writes. Besides the Python script's
  * comparison of bytes and Cache-Control, it compares each file's labels, works out the labels to
- * write from the downloads' records, leaves pinned cards alone unless `--cards` names them, and
- * never lets an English copy replace a localized image from FFG or one made by hand.
+ * write from the downloads' records, leaves pinned cards and tokens alone unless the run names them
+ * with `--cards` or pins them again with `--pin`, and never lets an English copy replace a localized
+ * image from FFG or one made by hand.
  */
 export class CheckExistsStage implements ICardImageStage {
     public readonly stage = CardImagesStage.CheckExists;
@@ -89,7 +91,7 @@ export class CheckExistsStage implements ICardImageStage {
     }
 
     private report(context: IStageContext, jobs: readonly IUploadJob[]): void {
-        const { commandLine, log } = context;
+        const { commandLine, layout, log } = context;
         const counts = new LocaleCounts<UploadCheckStatus>();
         for (const job of jobs) {
             counts.add(job.file.locale, job.status);
@@ -99,9 +101,12 @@ export class CheckExistsStage implements ICardImageStage {
         log.info(`Check summary (${describeTarget(context)})`);
         formatLocaleSummary(commandLine.locales, checkSummaryColumns, counts).forEach((line) => log.line(line));
 
-        const pinnedCards = uniqueCardNumbers(jobs.filter((job) => job.status === UploadCheckStatus.Pinned));
-        if (pinnedCards.length > 0) {
-            log.info(`Pinned, so left alone: ${pinnedCards.join(', ')}. Name a card with --cards to update it anyway.`);
+        const pinned = owners(layout, jobs.filter((job) => job.status === UploadCheckStatus.Pinned));
+        if (pinned.length > 0) {
+            const override = layout.kind === ImageLayoutKind.Cards
+                ? 'Name a card with --cards to update it anyway.'
+                : 'Run with --pin to replace a pinned token anyway; it stays pinned.';
+            log.info(`Pinned, so left alone: ${pinned.join(', ')}. ${override}`);
         }
 
         const kept = jobs.filter((job) => job.status === UploadCheckStatus.KeptLocalized);
@@ -122,7 +127,7 @@ class UploadChecker {
     private readonly heads = new Map<string, Promise<IStoredObjectHead | null>>();
     private readonly downloads = new Map<CardImageLocale, Promise<ILayoutDownloads>>();
     private readonly descriptions = new Map<string, Promise<IDownloadDescription>>();
-    private readonly pins = new Map<number, Promise<boolean>>();
+    private readonly pins = new Map<string, Promise<boolean>>();
 
     public constructor(context: IStageContext, store: ICardImageStore) {
         this.context = context;
@@ -133,7 +138,7 @@ class UploadChecker {
         const { layout, cacheControl, dependencies } = this.context;
         const job: IUploadJob = { file, item, isMainFile: layout.isMainFile(file, item), status: UploadCheckStatus.CheckFailed, cacheControl, metadata: {} };
         try {
-            if (item.cardNumber !== undefined && await this.isLeftPinnedAsync(item.cardNumber)) {
+            if (await this.isLeftPinnedAsync(item)) {
                 job.status = UploadCheckStatus.Pinned;
                 return job;
             }
@@ -163,14 +168,20 @@ class UploadChecker {
         return job;
     }
 
-    /** True if the card is pinned and `--cards` didn't name it, so its files are left alone. */
-    private isLeftPinnedAsync(cardNumber: number): Promise<boolean> {
-        let pinned = this.pins.get(cardNumber);
+    /**
+     * True if the item's card or token is pinned and the run neither names it with `--cards` nor pins
+     * it with `--pin`, so its files are left alone. Every token run names its tokens, so for a token
+     * only `--pin` overrides the pin.
+     */
+    private isLeftPinnedAsync(item: ILayoutItem): Promise<boolean> {
+        const { commandLine, layout } = this.context;
+        const mainFileKey = layout.mainFileKey(item);
+        let pinned = this.pins.get(mainFileKey);
         if (!pinned) {
-            pinned = this.context.commandLine.cards?.includes(cardNumber)
+            pinned = commandLine.pin || (item.cardNumber !== undefined && commandLine.cards?.includes(item.cardNumber))
                 ? Promise.resolve(false)
-                : this.headAsync(cardMainFileKey(this.context.setCode, cardNumber)).then((head) => readCardMainFileLabels(head?.metadata)?.pinned === true);
-            this.pins.set(cardNumber, pinned);
+                : this.headAsync(mainFileKey).then((head) => readCardMainFileLabels(head?.metadata)?.pinned === true);
+            this.pins.set(mainFileKey, pinned);
         }
         return pinned;
     }
@@ -185,9 +196,9 @@ class UploadChecker {
     }
 
     /**
-     * The main file's labels. The card name comes from the download's record, or, when the cards were
-     * found by probing and have no name, from the labels already in S3. A pin already in S3 is kept,
-     * so no run ever clears one; `--pin` sets it.
+     * The main file's labels. The name comes from the download's record, or, when the cards were found
+     * by probing or are tokens, from the labels already in S3, or else the layout's default. A pin
+     * already in S3 is kept, so no run ever clears one; `--pin` sets it.
      */
     private async mainFileLabelsAsync(fileLabels: ICardImageFileLabels, bytes: Buffer, head: IStoredObjectHead | null, item: ILayoutItem): Promise<ICardMainFileLabels> {
         const description = await this.describeAsync(CardImageLocale.English, item);
@@ -195,7 +206,7 @@ class UploadChecker {
         const size = await readImageSizeAsync(bytes);
         return {
             ...fileLabels,
-            cardName: description.cardName ?? existing?.cardName ?? '',
+            cardName: description.cardName ?? existing?.cardName ?? this.context.layout.defaultName(item),
             orientation: size.width > size.height ? CardImageOrientation.Landscape : CardImageOrientation.Portrait,
             pinned: this.context.commandLine.pin || existing?.pinned === true,
         };
@@ -249,6 +260,7 @@ function md5Hex(bytes: Uint8Array): string {
         .digest('hex');
 }
 
-function uniqueCardNumbers(jobs: readonly IUploadJob[]): number[] {
-    return Array.from(new Set(jobs.map((job) => job.item.cardNumber))).sort((a, b) => a - b);
+/** The cards or tokens the jobs belong to, each once, in number order. */
+function owners(layout: ImageLayout, jobs: readonly IUploadJob[]): string[] {
+    return Array.from(new Set(jobs.map((job) => layout.owner(job.item)))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 }

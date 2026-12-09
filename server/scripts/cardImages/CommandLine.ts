@@ -66,7 +66,10 @@ export interface IRunCommandLine extends ICommonCommandLine {
     /** Only these cards of the (single) set. Naming a pinned card is how it gets processed again. */
     cards?: number[];
 
-    /** Pin the cards named in {@link cards} in the same upload as their images. */
+    /**
+     * Pin the cards named in {@link cards}, or the tokens in {@link tokens}, in the same upload as their
+     * images. Every token run names its tokens, so for tokens this is also how a pinned one is replaced.
+     */
     pin: boolean;
     discovery: CardDiscoveryMode;
     ffgEnglishFallback: boolean;
@@ -201,7 +204,7 @@ Commands:
   verify         Check that each card's files carry matching labels
   rebuild-index  Rebuild a set's card-status index from the images' labels
   restore        Copy back a set's images from before a given time (--before)
-  pin, unpin     Mark cards as corrected by hand, or clear the mark
+  pin, unpin     Mark cards or tokens as corrected by hand, or clear the mark
 
 Every command:
   --bucket NAME          S3 bucket (required)
@@ -218,9 +221,9 @@ run:
   --locales all|en,fr    Locales (default all)
   --from STAGE, --to STAGE
                          Stages to run: ${cardImagesStageOrder.join(', ')}
-  --tokens T01=123,...   Token mode: swudbId=tokenId pairs, for one set
+  --tokens T01=123,...   Token mode: swudbId=tokenId pairs, for one set. Pinned tokens are skipped unless --pin is given
   --cards 1,2            Only these cards, for one set. Pinned cards are skipped unless named here
-  --pin                  Pin the cards named by --cards, so scheduled runs leave them alone
+  --pin                  Pin the cards named by --cards, or the tokens, so later runs leave them alone
   --discovery api|probe  Find revealed cards with swudb's API (default; probes if it fails) or by probing
   --ffg-en-fallback      Fill English images swudb lacks from FFG
   --strict-locales       Exit with code 3 instead of copying English images into other locales
@@ -350,14 +353,14 @@ function readRunCommandLine(options: OptionReader, common: ICommonCommandLine): 
     if (tokens && sets.length > 1) {
         throw new CardImagesUsageError(`--tokens takes one set, since its swudb ids belong to one set; got ${sets.join(', ')}`);
     }
-    if (tokens && (cards || pin)) {
-        throw new CardImagesUsageError(`--${cards ? 'cards' : 'pin'} can't be used with --tokens: tokens are chosen by --tokens and can't be pinned`);
+    if (tokens && cards) {
+        throw new CardImagesUsageError('--cards can\'t be used with --tokens: tokens are chosen by --tokens');
     }
     if (cards && sets.length > 1) {
         throw new CardImagesUsageError(`--cards takes one set, got ${sets.join(', ')}`);
     }
-    if (pin && !cards) {
-        throw new CardImagesUsageError('--pin needs --cards, so it never pins a whole set by accident');
+    if (pin && !cards && !tokens) {
+        throw new CardImagesUsageError('--pin needs --cards or --tokens, so it never pins a whole set by accident');
     }
     if (pin && toStage !== CardImagesStage.Upload) {
         throw new CardImagesUsageError('--pin takes effect when uploading, so the run must go on to upload');
