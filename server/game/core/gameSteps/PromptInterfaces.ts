@@ -210,6 +210,12 @@ export interface IDistributeAmongTargetsPromptProperties extends IPromptProperti
     legalTargets: Card[];
     resultsHandler: (results: IDistributeAmongTargetsPromptMapResults) => void;
 
+    /**
+     * Set when the distribution comes from an ability `source` gained from another card (e.g. Vernestra Rwoh copying
+     * a unit's "When Played" ability), so the prompt can name which card's ability is being resolved.
+     */
+    gainAbilitySource?: Card;
+
     /** Which token upgrade is being distributed. Only set when `type` is {@link StatefulPromptType.DistributeTokenUpgrade}. */
     tokenType?: TokenUpgradeName;
 }

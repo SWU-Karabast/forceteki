@@ -64,6 +64,30 @@ jobs:
       - run: npm run validate-cards
       - run: npm run validate-specs
 
+  # The LKI codemod's own tests (scripts/lki-codemod): its fixtures, transformed and type-checked against the real
+  # engine, then transformed again to show a rerun changes nothing, since swept sets are swept again when it changes.
+  lki-codemod:
+    if: github.event_name == 'merge_group' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .tool-versions
+          cache: "npm"
+      - run: npm install
+
+      - name: cache card data json files
+        id: cache-card-data
+        uses: actions/cache@v5
+        with:
+          path: ./test/json
+          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/fetchdata.js', 'scripts/mockdata.js') }}
+      - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
+        run: npm run get-cards
+
+      - run: npm run lki-codemod-test
+
   test:
     if: github.event_name == 'merge_group' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest

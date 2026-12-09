@@ -8,6 +8,7 @@ import { CommandRejectedError, CommandRejectionReason, commandRejectedEvent, Gam
 import { logger } from '../logger';
 import { GameChat } from '../game/core/chat/GameChat';
 import { SpectatorView } from './SpectatorView';
+import type { ISpectatorGameState, ISpectatorLobbyState, ISpectatorMessage } from './SpectatorView';
 import type { IChatPlayer } from '../game/core/chat/GameChat';
 import type { User } from '../utils/user/User';
 import type { IUser } from '../Settings';
@@ -44,6 +45,7 @@ import type { IGameNodeConfig } from './GameNodeConfig';
 import { PlayerReportType, ReportType } from '../game/Interfaces';
 import type { IStatsMessageFormat } from '../utils/stats/statsMessages';
 import { ReportDimensionsSchema } from '../services/DynamoDBInterfaceSchemas';
+import { SlidingWindowRateLimiter } from '../utils/SlidingWindowRateLimiter';
 import {
     createStatsMessage,
     StatsMessageKey,
@@ -58,6 +60,19 @@ interface LobbySpectatorWrapper {
     state: 'connected' | 'disconnected';
     socket?: Socket;
     user?: User;
+}
+
+/** How a scripted game (`GameServer.startScriptedGameAsync`, a test game) is played. */
+export interface IScriptedGameOptions {
+
+    /** The game's undo policy. Default `UndoMode.Free`. */
+    undoMode?: UndoMode;
+
+    /**
+     * Whether the players have action timers, running on the lobby's scheduler, with the game pushing each change to the
+     * players as a live game does. Default false: a test game is never timed and pushes nothing on its own.
+     */
+    actionTimers?: boolean;
 }
 
 /**
@@ -123,6 +138,32 @@ interface IBestOfThreeHistory {
 
 type IGameWinHistory = IBestOfOneHistory | IBestOfThreeHistory;
 
+/** A best-of-one's win history, as the client is sent it in the lobby state. */
+export interface IBestOfOneClientWinHistory {
+    gamesToWinMode: GamesToWinMode.BestOfOne;
+    lastWinnerId?: string;
+}
+
+/** A best-of-three's win history, as the client is sent it in the lobby state. */
+export interface IBestOfThreeClientWinHistory {
+    gamesToWinMode: GamesToWinMode.BestOfThree;
+
+    /** The current game number (1, 2, or 3) */
+    currentGameNumber: number;
+
+    /** Games won so far by each player id, including players who have won none */
+    winsPerPlayer: Record<string, number>;
+
+    /** How the set ended. Undefined if the set is ongoing. */
+    setEndResult?: IBo3SetEndResult;
+
+    /** Map of player IDs to usernames, initialized when game 1 starts */
+    playerNames?: Record<string, string>;
+}
+
+/** The `winHistory` the client is sent in the lobby state. */
+export type IClientWinHistory = IBestOfOneClientWinHistory | IBestOfThreeClientWinHistory;
+
 export interface LobbyUserWrapper extends LobbySpectatorWrapper {
     ready: boolean;
     deck?: Deck;
@@ -163,6 +204,13 @@ export class Lobby {
      * any more within this time are combined into one push when it ends.
      */
     public static readonly SpectatorSummaryPushIntervalMs = 2000;
+
+    /**
+     * How often each player or spectator may ask for game log entries again (`retransmitGameMessages`): at most
+     * `perWindow` times within any `windowMs`. The client asks once whenever it finds entries missing from its copy of
+     * the log, as it does after a reload, so this leaves room for many reloads a minute.
+     */
+    public static readonly GameMessageResendLimit = { perWindow: 10, windowMs: 60 * 1000 };
 
     private readonly _id: string;
     private readonly _lobbyName: string;
@@ -209,6 +257,15 @@ export class Lobby {
     private spectatorSummaryCooldownTask?: IScheduledTask;
     private spectatorSummaryPushPending = false;
 
+    /** Each participant's requests for game log entries again, by user id ({@link GameMessageResendLimit}). */
+    private readonly gameMessageResends: SlidingWindowRateLimiter;
+
+    /**
+     * How spectators see the players of the lobby's latest game, by seat. Kept after the game is gone, so a spectator
+     * sent the lobby state between games is told the score by the same seats it watched.
+     */
+    private spectatorView: SpectatorView | null = null;
+
     public constructor(
         lobbyName: string,
         matchmakingType: MatchmakingType,
@@ -229,6 +286,7 @@ export class Lobby {
         );
         this.scheduler = scheduler;
         this.config = config;
+        this.gameMessageResends = new SlidingWindowRateLimiter(Lobby.GameMessageResendLimit.windowMs, scheduler);
         this.lobbyCreateTime = scheduler.currentDate();
         this._id = uuid();
         this._lobbyName = lobbyName || `Game #${this._id.substring(0, 6)}`;
@@ -272,6 +330,20 @@ export class Lobby {
 
     public get spectationAllowed(): boolean {
         return this.allowSpectators;
+    }
+
+    /**
+     * Whether someone not already watching may start to: the lobby allows spectators and its game is being played. A game
+     * that has ended takes no new spectators, nor does a lobby between games; those already watching stay. An undo that
+     * takes the game back into play opens it again, since whether it has ended follows the game's state.
+     */
+    public get isOpenToNewSpectators(): boolean {
+        return this.allowSpectators && this.game != null && !this.game.isEnded;
+    }
+
+    /** Whether `userId` is one of the lobby's spectators, including one inside the reconnect grace window. */
+    public hasSpectator(userId: string): boolean {
+        return this.spectators.some((spectator) => spectator.id === userId);
     }
 
     public get gamesToWinMode(): GamesToWinMode {
@@ -335,7 +407,7 @@ export class Lobby {
     /**
      * Get win history data formatted for the frontend client
      */
-    private getWinHistoryForClient() {
+    private getWinHistoryForClient(): IClientWinHistory {
         if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfOne) {
             return {
                 gamesToWinMode: this.winHistory.gamesToWinMode,
@@ -359,7 +431,7 @@ export class Lobby {
         // If someone has 2 wins, the set is won - return WonTwoGames result
         // Otherwise, use the stored setEndResult (which may indicate concede/timeout)
         const hasWinner = Object.values(winsPerPlayer).some((wins) => wins >= 2);
-        const setEndResult = hasWinner
+        const setEndResult: IBo3SetEndResult = hasWinner
             ? { endedReason: Bo3SetEndedReason.WonTwoGames }
             : this.winHistory.setEndResult;
 
@@ -608,6 +680,12 @@ export class Lobby {
                 user: socket.user,
                 state: 'connected'
             });
+
+            // a spectator joining a game under way sees only the end of its log; one returning inside the grace window
+            // keeps where theirs started
+            if (this.game) {
+                this.game.startMessageLogAt(user.getId(), SpectatorView.logStartForJoiningSpectator(this.game.messages));
+            }
         } else {
             existingSpectator.state = 'connected';
             this.checkUpdateSocket(existingSpectator, socket);
@@ -1371,6 +1449,14 @@ export class Lobby {
             this.game.dispose();
         }
         this.game = game;
+        if (game) {
+            this.spectatorView = SpectatorView.of(game);
+
+            // whoever is already watching when a game begins sees all of it
+            for (const spectator of this.spectators) {
+                game.startMessageLogAt(spectator.id, 0);
+            }
+        }
     }
 
     public cleanLobby(): void {
@@ -1394,11 +1480,15 @@ export class Lobby {
         logger.info('Lobby: cleaning lobby', { lobbyId: this.id });
     }
 
+    /** Sets up the lobby's game from `testSetupData`, a board in the `setupTestAsync` schema, played as `options` say. */
     public async startTestGameAsync(
         testSetupData: any,
         player1Info: Pick<IUser, 'id' | 'username'>,
-        player2Info: Pick<IUser, 'id' | 'username'>
+        player2Info: Pick<IUser, 'id' | 'username'>,
+        options: IScriptedGameOptions = {}
     ) {
+        const undoMode = options.undoMode ?? UndoMode.Free;
+
         // cardPool is a lobby setting, not a board-setup option, so it is not passed on to the test harness
         const { cardPool, ...setupData } = testSetupData;
         if (setupData.autoSingleTarget == null) {
@@ -1422,10 +1512,23 @@ export class Lobby {
             router,
             player1Info,
             player2Info,
-            UndoMode.Free,
-            legalCardTitles
+            undoMode,
+            legalCardTitles,
+            options.actionTimers
+                ? {
+                    useActionTimer: true,
+                    scheduler: this.scheduler,
+                    // the board is set up before the lobby holds the game, so nothing is pushed until it does
+                    pushUpdate: () => {
+                        if (this.game) {
+                            this.sendGameState(this.game);
+                        }
+                    },
+                }
+                : undefined
         );
 
+        this.undoMode = undoMode;
         this.replaceGame(game);
 
         for (const player of this.game.getPlayers()) {
@@ -2235,8 +2338,17 @@ export class Lobby {
 
     private sendGameStateToSpectator(socket: Socket, spectatorId: string): void {
         if (this.game) {
-            socket.send('gamestate', this.buildSpectatorGameState(this.game, spectatorId, this.getSpectatorSummary()));
+            this.sendSpectatorGameState(socket, this.game, spectatorId, this.getSpectatorSummary());
         }
+    }
+
+    /**
+     * Sends a spectator the game, which also counts the current hour as one the spectator spent watching
+     * ({@link GameServer.recordSpectatingHour}). Every game state a spectator is sent goes through here.
+     */
+    private sendSpectatorGameState(socket: Socket, game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary): void {
+        socket.send('gamestate', this.buildSpectatorGameState(game, spectatorId, spectatorSummary));
+        this.server.recordSpectatingHour(spectatorId);
     }
 
     /** What the lobby sends as `gamestate` to one player: the engine's state for them, plus who is watching. */
@@ -2245,8 +2357,19 @@ export class Lobby {
     }
 
     /** What the lobby sends as `gamestate` to one spectator: as for a player, but seen through {@link SpectatorView}. */
-    private buildSpectatorGameState(game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary) {
-        return { ...SpectatorView.of(game).gameState(game.getState(spectatorId)), spectatorSummary };
+    private buildSpectatorGameState(game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary): ISpectatorGameState & { spectatorSummary: ISpectatorSummary } {
+        return { ...this.getSpectatorView().gameState(game.getState(spectatorId)), spectatorSummary };
+    }
+
+    /** What the lobby sends as `lobbystate` to a spectator: only what its client reads, seen through {@link SpectatorView}. */
+    private buildSpectatorLobbyState(): ISpectatorLobbyState {
+        return this.getSpectatorView().lobbyState(this.getLobbyState());
+    }
+
+    /** There is a spectator only once a game has started, and so a view of its players. */
+    private getSpectatorView(): SpectatorView {
+        Contract.assertNotNullLike(this.spectatorView, 'Lobby: a spectator is being sent a state before any game has started');
+        return this.spectatorView;
     }
 
     public getSpectatorSummary(): ISpectatorSummary {
@@ -2300,7 +2423,7 @@ export class Lobby {
     }
 
     private sendLobbyStateToSpectator(socket: Socket): void {
-        socket.send('lobbystate', this.getLobbyState());
+        socket.send('lobbystate', this.buildSpectatorLobbyState());
     }
 
     public handleGameEnd(game: Game): void {
@@ -2564,7 +2687,7 @@ export class Lobby {
         }
         for (const spectator of this.spectators) {
             if (spectator.socket && (spectator.socket.socket.connected || forceSend)) {
-                spectator.socket.send('gamestate', this.buildSpectatorGameState(game, spectator.id, spectatorSummary));
+                this.sendSpectatorGameState(spectator.socket, game, spectator.id, spectatorSummary);
             }
         }
     }
@@ -2579,36 +2702,41 @@ export class Lobby {
 
     /** {@link retransmitGameMessages} for a spectator: the messages are always seen through {@link SpectatorView}. */
     private retransmitGameMessagesToSpectator(socket: Socket, startIndex: number, endIndex: number): void {
-        this.sendRetransmitResponse(socket, startIndex, endIndex, (messages) => SpectatorView.of(this.game).messages(messages));
+        this.sendRetransmitResponse(socket, startIndex, endIndex, (messages) => this.getSpectatorView().messages(messages));
     }
 
-    /** Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. */
-    private sendRetransmitResponse(
+    /**
+     * Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. The indices
+     * are in the client's own numbering of the log, which for a spectator starts where they joined
+     * ({@link Game.startMessageLogAt}), and are kept within it. Answers each client at most as often as
+     * {@link GameMessageResendLimit} allows.
+     */
+    private sendRetransmitResponse<T extends ISpectatorMessage>(
         socket: Socket,
         startIndex: number,
         endIndex: number,
-        view: (messages: ISerializedMessage[]) => ISerializedMessage[]
+        view: (messages: ISerializedMessage[]) => T[]
     ): void {
         rejectCommandUnless(this.game != null, CommandRejectionReason.NoGame, 'the lobby has no game');
         rejectCommandUnless(Number.isInteger(startIndex) && Number.isInteger(endIndex), CommandRejectionReason.InvalidArguments, 'the indices are not whole numbers');
 
-        const allMessages = this.game.messages;
-        const totalCount = allMessages.length;
-
-        // Clamp indices to valid range
-        const safeStart = Math.max(0, Math.min(startIndex, totalCount));
-        const safeEnd = Math.max(safeStart, Math.min(endIndex, totalCount));
-
         const userId = socket.user.getId();
-        const requestedMessages = view(allMessages.slice(safeStart, safeEnd));
+        rejectCommandUnless(
+            this.gameMessageResends.msUntilAllowed(userId, Lobby.GameMessageResendLimit.perWindow) === 0,
+            CommandRejectionReason.RateLimited,
+            'game messages were asked for again too often'
+        );
 
-        logger.warn('Lobby: retransmitting game messages', { lobbyId: this.id, userId, requestedStart: startIndex, requestedEnd: endIndex, lastMessageOffset: this.game.getChatMessageOffset(userId) });
+        const range = this.game.getMessageRange(userId, startIndex, endIndex);
+
+        logger.warn('Lobby: retransmitting game messages', { lobbyId: this.id, userId, requestedStart: startIndex, requestedEnd: endIndex, sentStart: range.startIndex, totalCount: range.totalCount });
 
         socket.send('retransmitResponse', {
-            messages: requestedMessages,
-            startIndex: safeStart,
-            totalCount: totalCount
+            messages: view(range.messages),
+            startIndex: range.startIndex,
+            totalCount: range.totalCount
         });
+        this.gameMessageResends.record(userId);
     }
 
     public sendLobbyState(forceSend = false): void {

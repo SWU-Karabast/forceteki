@@ -71,7 +71,7 @@ export class GameChat {
     }
 
     /** A message is player chat if its first element is a playerChat marker; alerts never are */
-    private static isPlayerChatMessage(messageEntry: ISerializedMessage): boolean {
+    public static isPlayerChatMessage(messageEntry: ISerializedMessage): boolean {
         const message = messageEntry.message;
         if (!Array.isArray(message) || message.length === 0) {
             return false;

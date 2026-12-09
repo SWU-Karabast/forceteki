@@ -65,7 +65,7 @@ describe('Vernestra Rwoh, We Should Handle This Ourselves', function() {
                     expect(context.getChatLogs(3)).toEqual([
                         'player1 plays Vernestra Rwoh, moving a card to the bottom of their deck',
                         'player1 uses Vernestra Rwoh to copy the "When Played" abilities of Veteran Fleet Officer for this phase',
-                        'player1 uses Vernestra Rwoh to create an X-Wing token'
+                        'player1 uses Vernestra Rwoh\'s gained ability from Veteran Fleet Officer to create an X-Wing token'
                     ]);
 
                     expect(context.veteranFleetOfficer).toBeInZone('deck');
@@ -256,7 +256,7 @@ describe('Vernestra Rwoh, We Should Handle This Ourselves', function() {
                 expect(context.getChatLogs(3)).toEqual([
                     'player1 uses Vernestra Rwoh to copy the "When Played" abilities of Veteran Fleet Officer for this phase',
                     'player1 uses Tear This Ship Apart to move the top card of player2\'s deck to their resources',
-                    'player1 uses Vernestra Rwoh to create an X-Wing token'
+                    'player1 uses Vernestra Rwoh\'s gained ability from Veteran Fleet Officer to create an X-Wing token'
                 ]);
                 expect(context.player1.findCardsByName('xwing').length).toBe(1);
 
@@ -326,6 +326,67 @@ describe('Vernestra Rwoh, We Should Handle This Ourselves', function() {
 
                 expect(context.fives).toBeInZone('groundArena');
                 expect(context.player1.findCardsByName('xwing').length).toBe(1);
+                expect(context.player2).toBeActivePlayer();
+            });
+        });
+
+        describe('when she copies two similar indirect damage abilities', function() {
+            beforeEach(async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['vernestra-rwoh#we-should-handle-this-ourselves'],
+                        discard: ['kimogila-heavy-fighter', 'guerilla-soldier'],
+                        deck: ['wampa']
+                    },
+                    player2: {
+                        groundArena: ['battlefield-marine']
+                    }
+                });
+            });
+
+            it('tells the opponent which copied ability each indirect damage prompt comes from', function() {
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.vernestraRwoh);
+                context.player1.clickCard(context.kimogilaHeavyFighter);
+                context.player1.clickCard(context.guerillaSoldier);
+                context.player1.clickPrompt('Done');
+
+                expect(context.player1).toHaveExactPromptButtons([
+                    'Deal 3 indirect damage to a player',
+                    'Deal 3 indirect damage to a player. If a base is damaged this way, ready this unit'
+                ]);
+                context.player1.clickPrompt('Deal 3 indirect damage to a player');
+                context.player1.clickPrompt('Deal indirect damage to opponent');
+
+                // Kimogila Heavy Fighter's copy exhausts the units it damages, so the opponent needs to know it is that one
+                expect(context.player2).toHavePrompt('Distribute 3 indirect damage among targets for Vernestra Rwoh\'s gained ability from Kimogila Heavy Fighter');
+                expect(context.player1).toHavePrompt('Waiting for opponent to choose targets for Vernestra Rwoh\'s gained ability from Kimogila Heavy Fighter');
+                context.player2.setDistributeIndirectDamagePromptState(new Map([
+                    [context.battlefieldMarine, 1],
+                    [context.p2Base, 2]
+                ]));
+
+                expect(context.battlefieldMarine.damage).toBe(1);
+                expect(context.battlefieldMarine.exhausted).toBeTrue();
+                expect(context.vernestraRwoh.exhausted).toBeTrue();
+
+                context.player1.clickPrompt('Deal indirect damage to opponent');
+
+                // Guerilla Soldier's copy readies Vernestra if a base is damaged
+                expect(context.player2).toHavePrompt('Distribute 3 indirect damage among targets for Vernestra Rwoh\'s gained ability from Guerilla Soldier');
+                context.player2.setDistributeIndirectDamagePromptState(new Map([
+                    [context.p2Base, 3]
+                ]));
+
+                expect(context.p2Base.damage).toBe(5);
+                expect(context.vernestraRwoh.exhausted).toBeFalse();
+                expect(context.getChatLogs(3)).toEqual([
+                    'player1 uses Vernestra Rwoh\'s gained ability from Guerilla Soldier to deal 3 indirect damage to player2',
+                    'player1 uses Vernestra Rwoh to deal 3 indirect damage to player2\'s base',
+                    'player1 uses Vernestra Rwoh to ready Vernestra Rwoh'
+                ]);
                 expect(context.player2).toBeActivePlayer();
             });
         });
