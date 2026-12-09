@@ -4,6 +4,8 @@ import type { IScheduler } from '../../utils/IScheduler';
 import { ByoyomiTimer } from './actionTimer/ByoyomiTimer';
 import { GameChat } from './chat/GameChat';
 import type { MsgArg } from './chat/GameChat';
+import { MessageLogPositions } from './chat/MessageLogPositions';
+import type { IParticipantMessageRange } from './chat/MessageLogPositions';
 import { OngoingEffectEngine } from './ongoingEffect/OngoingEffectEngine';
 import { Player } from './Player';
 import { AnonymousSpectator } from '../../AnonymousSpectator';
@@ -395,8 +397,11 @@ export class Game extends EventEmitter {
     public ongoingEffectEngine: OngoingEffectEngine;
     public abilityHelper: IAbilityHelper;
     public playersById: Record<string, Player>;
-    public chatMessageOffsets: Map<string, number>;
     public gameChat: GameChat;
+
+    /** Where each player and spectator stands in the game log (see {@link startMessageLogAt}). */
+    private readonly messageLogPositions: MessageLogPositions;
+
     public readonly animations: AnimationRecorder;
     public pipeline: GamePipeline;
     public id: string;
@@ -486,8 +491,12 @@ export class Game extends EventEmitter {
         this.abilityHelper = getAbilityHelper(this);
 
         this.playersById = {};
-        this.chatMessageOffsets = new Map();
         this.gameChat = new GameChat(details.pushUpdate);
+        this.messageLogPositions = new MessageLogPositions(
+            () => this.gameChat.messages,
+            // a player sees the whole log; anyone else not started by the lobby sees nothing logged before they are first sent a state
+            (participantId) => (this.playersById[participantId] ? 0 : this.gameChat.messages.length)
+        );
         this.animations = new AnimationRecorder(this, buildAnimationDescriptors());
         this.pipeline = new GamePipeline();
         this.id = details.id;
@@ -675,8 +684,18 @@ export class Game extends EventEmitter {
         };
     }
 
-    public getChatMessageOffset(participantId: string): number {
-        return this.chatMessageOffsets.get(participantId) ?? 0;
+    /**
+     * Starts the participant's copy of the game log at entry `index`, with nothing sent yet: they are sent nothing logged
+     * before it, and number the log from it, so that entry is their entry 0. A player's copy starts at 0. Anyone else's
+     * starts here, or failing that at the end of the log the first time they are sent a state.
+     */
+    public startMessageLogAt(participantId: string, index: number): void {
+        this.messageLogPositions.startAt(participantId, index);
+    }
+
+    /** The game log entries from `startIndex` up to `endIndex`, sent again on request, in the participant's numbering. */
+    public getMessageRange(participantId: string, startIndex: number, endIndex: number): IParticipantMessageRange {
+        return this.messageLogPositions.range(participantId, startIndex, endIndex);
     }
 
     /**
@@ -1795,18 +1814,19 @@ export class Game extends EventEmitter {
 
     /**
      * Returns the serialized game state for a specific player/spectator.
-     * Tracks message offsets internally per player/spectator for incremental message sync.
+     * Sends each player/spectator the game log entries they have not been sent yet, in their own numbering of the log
+     * (see {@link startMessageLogAt}).
      */
     public getState(notInactivePlayerId: string) {
-        const lastMessageOffset = this.chatMessageOffsets.get(notInactivePlayerId) ?? 0;
+        const messages = this.messageLogPositions.unsentFor(notInactivePlayerId);
         try {
             const activePlayer = this.playersById[notInactivePlayerId] || new AnonymousSpectator();
 
             if (this._serializationFailure) {
                 return {
                     newMessages: [`A severe server error has occurred and made this game unplayable. This incident has been reported to the dev team. Please feel free to reach out in the Karabast discord to provide additional details so we can resolve this faster (game id ${this.id}).`],
-                    messageOffset: lastMessageOffset,
-                    totalMessages: lastMessageOffset + 1,
+                    messageOffset: messages.messageOffset,
+                    totalMessages: messages.messageOffset + 1,
                     playerUpdate: activePlayer.name,
                     id: this.id,
                     owner: this.owner,
@@ -1827,9 +1847,6 @@ export class Game extends EventEmitter {
                 }
 
                 const ongoingEffects = this.ongoingEffectEngine.summarizeOngoingEffectsForState(this.isPlayer(activePlayer) ? activePlayer : null);
-                const allMessages = this.gameChat.messages;
-                const totalMessages = allMessages.length;
-                const newMessages = allMessages.slice(lastMessageOffset);
 
                 const gameState = {
                     playerUpdate: activePlayer.name,
@@ -1838,9 +1855,9 @@ export class Game extends EventEmitter {
                     owner: this.owner,
                     players: playerState,
                     phase: this.currentPhase,
-                    newMessages: newMessages,
-                    messageOffset: lastMessageOffset,
-                    totalMessages: totalMessages,
+                    newMessages: messages.newMessages,
+                    messageOffset: messages.messageOffset,
+                    totalMessages: messages.totalMessages,
                     initiativeClaimed: this.isInitiativeClaimed,
                     clientUIProperties: this.clientUIProperties,
                     // the engine does not track spectators (the Lobby does), but the client still tests membership in this field
@@ -1853,8 +1870,7 @@ export class Game extends EventEmitter {
                     ...this.animations.readFor(notInactivePlayerId, this.isPlayer(activePlayer) ? activePlayer : null),
                 };
 
-                // Advance the offset for this participant
-                this.chatMessageOffsets.set(notInactivePlayerId, totalMessages);
+                this.messageLogPositions.markSent(notInactivePlayerId, messages);
 
                 // Convert nulls to undefined so JSON.stringify strips them (reduces payload size)
                 Helpers.convertNullToUndefinedRecursiveInPlace(gameState);

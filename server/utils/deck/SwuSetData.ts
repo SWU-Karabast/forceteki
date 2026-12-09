@@ -42,6 +42,16 @@ export interface ISwuSet {
     id: SwuSetId;
     releaseStage: ReleaseStage;
     mainline: boolean;
+
+    /**
+     * How many cards the set has, as printed on each of its cards. It is also the highest number of the
+     * set's normal printings; variant printings (Hyperspace, Showcase, …) are numbered above it. Every card
+     * shows it, so it is known from the first preview, and it is entered when the set is added here.
+     *
+     * The card-image tool probes card numbers up to it, refuses an index that lists a card above it,
+     * and fails a run when swudb publishes a different count for the set.
+     */
+    cardCount: number;
 }
 
 /** True if the set is released and therefore legal under the Current card pool. */
@@ -70,33 +80,33 @@ export const rotationBlocks: IRotationBlock[] = [
     {
         id: BlockId.Zero,
         sets: [
-            { id: SwuSetId.SOR, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.SHD, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.TWI, releaseStage: ReleaseStage.Released, mainline: true }
+            { id: SwuSetId.SOR, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 252 },
+            { id: SwuSetId.SHD, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 262 },
+            { id: SwuSetId.TWI, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 257 }
         ]
     },
     {
         id: BlockId.A,
         sets: [
-            { id: SwuSetId.JTL, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.LOF, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.IBH, releaseStage: ReleaseStage.Released, mainline: false },
-            { id: SwuSetId.SEC, releaseStage: ReleaseStage.Released, mainline: true }
+            { id: SwuSetId.JTL, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 262 },
+            { id: SwuSetId.LOF, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 264 },
+            { id: SwuSetId.IBH, releaseStage: ReleaseStage.Released, mainline: false, cardCount: 104 },
+            { id: SwuSetId.SEC, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 264 }
         ]
     },
     {
         id: BlockId.B,
         sets: [
-            { id: SwuSetId.LAW, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.ASH, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.HMW, releaseStage: ReleaseStage.Released, mainline: true },
-            { id: SwuSetId.IC27, releaseStage: ReleaseStage.Released, mainline: false }
+            { id: SwuSetId.LAW, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 264 },
+            { id: SwuSetId.ASH, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 264 },
+            { id: SwuSetId.HMW, releaseStage: ReleaseStage.Released, mainline: true, cardCount: 272 },
+            { id: SwuSetId.IC27, releaseStage: ReleaseStage.Released, mainline: false, cardCount: 194 }
         ]
     },
     {
         id: BlockId.C,
         sets: [
-            { id: SwuSetId.SKY, releaseStage: ReleaseStage.Next, mainline: true }
+            { id: SwuSetId.SKY, releaseStage: ReleaseStage.Next, mainline: true, cardCount: 267 }
         ]
     },
 ];
@@ -106,9 +116,19 @@ export const nonRotatingSets: INonRotatingSet[] = [
         id: SwuSetId.TS26,
         legalFormats: new Set([SwuGameFormat.Eternal, SwuGameFormat.FauxSuns]),
         releaseStage: ReleaseStage.Released,
-        mainline: false
+        mainline: false,
+        cardCount: 84
     },
 ];
+
+/**
+ * The set with this code, or `undefined` if there is none. Codes match case-insensitively, since image
+ * paths and swudb use upper case (`IC27`) where {@link SwuSetId} uses lower case.
+ */
+export function findSwuSet(setCode: string): ISwuSet | undefined {
+    const id = setCode.toLowerCase();
+    return [...rotationBlocks.flatMap((block) => block.sets), ...nonRotatingSets].find((set) => set.id === id);
+}
 
 /**
  * A card suspended in a format. `name` is the card's internal name (also used as a human-readable label).

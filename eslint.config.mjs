@@ -322,5 +322,27 @@ export default tseslint.config(
         rules: {
             "import-x/no-extraneous-dependencies": ["error", { devDependencies: false }],
         }
+    },
+    {
+        // The card image tool runs on a developer machine or in a GitHub Action, never in the production image, so its
+        // packages (sharp, the STS client) are devDependencies. Nothing else in server/ may import it, or the server
+        // would load packages the image doesn't have.
+        files: ["server/scripts/cardImages/**/*.ts"],
+        rules: {
+            "import-x/no-extraneous-dependencies": ["error", { devDependencies: true }],
+        }
+    },
+    {
+        files: ["server/**/*.ts", "server/**/*.js"],
+        ignores: ["server/scripts/cardImages/**"],
+        rules: {
+            "import-x/no-restricted-paths": ["error", {
+                zones: [{
+                    target: "./server",
+                    from: "./server/scripts/cardImages",
+                    message: "server/scripts/cardImages is a developer tool whose packages aren't in the production image.",
+                }],
+            }],
+        }
     }
 );

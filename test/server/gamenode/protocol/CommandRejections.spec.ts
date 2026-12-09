@@ -1,5 +1,6 @@
 import { PhaseName, PlayerOptionSetting, RematchMode, SnapshotType } from '../../../../server/game/core/Constants';
 import { SnapshotManager } from '../../../../server/game/core/snapshot/SnapshotManager';
+import { Lobby } from '../../../../server/gamenode/Lobby';
 import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
 import { CommandRejectionReason, GameCommand, LobbyCommand, LobbySettingKeys, spectatorCommands } from '../../../../server/gamenode/SocketCommands';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
@@ -419,6 +420,53 @@ describe('Command rejections', function () {
 
                 expect(eventCounts([owner, guest, spectator])).toEqual(before);
                 expect(owner.gameState.winners).toEqual([]);
+            });
+        });
+
+        describe('a request for game log entries again, sent too often', function () {
+            const { perWindow, windowMs } = Lobby.GameMessageResendLimit;
+
+            /** Asks for the first entry of the game log again, `count` times. */
+            async function askAgainAsync(client: TestClient, count: number): Promise<void> {
+                for (let i = 0; i < count; i++) {
+                    await client.retransmitGameMessagesAsync(0, 1);
+                }
+            }
+
+            it('is answered up to the limit, refused past it until the window has passed, and answered again after', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+                await askAgainAsync(owner, perWindow);
+                const log = watchServerLog();
+
+                await owner.retransmitGameMessagesAsync(0, 1);
+                const answeredWithinWindow = owner.receivedEvents('retransmitResponse').length;
+                await guest.retransmitGameMessagesAsync(0, 1);
+                await harness.clock.advanceAsync(windowMs);
+                await owner.retransmitGameMessagesAsync(0, 1);
+
+                expectRefused(owner, log, [{ command: LobbyCommand.RetransmitGameMessages, reason: CommandRejectionReason.RateLimited }]);
+                expect(answeredWithinWindow).toBe(perWindow);
+                expect(owner.receivedEvents('retransmitResponse').length).withContext('after the window')
+                    .toBe(perWindow + 1);
+                expect(guest.rejections).withContext('each client has a limit of its own')
+                    .toEqual([]);
+                expect(guest.receivedEvents('retransmitResponse').length).toBe(1);
+            });
+
+            it('limits a spectator the same way', async function () {
+                const { harness } = contextRef;
+                const { lobbyId } = await harness.startLiveGameAsync();
+                const spectator = harness.createClient({ authenticated: true });
+                expect((await spectator.spectateGameAsync(lobbyId)).status).toBe(200);
+                await spectator.connectAsync({ spectator: true });
+                await askAgainAsync(spectator, perWindow);
+                const log = watchServerLog();
+
+                await spectator.retransmitGameMessagesAsync(0, 1);
+
+                expectRefused(spectator, log, [{ command: LobbyCommand.RetransmitGameMessages, reason: CommandRejectionReason.RateLimited }]);
+                expect(spectator.receivedEvents('retransmitResponse').length).toBe(perWindow);
             });
         });
 

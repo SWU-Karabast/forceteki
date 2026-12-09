@@ -1,9 +1,9 @@
-import { isInPreview, isReleased, ReleaseStage, SwuSetId } from '../../../../server/utils/deck/SwuSetData';
+import { findSwuSet, isInPreview, isReleased, ReleaseStage, SwuSetId } from '../../../../server/utils/deck/SwuSetData';
 import type { ISwuSet } from '../../../../server/utils/deck/SwuSetData';
 
 describe('SwuSetData', function() {
     function setAt(releaseStage: ReleaseStage): ISwuSet {
-        return { id: SwuSetId.IC27, releaseStage, mainline: false };
+        return { id: SwuSetId.IC27, releaseStage, mainline: false, cardCount: 194 };
     }
 
     describe('isInPreview', function() {
@@ -21,6 +21,21 @@ describe('SwuSetData', function() {
                 expect(isInPreview(setAt(stage))).withContext(stage)
                     .toBe(!isReleased(setAt(stage)));
             }
+        });
+    });
+
+    describe('findSwuSet', function() {
+        it('finds a set by its code in either case', function() {
+            expect(findSwuSet('SKY')?.id).toBe(SwuSetId.SKY);
+            expect(findSwuSet('sky')?.id).toBe(SwuSetId.SKY);
+        });
+
+        it('finds a set that isn\'t in a rotation block', function() {
+            expect(findSwuSet('TS26')?.id).toBe(SwuSetId.TS26);
+        });
+
+        it('has nothing for a code that isn\'t a set', function() {
+            expect(findSwuSet('WAR')).toBeUndefined();
         });
     });
 });
