@@ -157,6 +157,25 @@ const mockCards = [
         internalName: 'luke-skywalker#like-my-father-before-me'
     }),
     buildMockCard({
+        title: 'Trudgen',
+        subtitle: 'Trophy Collector',
+        cost: 3,
+        power: 3,
+        hp: 4,
+        hasNonKeywordAbility: true,
+        text: 'When an enemy unit is defeated: Give an Experience token to a friendly unit.',
+        aspects: ['command', 'villainy'],
+        traits: ['first order'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 97
+        },
+        unique: true,
+        arena: 'ground',
+        internalName: 'trudgen#trophy-collector'
+    }),
+    buildMockCard({
         title: 'General Hux',
         subtitle: 'Malicious Compliance',
         cost: 4,
@@ -174,6 +193,46 @@ const mockCards = [
         unique: true,
         arena: 'ground',
         internalName: 'general-hux#malicious-compliance'
+    }),
+    buildMockCard({
+        title: 'Night Buzzard',
+        subtitle: 'Floating Dungeon',
+        cost: 6,
+        power: 4,
+        hp: 8,
+        hasNonKeywordAbility: false,
+        text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nOverwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)',
+        aspects: ['command', 'villainy'],
+        keywords: ['sentinel', 'overwhelm'],
+        traits: ['first order', 'vehicle', 'transport'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 103
+        },
+        unique: true,
+        arena: 'space',
+        internalName: 'night-buzzard#floating-dungeon'
+    }),
+    buildMockCard({
+        title: 'Rose Tico',
+        subtitle: 'I Saved You, Dummy',
+        cost: 5,
+        power: 4,
+        hp: 6,
+        hasNonKeywordAbility: true,
+        text: 'Bolster 2\nWhen Played/When Defeated: The next event played by each opponent this round loses all abilities.',
+        aspects: ['command', 'heroism'],
+        keywords: ['bolster 2'],
+        traits: ['resistance'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 115
+        },
+        unique: true,
+        arena: 'ground',
+        internalName: 'rose-tico#i-saved-you-dummy'
     }),
     buildMockCard({
         title: 'Bash',
@@ -230,6 +289,26 @@ const mockCards = [
         internalName: 'anakin-skywalker#im-taking-him-now'
     }),
     buildMockCard({
+        title: 'Adi Gallia',
+        subtitle: 'Rise',
+        cost: 5,
+        power: 3,
+        hp: 6,
+        hasNonKeywordAbility: true,
+        text: 'Raid 3\nOverwhelm\nWhen Played: Give a friendly unit Raid 3 or Overwhelm for this phase.',
+        aspects: ['aggression', 'heroism'],
+        keywords: ['raid 3', 'overwhelm'],
+        traits: ['force', 'jedi', 'republic'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 162
+        },
+        unique: true,
+        arena: 'ground',
+        internalName: 'adi-gallia#rise'
+    }),
+    buildMockCard({
         title: 'Mace Windu',
         subtitle: 'Double Whammy',
         cost: 7,
@@ -268,6 +347,45 @@ const mockCards = [
         },
         unique: true,
         internalName: 'the-skywalker-lightsaber#legacy-ignited'
+    }),
+    buildMockCard({
+        title: 'Shu Mai',
+        subtitle: 'Commerce Guild Presidente',
+        cost: 2,
+        power: 2,
+        hp: 4,
+        hasNonKeywordAbility: true,
+        text: 'On Attack: You may inherit Separatist any number of times. For each card inherited this way, ready a resource.',
+        aspects: ['cunning', 'villainy'],
+        traits: ['separatist', 'official'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 194
+        },
+        unique: true,
+        arena: 'ground',
+        internalName: 'shu-mai#commerce-guild-presidente'
+    }),
+    buildMockCard({
+        title: 'Admiral Ozzel',
+        subtitle: 'In the Hot Seat',
+        cost: 3,
+        power: 4,
+        hp: 3,
+        hasNonKeywordAbility: true,
+        text: 'Bolster 1 (When a friendly unit enters play, you may defeat this unit to give 1 Experience token to that unit.)\nWhen Defeated: Exhaust an enemy unit.',
+        aspects: ['cunning', 'villainy'],
+        keywords: ['bolster 1'],
+        traits: ['imperial', 'official'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 195
+        },
+        unique: true,
+        arena: 'ground',
+        internalName: 'admiral-ozzel#in-the-hot-seat'
     }),
     buildMockCard({
         title: 'Aayla Secura',
@@ -347,6 +465,26 @@ const mockCards = [
         internalName: 'leia-organa#strong-in-the-force'
     }),
     buildMockCard({
+        title: 'Leia\'s Lightsaber',
+        subtitle: 'Finish My Journey',
+        cost: 2,
+        power: 2,
+        upgradePower: 2,
+        hp: 1,
+        upgradeHp: 1,
+        hasNonKeywordAbility: true,
+        text: 'Attach to a non-Vehicle unit.\nWhen Played: If attached unit is Rey or Leia Organa, you may attack with her. During this attack, she deals combat damage before the defending unit.',
+        aspects: ['cunning', 'heroism'],
+        traits: ['item', 'weapon', 'lightsaber'],
+        types: ['upgrade'],
+        setId: {
+            set: 'SKY',
+            number: 219
+        },
+        unique: true,
+        internalName: 'leias-lightsaber#finish-my-journey'
+    }),
+    buildMockCard({
         title: 'Kylo Ren\'s Helmet',
         subtitle: 'Reforged',
         cost: 1,
@@ -365,6 +503,26 @@ const mockCards = [
         },
         unique: true,
         internalName: 'kylo-rens-helmet#reforged'
+    }),
+    buildMockCard({
+        title: 'Osha',
+        subtitle: 'Reluctant Detective',
+        cost: 4,
+        power: 4,
+        hp: 3,
+        hasNonKeywordAbility: true,
+        text: 'Ambush\nWhen Attack or Defense Ends: You may purge a card from a discard pile. If you do, give an Experience token to this unit. (A purged card is removed from the game.)',
+        aspects: ['heroism'],
+        keywords: ['ambush'],
+        traits: ['force'],
+        types: ['unit'],
+        setId: {
+            set: 'SKY',
+            number: 257
+        },
+        unique: true,
+        arena: 'ground',
+        internalName: 'osha#reluctant-detective'
     }),
     // -------- End Mock Cards --------
 ];
