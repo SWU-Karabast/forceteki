@@ -695,6 +695,13 @@ export class GameServer {
                         message: 'Game not found or does not allow spectators'
                     });
                 }
+                if (!lobby.isOpenToNewSpectators) {
+                    logger.info(`GameServer (spectate-game): User ${user.getId()} refused, the game in lobby ${lobby.id} has ended`, { userId: user.getId(), lobbyId: lobby.id });
+                    return res.status(404).json({
+                        success: false,
+                        message: 'This game has ended'
+                    });
+                }
 
                 // Register this user as a spectator for the game
                 this.setUserLobbyMapping(user, lobby.id, UserRole.Spectator);
@@ -2991,8 +2998,9 @@ export class GameServer {
                 if (gameState) {
                     numberOfOngoingGames++;
 
-                    // don't show entries for private games
-                    if (lobby.matchmakingType !== MatchmakingType.PrivateLobby) {
+                    // don't show entries for private games, nor for a game that has ended, which is counted until its
+                    // lobby moves on but can't be joined
+                    if (lobby.matchmakingType !== MatchmakingType.PrivateLobby && lobby.isOpenToNewSpectators) {
                         ongoingGames.push(gameState);
                     }
                 }
@@ -3294,6 +3302,15 @@ export class GameServer {
             if (!lobby.spectationAllowed) {
                 logger.warn(`GameServer: Spectation not allowed for lobby ${lobby.id}, disconnecting spectator ${user.getId()}`);
                 this.userLobbyMap.delete(user.getId());
+                ioSocket.disconnect();
+                return Promise.resolve();
+            }
+
+            // once the game has ended, only those already watching it get back in (a reconnect or a second tab)
+            if (!lobby.hasSpectator(user.getId()) && !lobby.isOpenToNewSpectators) {
+                logger.info(`GameServer: Game in lobby ${lobby.id} has ended, disconnecting new spectator ${user.getId()}`, { userId: user.getId(), lobbyId: lobby.id });
+                this.userLobbyMap.delete(user.getId());
+                ioSocket.emit('connection_error', 'This game has ended');
                 ioSocket.disconnect();
                 return Promise.resolve();
             }

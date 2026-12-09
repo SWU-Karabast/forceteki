@@ -178,7 +178,8 @@ describe('Spectator identity', function () {
                 await harness.playThroughSetupAsync(owner, guest);
                 await owner.sendGameChatAsync(openingWords);
 
-                // joining mid-game, the spectator is sent everything said and logged so far
+                // joining mid-game, the spectator is sent everything said and logged so far, which is short enough to be
+                // sent whole (`SpectatorView.LogEntriesBeforeJoin`)
                 const spectator = await connectedSpectatorAsync(harness, lobbyId);
                 const framesSent: unknown[] = [];
                 const reconnectAsync = async () => {
