@@ -99,7 +99,7 @@ describe('GameServer lobby API', function () {
             });
 
             // TODO: add a spec for how a lobby whose owner has not connected is listed and cleaned up, once
-            // Open finding #1 in long-term-project-docs/game-node-test-suite.md is fixed.
+            // Open finding #1 in long-term-project-docs/game-node-test-suite/game-node-test-suite.md is fixed.
 
             it('does not advertise a private lobby', async function () {
                 const lobbyName = harness.uniqueLobbyName();

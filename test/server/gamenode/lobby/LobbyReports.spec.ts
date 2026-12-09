@@ -30,7 +30,7 @@ describe('Lobby reports', function () {
 
             // `Lobby` builds its own `DiscordDispatcher`, so the only way to intercept it is to overwrite the private
             // field. This is the one remaining reach into private state in this suite; it goes when the dispatcher
-            // can be injected (backlog item I-2 in long-term-project-docs/game-node-test-suite.md).
+            // can be injected (backlog item I-2 in long-term-project-docs/game-node-test-suite/game-node-test-suite.md).
             // eslint-disable-next-line no-restricted-syntax
             const lobby = harness.server.testLobbyFor(reporter.id) as any;
             lobby.discordDispatcher = {
