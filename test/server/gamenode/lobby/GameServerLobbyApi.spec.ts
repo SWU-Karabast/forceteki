@@ -1,4 +1,5 @@
-import { CardPool, GamesToWinMode, SwuGameFormat } from '../../../../server/game/core/Constants';
+import { CardPool, GamesToWinMode, RematchMode, SwuGameFormat } from '../../../../server/game/core/Constants';
+import { Lobby } from '../../../../server/gamenode/Lobby';
 import { premierBestOfOne } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
@@ -80,6 +81,46 @@ describe('GameServer lobby API', function () {
                 expect(second.status).toBe(403);
                 expect(second.body.success).toBe(false);
             });
+
+            describe('when the owner does not connect', function () {
+                it(`lets the lobby and the owner's seat go ${Lobby.OwnerConnectWindowMs / 1000} seconds after it was made`, async function () {
+                    const owner = await harness.openLobbyAsync({}, { connect: false });
+
+                    // nobody but the owner can see a lobby that is not listed, so this reads the server's count of lobbies
+                    await harness.clock.advanceToDeadlineAsync(Lobby.OwnerConnectWindowMs, {
+                        justBefore: () => expect(harness.server.lobbyCount).toBe(1),
+                        atDeadline: () => expect(harness.server.lobbyCount).toBe(0),
+                    });
+
+                    expect(await owner.hasNoPlaceAsync()).withContext('the seat went with the lobby')
+                        .toBeTrue();
+                });
+
+                it('keeps the lobby for a player who came by its link, who becomes its owner', async function () {
+                    const owner = await harness.openLobbyAsync({}, { isPrivate: true, connect: false });
+                    // the link the owner's client would have shown them; it is the lobby's id, which only the server holds until then
+                    const lobbyId = harness.server.getUserLobbyId(owner.id);
+                    const guest = harness.createClient();
+                    await guest.connectAsync({ lobbyId });
+
+                    await harness.clock.advanceAsync(Lobby.OwnerConnectWindowMs);
+
+                    expect(guest.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([guest.id]);
+                    expect(guest.lobbyState.lobbyOwnerId).toBe(guest.id);
+                });
+
+                it('seats an owner who connects just inside that time, and keeps the lobby', async function () {
+                    const owner = await harness.openLobbyAsync({}, { connect: false });
+
+                    await harness.clock.advanceAsync(Lobby.OwnerConnectWindowMs - 1);
+                    await owner.connectAsync();
+                    await harness.clock.advanceAsync(Lobby.OwnerConnectWindowMs);
+
+                    expect(owner.isConnected).toBeTrue();
+                    expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([owner.id]);
+                    expect(owner.receivedEvents('connection_error')).toEqual([]);
+                });
+            });
         });
 
         describe('GET /api/available-lobbies', function () {
@@ -98,8 +139,16 @@ describe('GameServer lobby API', function () {
                 expect(lobby.host).not.toBeNull();
             });
 
-            // TODO: add a spec for how a lobby whose owner has not connected is listed and cleaned up, once
-            // Open finding #1 in long-term-project-docs/game-node-test-suite/game-node-test-suite.md is fixed.
+            it('advertises a lobby only once its owner has connected to it', async function () {
+                const lobbyName = harness.uniqueLobbyName();
+                const owner = await harness.openLobbyAsync({}, { lobbyName, connect: false });
+                const beforeConnecting = await owner.findAvailableLobbyAsync((lobby) => lobby.name === lobbyName);
+
+                await owner.connectAsync();
+
+                expect(beforeConnecting).toBeUndefined();
+                expect(await owner.findAvailableLobbyAsync((lobby) => lobby.name === lobbyName)).toBeDefined();
+            });
 
             it('does not advertise a private lobby', async function () {
                 const lobbyName = harness.uniqueLobbyName();
@@ -133,6 +182,40 @@ describe('GameServer lobby API', function () {
 
                 expect(response.status).toBe(400);
                 expect(response.body).toEqual({ success: false, message: 'Lobby is full' });
+            });
+
+            it('answers for a private lobby as for one that does not exist, since a private lobby is joined by its link', async function () {
+                const owner = await harness.openLobbyAsync({}, { isPrivate: true });
+
+                const response = await harness.createClient().joinLobbyAsync(owner.lobbyId);
+
+                expect(response.status).toBe(404);
+                expect(response.body).toEqual({ success: false, message: 'Lobby not found' });
+            });
+
+            it('refuses a lobby whose game has ended, though a seat is free', async function () {
+                const { guest, lobbyId } = await harness.startLiveGameAsync();
+                await guest.manualDisconnectAsync();
+
+                const response = await harness.createClient().joinLobbyAsync(lobbyId);
+
+                expect(response.status).toBe(400);
+                expect(response.body).toEqual({ success: false, message: 'Lobby is not open to join' });
+            });
+
+            it('refuses a lobby between games, after a rematch, though a seat is free', async function () {
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
+                await guest.concedeAsync();
+                await guest.requestRematchAsync(RematchMode.Regular);
+                await owner.rematchAsync();
+                await guest.manualDisconnectAsync();
+                expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).withContext('the guest has left')
+                    .toEqual([owner.id]);
+
+                const response = await harness.createClient().joinLobbyAsync(lobbyId);
+
+                expect(response.status).toBe(400);
+                expect(response.body).toEqual({ success: false, message: 'Lobby is not open to join' });
             });
         });
     });

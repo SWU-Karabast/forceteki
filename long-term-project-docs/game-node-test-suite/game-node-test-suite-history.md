@@ -1274,6 +1274,59 @@ policy and the account reworded.
 
 1436 → 1439 non-game specs.
 
+### Security fixes for the finished areas (2026-12-09)
+
+On branch `ammayberry1/server-contract-improvements`, cut from `main` and moved on 2026-12-10 onto the undo area's branch,
+so that the two PRs merge one after the other. Before the next area, the owner had the maintainers' local security
+documents swept for the items that the areas already finished (core, game timers, protocol surface) would have taken in,
+had security fixes then been part of an area's work, and chose to fix those that fit together: V-2, V-3, V-4, V-5, V-8,
+V-9, V-12, V-13, V-28, V-36 and V-41. Each went in with the specs held for it, or new ones.
+
+- *Core.*
+  - Rows C1 and C11, and the new row C24 (V-2): a socket whose handshake has no readable lobby field, or whose seat could
+    not be set up, is told to try again and disconnected, and one told that its lobby is full is disconnected.
+  - Row C21 (V-4): the `Socket` wrapper handles no event of its own; who a socket belongs to is settled by the handshake.
+  - Rows L2 and D6 (V-3): when the countdown ends with a player still not connected, that player is removed as one whose
+    connection stayed down would be, with the 20 s penalty, and the other goes back to the queue, told why. A matched
+    player who reconnected during the countdown keeps matchmaking's handling of a dropped connection until the game
+    starts.
+  - Open finding #1 (V-5): the owner of a new lobby counts as connected only once their socket arrives, so the lobby is
+    listed from then. An owner who has not connected within 60 s (`Lobby.OwnerConnectWindowMs`) is let go, with the lobby
+    if nobody else is in it; a player who came by its link keeps it, as its owner.
+  - The new row C23 (V-36): `join-lobby` answers for a private lobby as for one that does not exist, and refuses a lobby
+    that has had a game, which the open-seat list already left off (the two share `Lobby.isOpenToJoinRequests`). A player
+    it seated whose lobby has had a game since is refused when their socket connects.
+  - The queue (V-13): an entry whose socket has not connected within 60 s (`QueueHandler.ConnectWindowMs`) is let go.
+- *Protocol surface.*
+  - Rows P3 and P7 (V-8, V-9, V-41): `requestRematch`, `rematch` and `startGameAsync` are refused while a game is being
+    played, and `rematch` without a request from the other player. Before the first game `startGameAsync` is the
+    owner's, once both players are ready; after a game, only the opponent of a player who asked for a quick rematch
+    sends it. `SocketCommands` now has a spec of that acceptance, in place of its pointer to the harness.
+  - Row P13 (V-4), with C21.
+  - Row P14 (V-12, V-28): a chat message may have at most 1,000 characters (`maxChatMessageLength`), in the lobby and in
+    a game, and each participant may send at most 100 commands within 10 s (`Lobby.CommandLimit`), counted before
+    anything else and whatever the command. Past it the sender is told, and it is logged, once, until a command of theirs
+    is taken again.
+- *Specs.* 1644 → 1680 non-game specs on the undo area's branch (1596 → 1632 on `main`), in `SocketConnectionRouting`,
+  `GameServerLobbyApi`, `QueueConnections`, `QuickLobbyCountdown` (its drop-out specs now run twice, the second time for
+  a player who reconnected first), `CommandRejections` and `SocketCommands`. `AnonymousIdentity`'s claimed-seat spec uses a public lobby, since a private
+  one is joined by its link. `TestClient.connectAsync` takes a `lobby` field to present as given. The plan gained a hazard
+  (the command limit applies in specs too) and two fragility-register entries.
+- *Checked against a deliberate break* (on `main`, before the move): with all eleven fixes put back to their old
+  behaviour in one build, the 31 new specs of a refusal or a removal failed, and so did the race spec given a new
+  expectation; the five that check what is still allowed (an owner, and a queued player, connecting just inside their
+  60 s; a chat message of exactly 1,000 characters, in the lobby and in a game; a quick rematch accepted) passed; no
+  other spec failed. One spec needed the old code adjusted to run on the fake socket at all (it reached past
+  `IRawGameSocket`), and then failed as expected.
+- *Not included:* V-24, judged a borderline fit. A client follow-up: forceteki-client's chat input has no length limit,
+  so a message over 1,000 characters is now refused with `commandRejected`, which the client does not show; a
+  forceteki-client change gives the input the same limit.
+- *Moved onto the undo area's branch (2026-12-10):* the plan and history had moved into
+  `long-term-project-docs/game-node-test-suite/` there, and their edits followed. Where both branches had changed the
+  same lines, both were kept: the undo area's sections and resolved finding #23 before this section and #1; the
+  protocol rows with V-40 fixed there and V-8, V-9 and V-41 here, so only P3's part for V-10 stays held; and in
+  `CommandRejections`, both branches' rows and helpers.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)
@@ -1967,3 +2020,9 @@ The numbers are the plan's *Open findings* numbers.
     "(round 2)" for an undo to round 1's regroup phase. An undo to the action phase named its round correctly, being in
     the same round. Found by the undo area's step c. *Fixed:* the line names the round of the snapshot the undo goes back
     to; covered in `UndoPolicy` (*free undo*, row U11).
+
+1. **Lobby listing and cleanup around an owner who has not connected — fixed (2026-12-09).** What `lobbiesWithOpenSeat()`
+   and `hasConnectedPlayer()` treated as a connected player was wrong for a lobby whose owner had not connected a socket:
+   `create-lobby` marked the owner connected as it seated them. *Fixed* with V-5 (see *Security fixes for the finished
+   areas*): the owner counts as connected once their socket arrives, and one who has not connected within 60 s is let
+   go, with the lobby if nobody else is in it. Covered in `GameServerLobbyApi`, where the `TODO` was.

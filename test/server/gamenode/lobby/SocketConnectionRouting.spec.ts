@@ -1,4 +1,5 @@
 import { Lobby } from '../../../../server/gamenode/Lobby';
+import { mintSessionToken, signInClaims } from '../../../helpers/server/AuthTokens';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ITestClientOptions } from '../../../helpers/server/TestClient';
@@ -19,6 +20,36 @@ describe('Socket connection routing', function () {
                 const result = await client.attemptConnectAsync({ user: '{not json' });
 
                 expect(result).toEqual({ connected: false, errorMessage: 'Authentication error' });
+            });
+
+            it('tells a socket whose lobby field is missing or unreadable to try again, and disconnects it', async function () {
+                // the real client always sends `{"lobbyId":...}`, the id being a lobby's or null
+                const unreadable: (string | null)[] = [null, 'not json', 'null', '[]', '"a lobby"', JSON.stringify({ lobbyId: 42 })];
+
+                for (const lobby of unreadable) {
+                    const client = contextRef.harness.createClient();
+
+                    await client.connectAsync({ lobby });
+
+                    expect(client.connectionErrors).withContext(String(lobby))
+                        .toEqual(['Connection error, please try again']);
+                    expect(client.isConnected).withContext(String(lobby))
+                        .toBeFalse();
+                }
+            });
+
+            it('settles who a socket is for good: an `authenticate` event naming another account changes nothing', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.createLobbyWithGuestAsync({}, loggedIn, { isPrivate: true });
+                const otherAccount = harness.db.seedAccount();
+
+                // no client sends this event
+                await guest.socket.simulateClientEmit('authenticate', mintSessionToken(signInClaims(otherAccount)));
+                await guest.sendChatMessageAsync('still me');
+                await owner.sendChatMessageAsync('and me');
+
+                expect(owner.lobbyChatFrom(guest)).toEqual(['still me']);
+                expect(guest.lobbyChatFrom(owner)).toEqual(['and me']);
             });
         });
 
@@ -52,7 +83,7 @@ describe('Socket connection routing', function () {
                     .toBeTrue();
             });
 
-            it('tells the second of two joiners who raced for the last seat that the lobby is full', async function () {
+            it('tells the second of two joiners who raced for the last seat that the lobby is full, and disconnects them', async function () {
                 const { harness } = contextRef;
                 const owner = await harness.openLobbyAsync();
                 const first = harness.createClient();
@@ -65,8 +96,36 @@ describe('Socket connection routing', function () {
                 await second.connectAsync();
 
                 expect(second.connectionErrors).toEqual(['Lobby is full']);
+                expect(second.isConnected).toBeFalse();
                 expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([owner.id, first.id]);
                 expect(await second.hasNoPlaceAsync()).withContext('the seat is forgotten')
+                    .toBeTrue();
+            });
+
+            it('tells a joiner whose lobby has had a game since they joined it that it is not open to join, disconnects them, and forgets the seat', async function () {
+                const { harness } = contextRef;
+                const owner = await harness.openLobbyAsync();
+                const joiner = harness.createClient();
+                const guest = harness.createClient();
+
+                // before the joiner's socket arrives, another joiner takes the seat, plays a game and leaves
+                expect((await joiner.joinLobbyAsync(owner.lobbyId)).status).toBe(200);
+                expect((await guest.joinLobbyAsync(owner.lobbyId)).status).toBe(200);
+                await guest.connectAsync();
+                expect((await guest.changeDeckAsync(owner.lobbyId, harness.decklists.validDecklist())).status).toBe(200);
+                await owner.setReadyStatusAsync(true);
+                await guest.setReadyStatusAsync(true);
+                await owner.startGameAsync();
+                await guest.manualDisconnectAsync();
+                expect(owner.gameState.winners).withContext('the game ended when the guest left')
+                    .toEqual([owner.username]);
+
+                await joiner.connectAsync();
+
+                expect(joiner.connectionErrors).toEqual(['Lobby is not open to join']);
+                expect(joiner.isConnected).toBeFalse();
+                expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([owner.id]);
+                expect(await joiner.hasNoPlaceAsync()).withContext('the seat is forgotten')
                     .toBeTrue();
             });
 
@@ -120,6 +179,19 @@ describe('Socket connection routing', function () {
                 expect(latecomer.receivedEvents()).toEqual([]);
                 expect(await latecomer.hasNoPlaceAsync()).withContext('the link gave no seat')
                     .toBeTrue();
+            });
+
+            it('is told to try again, and disconnected, when its seat could not be set up', async function () {
+                const { harness } = contextRef;
+                const owner = await harness.openLobbyAsync({}, { isPrivate: true });
+                const guest = harness.createClient();
+                spyOn(Lobby.prototype, 'addLobbyUserAsync').and.rejectWith(new Error('seat set-up failed'));
+
+                await guest.connectAsync({ lobbyId: owner.lobbyId });
+
+                expect(guest.connectionErrors).toEqual(['Connection error, please try again']);
+                expect(guest.isConnected).toBeFalse();
+                expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([owner.id]);
             });
 
             it('takes a user the server has down for another lobby back to that lobby, ignoring the link', async function () {

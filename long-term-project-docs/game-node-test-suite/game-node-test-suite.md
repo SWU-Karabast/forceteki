@@ -3,7 +3,9 @@
 Status: **in progress.** Phases 0–2.5 and the account-auth guards are merged to `main` and CI-gated (PRs #2934, #2961,
 #2950, #3021, #3117, #3129, #3152 and #3169). The remaining work is split by topic area (core server logic, game timers, stats and so on),
 each taken through the same five steps, from planning to an independent review. The core area, which gates the lobby /
-queue / connection refactor, is finished apart from four checklist rows held for security fixes. Game timers, protocol surface and undo in live games are done, apart from their held rows.
+queue / connection refactor, is finished: the four checklist rows it held for security fixes were covered on 2026-12-09,
+so a coverage run is all that stands before the refactor can start. Game timers, protocol surface and undo in live games
+are done, apart from their held rows.
 
 This document is the plan: the current state, the decisions in force, the roadmap, and the reference material for working
 on the suite. The working record (what each phase built, what the reviews found, how each merge by other contributors was
@@ -128,9 +130,9 @@ code for anything the plan did not cover; the areas after protocol surface were 
 
 | # | Area | Depends on | Status |
 |---|---|---|---|
-| 1 | **Core server logic:** connections, lobbies, the queue and matchmaking, spectators, and the harness itself | - | ✅ done (2026-11-06), apart from the held rows |
+| 1 | **Core server logic:** connections, lobbies, the queue and matchmaking, spectators, and the harness itself | - | ✅ done (2026-11-06); the held rows covered 2026-12-09 |
 | 2 | **Game timers:** the action timer, its warnings and timeouts, and what a player's activity does to it | core | ✅ done (2026-11-09) |
-| 3 | **Protocol surface:** the socket events and command allowlists, what a client is told when it sends something wrong, and the match configuration it sends | core | ✅ done (2026-11-30), apart from the held rows |
+| 3 | **Protocol surface:** the socket events and command allowlists, what a client is told when it sends something wrong, and the match configuration it sends | core | ✅ done (2026-11-30), apart from the row held for V-10 |
 | 4 | **Undo in live games:** the undo policy each lobby runs, its limits, the confirmation flow over the wire, and undo past the end of a game | core; game timers | ✅ done (2026-12-08), apart from the held rows |
 | 5 | **The database layer:** the real `DynamoDBService` against the fake every other spec uses, and the data migrations | core | step a |
 | 6 | **Decks:** deck routes, deck-link resolution, and deck checks in lobbies and at game start | core; the database layer | step a |
@@ -145,7 +147,7 @@ code for anything the plan did not cover; the areas after protocol surface were 
 Suite work that no single area owns (I-12, the CI split, the formal parallel-safety review) is listed under *Suite
 infrastructure* and goes with the first area that needs it.
 
-Open findings that still need a production fix or a decision are #1, #10, #15 and #21, each of which belongs to an area,
+Open findings that still need a production fix or a decision are #10, #15 and #21, each of which belongs to an area,
 and #22, which belongs to the captured states.
 Anything exploitable is tracked privately with the maintainers, not here.
 
@@ -220,6 +222,10 @@ should not need to change.
   straight into `harness.db` is not seen until the cached copy expires (4 h of virtual time). Seed what the server owns
   (mutes, preferences, usernames) before the client's first signed-in request; to change it mid-spec, go through the route
   that changes it, since every writer in the server discards the cached copy.
+- **The command limit applies in specs too** (since 2026-12-09). `Lobby.CommandLimit` takes up to 100 commands from each
+  participant within 10 s, and the virtual clock stands still unless a spec moves it, so past 100 commands with no
+  advance in between, the rest are refused (`rateLimited`, told only for the first). No spec comes near it today; one that
+  plays a long game through its commands should advance the clock as it goes.
 
 ## Why this exists
 
@@ -300,11 +306,15 @@ as a class), or unreachable (core's step d). The history document records it in 
 **The current run: after core's step d (2026-11-06,** `main` @ `7fe6c797a` with step d applied**).** `GameServer.ts` 2,646 of 3,510
 statement lines covered (it lost the removed dead code), `Lobby.ts` 1,909 of 2,703 (the rematch spec for C22 runs the rematch
 path), `QueueHandler.ts` 508 of 520. The only uncovered lines left in the methods step d changed are the defensive checks it
-kept and the cooldown-entry pruning, which no client can see. C22 is covered; C1, C11, L2 and C21 are still held, so the
-result stands: not yet met.
+kept and the cooldown-entry pruning, which no client can see. C22 is covered; C1, C11, L2 and C21 were still held, so the
+result stood: not yet met.
 
-*Status as of 2026-11-06, after core's step e: from the specs that cover each row, checked against the coverage runs
-above.* Besides **covered**, a row is **waived**, with the reason given, or **held**: it waits on a production
+**Since 2026-12-09** C1, C11, L2 and C21 are covered, with the fixes for V-2, V-3 and V-4, and C23 and C24 were added and
+covered with them, so every row is covered or waived. The coverage run is to be repeated over the paths those fixes
+changed before the gate is declared met.
+
+*Status as of 2026-12-09: from the specs that cover each row, checked against the coverage runs above (rows C1, C11, C21,
+C23, C24 and L2 against the specs alone, until that run).* Besides **covered**, a row is **waived**, with the reason given, or **held**: it waits on a production
 change being decided with the maintainers, and closes when that change lands with its spec (the `V-` reference is to
 their private tracking). A row waived as unreachable also goes on its area's dead-code list for step d.
 
@@ -312,7 +322,7 @@ their private tracking). A row waived as unreachable also goes on its area's dea
 
 | # | Branch | What the client sees | Status |
 |---|---|---|---|
-| C1 | `query.lobby` missing or not JSON (`JSON.parse` of `Helpers.getSingleOrThrow`) | the handler throws before routing the socket; `handleSocketConnectionAsync` logs it | held (V-2) |
+| C1 | `query.lobby` missing, not JSON, or not the `{ lobbyId }` the client sends (`parseRequestedLobby`) | `connection_error: 'Connection error, please try again'`, then disconnect | covered (`SocketConnectionRouting`; V-2's fix, 2026-12-09) |
 | C2 | an anonymous socket presents a logged-in user's id | `connection_error`, then disconnect | covered (`AnonymousIdentity`) |
 | C3 | a logged-in socket finds an anonymous registration on its id | the impostor is evicted | covered (`AnonymousIdentity`) |
 | C4 | spectator, anonymous, while `allowAnonymousSpectators` is false | disconnect | covered (`SpectatorConnections`). On the wire it cannot be told apart from C5: with the gate on, no anonymous user can register to spectate |
@@ -322,7 +332,7 @@ their private tracking). A row waived as unreachable also goes on its area's dea
 | C8 | spectator admitted, including a second tab | the spectator's game state | covered (`SpectatorConnections`), including updates as the game goes on and the spectator's place in the players' lobby state |
 | C9 | mapped user whose role is not Player | disconnect | covered (`SocketConnectionRouting`: a registered spectator connecting as a player) |
 | C10 | mapped user whose lobby is gone | `connection_error: 'Lobby does not exist'` | covered (`SocketConnectionRouting`) |
-| C11 | mapped user whose lobby filled meanwhile (the `join-lobby` race) | `connection_error: 'Lobby is full'` | covered for what the joiner is told and that the seat is forgotten (`SocketConnectionRouting`); otherwise held (V-2) |
+| C11 | mapped user whose lobby filled meanwhile (the `join-lobby` race) | `connection_error: 'Lobby is full'`, then disconnect | covered (`SocketConnectionRouting`; the disconnect since V-2's fix, 2026-12-09) |
 | C12 | mapped user, `addLobbyUserAsync` throws | `connection_error: 'Error connecting to lobby'` | covered (`SocketConnectionRouting`) |
 | C13 | mapped user joins, reconnects or opens a second tab | `lobbystate`; the old socket is disconnected | covered in a lobby (`LobbyConnectionManagement`) and in a game (`InGameConnections`). A mapped user is taken back to their lobby even when the socket carries another lobby's link (`SocketConnectionRouting`) |
 | C14 | mapped user in a quick lobby, after a refresh | the requeue listener is registered again | covered (`QueueConnections`, the post-game requeue specs that refresh first) |
@@ -332,8 +342,10 @@ their private tracking). A row waived as unreachable also goes on its area's dea
 | C18 | link admitted | `lobbystate`, mapping set | covered (`LobbyConnectionManagement`, the private lobby) |
 | C19 | queued player connects, replacing any older socket | matchmaking runs | covered (`QueueConnections`) |
 | C20 | none of the above | `connection_error: 'Connection error, please try again'` | covered (`GameServerMatchmaking`, `QueueConnections`, `SocketIoDriftGuard`) |
-| C21 | an event the `Socket` wrapper (`server/socket.js`) handles itself rather than passing to the lobby | - | held (V-4) |
+| C21 | an event the `Socket` wrapper (`server/socket.js`) handles itself rather than passing to the lobby | none: since V-4's fix (2026-12-09) the wrapper handles no event of its own, and who a socket belongs to is settled by the handshake | covered (`SocketConnectionRouting`) |
 | C22 | spectator admitted between the games of a rematch | `lobbystate` | covered (`SpectatorConnections`; fixed in core's step d, finding #12). Whether a spectator should be admitted then at all is open finding #15 |
+| C23 | mapped user not yet seated, whose lobby has had a game since `join-lobby` gave them the seat | `connection_error: 'Lobby is not open to join'`, mapping removed, disconnect | covered (`SocketConnectionRouting`; V-36's fix, 2026-12-09) |
+| C24 | an error the branches above do not catch themselves (setting up a link's seat, for one) | `connection_error: 'Connection error, please try again'`, then disconnect | covered (`SocketConnectionRouting`; V-2's fix, 2026-12-09). The error is still logged at error level |
 
 The branch for a socket with no user is left out: the auth middleware never lets one through; core's step d kept it as a defensive check. A non-JSON `query.user`
 fails earlier, in that middleware, with `Authentication error` (covered, `SocketConnectionRouting`).
@@ -347,7 +359,7 @@ fails earlier, in that middleware, with `Authentication error` (covered, `Socket
 | D3 | abrupt drop, then a reconnect inside the grace window: the seat is kept | covered (`LobbyConnectionManagement` in a lobby; `QueueConnections` for the queue) |
 | D4 | abrupt drop in a live game: state re-sent on reconnect; grace expiry ends the game with `PlayerLeft` | covered (`InGameConnections`) |
 | D5 | queued player drops: removed after the 3 s grace unless reconnected | covered (`QueueConnections`) |
-| D6 | matched player drops during the countdown: `matchmakingFailed`, the opponent requeued, the 20 s penalty recorded | covered (`QueueConnections`, `QuickLobbyCountdown`) |
+| D6 | matched player drops during the countdown: `matchmakingFailed`, the opponent requeued, the 20 s penalty recorded | covered (`QueueConnections`, `QuickLobbyCountdown`), including a player who reconnected once during the countdown before dropping (since V-3's fix, 2026-12-09) |
 | D7 | a spectator leaves: removed, and the players' lobby state updated | covered (`SpectatorConnections`) |
 | D8 | a spectator drops: kept inside the 20 s grace window, removed after it | covered (`SpectatorConnections`, at the boundary) |
 
@@ -370,7 +382,7 @@ fails earlier, in that middleware, with `Authentication error` (covered, `Socket
 | # | Behaviour | Status |
 |---|---|---|
 | L1 | ownership: the creator owns the lobby, it passes to the remaining user, and the fallback in `addLobbyUserAsync` | covered for the creator and the hand-over (`LobbyLifecycle`). The fallback is waived: the server only drops an owner's lobby entry together with their seat, and dropping the seat hands ownership over, so no API sequence reaches it (kept as a defensive check in core's step d) |
-| L2 | the quick-lobby countdown: the text sequence, a start only when both players are connected, and `removeLobby` with a requeue when neither connects | covered for the sequence and for waiting until both are connected (`QuickLobbyCountdown`); the removal branch is held (V-3) |
+| L2 | the quick-lobby countdown: the text sequence, a start only when both players are connected, and, when a player is still not connected three ticks after it ends, their removal with the 20 s penalty and a requeue, told why, for the player who is | covered (`QuickLobbyCountdown`; the removal branch since V-3's fix, 2026-12-09) |
 | L3 | the `Lobby timed out` path after 5 users have left and 5 minutes have passed | covered (`LobbyLifecycle`) |
 | L4 | the inactivity kick (`inactiveDisconnect`, then a forced disconnect that the disconnect handler skips) and `resetActionTimer` | waived: nothing reaches the kick any more, and it is a dead feature to remove (the game-timer area's step d). `resetActionTimer` does not reach the action timer either, by design (open finding #11, decided 2026-11-08); the game-timer area's row T12 covers it |
 | L5 | shutdown with a grace timer pending, and with a live game's action timers, counted from a baseline | covered (`GameServerScheduling`) |
@@ -406,8 +418,8 @@ Connections, lobbies, the queue and matchmaking, spectators, and the test harnes
     `Lobby.addSpectator` and `addLobbyUserAsync`, `Lobby.setUserDisconnected`'s returns for a replaced socket,
     `Lobby.addSpectator`'s clearing of listeners a fresh socket never has, and `Lobby.handleMatchmakingDisconnect`'s early
     returns. Removing them would gain nothing and drop a safety net.
-  - *Still held:* rows C1, C11, L2 and C21 wait on security fixes, which are not part of this step; their specs go in when
-    those fixes land.
+  - *Held for security fixes,* which are not part of this step: rows C1, C11, L2 and C21. Their specs went in with those
+    fixes on 2026-12-09.
   - *The coverage run*, repeated: under *Refactor readiness*.
 - **c, still open:** smaller items outside the refactor's gate.
   - **HTTP smoke coverage — no dependencies.** `GET /api/health`, `/api/ongoing-games`, `/api/all-leaders`,
@@ -419,8 +431,8 @@ Connections, lobbies, the queue and matchmaking, spectators, and the test harnes
   - **Maintenance mode on `spectate-game`**, which is **not** gated (a product question: should it be?). `create-lobby`,
     `join-lobby`, `enter-queue`, `start-test-game` and `requeueUser` are covered (`RoleAuthorization`,
     `GameServerTestGameSetups`, `QuickLobbyCountdown`).
-  - **Discovery filtering.** The remaining `lobbiesWithOpenSeat` filters (quick lobbies, in-game lobbies) and the listing of
-    a lobby whose owner has not connected (Open finding #1; a `TODO` in `GameServerLobbyApi` marks the spec).
+  - **Discovery filtering.** The remaining `lobbiesWithOpenSeat` filters (quick lobbies, in-game lobbies). The listing of a
+    lobby whose owner has not connected is covered (`GameServerLobbyApi`) since open finding #1 was fixed on 2026-12-09.
   - **Lobby settings.** `updateSetting`'s `allowSpectators` (the owner only, private lobbies only, announced in the chat)
     and its effect on `spectate-game`. The `requestUndo` setting is the undo area's.
   - **Lobby name validation.** Profanity and length rejections in `create-lobby`. No spec currently asserts that a name is
@@ -429,8 +441,9 @@ Connections, lobbies, the queue and matchmaking, spectators, and the test harnes
   findings #14 (fixed) and #15 (for the best-of-three and rematch area), more dead code removed, the null-token guard in
   the token cleanup, specs for the parts of #6 and D1 that were not pinned, the moves that made `QueueConnections` and
   `TestScheduler` their own files, and fixes to this document, the spec headers and the harness's documentation.
-- **What remains:** the held rows (C1, C11, L2, C21), whose specs go in with their security fixes; the smaller step c items
-  above; and, when the refactor starts, the specs the fragility register lists.
+- **What remains:** the coverage run that confirms *Refactor readiness*, now that the held rows (C1, C11, L2, C21) are
+  covered (2026-12-09); the smaller step c items above; and, when the refactor starts, the specs the fragility register
+  lists.
 
 ### 2. Game timers — ✅ done
 
@@ -601,8 +614,8 @@ forceteki-client is covered by separate work: see decision 3.)
 **What the code does** (read on 2026-11-19, with a throwaway probe of the match configuration, since deleted):
 
 - *Socket events.* `Lobby` registers `lobby` and `game` for a player and `lobby` alone for a spectator; `GameServer` registers
-  `requeue` (quick lobbies) and `manualDisconnect`. The `Socket` wrapper (`server/socket.js`) also handles one event itself
-  (core's row C21, held: V-4). socket.io drops any other event.
+  `requeue` (quick lobbies) and `manualDisconnect`. The `Socket` wrapper (`server/socket.js`) also handled one event itself,
+  until V-4's fix (2026-12-09; core's row C21). socket.io drops any other event.
 - *The allowlists* (`Lobby`, `private static`, until step b moved them to `server/gamenode/SocketCommands.ts`): 14 lobby
   commands, 8 game commands, and `retransmitGameMessages` for a spectator. Since #3194 (merged 2026-11-24) a spectator's
   command is answered by its own method (`retransmitGameMessagesToSpectator`, which shows the log through
@@ -648,7 +661,8 @@ forceteki-client is covered by separate work: see decision 3.)
 **The local security documents** (read 2026-11-19, again 2026-11-30) touch this area: V-4, V-7, V-8, V-9, V-10, V-11, V-12,
 V-24, V-28, V-36, V-39, V-40 (found in step c) and V-41 (found in step e). The specs do not run a command where one of them
 applies, so those rows stay held until its fix ships. V-40 and V-7 were fixed in the undo area's step e, by the owner's
-decision. Tracked files cite them by number only.
+decision, and V-4, V-8, V-9, V-12, V-28, V-36 and V-41 on 2026-12-09, with their specs. Tracked files cite them by number
+only.
 
 **Definition of done.** Every row below is covered, waived with a reason, or held, and a coverage run over `Lobby`'s three
 dispatchers, `server/socket.js` and the `create-lobby` and `enter-queue` handlers finds no unlisted gap. Every row is
@@ -658,18 +672,18 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
 |---|---|---|
 | P1 | every allowlisted name is a method of `Lobby` or `Game`, so a rename cannot silently disable a command | ✅ covered (step b) |
 | P2 | one list of game commands: the captured states derive theirs from `GameCommand` (less chat) instead of keeping a copy | ✅ done (step b) |
-| P3 | each lobby command reaches its method and takes effect, in a state in which the client sends it | ✅ covered: in `protocol/SocketCommands`, or the spec its table names for that command; `reportScreenResolution` waived (it only writes a log line, which no client sees). Held where V-8, V-9 and V-10 apply |
+| P3 | each lobby command reaches its method and takes effect, in a state in which the client sends it | ✅ covered: in `protocol/SocketCommands`, or the spec its table names for that command; `reportScreenResolution` waived (it only writes a log line, which no client sees). The parts held for V-8 and V-9 are covered since their fixes (2026-12-09): the refusals in `protocol/CommandRejections` (P7), and `startGameAsync` accepting a quick rematch in `protocol/SocketCommands`. Held where V-10 applies |
 | P4 | each game command reaches the game and takes effect, in a state in which it is offered (since #3110 an action-window menu command is accepted only while its button is offered) | ✅ covered (step c; `toggleOptionSetting` since the undo area's step e). `cardClicked`, `concede` and `toggleOptionSetting` in `protocol/SocketCommands`; `chat`, `menuButton` and `rollbackToSnapshot` in the specs its table names; `perCardMenuButton` and `statefulPromptResults` by the engine's card specs, whose harness makes the same `Game` call `Lobby` makes with the client's arguments |
 | P5 | a spectator's `retransmitGameMessages` is answered, and every other lobby or game command from a spectator changes nothing | ✅ covered: the answer in `protocol/SocketCommands`, the rest in `protocol/CommandRejections`, which sends each lobby command as a player's client would, so that one let through would take effect |
 | P6 | a command a channel does not know changes nothing, on all three channels: the sender gets the rejection event (decision 2), nobody else is sent anything, and it is logged as a warning | ✅ covered (`protocol/CommandRejections`), including a command that is not a string. A spectator has no `game` channel, so socket.io drops a spectator's game command before any server code runs |
-| P7 | a command with arguments it cannot use, or sent by a player who may not send it, changes nothing: the sender gets the rejection event, and it is logged as a warning | ✅ covered (`protocol/CommandRejections`), with these exceptions (decided 2026-11-30): chat and typing from a player who may not chat are dropped with a warning and no event, as the client already disables chat for them (`ChatPermissions`); a refused report is answered with its own `bugReportResult` or `playerReportResult` (`LobbyReports`); the best-of-three commands' state checks are still `Contract` failures, for that area. Held: `rematch` and `startGameAsync` where V-8 and V-9 apply. An undo the game refuses is the undo area's (U15, in `undo/`), as is a setting changed during a game (U19: the undo setting in `undo/`, the spectators setting here). Since the undo area's step e, `rollbackToSnapshot`'s settings that the game cannot use (its U21) and `toggleOptionSetting`'s arguments are rows here, checked before the game reads them (`GameCommandArguments.ts`); an undo naming another player, or to an action or a bookmark, is in `undo/` |
+| P7 | a command with arguments it cannot use, or sent by a player who may not send it, changes nothing: the sender gets the rejection event, and it is logged as a warning | ✅ covered (`protocol/CommandRejections`), with these exceptions (decided 2026-11-30): chat and typing from a player who may not chat are dropped with a warning and no event, as the client already disables chat for them (`ChatPermissions`); a refused report is answered with its own `bugReportResult` or `playerReportResult` (`LobbyReports`); the best-of-three commands' state checks are still `Contract` failures, for that area. `requestRematch`, `rematch` and `startGameAsync` sent while a game is being played, or by a player who may not send them then, are covered since the fixes for V-8, V-9 and V-41 (2026-12-09). An undo the game refuses is the undo area's (U15, in `undo/`), as is a setting changed during a game (U19: the undo setting in `undo/`, the spectators setting here). Since the undo area's step e, `rollbackToSnapshot`'s settings that the game cannot use (its U21) and `toggleOptionSetting`'s arguments are rows here, checked before the game reads them (`GameCommandArguments.ts`); an undo naming another player, or to an action or a bookmark, is in `undo/` |
 | P8 | the socket events: `requeue` and `manualDisconnect` (core's specs), an event the server does not register | ✅ covered (core), apart from an event the server does not register: waived, since socket.io drops it before any server code runs (the server has no catch-all listener), so a spec could only show that the fake socket does the same |
 | P9 | the client contract: a change on one side that the other relies on fails CI | not this area's: covered by separate work on the captured states (decision 3) |
 | P10 | each field `create-lobby` and `enter-queue` take is checked: `format`, `cardPool`, `gamesToWinMode`, the preference and the lobby name, with a 400 naming the field | ✅ covered (`protocol/MatchConfiguration`; the preference in `GameServerMatchmaking`). `enter-queue`'s `gamesToWinMode` is checked by its table of queues, whose 400 names no one field |
 | P11 | the legal combinations, as the server's own table has them (decision 1): one spec per legal and illegal combination on each route | ✅ covered (`protocol/MatchConfiguration`, against decision 1's tables written out in the spec: every queue and lobby they list, and every other combination of format, card pool and best-of mode refused by each route); Faux Suns lobbies, which also need their feature flag, in `FeatureFlags` |
 | P12 | `resetActionTimer` is gone: the game channel treats it as any unknown command | ✅ done (step d; `protocol/CommandRejections`) |
-| P13 | the wrapper's own event | held (V-4; core's row C21) |
-| P14 | held for two security items | held (V-12, V-28) |
+| P13 | the wrapper's own event | ✅ covered (2026-12-09, V-4's fix: the wrapper handles no event of its own; `SocketConnectionRouting`, core's row C21) |
+| P14 | the most characters a chat message may have (1,000, `maxChatMessageLength`), in the lobby and in a game, and the most commands a participant may send (100 within 10 s, `Lobby.CommandLimit`; past it the sender is told once, until a command of theirs is taken again) | ✅ covered (2026-12-09, the fixes for V-12 and V-28; `protocol/CommandRejections`) |
 | P15 | a game command, or a request for the game log, sent while the lobby has no game changes nothing, and the sender gets the rejection event (`noGame`, decided 2026-11-30) | ✅ covered (`protocol/CommandRejections`). `reportScreenResolution` with no game is the exception: it answers a request made at a game's start, so it is dropped silently (decided 2026-11-30) |
 
 **Decisions for the owner** (step a):
@@ -756,7 +770,7 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
     - *dead code* for step d: `enter-queue`'s answer when `enterQueue` fails, since it always returns true;
     - *other areas':* `requestRematch` and `rematch` for best-of-three sets, a quick lobby's rematch and the conversion
       to best of three (the best-of-three and rematch area); a deck that cannot be resolved on either route (decks);
-    - *held:* the wrapper's own event in `server/socket.js` (P13, V-4);
+    - *held:* the wrapper's own event in `server/socket.js` (P13, V-4; removed with V-4's fix on 2026-12-09);
     - *waived:* defensive returns and catches (an event from a socket with no user, a spectator command that throws, a
       ready status from a user not in the lobby, the unknown-mode `Contract.fail`s after an enum check, `enter-queue`'s
       catch), logging (the slow-command logs, the socket error logs), and `reportScreenResolution`'s two early returns,
@@ -787,7 +801,8 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
     none in a public or a private game, because a spectator is sent no lobby state during a game.
   - *Raised:* V-41, held privately.
   - *Follow-up:* Limited with the next set's pool (decision 1), done 2026-12-01 on its own branch.
-- **What remains:** the held rows (P3, P7, P13 and P14). P4's held command was covered in the undo area's step e.
+- **What remains:** the row held for V-10 (P3). P4's held command was covered in the undo area's step e; P13 and P14, and
+  the parts of P3 and P7 held for V-8, V-9 and V-41, on 2026-12-09 with those fixes.
 - **Not this area's:** what each HTTP route does (its own area), the prompts' own argument checks and undo (area 4).
 
 ### 4. Undo in live games — ✅ done
@@ -1271,8 +1286,8 @@ list exists so none is mistaken for a stable contract when the refactor starts.
 | `AccountResolution`: read counts on `getUserIdByOAuthAsync` and `getUserProfileAsync` | Asserts how often the database is read, which is the profile cache's design (one read of each across requests and sockets; one reload after a save) | change with the cache design; what each request sees is asserted separately |
 | `CredentialVerification`: the lost-race stub on `saveOAuthLinkAsync` | Simulates another process winning by writing the link inside the stub; depends on the OAuth link being the conditional write and coming last | rewrite if account creation's write order or its conflict signal changes |
 | `CredentialVerification`: *makes a single account when asked more than once at the same time* | Holds `saveUserProfileAsync` and spies `getUserFactory().createUserFromTokenAsync` to see the requests arrive; depends on the profile being written before the link and on creation going through that method | rewrite against whatever owns account creation |
-| `SocketConnectionRouting`: `spyOn(Lobby.prototype, 'addLobbyUserAsync').and.rejectWith(...)` | Forces a seat set-up failure (checklist row C12); depends on `onConnectionAsync` seating a mapped user through that method | rewrite against whatever replaces `Lobby` set-up |
-| `LobbyLifecycle`, `GameServerTestGameSetups`, `GameServerMatchmaking`: reads of `testLobbies`, `lobbyCount`, `testLobbyFor` and `getUserLobbyId` | Check that the server let a closed lobby go, or find the lobbies `start-test-game` made, through the server's own lobby map (see the *Inspection surface* decision) | re-wire `TestGameServer`'s accessors to whatever holds lobbies after the refactor |
+| `SocketConnectionRouting`: `spyOn(Lobby.prototype, 'addLobbyUserAsync').and.rejectWith(...)` (×2) | Forces a seat set-up failure (checklist rows C12 and C24); depends on `onConnectionAsync` seating a mapped user, and one who came by a link, through that method | rewrite against whatever replaces `Lobby` set-up |
+| `LobbyLifecycle`, `GameServerTestGameSetups`, `GameServerMatchmaking`, `GameServerLobbyApi` (the owner who does not connect): reads of `testLobbies`, `lobbyCount`, `testLobbyFor` and `getUserLobbyId` | Check that the server let a closed lobby go, or find the lobbies `start-test-game` made, through the server's own lobby map (see the *Inspection surface* decision) | re-wire `TestGameServer`'s accessors to whatever holds lobbies after the refactor |
 | `GameServerScheduling`: `spyOn(harness.server.swuStatsHandler, 'isTokenValid').and.throwError(...)` | Forces the hourly token cleanup to fail, to show the scheduler reports it; depends on the cleanup calling the handler's `isTokenValid` | rewrite if the token cleanup moves |
 | `QueueHandler` (unit spec) | Drives `QueueHandler`'s own methods (`addPlayer`, `findPlayer`, `getNextMatchPair`, `getNextMatchAvailableAt`) directly, and spies the raw socket's `emit` to make a heartbeat fail | rewrite against whatever replaces the queue; the server-level behaviour is in `GameServerMatchmaking` and `QueueConnections` |
 | `GameServerMatchmaking` (*absolute retry scheduling*) and `GameServerScheduling` (the grace-timer shutdown check): exact `pendingTaskCount` deltas | Asserts how many timers the server keeps (one retry task, one announcement task, one grace timer), not only that shutdown leaves none | change with the timer design; the shutdown checks count from a baseline |
@@ -1351,11 +1366,6 @@ Behaviours found while building the suite that are still open. Open items are **
 re-verified against `main` on 2026-11-01 (by re-reading the code paths); #10 was added on 2026-11-05, #11 and #12 on 2026-11-06, and #13 to #15 on 2026-11-06 (#13 and #14 were fixed the same day); #16 and #17 on 2026-11-08, and #18 to #21 on 2026-11-09 (#19
 and #20 were fixed the same day); #22 on 2026-11-30; #23 on 2026-12-07; #24 on 2026-12-08. #3 was re-verified on 2026-11-30.
 
-1. **Lobby listing and cleanup around an owner who has not connected — open, needs a fix.** What `lobbiesWithOpenSeat()`
-   and `hasConnectedPlayer()` treat as a connected player needs correcting for a lobby whose owner has not connected a
-   socket. **Not fixed**, and no spec asserts the current behaviour: a `TODO` in `GameServerLobbyApi` marks the spec to add
-   once it is.
-
 10. **A lost account-creation race leaves the losing request's profile behind — open, new (2026-11-05).** When two
     processes create an account for one identity at the same moment, the one whose conditional OAuth-link write fails
     switches to the winner's account and deletes its own username link, but the profile it wrote stays in the profile
@@ -1369,7 +1379,9 @@ and #20 were fixed the same day); #22 on 2026-11-30; #23 on 2026-12-07; #24 on 2
     still counts as having a game running: it is left off the open-seat list, a link to it is refused, and a spectator can be
     registered and admitted (who is then sent `gameOngoing: false`). Whether that is the meaning wanted is for the
     best-of-three and rematch area's step a. Checklist rows C6 and C22 depend on it, and the fragility register lists them.
-    Found by the independent review of core.
+    Found by the independent review of core. Since 2026-12-09 `join-lobby`, and the socket of a player it seated, are
+    refused for such a lobby too (row C23): the open-seat list and both checks share `Lobby.isOpenToJoinRequests`, so a
+    change of meaning moves all three, and `GameServerLobbyApi`'s spec of a lobby between games with it.
 
 21. **An undo past the end of a game leaves it marked finished — open, new (2026-11-09).** `Game.finishedAt` is a plain
     field that `endGame` sets and a rollback does not restore, so after an undo past the end a game that goes on still
