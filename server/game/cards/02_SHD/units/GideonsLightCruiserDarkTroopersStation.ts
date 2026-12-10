@@ -4,6 +4,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { Aspect, PlayType, RelativePlayer, WildcardCardType, ZoneName } from '../../../core/Constants';
 import { CostAdjustType } from '../../../core/cost/CostAdjuster';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class GideonsLightCruiserDarkTroopersStation extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -13,7 +14,7 @@ export default class GideonsLightCruiserDarkTroopersStation extends NonLeaderUni
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addWhenPlayedAbility({
             title: `If you control Moff Gideon, play a ${TextHelper.Villainy} unit that costs 3 or less from your hand or discard pile for free.`,
             targetResolver: {
@@ -23,7 +24,7 @@ export default class GideonsLightCruiserDarkTroopersStation extends NonLeaderUni
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => context.player.controlsLeaderUnitOrUpgradeWithTitle('Moff Gideon'),
                     onTrue: AbilityHelper.immediateEffects.playCard((context) => ({
-                        playType: context.target.zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
+                        playType: cardStates.getCurrentProperties(context.target).asSameCopy().zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
                         playAsType: WildcardCardType.Unit,
                         adjustCost: { costAdjustType: CostAdjustType.Free }
                     })),

@@ -1,6 +1,7 @@
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class Traitorous extends UpgradeCard {
     protected override getImplementationId() {
@@ -10,7 +11,7 @@ export default class Traitorous extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Take control of attached unit',
             when: {
@@ -20,7 +21,7 @@ export default class Traitorous extends UpgradeCard {
             },
             immediateEffect: AbilityHelper.immediateEffects.takeControlOfUnit((context) => ({
                 target: context.event.parentCard,
-                newController: context.source.controller
+                newController: cardStates.getLastKnownProperties(context.source).controller
             }))
         });
 

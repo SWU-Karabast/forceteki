@@ -4,6 +4,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { RelativePlayer, TargetMode, WildcardCardType, ZoneName } from '../../../core/Constants';
 import { CostAdjustType } from '../../../core/cost/CostAdjuster';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class FennRauProtectorOfConcordDawn extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -13,7 +14,7 @@ export default class FennRauProtectorOfConcordDawn extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addWhenPlayedAbility({
             title: `Play an upgrade from your hand. It costs ${TextHelper.resource(2)} less`,
             optional: true,
@@ -34,7 +35,7 @@ export default class FennRauProtectorOfConcordDawn extends NonLeaderUnitCard {
                 onCardPlayed: (event, context) =>
                     event.player === context.player &&
                     event.attachTarget === context.source &&
-                    event.card.isUpgrade()
+                    cardStates.getLastKnownProperties(event.card).isUpgrade()
             },
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,

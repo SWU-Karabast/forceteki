@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { KeywordName, RelativePlayer, WildcardCardType } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class GeneralRieekanDefensiveStrategist extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class GeneralRieekanDefensiveStrategist extends NonLeaderUnitCard
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: `Choose a friendly unit. If it has ${TextHelper.Sentinel}, give an Experience token to it. Otherwise, it gains ${TextHelper.Sentinel} for this phase`,
             when: {
@@ -23,7 +24,10 @@ export default class GeneralRieekanDefensiveStrategist extends NonLeaderUnitCard
                 cardTypeFilter: WildcardCardType.Unit,
                 controller: RelativePlayer.Self,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: (context) => context.target.isUnit() && context.target.hasSomeKeyword(KeywordName.Sentinel),
+                    condition: (context) => {
+                        const lastKnownTarget = cardStates.getLastKnownProperties(context.target);
+                        return lastKnownTarget.isUnit() && lastKnownTarget.hasSomeKeyword(KeywordName.Sentinel);
+                    },
                     onTrue: AbilityHelper.immediateEffects.giveExperience(),
                     onFalse: AbilityHelper.immediateEffects.forThisPhaseCardEffect({
                         effect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Sentinel)

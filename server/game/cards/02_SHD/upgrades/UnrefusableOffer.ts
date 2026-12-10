@@ -4,6 +4,9 @@ import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { KeywordName, PhaseName, PlayType, WildcardCardType, ZoneName } from '../../../core/Constants';
 import { CostAdjustType } from '../../../core/cost/CostAdjuster';
 
+// LKI migration, temporary: this card creates a delayed effect, which runs in a later action (SC-20), so the
+// codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand
+// (long-term-project-docs/lki-migration-guide.md, "Files the codemod skips").
 export default class UnrefusableOffer extends UpgradeCard {
     protected override getImplementationId() {
         return {

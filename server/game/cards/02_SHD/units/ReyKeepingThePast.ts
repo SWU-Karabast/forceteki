@@ -3,6 +3,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import { Aspect, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class ReyKeepingThePast extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class ReyKeepingThePast extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addIgnoreSpecificAspectPenaltyAbility({
             title: `While playing this unit, ignore her ${TextHelper.Heroism} aspect penalty if you control Kylo Ren`,
             ignoredAspect: Aspect.Heroism,
@@ -28,7 +29,7 @@ export default class ReyKeepingThePast extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.heal({ amount: 2 }),
                     AbilityHelper.immediateEffects.conditional({
-                        condition: (context) => context.target.aspects.includes(Aspect.Heroism),
+                        condition: (context) => cardStates.getLastKnownProperties(context.target).aspects.includes(Aspect.Heroism),
                         onFalse: AbilityHelper.immediateEffects.giveShield()
                     })
                 ])

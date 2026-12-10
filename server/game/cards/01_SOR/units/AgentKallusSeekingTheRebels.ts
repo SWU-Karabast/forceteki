@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { EnumHelpers } from '../../../core/utils/EnumHelpers.js';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class AgentKallusSeekingTheRebels extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -11,14 +12,14 @@ export default class AgentKallusSeekingTheRebels extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Draw a card',
             optional: true,
             when: {
                 onCardDefeated: (event, context) =>
                     EnumHelpers.isUnit(event.lastKnownInformation.type) &&
-                    event.card.unique &&
+                    cardStates.getLastKnownProperties(event.card).unique &&
                     event.card !== context.source
             },
             immediateEffect: AbilityHelper.immediateEffects.draw(),

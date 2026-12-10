@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { RelativePlayer, Trait, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class PreVizslaPowerHungry extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class PreVizslaPowerHungry extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: `Pay the cost of an upgrade attached to another non-${TextHelper.Trait.Vehicle} unit`,
             when: {
@@ -26,27 +27,30 @@ export default class PreVizslaPowerHungry extends NonLeaderUnitCard {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 cardCondition: (card, context) =>
                     card.isUpgrade() &&
-                    card.parentCard.isUnit() &&
+                    cardStates.getLastKnownProperties(card.parentCard).isUnit() &&
                     card.parentCard !== context.source &&
-                    !card.parentCard.hasSomeTrait(Trait.Vehicle),
+                    !cardStates.getLastKnownProperties(card.parentCard).hasSomeTrait(Trait.Vehicle),
                 immediateEffect: AbilityHelper.immediateEffects.payCardPrintedCost((context) => ({
                     player: context.player,
                 }))
             },
-            ifYouDo: (ifYouDoContext) => ({
-                title: ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player)
-                    ? `Take control of ${ifYouDoContext.target.title} and attach it to this unit`
-                    : `Defeat ${ifYouDoContext.target.title}`,
-                immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: () => ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player),
-                    onTrue: AbilityHelper.immediateEffects.attachUpgrade({
-                        newController: RelativePlayer.Self,
-                        upgrade: ifYouDoContext.target,
-                        target: ifYouDoContext.source,
-                    }),
-                    onFalse: AbilityHelper.immediateEffects.defeat({ target: ifYouDoContext.target }),
-                })
-            }),
+            ifYouDo: (ifYouDoContext) => {
+                const lastKnownTarget = cardStates.getLastKnownProperties(ifYouDoContext.target);
+                return {
+                    title: ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player)
+                        ? `Take control of ${lastKnownTarget.title} and attach it to this unit`
+                        : `Defeat ${lastKnownTarget.title}`,
+                    immediateEffect: AbilityHelper.immediateEffects.conditional({
+                        condition: () => ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player),
+                        onTrue: AbilityHelper.immediateEffects.attachUpgrade({
+                            newController: RelativePlayer.Self,
+                            upgrade: ifYouDoContext.target,
+                            target: ifYouDoContext.source,
+                        }),
+                        onFalse: AbilityHelper.immediateEffects.defeat({ target: ifYouDoContext.target }),
+                    })
+                };
+            },
         });
     }
 }

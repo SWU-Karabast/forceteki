@@ -4,6 +4,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import type { StateWatcherRegistrar } from '../../../core/stateWatcher/StateWatcherRegistrar';
 import type { CardsEnteredPlayThisPhaseWatcher } from '../../../stateWatchers/CardsEnteredPlayThisPhaseWatcher';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class BobaFettDisintegrator extends NonLeaderUnitCard {
     // initiate watcher record
@@ -21,26 +22,30 @@ export default class BobaFettDisintegrator extends NonLeaderUnitCard {
         this.cardsEnteredPlayThisPhaseWatcher = AbilityHelper.stateWatchers.cardsEnteredPlayThisPhase();
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addOnAttackAbility({
             title: 'If this unit is attacking an exhausted unit that didn\'t enter play this round, deal 3 damage to the defender.',
-            immediateEffect: AbilityHelper.immediateEffects.conditional((attackContext) => ({
+            immediateEffect: AbilityHelper.immediateEffects.conditional((attackContext) => {
+                const currentSource = cardStates.getCurrentProperties(attackContext.source);
+                return {
                 // check if target card was played this turn and if it is a unit and exhausted
-                condition: () => this.checkBobaCondition(attackContext.source.activeAttack?.getSingleTarget()),
-                onTrue: AbilityHelper.immediateEffects.damage({ target: attackContext.source.activeAttack?.getSingleTarget(), amount: 3 }),
-            })),
+                    condition: () => this.checkBobaCondition(currentSource.asUnit().activeAttack?.getSingleTarget(), cardStates),
+                    onTrue: AbilityHelper.immediateEffects.damage({ target: currentSource.asUnit().activeAttack?.getSingleTarget(), amount: 3 }),
+                };
+            }),
         });
     }
 
-    private checkBobaCondition(defender: IAttackableCard): boolean {
-        if (defender.isBase()) {
+    private checkBobaCondition(defender: IAttackableCard, cardStates: ICardStateGetter): boolean {
+        const lastKnownDefender = cardStates.getLastKnownProperties(defender);
+        if (lastKnownDefender.isBase()) {
             return false;
         }
-        if (!defender.exhausted) {
+        if (!lastKnownDefender.asUnit().asInPlay().exhausted) {
             return false;
         }
         if (this.cardsEnteredPlayThisPhaseWatcher.getCardsEnteredPlay((playedCardEntry) =>
-            playedCardEntry.playedBy === defender.owner && defender === playedCardEntry.card).length > 0) {
+            playedCardEntry.playedBy === lastKnownDefender.owner && defender === playedCardEntry.card).length > 0) {
             return false;
         }
         return true;

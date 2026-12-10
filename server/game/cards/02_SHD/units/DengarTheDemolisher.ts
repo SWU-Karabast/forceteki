@@ -1,6 +1,7 @@
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class DengarTheDemolisher extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -10,13 +11,13 @@ export default class DengarTheDemolisher extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Deal 1 damage to the upgraded unit',
             when: {
                 onCardPlayed: (event, context) =>
                     event.player === context.player &&
-                    event.card.isUpgrade() &&
+                    cardStates.getLastKnownProperties(event.card).isUpgrade() &&
                     event.attachTarget?.isUnit(),
             },
             limit: AbilityHelper.limit.unlimited(),

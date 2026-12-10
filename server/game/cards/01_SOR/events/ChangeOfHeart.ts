@@ -3,6 +3,9 @@ import { EventCard } from '../../../core/card/EventCard';
 import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { PhaseName, WildcardCardType } from '../../../core/Constants';
 
+// LKI migration, temporary: this card creates a delayed effect, which runs in a later action (SC-20), so the
+// codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand
+// (long-term-project-docs/lki-migration-guide.md, "Files the codemod skips").
 export default class ChangeOfHeart extends EventCard {
     protected override getImplementationId() {
         return {

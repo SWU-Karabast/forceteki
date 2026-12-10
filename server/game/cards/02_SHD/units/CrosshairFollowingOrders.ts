@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { ZoneName, RelativePlayer } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class CrosshairFollowingOrders extends NonLeaderUnitCard {
     protected override getImplementationId () {
@@ -11,7 +12,7 @@ export default class CrosshairFollowingOrders extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addActionAbility({
             title: 'Get +1/+0 for this phase',
             cost: AbilityHelper.costs.abilityActivationResourceCost(2),
@@ -27,7 +28,8 @@ export default class CrosshairFollowingOrders extends NonLeaderUnitCard {
                 controller: RelativePlayer.Opponent,
                 zoneFilter: ZoneName.GroundArena,
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
-                    amount: context.source.getPower(),
+                    amount: cardStates.getLastKnownProperties(context.source).asUnit()
+                        .asInPlay().power,
                     source: context.source,
                 }))
             }

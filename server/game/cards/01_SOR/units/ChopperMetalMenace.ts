@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { KeywordName, Trait } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class ChopperMetalMenace extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,18 +13,18 @@ export default class ChopperMetalMenace extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addOnAttackAbility({
             title: 'Discard a card from the defending player\'s deck. If the card is an event, exhaust a resource that player controls.',
             immediateEffect: AbilityHelper.immediateEffects.sequential([
                 AbilityHelper.immediateEffects.discardFromDeck((context) => ({
                     amount: 1,
-                    target: context.source.activeAttack.getDefendingPlayer(),
+                    target: cardStates.getCurrentProperties(context.source).asUnit().activeAttack.getDefendingPlayer(),
                 })),
                 AbilityHelper.immediateEffects.conditional((context) => ({
                     // There will be one event for the discard system overall plus one per card, so we need to ensure at least two exist
                     condition: context.events.length < 2 ? false : context.events[0].card.isEvent(),
-                    onTrue: AbilityHelper.immediateEffects.exhaustResources({ amount: 1, target: context.source.activeAttack.getDefendingPlayer() }),
+                    onTrue: AbilityHelper.immediateEffects.exhaustResources({ amount: 1, target: cardStates.getCurrentProperties(context.source).asUnit().activeAttack.getDefendingPlayer() }),
                 }))
             ])
         });

@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { ILeaderUnitAbilityRegistrar, ILeaderUnitLeaderSideAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { WildcardCardType } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class FinnThisIsARescue extends LeaderUnitCard {
     protected override getImplementationId () {
@@ -11,7 +12,7 @@ export default class FinnThisIsARescue extends LeaderUnitCard {
         };
     }
 
-    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addActionAbility({
             title: 'Defeat a friendly upgrade on a unit. If you do, give a Shield token to that unit',
             cost: AbilityHelper.costs.exhaustSelf(),
@@ -19,7 +20,7 @@ export default class FinnThisIsARescue extends LeaderUnitCard {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 cardCondition: (card, context) =>
                     card.isUpgrade() &&
-                    card.parentCard.isUnit() &&
+                    cardStates.getLastKnownProperties(card.parentCard).isUnit() &&
                     card.controller === context.player,
                 immediateEffect: AbilityHelper.immediateEffects.defeat(),
             },
@@ -32,7 +33,7 @@ export default class FinnThisIsARescue extends LeaderUnitCard {
         });
     }
 
-    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addOnAttackAbility({
             title: 'Defeat a friendly upgrade on a unit. If you do, give a Shield token to that unit',
             optional: true,
@@ -40,7 +41,7 @@ export default class FinnThisIsARescue extends LeaderUnitCard {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 cardCondition: (card, context) =>
                     card.isUpgrade() &&
-                    card.parentCard.isUnit() &&
+                    cardStates.getLastKnownProperties(card.parentCard).isUnit() &&
                     card.controller === context.player,
                 immediateEffect: AbilityHelper.immediateEffects.defeat(),
             },

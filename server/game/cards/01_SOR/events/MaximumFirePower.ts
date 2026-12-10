@@ -3,6 +3,7 @@ import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrat
 import { RelativePlayer, Trait, WildcardCardType, WildcardZoneName } from '../../../core/Constants';
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class MaximumFirePower extends EventCard {
     protected override getImplementationId () {
@@ -12,7 +13,7 @@ export default class MaximumFirePower extends EventCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.setEventAbility({
             title: `A friendly ${TextHelper.Trait.Imperial} unit deals damage equal to its power to a unit.`,
             targetResolvers: {
@@ -42,7 +43,8 @@ export default class MaximumFirePower extends EventCard {
                     cardCondition: (card) => card.hasSomeTrait(Trait.Imperial) && card !== thenContext.targets.firstImperial,
                     immediateEffect: AbilityHelper.immediateEffects.damage((damageContext) => ({
                         target: thenContext.targets.damageTarget,
-                        amount: damageContext.target.getPower(),
+                        amount: cardStates.getLastKnownProperties(damageContext.target).asUnit()
+                            .asInPlay().power,
                         source: damageContext.target,
                     })),
                 }

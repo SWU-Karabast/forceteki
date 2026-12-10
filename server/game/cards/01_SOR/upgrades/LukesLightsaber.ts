@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { Trait } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class LukesLightsaber extends UpgradeCard {
     protected override getImplementationId() {
@@ -11,18 +12,22 @@ export default class LukesLightsaber extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.setAttachCondition((context) => !context.attachTarget.hasSomeTrait(Trait.Vehicle));
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+        registrar.setAttachCondition((context) => !cardStates.getLastKnownProperties(context.attachTarget).hasSomeTrait(Trait.Vehicle));
 
         registrar.addWhenPlayedAbility({
             title: 'Heal all damage from Luke and give him a shield token',
-            immediateEffect: AbilityHelper.immediateEffects.conditional((context) => ({
-                target: context.source.isAttached() ? context.source.parentCard : null,
-                condition: context.source.isAttached() && context.source.parentCard.title === 'Luke Skywalker',
-                onTrue: AbilityHelper.immediateEffects.simultaneous([
-                    AbilityHelper.immediateEffects.heal({ amount: context.source.isAttached() ? context.source.parentUnit.damage : 0 }),
-                    AbilityHelper.immediateEffects.giveShield()]),
-            }))
+            immediateEffect: AbilityHelper.immediateEffects.conditional((context) => {
+                const currentSource = cardStates.getCurrentProperties(context.source);
+                return {
+                    target: currentSource.isAttached() ? context.source.parentCard : null,
+                    condition: currentSource.isAttached() && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker',
+                    onTrue: AbilityHelper.immediateEffects.simultaneous([
+                        AbilityHelper.immediateEffects.heal({ amount: currentSource.isAttached() ? cardStates.getLastKnownProperties(context.source.parentUnit).asUnit()
+                            .asInPlay().damage : 0 }),
+                        AbilityHelper.immediateEffects.giveShield()]),
+                };
+            })
         });
     }
 }

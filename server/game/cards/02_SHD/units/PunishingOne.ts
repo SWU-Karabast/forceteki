@@ -1,6 +1,7 @@
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class PunishingOne extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -10,15 +11,17 @@ export default class PunishingOne extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Ready this unit',
             when: {
-                onCardDefeated: (event, context) =>
-                    event.card.isUnit() &&
-                    event.card.isInPlay() &&
-                    event.card.isUpgraded() &&
-                    event.card.controller !== context.player,
+                onCardDefeated: (event, context) => {
+                    const lastKnownEventCard = cardStates.getLastKnownProperties(event.card);
+                    return lastKnownEventCard.isUnit() &&
+                      lastKnownEventCard.wasInPlay() &&
+                      lastKnownEventCard.isUpgraded() &&
+                      lastKnownEventCard.controller !== context.player;
+                },
             },
             optional: true,
             immediateEffect: AbilityHelper.immediateEffects.ready(),

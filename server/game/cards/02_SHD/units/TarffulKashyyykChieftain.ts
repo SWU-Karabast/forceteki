@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { DamageType, RelativePlayer, Trait, WildcardCardType, ZoneName } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class TarffulKashyyykChieftain extends NonLeaderUnitCard {
     protected override getImplementationId () {
@@ -11,15 +12,15 @@ export default class TarffulKashyyykChieftain extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'That unit deals that much damage to an enemy ground unit',
             when: {
                 onDamageDealt: (event, context) =>
                     event.type === DamageType.Combat &&
                     !event.willDefeat &&
-                    event.card.hasSomeTrait(Trait.Wookiee) &&
-                    event.card.controller === context.player
+                    cardStates.getLastKnownProperties(event.card).hasSomeTrait(Trait.Wookiee) &&
+                    cardStates.getLastKnownProperties(event.card).controller === context.player
             },
             targetResolver: {
                 controller: RelativePlayer.Opponent,

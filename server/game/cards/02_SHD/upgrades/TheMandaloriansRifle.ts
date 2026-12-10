@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { RelativePlayer, Trait } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class TheMandaloriansRifle extends UpgradeCard {
     protected override getImplementationId() {
@@ -11,10 +12,12 @@ export default class TheMandaloriansRifle extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.setAttachCondition((context) =>
-            !context.attachTarget.hasSomeTrait(Trait.Vehicle) &&
-            context.attachTarget.controller === context.controllingPlayer
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+        registrar.setAttachCondition((context) => {
+            const lastKnownAttachTarget = cardStates.getLastKnownProperties(context.attachTarget);
+            return !lastKnownAttachTarget.hasSomeTrait(Trait.Vehicle) &&
+              lastKnownAttachTarget.controller === context.controllingPlayer;
+        }
         );
 
         registrar.addWhenPlayedAbility({
@@ -23,7 +26,10 @@ export default class TheMandaloriansRifle extends UpgradeCard {
                 controller: RelativePlayer.Opponent,
                 cardCondition: (card) => card.isUnit() && card.exhausted,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: (context) => context.source.isAttached() && context.source.parentCard.title === 'The Mandalorian',
+                    condition: (context) => {
+                        const lastKnownSource = cardStates.getLastKnownProperties(context.source);
+                        return lastKnownSource.wasInPlay() && cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title === 'The Mandalorian';
+                    },
                     onTrue: AbilityHelper.immediateEffects.capture((context) => ({
                         captor: context.source.parentUnit
                     }))

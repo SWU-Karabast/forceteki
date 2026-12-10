@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { ILeaderUnitAbilityRegistrar, ILeaderUnitLeaderSideAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { CardType, RelativePlayer, WildcardCardType } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class BobaFettDaimyo extends LeaderUnitCard {
     protected override getImplementationId() {
@@ -11,13 +12,13 @@ export default class BobaFettDaimyo extends LeaderUnitCard {
         };
     }
 
-    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Exhaust this leader to give a friendly unit +1/+0 for this phase',
             optional: true,
             when: {
                 onCardPlayed: (event, context) =>
-                    event.cardTypeWhenInPlay === CardType.BasicUnit && event.player === context.player && event.card.keywords.length > 0
+                    event.cardTypeWhenInPlay === CardType.BasicUnit && event.player === context.player && cardStates.getLastKnownProperties(event.card).keywords.length > 0
             },
             immediateEffect: AbilityHelper.immediateEffects.exhaust(),
             ifYouDo: {
