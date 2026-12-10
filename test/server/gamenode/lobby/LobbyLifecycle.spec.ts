@@ -142,14 +142,25 @@ describe('Lobby lifecycle', function () {
                         .toBeFalse();
                 });
 
+                /** How many games `/api/ongoing-games` counts as under way, listed for spectating or not. */
+                async function gamesCountedAsync(harness: ServerTestHarness): Promise<number> {
+                    const response = await harness.api.get('/api/ongoing-games');
+                    return response.body.numberOfOngoingGames;
+                }
+
                 it('is removed when its players left the result screen open after the game ended', async function () {
                     const { harness } = contextRef;
                     const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
                     await owner.concedeAsync();
+                    // an ended game can't be spectated, so it is off the list, but it is counted until it is removed
+                    const spectatableAfterTheEnd = await isSpectatableAsync(harness, lobbyId);
+                    const countedAfterTheEnd = await gamesCountedAsync(harness);
 
                     await harness.clock.advanceAsync(120 * oneMinuteMs);
 
-                    expect(await isSpectatableAsync(harness, lobbyId)).toBeFalse();
+                    expect(spectatableAfterTheEnd).toBeFalse();
+                    expect(countedAfterTheEnd).toBe(1);
+                    expect(await gamesCountedAsync(harness)).toBe(0);
                     expect(guest.connectionErrors).toEqual([closedMessage]);
                     expect(harness.server.testLobbies.has(lobbyId)).withContext('the server no longer holds it')
                         .toBeFalse();

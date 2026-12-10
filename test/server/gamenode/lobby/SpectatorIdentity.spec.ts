@@ -1,6 +1,6 @@
 import { RematchMode } from '../../../../server/game/core/Constants';
-import type { ISerializedMessage } from '../../../../server/game/Interfaces';
 import { LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
+import { SpectatorRedactedContent } from '../../../../server/gamenode/SpectatorView';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -17,11 +17,16 @@ const bob: ITestClientOptions = { authenticated: true, username: 'Bob' };
 const wyvernquill: ITestClientOptions = { authenticated: true, username: 'Wyvernquill' };
 const marrowpike: ITestClientOptions = { authenticated: true, username: 'Marrowpike' };
 
+// chat that appears nowhere else in a game either, for the same specs
+const openingWords = 'thornwick gambit';
+const replyWords = 'cobblemere reply';
+
 /**
- * A spectator is shown the players by seat ("Player 1", "Player 2"), never by name or account: everything the server
- * sends a spectator goes through `SpectatorView`. Every line of the game log that names a player must name them as a
- * part (`IChatEntry.playerIds`) for that to work, since a username written into the text of a line cannot be
- * swapped. The lobby chat names the players the same way, though a spectator is never sent it.
+ * A spectator is shown the players by seat ("Player 1", "Player 2"), never by name or account, and is never shown what
+ * the players say to each other: everything the server sends a spectator goes through `SpectatorView`. Every line of
+ * the game log that names a player must name them as a part (`IChatEntry.playerIds`) for that to work, since a username
+ * written into the text of a line cannot be swapped. The lobby chat names the players the same way, though a spectator
+ * is never sent it.
  */
 describe('Spectator identity', function () {
     /** A logged-in spectator, connected to the game in `lobbyId`. */
@@ -115,6 +120,44 @@ describe('Spectator identity', function () {
             });
         });
 
+        describe('the players\' chat with each other', function () {
+            it('is replaced for a spectator, in each game state, at the same place in the game log', async function () {
+                const { harness } = contextRef;
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync(alice, bob);
+                const spectator = await connectedSpectatorAsync(harness, lobbyId);
+
+                await owner.sendGameChatAsync('good luck');
+
+                const ownersChat = owner.gameChat;
+                const spectatorsChat = spectator.gameChat;
+                const chatIndex = ownersChat.findIndex((entry) => entry.senderId === owner.id);
+                expect(chatIndex).withContext('the players are sent the line').not.toBe(-1);
+                expect(spectatorsChat.length).withContext('the spectator is sent as many lines as the players')
+                    .toBe(ownersChat.length);
+                expect(spectatorsChat[chatIndex]).toEqual({ redacted: SpectatorRedactedContent.PlayerChat, text: '', playerIds: [] });
+                expect(guest.gameChatFrom(owner)).toEqual(['good luck']);
+            });
+
+            it('is replaced for a spectator who joins after it was said, and in a resend', async function () {
+                const { harness } = contextRef;
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync(alice, bob);
+                await owner.sendGameChatAsync('good luck');
+                await guest.sendGameChatAsync('you too');
+
+                const spectator = await connectedSpectatorAsync(harness, lobbyId);
+                await spectator.retransmitGameMessagesAsync(0, 1000);
+
+                for (const [sent, chat] of [['in the first game state', spectator.gameChat], ['in the resend', spectator.resentGameChat]] as const) {
+                    expect(chat.filter((entry) => entry.redacted === SpectatorRedactedContent.PlayerChat).length).withContext(sent)
+                        .toBe(2);
+                    expect(chat.filter((entry) => entry.senderId !== undefined)).withContext(sent)
+                        .toEqual([]);
+                }
+                expect(spectator.resentGameChat.length).withContext('the resend has every line')
+                    .toBe(spectator.gameChat.length);
+            });
+        });
+
         describe('in what a spectator is sent during a game', function () {
             it('shows each player by seat, with no name, account or cosmetics', async function () {
                 const { harness } = contextRef;
@@ -133,20 +176,21 @@ describe('Spectator identity', function () {
                 const { harness } = contextRef;
                 const { owner, guest, lobbyId } = await harness.startLiveGameAsync(wyvernquill, marrowpike);
                 await harness.playThroughSetupAsync(owner, guest);
-                await owner.sendGameChatAsync('good luck');
+                await owner.sendGameChatAsync(openingWords);
 
-                // joining mid-game, the spectator is sent everything said and logged so far
+                // joining mid-game, the spectator is sent everything said and logged so far, which is short enough to be
+                // sent whole (`SpectatorView.LogEntriesBeforeJoin`)
                 const spectator = await connectedSpectatorAsync(harness, lobbyId);
                 const framesSent: unknown[] = [];
                 const reconnectAsync = async () => {
                     framesSent.push(...spectator.receivedEvents());
                     await reconnectSpectatorAsync(spectator);
                 };
-                await guest.sendGameChatAsync('you too');
+                await guest.sendGameChatAsync(replyWords);
                 await spectator.retransmitGameMessagesAsync(0, 1000);
-                expect(spectator.receivedEvents('retransmitResponse')[0]?.args[0]?.messages.length)
-                    .withContext('the resend was answered with messages')
-                    .toBeGreaterThan(0);
+                expect(spectator.resentGameChat.filter((entry) => entry.redacted).length)
+                    .withContext('the resend was answered, with both chat lines in it')
+                    .toBe(2);
 
                 // a best-of-one won, then carried into a best-of-three
                 await owner.concedeAsync();
@@ -180,22 +224,27 @@ describe('Spectator identity', function () {
                     expect(everythingSent).withContext(`${player.username}: id`)
                         .not.toContain(player.id);
                 }
+                for (const words of [openingWords, replyWords]) {
+                    expect(everythingSent).withContext('chat').not.toContain(words);
+                }
             });
 
             it('leaves what the players are sent unchanged, including the game log they share with the spectator', async function () {
                 const { harness } = contextRef;
                 const { owner, guest, lobbyId } = await harness.startLiveGameAsync(wyvernquill, marrowpike);
                 const spectator = await connectedSpectatorAsync(harness, lobbyId);
-                await owner.sendGameChatAsync('good luck');
-                expect(spectator.gameChat).toContain(jasmine.objectContaining({ senderId: owner.spectatorSeat.id, text: 'good luck' }));
+                await owner.concedeAsync();
+                await guest.requestRematchAsync(RematchMode.Regular);
+                expect(spectator.gameChat).toContain(jasmine.objectContaining({ playerIds: [guest.spectatorSeat.id] }));
 
                 // asked for again after the spectator was sent it, the line must still name the player
-                await guest.retransmitGameMessagesAsync(0, 1000);
+                await owner.retransmitGameMessagesAsync(0, 1000);
 
-                const resent: ISerializedMessage[] = guest.receivedEvents('retransmitResponse')[0].args[0].messages;
-                const chatLine = resent.find((entry) => Array.isArray(entry.message) && entry.message[1] === ' good luck');
-                expect(chatLine?.message[0]).toEqual(jasmine.objectContaining({ id: owner.id, name: 'Wyvernquill' }));
-                expect(guest.gameState.players[owner.id].name).toBe('Wyvernquill');
+                expect(owner.resentGameChat).toContain(jasmine.objectContaining({
+                    text: 'Marrowpike has requested a rematch!',
+                    playerIds: [guest.id],
+                }));
+                expect(owner.gameState.players[guest.id].name).toBe('Marrowpike');
             });
         });
 
