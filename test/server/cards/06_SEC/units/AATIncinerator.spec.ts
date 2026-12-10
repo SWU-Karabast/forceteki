@@ -157,5 +157,29 @@ describe('AAT Incinerator', function() {
             expect(context.player1.base.damage).toBe(2);
             expect(context.player2).toBeActivePlayer();
         });
+
+        it('AAT Incinerator\'s ability should deal damage to base if the only chosen friendly unit\'s damage was prevented by a Shield', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['aat-incinerator'],
+                    groundArena: [{ card: 'battlefield-marine', upgrades: ['shield'] }],
+                },
+                player2: {
+                    groundArena: ['wampa'],
+                },
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.aatIncinerator);
+            context.player1.clickCard(context.battlefieldMarine);
+            context.player1.clickDone();
+
+            expect(context.battlefieldMarine.damage).toBe(0);
+            expect(context.battlefieldMarine).toHaveExactUpgradeNames([]);
+            expect(context.player1.base.damage).toBe(2);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });
