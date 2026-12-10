@@ -387,6 +387,57 @@ describe('Improvised Identity', function() {
                     expect(context.player1).not.toHaveEnabledPromptButton(abilityTitle);
                     context.player1.clickPrompt('Cancel');
                 });
+
+                it('should be usable again in the same round after it leaves play and is played again', async function() {
+                    await contextRef.setupTestAsync({
+                        phase: 'action',
+                        player1: {
+                            leader: 'kylo-ren#were-not-done-yet',
+                            groundArena: [{ card: 'wampa', upgrades: ['improvised-identity'] }],
+                            deck: ['battlefield-marine', 'pyke-sentinel', 'takedown', 'cartel-spacer', 'atst']
+                        },
+                        player2: {
+                            hand: ['vanquish']
+                        }
+                    });
+
+                    const { context } = contextRef;
+
+                    // Use the action on Wampa this round
+                    context.player1.clickCard(context.wampa);
+                    context.player1.clickPrompt(abilityTitle);
+                    context.player1.clickPrompt('Take nothing');
+                    context.player1.clickPrompt('Pass attack');
+
+                    // Wampa is defeated, sending Improvised Identity to the discard pile
+                    context.player2.clickCard(context.vanquish);
+                    context.player2.clickCard(context.wampa);
+                    expect(context.improvisedIdentity).toBeInZone('discard');
+
+                    // Kylo Ren deploys and plays Improvised Identity from the discard pile onto himself
+                    context.player1.clickCard(context.kyloRen);
+                    context.player1.clickPrompt('Deploy Kylo Ren');
+                    context.player1.clickCard(context.improvisedIdentity);
+                    context.player1.clickCard(context.kyloRen);
+                    expect(context.kyloRen).toHaveExactUpgradeNames(['improvised-identity']);
+
+                    context.player2.passAction();
+
+                    // The replayed Improvised Identity is a new copy, so its once-per-round action is available
+                    context.player1.clickCard(context.kyloRen);
+                    expect(context.player1).toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt(abilityTitle);
+                    context.player1.clickCardInDisplayCardPrompt(context.atst);
+                    context.player1.clickPrompt('Pass attack');
+                    expect(context.atst).toBeInZone('discard');
+
+                    context.player2.passAction();
+
+                    // The new copy is now at its limit for the round
+                    context.player1.clickCard(context.kyloRen);
+                    expect(context.player1).not.toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt('Cancel');
+                });
             });
 
             it('should still allow the search/discard step when the attached unit is exhausted', async function() {

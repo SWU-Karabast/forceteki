@@ -143,6 +143,18 @@ export class GainAbility extends OngoingEffectValueWrapperBase<IAbilityPropsWith
         this._abilityUuidByTargetCard.delete(target.uuid);
     }
 
+    /**
+     * Clears the uses counted against the granted ability's limit. Every copy of the ability this effect grants shares
+     * one limit, built once when the source card's abilities were set up, so it is cleared when the source leaves play:
+     * a card that leaves play and returns is a new object whose abilities have not been used (`SWU 8.5.4`).
+     */
+    public resetGrantedAbilityLimit(): void {
+        const properties = this.getValue();
+        if ('limit' in properties) {
+            properties.limit?.reset();
+        }
+    }
+
     public override isGainAbility(): this is GainAbility {
         return true;
     }
