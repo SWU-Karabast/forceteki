@@ -5,6 +5,9 @@ import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { GameStateChangeRequired, PhaseName, RelativePlayer, ZoneName } from '../../../core/Constants';
 import type { GameSystem } from '../../../core/gameSystem/GameSystem';
 
+// LKI migration, temporary: this card creates a delayed effect, which runs in a later action (SC-20), so the
+// codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand
+// (long-term-project-docs/lki-migration-guide.md, "Files the codemod skips").
 export default class HanSoloAudaciousSmuggler extends LeaderUnitCard {
     protected override getImplementationId() {
         return {

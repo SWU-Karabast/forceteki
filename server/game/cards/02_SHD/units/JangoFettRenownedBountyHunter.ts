@@ -4,6 +4,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { KeywordName } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
 import { DefeatCardSystem } from '../../../gameSystems/DefeatCardSystem';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class JangoFettRenownedBountyHunter extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -13,10 +14,13 @@ export default class JangoFettRenownedBountyHunter extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `While attacking a unit with ${TextHelper.Bounty}, this unit gets +3/+0 and gains ${TextHelper.Overwhelm}.`,
-            condition: (context) => context.source.isAttacking() && context.source.activeAttack?.targetIsUnit((card) => card.hasSomeKeyword(KeywordName.Bounty)),
+            condition: (context) => {
+                const currentSource = cardStates.getCurrentProperties(context.source);
+                return currentSource.asUnit().isAttacking() && currentSource.asUnit().activeAttack?.targetIsUnit((card) => cardStates.getLastKnownProperties(card).hasSomeKeyword(KeywordName.Bounty));
+            },
             ongoingEffect: [AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm), AbilityHelper.ongoingEffects.modifyStats({ power: 3, hp: 0 })],
         });
 

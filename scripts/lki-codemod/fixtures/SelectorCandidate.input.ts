@@ -1,5 +1,5 @@
-// A selector's candidate is read on the current view (D-38), through one local, and `cardStates` is added to the
-// setup method with its import.
+// A selector's candidate is read directly, as the card it is now (D-38), so the codemod leaves it as it is and adds
+// no `cardStates` to the setup method.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';

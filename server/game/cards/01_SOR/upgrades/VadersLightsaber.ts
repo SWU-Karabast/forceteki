@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { ZoneName, Trait, WildcardCardType } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class VadersLightsaber extends UpgradeCard {
     protected override getImplementationId() {
@@ -11,8 +12,8 @@ export default class VadersLightsaber extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.setAttachCondition((context) => !context.attachTarget.hasSomeTrait(Trait.Vehicle));
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+        registrar.setAttachCondition((context) => !cardStates.getLastKnownProperties(context.attachTarget).hasSomeTrait(Trait.Vehicle));
 
         registrar.addWhenPlayedAbility({
             title: 'Deal 4 damage to a ground unit',
@@ -21,7 +22,10 @@ export default class VadersLightsaber extends UpgradeCard {
                 zoneFilter: ZoneName.GroundArena,
                 cardTypeFilter: WildcardCardType.Unit,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: (context) => context.source.isAttached() && context.source.parentCard.title === 'Darth Vader',
+                    condition: (context) => {
+                        const lastKnownSource = cardStates.getLastKnownProperties(context.source);
+                        return lastKnownSource.wasInPlay() && cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+                    },
                     onTrue: AbilityHelper.immediateEffects.damage({ amount: 4 }),
                 })
             }

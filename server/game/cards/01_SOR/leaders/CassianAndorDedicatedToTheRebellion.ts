@@ -4,6 +4,7 @@ import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { CardType } from '../../../core/Constants';
 import type { StateWatcherRegistrar } from '../../../core/stateWatcher/StateWatcherRegistrar';
 import type { DamageDealtThisPhaseWatcher } from '../../../stateWatchers/DamageDealtThisPhaseWatcher';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class CassianAndorDedicatedToTheRebellion extends LeaderUnitCard {
     private damageDealtThisPhaseWatcher: DamageDealtThisPhaseWatcher;
@@ -39,16 +40,18 @@ export default class CassianAndorDedicatedToTheRebellion extends LeaderUnitCard 
         });
     }
 
-    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Draw a card',
             collectiveTrigger: true,
             optional: true,
             when: {
-                onDamageDealt: (event, context) =>
-                    event.card.isBase() &&
-                    event.card.controller !== context.player &&
-                    event.damageSource.player === context.player
+                onDamageDealt: (event, context) => {
+                    const lastKnownEventCard = cardStates.getLastKnownProperties(event.card);
+                    return lastKnownEventCard.isBase() &&
+                      lastKnownEventCard.controller !== context.player &&
+                      event.damageSource.player === context.player;
+                }
             },
             immediateEffect: AbilityHelper.immediateEffects.draw((context) => ({ target: context.player })),
             limit: AbilityHelper.limit.perRound(1)

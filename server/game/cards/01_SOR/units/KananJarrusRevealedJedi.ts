@@ -4,6 +4,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import type { Aspect } from '../../../core/Constants';
 import { EventName, Trait } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class KananJarrusRevealedJedi extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -13,7 +14,7 @@ export default class KananJarrusRevealedJedi extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addOnAttackAbility({
             title: `Discard a card from the defending player's deck for each ${TextHelper.Trait.Spectre} you control. Heal 1 damage for each aspect among the discarded cards.`,
             contextTitle: (context) => {
@@ -24,21 +25,21 @@ export default class KananJarrusRevealedJedi extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.sequential([
                 AbilityHelper.immediateEffects.discardFromDeck((context) => ({
                     amount: context.player.getArenaUnits({ trait: Trait.Spectre }).length,
-                    target: context.source.activeAttack.getDefendingPlayer(),
+                    target: cardStates.getCurrentProperties(context.source).asUnit().activeAttack.getDefendingPlayer(),
                 })),
                 AbilityHelper.immediateEffects.heal((context) => ({
                     target: context.player.base,
-                    amount: this.getAspectCountFromEvents(context.events)
+                    amount: this.getAspectCountFromEvents(context.events, cardStates)
                 }))
             ])
         });
     }
 
-    private getAspectCountFromEvents(events: any[]): number {
+    private getAspectCountFromEvents(events: any[], cardStates: ICardStateGetter): number {
         const aspects = new Set<Aspect>();
         const discardedCards = events.filter((event) => event.name === EventName.OnCardDiscarded).map((event) => event.card);
         for (const card of discardedCards) {
-            card.aspects.forEach((aspect) => aspects.add(aspect));
+            cardStates.getLastKnownProperties(card).aspects.forEach((aspect) => aspects.add(aspect));
         }
         return aspects.size;
     }

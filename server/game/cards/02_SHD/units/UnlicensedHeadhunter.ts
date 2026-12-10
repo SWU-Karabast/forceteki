@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { KeywordName } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class UnlicensedHeadhunter extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,10 +13,11 @@ export default class UnlicensedHeadhunter extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `When this unit is exhausted, it gains '${TextHelper.Bounty} - Heal 5 damage from your base'`,
-            condition: (context) => context.source.exhausted,
+            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
+                .asInPlay().exhausted,
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword({
                 keyword: KeywordName.Bounty,
                 ability: {

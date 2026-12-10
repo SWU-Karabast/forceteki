@@ -30,6 +30,8 @@ export default class C3POProtocolDroid extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.conditional((context) => {
                     const topCardOfDeck = context.player.getTopCardOfDeck();
                     return {
+                        // LKI migration, temporary: `topCardOfDeck?.printedCost` stays on the live card: the rewrite cannot keep its optional chaining.
+                        // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                         condition: parseInt(thenContext.select) === topCardOfDeck?.printedCost,
                         onTrue: AbilityHelper.immediateEffects.lookAtAndChooseOption({
                             target: topCardOfDeck,

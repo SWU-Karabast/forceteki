@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { RelativePlayer, Trait, WildcardCardType } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class ObiWanKenobiFollowingFate extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class ObiWanKenobiFollowingFate extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addWhenDefeatedAbility({
             title: `Give 2 Experience tokens to another friendly unit. If it's a ${TextHelper.Trait.Force} unit, draw a card.`,
             targetResolver: {
@@ -22,7 +23,7 @@ export default class ObiWanKenobiFollowingFate extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.giveExperience({ amount: 2 }),
                     AbilityHelper.immediateEffects.conditional({
-                        condition: (context) => context.target.hasSomeTrait(Trait.Force),
+                        condition: (context) => cardStates.getLastKnownProperties(context.target).hasSomeTrait(Trait.Force),
                         onTrue: AbilityHelper.immediateEffects.draw((context) => ({
                             target: context.player
                         })),

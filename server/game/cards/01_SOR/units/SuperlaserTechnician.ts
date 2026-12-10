@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { ZoneName } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class SuperlaserTechnician extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -11,12 +12,12 @@ export default class SuperlaserTechnician extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addWhenDefeatedAbility({
             title: 'Put Superlaser Technician into play as a resource and ready it',
             optional: true,
             immediateEffect: AbilityHelper.immediateEffects.conditional({
-                condition: (context) => context.source.zoneName === ZoneName.Discard,
+                condition: (context) => cardStates.getCurrentProperties(context.source).zoneName === ZoneName.Discard,
                 onTrue: AbilityHelper.immediateEffects.resourceCard((context) => ({ target: context.source, readyResource: true }))
             })
         });

@@ -26,6 +26,8 @@ export default class BountyPosting extends EventCard {
             }),
             ifYouDo: (ifYouDoContext) => ({
                 title: 'Play that upgrade (paying its cost)',
+                // LKI migration, temporary: `(ifYouDoContext.selectedPromptCards[0] as ICardWithCostProperty).cost` stays on the live card: the rewrite does not compile here.
+                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 ifYouDoCondition: () =>
                     ifYouDoContext.selectedPromptCards.length === 1 &&
                     ifYouDoContext.player.readyResourceCount >= (ifYouDoContext.selectedPromptCards[0] as ICardWithCostProperty).cost,

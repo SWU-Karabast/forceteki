@@ -28,13 +28,36 @@ export function keptGuardNote(checks: string[], uses: string[]): string[] {
 }
 
 /**
- * The note above the class of a card file the codemod skips because it creates a delayed effect. Its selector
- * candidates, if any, are fixed by hand in the PR that sweeps its set, as the lint rule requires.
+ * The note above any other read the codemod leaves on the live card: optional chaining it cannot keep, a rewrite that
+ * does not compile, or a method `cardStates` cannot reach. Takes each read with why it stays, and returns the
+ * comment's lines, without indentation.
+ */
+export function leftReadNote(reads: { read: string; why: string }[]): string[] {
+    const reasons = new Map<string, string[]>();
+    for (const { read, why } of reads) {
+        const quoted = `\`${read}\``;
+        const same = reasons.get(why) ?? [];
+        if (!same.includes(quoted)) {
+            reasons.set(why, [...same, quoted]);
+        }
+    }
+    const lines = [...reasons].map(([why, quoted]) => `${list(quoted)} ${quoted.length > 1 ? 'stay' : 'stays'} on the live card: ${why}.`);
+    const plural = [...reasons.values()].flat().length > 1;
+    return [
+        `// ${NOTE_MARKER} ${lines[0]}`,
+        ...lines.slice(1).map((line) => `// ${line}`),
+        `// Phase 4 moves ${plural ? 'them' : 'it'} onto the view by hand (${MIGRATION_GUIDE}, "Other reads left on the live card").`
+    ];
+}
+
+/**
+ * The note above the class of a card file the codemod skips because it creates a delayed effect. A selector in it
+ * reads its candidate directly, as everywhere else (D-38), so nothing in it is fixed by hand before phase 4.
  */
 export const DELAYED_EFFECT_NOTE = [
     `// ${NOTE_MARKER} this card creates a delayed effect, which runs in a later action (SC-20), so the`,
-    '// codemod skips it and its reads of cards stay on the live card, apart from any selector candidates (fixed by',
-    `// hand). Phase 4 migrates the rest by hand (${MIGRATION_GUIDE}, "Files the codemod skips").`
+    '// codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand',
+    `// (${MIGRATION_GUIDE}, "Files the codemod skips").`
 ];
 
 /**

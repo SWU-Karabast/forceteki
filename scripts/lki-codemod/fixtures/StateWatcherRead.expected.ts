@@ -17,6 +17,8 @@ export default class StateWatcherRead extends NonLeaderUnitCard {
 
     protected override setupStateWatchers(registrar: StateWatcherRegistrar, AbilityHelper: IAbilityHelper): void {
         this.cardsDefeatedThisPhaseWatcher = AbilityHelper.stateWatchers.cardsDefeatedThisPhase();
+        // LKI migration, temporary: `this.title` stays on the live card: `setupStateWatchers` does not receive `cardStates`.
+        // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
         this.printedTitle = this.title;
     }
 

@@ -1,13 +1,13 @@
-// The candidate is passed to a watcher after `card.isUnit()` narrowed it to a unit (Spark of Hope's shape). The guard
-// stays on the card, so the watcher still receives a unit, and the function's only read is that guard.
+// The card is passed to a watcher after `card.isUnit()` narrowed it to a unit. The guard stays on the card, so the
+// watcher still receives a unit, and the helper's only read is that guard, so nothing else changes.
 import type { IAbilityHelper } from '../../AbilityHelper';
-import type { IEventAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
-import { EventCard } from '../../core/card/EventCard';
+import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import type { Card } from '../../core/card/Card';
+import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
 import type { StateWatcherRegistrar } from '../../core/stateWatcher/StateWatcherRegistrar';
-import { ZoneName } from '../../core/Constants';
 import type { CardsDefeatedThisPhaseWatcher } from '../../stateWatchers/CardsDefeatedThisPhaseWatcher';
 
-export default class PassedOnAfterGuard extends EventCard {
+export default class PassedOnAfterGuard extends NonLeaderUnitCard {
     private cardsDefeatedThisPhaseWatcher: CardsDefeatedThisPhaseWatcher;
 
     protected override getImplementationId() {
@@ -18,14 +18,17 @@ export default class PassedOnAfterGuard extends EventCard {
         this.cardsDefeatedThisPhaseWatcher = AbilityHelper.stateWatchers.cardsDefeatedThisPhase();
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.setEventAbility({
-            title: 'Return a unit that was defeated this phase and costs 3 or less to your hand',
-            targetResolver: {
-                zoneFilter: ZoneName.Discard,
-                cardCondition: (card) => card.isUnit() && card.cost <= 3 && this.cardsDefeatedThisPhaseWatcher.wasDefeatedThisPhase(card),
-                immediateEffect: AbilityHelper.immediateEffects.returnToHand()
-            }
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.addTriggeredAbility({
+            title: 'When a unit that was defeated this phase is played, give an Experience token to this unit',
+            when: {
+                onCardPlayed: (event) => this.wasDefeatedThisPhase(event.card)
+            },
+            immediateEffect: AbilityHelper.immediateEffects.giveExperience()
         });
+    }
+
+    private wasDefeatedThisPhase(card: Card): boolean {
+        return card.isUnit() && this.cardsDefeatedThisPhaseWatcher.wasDefeatedThisPhase(card);
     }
 }

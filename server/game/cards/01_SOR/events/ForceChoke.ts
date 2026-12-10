@@ -3,6 +3,7 @@ import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrat
 import { EventCard } from '../../../core/card/EventCard';
 import { Trait, WildcardCardType } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class ForceChoke extends EventCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class ForceChoke extends EventCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addDecreaseCostAbility({
             title: `If you control a ${TextHelper.Trait.Force} unit, this costs ${TextHelper.resource(1)} less to play`,
             amount: 1,
@@ -26,7 +27,7 @@ export default class ForceChoke extends EventCard {
                 cardCondition: (card) => !card.hasSomeTrait(Trait.Vehicle),
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.damage({ amount: 5 }),
-                    AbilityHelper.immediateEffects.draw((context) => ({ target: context.target.controller }))
+                    AbilityHelper.immediateEffects.draw((context) => ({ target: cardStates.getLastKnownProperties(context.target).controller }))
                 ])
             }
         });

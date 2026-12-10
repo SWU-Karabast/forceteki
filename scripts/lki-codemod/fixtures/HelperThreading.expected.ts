@@ -12,17 +12,18 @@ export default class HelperThreading extends NonLeaderUnitCard {
     }
 
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
-        registrar.addWhenPlayedAbility({
-            title: 'Exhaust a unit with a Rebel or Imperial trait',
-            targetResolver: {
-                cardCondition: (card) => this.isFactionUnit(card, cardStates),
-                immediateEffect: AbilityHelper.immediateEffects.exhaust()
-            }
+        registrar.addTriggeredAbility({
+            title: 'When a Rebel or Imperial unit is played or defeated, give an Experience token to this unit',
+            when: {
+                onCardPlayed: (event) => this.isFactionUnit(event.card, cardStates),
+                onCardDefeated: (event) => this.isFactionUnit(event.card, cardStates)
+            },
+            immediateEffect: AbilityHelper.immediateEffects.giveExperience()
         });
     }
 
     private isFactionUnit(card: Card, cardStates: ICardStateGetter): boolean {
-        const currentCard = cardStates.getCurrentProperties(card);
-        return currentCard.isUnit() && currentCard.hasSomeTrait([Trait.Rebel, Trait.Imperial]);
+        const lastKnownCard = cardStates.getLastKnownProperties(card);
+        return lastKnownCard.isUnit() && lastKnownCard.hasSomeTrait([Trait.Rebel, Trait.Imperial]);
     }
 }

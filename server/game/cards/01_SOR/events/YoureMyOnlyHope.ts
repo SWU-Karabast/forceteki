@@ -4,6 +4,7 @@ import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrat
 import { CostAdjustType } from '../../../core/cost/CostAdjuster';
 import { WildcardCardType } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class YoureMyOnlyHope extends EventCard {
     protected override getImplementationId() {
@@ -13,13 +14,14 @@ export default class YoureMyOnlyHope extends EventCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.setEventAbility({
             title: 'Look at the top card of your deck',
             immediateEffect: AbilityHelper.immediateEffects.lookAtAndChooseOption(
                 (context) => {
+                    const lastKnownBase = cardStates.getLastKnownProperties(context.player.base);
                     const topCardOfDeck = context.player.getTopCardOfDeck();
-                    const canPlayForFree = context.player.base.remainingHp <= 5;
+                    const canPlayForFree = (lastKnownBase.canBeDamaged() && lastKnownBase.remainingHp <= 5);
                     const leaveOnTopButton = {
                         text: 'Leave on top',
                         arg: 'leave',

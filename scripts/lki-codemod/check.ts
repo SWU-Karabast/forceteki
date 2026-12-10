@@ -9,7 +9,7 @@ import type { Diagnostic, SourceFile } from 'ts-morph';
 import { narrowingChecks } from './cardMembers';
 import type { IFilePlan, IReadPlan } from './plan';
 import type { GuardCheck, IReadHint, IRenderResult } from './render';
-import { renderFile } from './render';
+import { renderFile, SENTINEL } from './render';
 
 export interface IFileState {
     readonly plan: IFilePlan;
@@ -200,8 +200,6 @@ function readsFlowingInto(state: IFileState, position: number, spans: Map<number
     }
     return [...spans].filter(([, span]) => ranges.some((range) => range.start <= span.start && span.end <= range.end)).map(([id]) => id);
 }
-
-const SENTINEL = /\/\*@\/?R\d+\*\//g;
 
 /**
  * The live use an error about a lost narrowing is about, for the note above the guard kept for it: the member read on

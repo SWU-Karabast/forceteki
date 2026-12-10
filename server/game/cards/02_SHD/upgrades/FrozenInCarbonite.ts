@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { AbilityRestriction } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class FrozenInCarbonite extends UpgradeCard {
     protected override getImplementationId() {
@@ -11,8 +12,8 @@ export default class FrozenInCarbonite extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.setAttachCondition((context) => context.attachTarget.isNonLeaderUnit());
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+        registrar.setAttachCondition((context) => cardStates.getLastKnownProperties(context.attachTarget).isNonLeaderUnit());
 
         registrar.addWhenPlayedAbility({
             title: 'Exhaust attached unit',

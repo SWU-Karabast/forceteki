@@ -7,6 +7,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { CardType, RelativePlayer, WildcardZoneName } from '../../../core/Constants';
 import type { StateWatcherRegistrar } from '../../../core/stateWatcher/StateWatcherRegistrar';
 import type { CardsPlayedThisPhaseWatcher } from '../../../stateWatchers/CardsPlayedThisPhaseWatcher';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class RelentlessKonstantinesFolly extends NonLeaderUnitCard {
     private cardsPlayedThisPhaseWatcher: CardsPlayedThisPhaseWatcher;
@@ -22,23 +23,23 @@ export default class RelentlessKonstantinesFolly extends NonLeaderUnitCard {
         this.cardsPlayedThisPhaseWatcher = AbilityHelper.stateWatchers.cardsPlayedThisPhase();
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'The first event played by each opponent each round loses all abilities',
             ongoingEffect: AbilityHelper.ongoingEffects.blankEventCard(),
             targetZoneFilter: WildcardZoneName.Any,
             targetController: RelativePlayer.Opponent,
             targetCardTypeFilter: CardType.Event,
-            matchTarget: (card, context) => this.isFirstEventPlayedByThisOpponentThisPhase(card, context)
+            matchTarget: (card, context) => this.isFirstEventPlayedByThisOpponentThisPhase(card, context, cardStates)
         });
     }
 
-    private isFirstEventPlayedByThisOpponentThisPhase(card: Card, context: AbilityContext<INonLeaderUnitCard>) {
-        return card.controller !== context.source.controller &&
+    private isFirstEventPlayedByThisOpponentThisPhase(card: Card, context: AbilityContext<INonLeaderUnitCard>, cardStates: ICardStateGetter) {
+        return card.controller !== cardStates.getLastKnownProperties(context.source).controller &&
           card.type === CardType.Event &&
           !this.cardsPlayedThisPhaseWatcher.someCardPlayed((playedCardEntry) =>
               playedCardEntry.playedBy === card.controller &&
-              playedCardEntry.card.type === CardType.Event &&
+              cardStates.getLastKnownProperties(playedCardEntry.card).type === CardType.Event &&
               playedCardEntry.card !== card
           );
     }

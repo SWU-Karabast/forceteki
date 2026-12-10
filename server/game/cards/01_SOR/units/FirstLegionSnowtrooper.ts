@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { KeywordName } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class FirstLegionSnowtrooper extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,10 +13,14 @@ export default class FirstLegionSnowtrooper extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `While attacking a damaged unit, this unit gets +2/+0 and gains ${TextHelper.Overwhelm}.`,
-            condition: (context) => context.source.isAttacking() && context.source.activeAttack?.targetIsUnit((card) => card.damage > 0),
+            condition: (context) => {
+                const currentSource = cardStates.getCurrentProperties(context.source);
+                return currentSource.asUnit().isAttacking() && currentSource.asUnit().activeAttack?.targetIsUnit((card) => cardStates.getLastKnownProperties(card).asUnit()
+                    .asInPlay().damage > 0);
+            },
             ongoingEffect: [AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm), AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 0 })],
         });
     }

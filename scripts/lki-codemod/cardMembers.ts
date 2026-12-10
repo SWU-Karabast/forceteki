@@ -8,7 +8,7 @@ export enum ViewKind {
     /** `cardStates.getLastKnownProperties(card)`: the default for every read (D-37). */
     LastKnown = 'lastKnown',
 
-    /** `cardStates.getCurrentProperties(card)`: presence, and a selector's candidate (D-37, D-38). */
+    /** `cardStates.getCurrentProperties(card)`: presence (D-37). A selector's candidate is read directly (D-38). */
     Current = 'current'
 }
 
@@ -102,13 +102,34 @@ export const narrowingChecks: ReadonlySet<string> = new Set(['isUnit', 'isUpgrad
     'isNonLeaderUnit', 'isToken', 'isTokenUnit', 'isTokenUpgrade', 'isShield', 'isExperience', 'isAdvantage', 'isWeakness',
     'isCreditToken', 'isForceToken', 'canBeExhausted', 'canBeDamaged', 'canBeInPlay', 'hasCost', 'isInPlay', 'isAttached']);
 
-/** Members that only a card in play has, on both views. Reading one needs the view's in-play guard. */
+/**
+ * Members that only a card in play has, on both views. Reading one needs the view's in-play guard: a unit's stats, and
+ * the card-valued members, which on the views are a unit's in play and an upgrade's in play (a base's `upgrades` and
+ * `capturedUnits` need none, but a base is never in play as `isInPlay()` answers it, so a guard on one stays false).
+ */
 export const inPlayMembers: ReadonlySet<string> = new Set([
-    'power', 'hp', 'damage', 'remainingHp', 'exhausted', 'isUpgraded', 'hasShield', 'hasExperience', 'hasWeakness'
+    'power', 'hp', 'damage', 'remainingHp', 'exhausted', 'isUpgraded', 'hasShield', 'hasExperience', 'hasWeakness',
+    ...cardValuedMembers
 ]);
 
-/** The eight kinds of selector callback (D-38): each one's first parameter is a candidate found in a zone. */
+/**
+ * The nine kinds of selector callback (D-38): each one's first parameter is a candidate, a card the engine asks the
+ * ability about. `match` is a cost adjuster's, asked about the card being played, and an effect's that makes units
+ * enter play ready, asked about the unit entering.
+ */
 export const selectorCallbacks: ReadonlySet<string> = new Set([
     'cardCondition', 'matchTarget', 'attackerCondition', 'multiSelectCardCondition', 'attachTargetCondition',
-    'targetCondition', 'shouldCardHaveDamageModification', 'multiSelectCondition'
+    'targetCondition', 'shouldCardHaveDamageModification', 'multiSelectCondition', 'match'
+]);
+
+/**
+ * The array methods whose callback is handed the array's elements, and which of its parameters are elements: a
+ * reduction's accumulator comes first, and a sort compares two.
+ */
+export const arrayCallbackElements: ReadonlyMap<string, readonly number[]> = new Map([
+    ...['filter', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'map', 'forEach', 'flatMap']
+        .map((method) => [method, [0]] as [string, number[]]),
+    ['reduce', [1]],
+    ['reduceRight', [1]],
+    ['sort', [0, 1]]
 ]);

@@ -67,7 +67,7 @@ Card code reads a card's members through the card state getter, `cardStates`, ra
 |---|---|
 | a characteristic: title, traits, aspects, cost, power, damage, controller, … | `cardStates.getLastKnownProperties(card).title` |
 | where a card is: `zoneName`, `zone`, `isInPlay()`, `isAttached()`, `isResource()`, the attack members | `cardStates.getCurrentProperties(card).zoneName` |
-| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …) or a card a zone helper's `condition` is given, every read | `cardStates.getCurrentProperties(card)` |
+| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …) or a card a zone helper's `condition` is given, every read | directly, as the card it is now: `card.cost` |
 
 - `getPower()`, `getHp()`, `getPrintedPower()`, `getPrintedHp()` and `getType()` are `power`, `hp`,
   `printedPower`, `printedHp` and `type` on the views.
@@ -78,7 +78,7 @@ Card code reads a card's members through the card state getter, `cardStates`, ra
   card to a system, take the member from the `Card` itself.
 - The card stays a `Card`: compare it and pass it to systems and helpers as it is. A helper that reads a
   card takes `cardStates` as a parameter.
-- The lint rule `forceteki/lki-read-candidates-now` enforces the candidate reads in the swept sets.
+- A card reached through a candidate (`card.parentCard`) is not a candidate: read it through the getter.
 
 Every case, before and after, is in `long-term-project-docs/lki-migration-guide.md`. Comments marked
 `LKI migration, temporary:` flag what the codemod leaves on the live card for now; do not copy those

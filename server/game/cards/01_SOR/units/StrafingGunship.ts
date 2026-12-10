@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { EffectName, ZoneName, RelativePlayer } from '../../../core/Constants';
 import { OngoingEffectBuilder } from '../../../core/ongoingEffect/OngoingEffectBuilder';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class StrafingGunship extends NonLeaderUnitCard {
     protected override getImplementationId () {
@@ -12,7 +13,7 @@ export default class StrafingGunship extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'This unit can attack units in the ground arena',
             ongoingEffect: OngoingEffectBuilder.card.static(EffectName.CanAttackGroundArenaFromSpaceArena)
@@ -20,9 +21,12 @@ export default class StrafingGunship extends NonLeaderUnitCard {
 
         registrar.addConstantAbility({
             title: 'While this unit is attacking a ground unit, the defender gets –2/–0.',
-            condition: (context) => context.source.isAttacking() && context.source.activeAttack?.targetIsUnit((card) => card.zoneName === ZoneName.GroundArena),
+            condition: (context) => {
+                const currentSource = cardStates.getCurrentProperties(context.source);
+                return currentSource.asUnit().isAttacking() && currentSource.asUnit().activeAttack?.targetIsUnit((card) => cardStates.getCurrentProperties(card).asSameCopy().zoneName === ZoneName.GroundArena);
+            },
             targetController: RelativePlayer.Opponent,
-            matchTarget: (card, context) => card === context.source.activeAttack?.getSingleTarget(),
+            matchTarget: (card, context) => card === cardStates.getCurrentProperties(context.source).asUnit().activeAttack?.getSingleTarget(),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: -2, hp: 0 })
         });
     }
