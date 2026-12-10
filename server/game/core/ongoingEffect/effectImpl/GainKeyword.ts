@@ -10,7 +10,7 @@ import { registerState } from '../../GameObjectUtils';
 import { TextHelper } from '../../utils/TextHelper';
 
 /**
- * A numeric keyword (Raid, Restore, Exploit) with an amount of 0 or less is not gained at all, e.g. "gains Raid 1 for each
+ * A numeric keyword (Bolster, Raid, Restore, Exploit) with an amount of 0 or less is not gained at all, e.g. "gains Raid 1 for each
  * damaged enemy unit" while no enemy unit is damaged: the unit does not have Raid, instead of having a "Raid 0".
  */
 function isGained(props: IKeywordProperties): boolean {

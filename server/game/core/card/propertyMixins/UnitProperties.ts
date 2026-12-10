@@ -13,7 +13,7 @@ import { WithPrintedPower } from './PrintedPower';
 import { EnumHelpers } from '../../utils/EnumHelpers';
 import type { Card } from '../Card';
 import { InitializeCardStateOption } from '../Card';
-import type { IAbilityPropsWithType, IConstantAbilityProps, IGainCondition, IKeywordPropertiesWithGainCondition, ISerializedCardState, ITriggeredAbilityBaseProps, ITriggeredAbilityProps, ITriggeredAbilityPropsWithGainCondition, IWhenAttackEndsAbilityProps, WhenTypeOrStandard } from '../../../Interfaces';
+import type { IAbilityPropsWithType, IConstantAbilityProps, IGainCondition, IKeywordPropertiesWithGainCondition, ISerializedCardState, NumericKeywordName, ITriggeredAbilityBaseProps, ITriggeredAbilityProps, ITriggeredAbilityPropsWithGainCondition, IWhenAttackEndsAbilityProps, WhenTypeOrStandard } from '../../../Interfaces';
 import type { BountyKeywordInstance } from '../../ability/KeywordInstance';
 import { KeywordWithAbilityDefinition } from '../../ability/KeywordInstance';
 import { TriggeredAbilityBase } from '../../ability/TriggeredAbility';
@@ -33,6 +33,7 @@ import OngoingEffectLibrary from '../../../ongoingEffects/OngoingEffectLibrary';
 import { giveAbilityToAttachedUnitTitle, giveKeywordToAttachedUnitTitle } from '../../ongoingEffect/effectImpl/GainAbilityDescription';
 import type { Player } from '../../Player';
 import { BountyAbility } from '../../../abilities/keyword/BountyAbility';
+import { BolsterAbility } from '../../../abilities/keyword/BolsterAbility';
 import type { ICardWithUpgrades, IUpgradeCard } from '../CardInterfaces';
 import type { ActionAbilityBase } from '../../ability/ActionAbility';
 import type { ILeaderCard } from './LeaderProperties';
@@ -86,6 +87,7 @@ export interface IUnitCard extends IInPlayCard, ICardWithDamageProperty, ICardWi
     checkRegisterOnAttackKeywordAbilities(event: GameEvent);
     checkRegisterWhenDefeatedKeywordAbilities(event: GameEvent);
     checkRegisterWhenCapturedKeywordAbilities(event: GameEvent);
+    checkRegisterWhenUnitEntersPlayKeywordAbilities(event: GameEvent);
     unregisterWhenPlayedKeywords();
     unregisterAttackKeywords();
     unregisterWhenDefeatedKeywords();
@@ -93,7 +95,7 @@ export interface IUnitCard extends IInPlayCard, ICardWithDamageProperty, ICardWi
     checkDefeatedByOngoingEffect();
     refreshWhileInPlayKeywordAbilityEffects();
     canAttachPilot(pilot: IUnitCard): boolean;
-    getNumericKeywordTotal(keywordName: KeywordName.Exploit | KeywordName.Restore | KeywordName.Raid): number | null;
+    getNumericKeywordTotal(keywordName: NumericKeywordName): number | null;
     getMaxUnitAttackLimit(): number;
 }
 
@@ -117,6 +119,10 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
                 const card = event.card as Card;
                 if (card.isUnit()) {
                     card.checkRegisterWhenPlayedKeywordAbilities(event);
+
+                    for (const friendlyUnit of card.controller.getArenaUnits({ otherThan: card })) {
+                        friendlyUnit.checkRegisterWhenUnitEntersPlayKeywordAbilities(event);
+                    }
                 }
             });
 
@@ -181,6 +187,9 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
 
         @stateRefArray()
         private accessor _whenDefeatedKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
+
+        @stateRefArray()
+        private accessor _whenUnitEntersPlayKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
 
         @stateRefArray()
         private accessor _whenPlayedKeywordAbilities: (readonly TriggeredAbilityBase[]) | null = null;
@@ -621,6 +630,9 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             if (this._whenPlayedKeywordAbilities != null) {
                 triggeredAbilities = triggeredAbilities.concat(this._whenPlayedKeywordAbilities);
             }
+            if (this._whenUnitEntersPlayKeywordAbilities != null) {
+                triggeredAbilities = triggeredAbilities.concat(this._whenUnitEntersPlayKeywordAbilities);
+            }
 
             return triggeredAbilities as TriggeredAbilityBase[];
         }
@@ -869,6 +881,37 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             event.addCleanupHandler(() => this.unregisterWhenCapturedKeywords());
         }
 
+        /**
+         * Checks if the unit currently has any keywords that trigger when another friendly unit enters play and registers
+         * them if so. Also adds a listener to remove the registered abilities after the effect resolves.
+         *
+         * Several friendly units can enter play in the same event window (e.g. a card creating two tokens). The abilities
+         * registered for the first of them trigger for each, so they are not registered again for the others.
+         */
+        public checkRegisterWhenUnitEntersPlayKeywordAbilities(event: GameEvent) {
+            if (this._whenUnitEntersPlayKeywordAbilities != null) {
+                return;
+            }
+
+            const hasBolster = this.hasSomeKeyword(KeywordName.Bolster);
+
+            if (!hasBolster) {
+                return;
+            }
+
+            this._whenUnitEntersPlayKeywordAbilities = [];
+
+            if (hasBolster) {
+                const bolsterAmount = this.getNumericKeywordTotal(KeywordName.Bolster);
+                const bolsterProps = Object.assign(this.buildGeneralAbilityProps('keyword_bolster'), BolsterAbility.buildBolsterAbilityProperties(bolsterAmount));
+                const bolsterAbility = this.createTriggeredAbility(bolsterProps);
+                bolsterAbility.registerEvents();
+                this._whenUnitEntersPlayKeywordAbilities = [...this._whenUnitEntersPlayKeywordAbilities, bolsterAbility];
+            }
+
+            event.addCleanupHandler(() => this.unregisterWhenUnitEntersPlayKeywords());
+        }
+
         private registerBountyKeywords(bountyKeywords: BountyKeywordInstance[]): TriggeredAbilityBase[] {
             const registeredAbilities: TriggeredAbilityBase[] = [];
 
@@ -924,6 +967,16 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             }
 
             this._attackKeywordAbilities = null;
+        }
+
+        private unregisterWhenUnitEntersPlayKeywords() {
+            Contract.assertTrue(Array.isArray(this._whenUnitEntersPlayKeywordAbilities), 'Keyword ability when unit enters play registration was skipped');
+
+            for (const ability of this._whenUnitEntersPlayKeywordAbilities) {
+                ability.unregisterEvents();
+            }
+
+            this._whenUnitEntersPlayKeywordAbilities = null;
         }
 
         public unregisterWhenDefeatedKeywords() {

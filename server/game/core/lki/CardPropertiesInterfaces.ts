@@ -48,11 +48,11 @@ export interface ICardCharacteristics extends ICardCharacteristicValues {
      */
     hasCost(): this is ICostCharacteristics;
 
-    hasSomeTrait(traits: Trait | Trait[] | Set<Trait>): boolean;
-    hasEveryTrait(traits: Trait[] | Set<Trait>): boolean;
-    hasSomeAspect(aspects: Aspect | Aspect[] | Set<Aspect>): boolean;
-    hasEveryAspect(aspects: Aspect[] | Set<Aspect>): boolean;
-    hasSomeKeyword(keywords: KeywordName | KeywordName[] | Set<KeywordName>): boolean;
+    hasSomeTrait(traits: Trait | readonly Trait[] | ReadonlySet<Trait>): boolean;
+    hasEveryTrait(traits: readonly Trait[] | ReadonlySet<Trait>): boolean;
+    hasSomeAspect(aspects: Aspect | readonly Aspect[] | ReadonlySet<Aspect>): boolean;
+    hasEveryAspect(aspects: readonly Aspect[] | ReadonlySet<Aspect>): boolean;
+    hasSomeKeyword(keywords: KeywordName | readonly KeywordName[] | ReadonlySet<KeywordName>): boolean;
 
     /** Total of a numeric keyword's values (Raid 2 and Raid 1 make 3), or `null` if the card has none. */
     getNumericKeywordTotal(keywordName: NumericKeywordName): number | null;
