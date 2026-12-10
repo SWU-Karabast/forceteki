@@ -79,10 +79,10 @@ export default class CardName extends NonLeaderUnitCard {
 
 Leave out the `cardStates` parameter and its import if the card reads no card.
 
-**Reading a card** (its title, traits, cost, power, zone, …) goes through `cardStates`, never directly on the `Card`:
+**Reading a card** (its title, traits, cost, power, zone, …) goes through `cardStates`, not directly on the `Card`, apart from the candidates below:
 - a characteristic: `cardStates.getLastKnownProperties(context.source).title`
 - where a card is (`zoneName`, `zone`, `isInPlay()`, `isAttached()`, the attack members): `cardStates.getCurrentProperties(card).zoneName`
-- every read of a selector's candidate (the card in `cardCondition`, `matchTarget`, `attackerCondition`, …) and of a card taken from a zone (a zone helper's `condition`): `cardStates.getCurrentProperties(card)`. The lint rule `forceteki/lki-read-candidates-now` enforces this.
+- a selector's candidate (the card in `cardCondition`, `matchTarget`, `attackerCondition`, …) and a card taken from a zone (a zone helper's `condition`) are the exception: read them directly, as the card they are now (`cardCondition: (card) => card.isUnit() && card.cost <= 2`). A card reached through one (`card.parentCard`) goes through `cardStates` like any other.
 - `getPower()` and `getHp()` are `power` and `hp` on the views; a unit's members need `asUnit()`, and in-play members `asInPlay()`.
 
 The card itself stays a `Card`: compare it and pass it to systems as it is. A helper method that reads a card takes `cardStates` as a parameter. `long-term-project-docs/lki-migration-guide.md` shows each case before and after; follow it rather than the style of an unswept card you are copying from.

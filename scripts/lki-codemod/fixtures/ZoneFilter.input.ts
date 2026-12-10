@@ -1,5 +1,5 @@
-// A card that card code takes from a zone itself is read on the current view (F2): a zone helper's `condition`, and
-// a callback over a zone's cards.
+// A card that card code takes from a zone itself is a candidate too (F2), read directly, so the codemod leaves it as it
+// is: in a zone helper's `condition`, and in a callback over a zone's cards.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';

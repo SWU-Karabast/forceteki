@@ -4,8 +4,8 @@
  * applied. The type-check loop re-renders from the original as hints and exclusions accumulate.
  */
 
-import { ViewKind } from './cardMembers';
-import { keptGuardNote } from './notes';
+import { inPlayMembers, ViewKind } from './cardMembers';
+import { keptGuardNote, leftReadNote } from './notes';
 import type { IFilePlan, ILocalOwner, IMethodPlan, INoteAnchor, IRange, IReadPlan } from './plan';
 import { localName } from './plan';
 
@@ -43,8 +43,9 @@ export interface IRenderOptions {
     readonly cardValuedReverted: ReadonlySet<number>;
 
     /**
-     * Reads whose view is narrowed with `.asSameCopy()`, on the local or on the view itself: an untyped receiver gets
-     * the reference's overload, and a card is always the same copy.
+     * Reads on an untyped receiver, which gets the reference's overload of `getCurrentProperties`. A parameter of a
+     * callback whose every use is such a read is typed `Card` instead; otherwise the view is narrowed with
+     * `.asSameCopy()`, on the local or on the view itself. A card is always the same copy, so neither changes an answer.
      */
     readonly sameCopy: ReadonlySet<number>;
 
@@ -55,6 +56,12 @@ export interface IRenderOptions {
 export interface IExcludedRead {
     readonly read: IReadPlan;
     readonly reason: string;
+}
+
+/** Why a read stays on the live card: for the report, and for the note above it, which kept guards have their own of. */
+interface IExclusion {
+    readonly reason: string;
+    readonly note: string | null;
 }
 
 export interface IRenderResult {
@@ -74,11 +81,24 @@ interface IEdit {
 const GETTER = { [ViewKind.LastKnown]: 'getLastKnownProperties', [ViewKind.Current]: 'getCurrentProperties' };
 const PARAMETER = 'cardStates: ICardStateGetter';
 
+/** The markers around each rewritten read in the type-check loop's passes (`IRenderOptions.sentinels`). */
+export const SENTINEL = /\/\*@\/?R\d+\*\//g;
+
 /**
- * Applies a set of properly nested edits to a range of the original text. Of two edits on the same range, the one
- * added later goes outside: a comparison two reads each want wrapped is wrapped twice.
+ * The new text of a range of the original, with the edits inside it applied and without sentinels: what a note quotes
+ * of the code below it. An insertion at either edge of the range belongs outside it.
  */
-function applyEdits(original: string, edits: IEdit[], filePath: string): string {
+function renderSlice(original: string, edits: IEdit[], range: IRange, filePath: string): string {
+    const inside = edits.filter((edit) => edit.start >= range.start && edit.end <= range.end &&
+      !(edit.start === edit.end && (edit.start === range.start || edit.start === range.end)));
+    return applyEdits(original, inside, filePath, range).replace(SENTINEL, '');
+}
+
+/**
+ * Applies a set of properly nested edits to a range of the original text, by default all of it. Of two edits on the
+ * same range, the one added later goes outside: a comparison two reads each want wrapped is wrapped twice.
+ */
+function applyEdits(original: string, edits: IEdit[], filePath: string, range: IRange = { start: 0, end: original.length }): string {
     const order = new Map(edits.map((edit, index) => [edit, index]));
     const width = (edit: IEdit) => edit.end - edit.start;
 
@@ -117,7 +137,7 @@ function applyEdits(original: string, edits: IEdit[], filePath: string): string 
         return text + original.slice(at, end);
     };
 
-    return renderRange(0, original.length, sorted);
+    return renderRange(range.start, range.end, sorted);
 }
 
 /** Which methods can receive `cardStates`, following helper calls up to a setup method. */
@@ -129,7 +149,7 @@ function threadableMethods(methods: ReadonlyMap<string, IMethodPlan>): Map<strin
         }
         const method = methods.get(key);
         if (!method) {
-            return 'not a method of the card class';
+            return 'it is not in a method of the card class';
         }
         if (method.kind === 'setup') {
             result.set(key, null);
@@ -168,36 +188,52 @@ function usesOf(options: IRenderOptions, id: number): string[] {
     return [...(options.keptUses.get(id) ?? [])];
 }
 
-function exclusionOf(read: IReadPlan, options: IRenderOptions, threadable: Map<string, string | null>): string | null {
+function exclusionOf(read: IReadPlan, options: IRenderOptions, threadable: Map<string, string | null>): IExclusion | null {
     if (read.optional === 'elsewhere' || (read.optional === 'self' && !read.localOwner)) {
-        return 'optional chaining that the rewrite cannot keep: the getter would be called on a missing card';
+        return {
+            reason: 'optional chaining that the rewrite cannot keep: the getter would be called on a missing card',
+            note: 'the rewrite cannot keep its optional chaining'
+        };
     }
     if (options.excludedReads.has(read.id)) {
         const uses = usesOf(options, read.id);
-        return `kept on the live card: a guard that narrows it for ${uses.length > 0 ? uses.join(', ') : 'a live access after it'}`;
+        return { reason: `kept on the live card: a guard that narrows it for ${uses.length > 0 ? uses.join(', ') : 'a live access after it'}`, note: null };
     }
     if (read.cardValued && options.cardValuedReverted.has(read.id)) {
-        return 'card-valued: the view cannot give it here';
+        return { reason: 'card-valued: the view cannot give it here', note: null };
     }
     if (options.excludedGroups.has(read.groupKey)) {
-        return `would not compile after the rewrite: ${options.excludedGroups.get(read.groupKey)}`;
+        return { reason: `would not compile after the rewrite: ${options.excludedGroups.get(read.groupKey)}`, note: 'the rewrite does not compile here' };
     }
     if (!read.cardStatesInScope && read.methodKey === null) {
-        return 'outside any method of the card class, where `cardStates` cannot be brought into scope';
+        const reason = 'it is outside the card class\'s methods, where `cardStates` cannot be brought into scope';
+        return { reason, note: reason };
     }
     if (!read.cardStatesInScope && threadable.get(read.methodKey) !== null) {
-        return threadable.get(read.methodKey) ?? 'cannot receive `cardStates`';
+        const reason = threadable.get(read.methodKey) ?? 'its method cannot receive `cardStates`';
+        return { reason, note: reason };
     }
     return null;
 }
 
+/**
+ * The reads as they are written: an in-play guard becomes the last-known view's `wasInPlay()` where its group has
+ * in-play members read from that view, and stays the current view's presence read where it has none, as when every
+ * such read is left on the live card (plan, step 3.2).
+ */
+function withInPlayGuards(reads: IReadPlan[]): IReadPlan[] {
+    const guarded = new Set(reads.filter((read) => !read.inPlayGuard && read.view === ViewKind.LastKnown && inPlayMembers.has(read.viewName))
+        .map((read) => read.groupKey));
+    return reads.map((read) => (read.inPlayGuard && guarded.has(read.groupKey) ? { ...read, view: ViewKind.LastKnown, viewName: 'wasInPlay' } : read));
+}
+
 export function renderFile(original: string, plan: IFilePlan, options: IRenderOptions): IRenderResult {
     const threadable = threadableMethods(plan.methods);
-    const reasons = new Map<number, string>();
+    const exclusions = new Map<number, IExclusion>();
     for (const read of plan.reads) {
-        const reason = exclusionOf(read, options, threadable);
-        if (reason !== null) {
-            reasons.set(read.id, reason);
+        const exclusion = exclusionOf(read, options, threadable);
+        if (exclusion !== null) {
+            exclusions.set(read.id, exclusion);
         }
     }
 
@@ -206,42 +242,40 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     for (let changed = true; changed;) {
         changed = false;
         for (const read of plan.reads) {
-            if (read.cardValued && !reasons.has(read.id) && read.dependents.some((id) => reasons.has(id))) {
-                reasons.set(read.id, 'card-valued: a read of its value is left on the live card');
+            if (read.cardValued && !exclusions.has(read.id) && read.dependents.some((id) => exclusions.has(id))) {
+                exclusions.set(read.id, { reason: 'card-valued: a read of its value is left on the live card', note: null });
                 changed = true;
             }
         }
     }
 
     // card-valued members left live are not listed: that is what they were before the codemod read any through the view
-    const excluded: IExcludedRead[] = plan.reads.filter((read) => reasons.has(read.id) && !read.cardValued)
-        .map((read) => ({ read, reason: reasons.get(read.id) }));
-    const reads = plan.reads.filter((read) => !reasons.has(read.id));
+    const excluded: IExcludedRead[] = plan.reads.filter((read) => exclusions.has(read.id) && !read.cardValued)
+        .map((read) => ({ read, reason: exclusions.get(read.id).reason }));
+    const reads = withInPlayGuards(plan.reads.filter((read) => !exclusions.has(read.id)));
 
     const edits: IEdit[] = [];
 
-    // ----- a note above each guard kept on the live card, one per statement or property
-    const notes = new Map<number, { anchor: INoteAnchor; checks: string[]; uses: Set<string> }>();
-    for (const { read } of excluded) {
-        const anchor = read.noteAnchor;
-        if (!options.excludedReads.has(read.id) || !anchor || anchor.noted) {
-            continue;
+    // ----- the `any` parameters typed `Card`, where every use is a rewritten read and one needs the full current view
+    const rewrittenReceivers = new Set(reads.map((read) => `${read.receiver.start}:${read.receiver.end}`));
+    const typedAsCard = new Set<string>();
+    for (const [key, parameter] of plan.untypedParameters) {
+        const needsFullView = reads.some((read) => read.untypedParameter === key && options.sameCopy.has(read.id));
+        if (needsFullView && plan.cardNameFree && parameter.references.every((use) => rewrittenReceivers.has(`${use.start}:${use.end}`))) {
+            typedAsCard.add(key);
+            const { name, type } = parameter;
+            if (type) {
+                edits.push({ start: type.start, end: type.end, build: () => 'Card' });
+            } else if (parameter.parenthesized) {
+                edits.push({ start: name.end, end: name.end, build: () => ': Card' });
+            } else {
+                edits.push({ start: name.start, end: name.end, build: (renderRange) => `(${renderRange(name.start, name.end)}: Card)` });
+            }
         }
-        const note = notes.get(anchor.at) ?? { anchor, checks: [], uses: new Set<string>() };
-        const check = `${read.receiverText}.${read.member}()`;
-        if (!note.checks.includes(check)) {
-            note.checks.push(check);
-        }
-        usesOf(options, read.id).forEach((use) => note.uses.add(use));
-        notes.set(anchor.at, note);
     }
-    for (const { anchor, checks, uses } of notes.values()) {
-        const text = keptGuardNote(checks, [...uses]).map((line) => `${line}\n${anchor.indent}`)
-            .join('');
-        edits.push({ start: anchor.at, end: anchor.at, build: () => text });
-    }
+    const sameCopyOf = (read: IReadPlan) => options.sameCopy.has(read.id) && !typedAsCard.has(read.untypedParameter ?? '');
 
-    // ----- locals: one per owner, view and receiver with two or more reads
+    // ----- locals: one per owner, view and receiver with two or more reads, a guard or a card-valued read
     const groups = new Map<string, IReadPlan[]>();
     for (const read of reads) {
         if (read.localOwner) {
@@ -257,20 +291,31 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     const declarationsByOwner = new Map<string, { owner: ILocalOwner; lines: string[] }>();
     for (const members of groups.values()) {
         const first = members[0];
+        const owner = first.localOwner;
         const optional = members.some((member) => member.optional === 'self');
-        const needsLocal = members.length >= 2 || optional || members.some((member) => options.hints.get(member.id)?.guard);
-        if (!needsLocal) {
+
+        // A guard narrows a local, which a second call of the getter would not be. A card-valued member read through
+        // the view gets one too, so that the getter for its value does not take another getter's call.
+        const narrows = members.some((member) => options.hints.get(member.id)?.guard);
+        const needsLocal = members.length >= 2 || optional || narrows || members.some((member) => member.cardValued);
+
+        // A receiver that may be missing, and that the function does not dereference on every path, gets a local made
+        // only when it is there, and only where it has to: for its `?.` reads, or a guard. The getter at the top of
+        // the function would otherwise fail where today's code never reads the card. Its other reads are written
+        // inline, where they are.
+        const mayBeMissing = (owner.mayBeMissing || optional) && !owner.dereferenced;
+        if (!needsLocal || (mayBeMissing && !optional && !narrows)) {
             continue;
         }
         const name = localName(first.view, first.localBase,
-            (candidate) => plan.usedNames.has(candidate) || generated.some((other) => other.name === candidate && nests(other.owner, first.localOwner)));
-        generated.push({ name, owner: first.localOwner });
+            (candidate) => plan.usedNames.has(candidate) || generated.some((other) => other.name === candidate && nests(other.owner, owner)));
+        generated.push({ name, owner });
         members.forEach((member) => localOf.set(member.id, name));
-        const ownerKey = `${first.localOwner.start}`;
-        const entry = declarationsByOwner.get(ownerKey) ?? { owner: first.localOwner, lines: [] };
-        const sameCopy = members.some((member) => options.sameCopy.has(member.id)) ? '.asSameCopy()' : '';
+        const ownerKey = `${owner.start}`;
+        const entry = declarationsByOwner.get(ownerKey) ?? { owner, lines: [] };
+        const sameCopy = members.some(sameCopyOf) ? '.asSameCopy()' : '';
         const getterCall = `cardStates.${GETTER[first.view]}(${first.receiverText})${sameCopy}`;
-        entry.lines.push(first.localOwner.mayBeMissing || optional
+        entry.lines.push(mayBeMissing
             ? `const ${name} = ${first.receiverText} ? ${getterCall} : undefined;`
             : `const ${name} = ${getterCall};`);
         declarationsByOwner.set(ownerKey, entry);
@@ -280,7 +325,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     for (const read of reads) {
         const hint = options.hints.get(read.id) ?? {};
         const local = localOf.get(read.id);
-        const sameCopy = options.sameCopy.has(read.id) ? '.asSameCopy()' : '';
+        const sameCopy = sameCopyOf(read) ? '.asSameCopy()' : '';
         const view = (renderRange: (s: number, e: number) => string) =>
             local ?? `cardStates.${GETTER[read.view]}(${renderRange(read.receiver.start, read.receiver.end)})${sameCopy}`;
 
@@ -361,15 +406,59 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     };
     needing.forEach((key) => addParameterTo(key));
 
-    const usesGetterType = givenParameter.size > 0;
-    if (usesGetterType && !plan.hasCardStateGetterImport) {
-        const line = `import type { ICardStateGetter } from '${plan.cardStateGetterModule}';`;
+    const imports: string[] = [];
+    if (typedAsCard.size > 0 && !plan.hasCardImport) {
+        imports.push(`import type { Card } from '${plan.cardModule}';`);
+    }
+    if (givenParameter.size > 0 && !plan.hasCardStateGetterImport) {
+        imports.push(`import type { ICardStateGetter } from '${plan.cardStateGetterModule}';`);
+    }
+    if (imports.length > 0) {
         edits.push({
             start: plan.importInsertAt,
             end: plan.importInsertAt,
-            build: () => (plan.importInsertAt === 0 ? `${line}\n` : `\n${line}`)
+            build: () => (plan.importInsertAt === 0 ? `${imports.join('\n')}\n` : `\n${imports.join('\n')}`)
         });
     }
+
+    // ----- a note above each read left on the live card, one per statement or property, unless one is there already:
+    // for the guards kept there, which live uses they narrow the card for; for the rest, why each stays. Each quotes
+    // the read as the code below it has it, once the reads around it are rewritten.
+    const guardNotes = new Map<number, { anchor: INoteAnchor; checks: string[]; uses: Set<string> }>();
+    const leftNotes = new Map<number, { anchor: INoteAnchor; reads: { read: string; why: string }[] }>();
+    for (const { read } of excluded) {
+        const anchor = read.noteAnchor;
+        const why = exclusions.get(read.id).note;
+        const kept = options.excludedReads.has(read.id);
+        if (!anchor || (!kept && why === null)) {
+            continue;
+        }
+        const receiver = renderSlice(original, edits, read.receiver, plan.path);
+        const quoted = kept ? `${receiver}.${read.member}()` : `${receiver}${read.optional === 'self' ? '?.' : '.'}${read.member}${read.call ? '()' : ''}`;
+        if (anchor.notes.some((note) => note.includes(`\`${quoted}\``))) {
+            continue;
+        }
+        if (kept) {
+            const note = guardNotes.get(anchor.at) ?? { anchor, checks: [], uses: new Set<string>() };
+            if (!note.checks.includes(quoted)) {
+                note.checks.push(quoted);
+            }
+            usesOf(options, read.id).forEach((use) => note.uses.add(use));
+            guardNotes.set(anchor.at, note);
+        } else {
+            const note = leftNotes.get(anchor.at) ?? { anchor, reads: [] };
+            note.reads.push({ read: quoted, why });
+            leftNotes.set(anchor.at, note);
+        }
+    }
+
+    // of two notes on one statement, the one added later goes first: the kept guards' above the other reads'
+    const noteAt = (anchor: INoteAnchor, lines: string[]) => {
+        const text = lines.map((line) => `${line}\n${anchor.indent}`).join('');
+        edits.push({ start: anchor.at, end: anchor.at, build: () => text });
+    };
+    leftNotes.forEach(({ anchor, reads: left }) => noteAt(anchor, leftReadNote(left)));
+    guardNotes.forEach(({ anchor, checks, uses }) => noteAt(anchor, keptGuardNote(checks, [...uses])));
 
     return {
         text: applyEdits(original, edits, plan.path),

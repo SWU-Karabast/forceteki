@@ -1,11 +1,12 @@
 /**
- * Finds every read of a card in card code, and decides for each one which view it goes to (D-37, D-38).
- * Changes nothing; the transformation and the report both start from this.
+ * Finds every read of a card in card code, and decides for each one which view it goes to (D-37). A read of a
+ * candidate (D-38) goes to neither: it stays as it is. Changes nothing; the transformation and the report both start
+ * from this.
  */
 
 import { Node, SyntaxKind } from 'ts-morph';
 import type { ArrowFunction, FunctionDeclaration, FunctionExpression, MethodDeclaration, ParameterDeclaration, PropertyAccessExpression, SourceFile, Type } from 'ts-morph';
-import { cardArrayMembers, cardMembers, cardValuedMembers, selectorCallbacks, ViewKind } from './cardMembers';
+import { arrayCallbackElements, cardArrayMembers, cardMembers, cardValuedMembers, selectorCallbacks, ViewKind } from './cardMembers';
 
 export type FunctionLike = ArrowFunction | FunctionExpression | FunctionDeclaration | MethodDeclaration;
 
@@ -16,10 +17,13 @@ export enum SkipReason {
     NotACard = 'not a card implementation'
 }
 
-/** How a card that a read is on was reached. */
+/**
+ * How a candidate was reached: a card the engine, or card code itself, has just found in a zone, which is read
+ * directly, as the card it is now (D-38, revised 2026-12-10).
+ */
 export enum CandidateKind {
 
-    /** The first parameter of one of the eight selector callbacks, or an element of a multi-select's selection. */
+    /** The first parameter of one of the nine selector callbacks, or an element of a multi-select's selection. */
     Selector = 'selector',
 
     /** A card that card code takes from a zone itself (F2): a zone helper's `condition`, or a callback over a zone's cards. */
@@ -57,7 +61,6 @@ export interface ICardRead {
 
     /** `cardValued`: a member whose value is a card, used as a card, so left on the live card (plan, step 3.2, F7). */
     readonly view: ViewKind | 'cardValued';
-    readonly candidate: CandidateKind | null;
     readonly enclosingFunction: FunctionLike | null;
 
     /** The class method the read is in: `setupCardAbilities`, a helper, `setupStateWatchers`, … `null` outside any method. */
@@ -65,18 +68,36 @@ export interface ICardRead {
     readonly cardStatesInScope: boolean;
 }
 
+/**
+ * A member of `Card` read on an `any` receiver outside the fixed set, which the codemod does not treat as a card. It
+ * may be one (`context.targets.friendlyUnit.damage`), so the report lists them for the sweep PR's review.
+ */
+export interface IUntypedRead {
+    readonly node: PropertyAccessExpression;
+    readonly member: string;
+    readonly receiverText: string;
+}
+
+/** A member of `Card` read on a candidate, which the codemod leaves as it is (D-38). Counted for the report. */
+export interface ICandidateRead {
+    readonly node: PropertyAccessExpression;
+    readonly member: string;
+    readonly candidate: CandidateKind;
+}
+
 export interface IFileAnalysis {
     readonly sourceFile: SourceFile;
     readonly skipped: SkipReason | null;
     readonly reads: ICardRead[];
+    readonly untypedReads: IUntypedRead[];
+    readonly candidateReads: ICandidateRead[];
 }
 
 const ZONE_SOURCE_CALLS = new Set(['getArenaUnits', 'getArenaCards', 'getCardsInZone', 'getTopCardsOfDeck']);
 
-/** Zone helpers whose filter takes a `condition`, by name: the same pattern as the `lki-read-candidates-now` lint rule. */
+/** Zone helpers whose filter takes a `condition`, by name. */
 const ZONE_HELPER = /^(?:get|hasSome|count)\w*(?:Card|Unit|Upgrade)s?$/;
 const ZONE_SOURCE_PROPERTIES = new Set(['cards', 'hand', 'discard', 'resources', 'deck']);
-const ARRAY_CALLBACK_METHODS = new Set(['filter', 'some', 'every', 'find', 'findIndex', 'findLast', 'map', 'forEach', 'flatMap', 'reduce', 'sort']);
 const DELAYED_EFFECT_CALLS = ['delayedCardEffect(', 'delayedPlayerEffect(', 'whenSourceLeavesPlayDelayedCardEffect('];
 
 /** `any` receivers the codemod still treats as cards: the fixed set from the phase-0 survey (plan, step 3.2). */
@@ -173,8 +194,7 @@ function candidateKindOf(fn: FunctionLike, index: number): CandidateKind | null 
             return CandidateKind.Selector;
         }
         if (name === 'condition' && index === 0) {
-            // a zone helper's filter, by the callee's name alone as the lint rule decides it, so the two agree: an
-            // untyped `context` makes the parameter `any` too
+            // a zone helper's filter, by the callee's name alone: an untyped `context` makes the parameter `any` too
             const call = parent.getParent()?.getParent();
             const callee = call && Node.isCallExpression(call) ? call.getExpression() : null;
             if (callee && Node.isPropertyAccessExpression(callee) && ZONE_HELPER.test(callee.getName())) {
@@ -184,15 +204,16 @@ function candidateKindOf(fn: FunctionLike, index: number): CandidateKind | null 
         return null;
     }
 
-    // a callback over an array: a zone's cards, or a multi-select's selection
-    if (Node.isCallExpression(parent) && parent.getArguments()[0] === fn && index === 0) {
+    // a callback over an array: a zone's cards, or a multi-select's selection; the element is a reduction's second
+    // parameter, and both of a sort's
+    if (Node.isCallExpression(parent) && parent.getArguments()[0] === fn) {
         const callee = parent.getExpression();
-        if (Node.isPropertyAccessExpression(callee) && ARRAY_CALLBACK_METHODS.has(callee.getName())) {
+        if (Node.isPropertyAccessExpression(callee) && arrayCallbackElements.get(callee.getName())?.includes(index)) {
             const array = callee.getExpression();
             if (isZoneSource(array)) {
                 return CandidateKind.ZoneFilter;
             }
-            if (Node.isIdentifier(array) && isSelectionParameter(array)) {
+            if (isSelection(array)) {
                 return CandidateKind.Selector;
             }
         }
@@ -200,26 +221,59 @@ function candidateKindOf(fn: FunctionLike, index: number): CandidateKind | null 
     return null;
 }
 
-/** The second parameter of a multi-select callback: the cards selected so far, every one a candidate too. */
-function isSelectionParameter(identifier: Node): boolean {
-    const declaration = identifier.getSymbol()?.getDeclarations()[0];
-    if (!declaration || !Node.isParameterDeclaration(declaration)) {
-        return false;
+/**
+ * The argument in position `index` of each `this.<method>(…)` call in the method's class, or `null` when nothing calls
+ * it that way. An argument a call leaves out is `undefined`.
+ */
+function argumentsOfEveryCall(method: MethodDeclaration, index: number): (Node | undefined)[] | null {
+    const cardClass = method.getParent();
+    if (!Node.isClassDeclaration(cardClass)) {
+        return null;
     }
-    const fn = declaration.getParent();
-    const parent = fn.getParent();
-    return Node.isPropertyAssignment(parent) &&
-      ['multiSelectCardCondition', 'multiSelectCondition', 'cardCondition'].includes(parent.getName()) &&
-      (fn as FunctionLike).getParameters().indexOf(declaration) === 1;
+    const calls = cardClass.getDescendantsOfKind(SyntaxKind.CallExpression).filter((call) => {
+        const callee = call.getExpression();
+        return Node.isPropertyAccessExpression(callee) && callee.getName() === method.getName() &&
+          callee.getExpression().getKind() === SyntaxKind.ThisKeyword;
+    });
+    return calls.length > 0 ? calls.map((call) => call.getArguments()[index]) : null;
 }
 
 /**
- * Whether the receiver is a parameter that is a candidate (D-38, F2): of a selector callback or zone filter, or of a
- * helper method that every call passes a candidate in that position, as a selector that hands its candidate to
- * `this.isValidTarget(card)` does.
+ * Whether an expression is the cards a multi-select has selected so far, every one a candidate too: its callback's
+ * second parameter, or a helper method's parameter that every call passes them in that position.
+ */
+function isSelection(expression: Node, depth = 0): boolean {
+    if (!Node.isIdentifier(expression) || depth > 4) {
+        return false;
+    }
+    const declaration = expression.getSymbol()?.getDeclarations()[0];
+    if (!declaration || !Node.isParameterDeclaration(declaration)) {
+        return false;
+    }
+    const fn = declaration.getParent() as FunctionLike;
+    const index = fn.getParameters().indexOf(declaration);
+    if (Node.isMethodDeclaration(fn)) {
+        const passed = argumentsOfEveryCall(fn, index);
+        return !!passed && passed.every((argument) => !!argument && isSelection(argument, depth + 1));
+    }
+    const parent = fn.getParent();
+    return index === 1 && Node.isPropertyAssignment(parent) &&
+      ['multiSelectCardCondition', 'multiSelectCondition', 'cardCondition'].includes(parent.getName());
+}
+
+/**
+ * Whether the receiver is a candidate (D-38, F2): a parameter of a selector callback or zone filter, or of a helper
+ * method that every call passes a candidate in that position, as a selector that hands its candidate to
+ * `this.isValidTarget(card)` does; or a card a multi-select has selected, taken from the selection by its index.
  */
 function candidateOf(receiver: Node, depth = 0): CandidateKind | null {
-    if (!Node.isIdentifier(receiver) || depth > 4) {
+    if (depth > 4) {
+        return null;
+    }
+    if (Node.isElementAccessExpression(receiver)) {
+        return isSelection(receiver.getExpression()) ? CandidateKind.Selector : null;
+    }
+    if (!Node.isIdentifier(receiver)) {
         return null;
     }
     const declaration = receiver.getSymbol()?.getDeclarations()[0];
@@ -232,22 +286,11 @@ function candidateOf(receiver: Node, depth = 0): CandidateKind | null {
         return candidateKindOf(fn, index);
     }
 
-    const cardClass = fn.getParent();
-    if (!Node.isClassDeclaration(cardClass)) {
+    const passed = argumentsOfEveryCall(fn, index);
+    if (!passed) {
         return null;
     }
-    const calls = cardClass.getDescendantsOfKind(SyntaxKind.CallExpression).filter((call) => {
-        const callee = call.getExpression();
-        return Node.isPropertyAccessExpression(callee) && callee.getName() === fn.getName() &&
-          callee.getExpression().getKind() === SyntaxKind.ThisKeyword;
-    });
-    if (calls.length === 0) {
-        return null;
-    }
-    const kinds = calls.map((call) => {
-        const argument = call.getArguments()[index];
-        return argument ? candidateOf(argument, depth + 1) : null;
-    });
+    const kinds = passed.map((argument) => (argument ? candidateOf(argument, depth + 1) : null));
     return kinds.every((kind) => kind !== null) ? kinds[0] : null;
 }
 
@@ -264,7 +307,7 @@ function readsAViewMember(access: Node): boolean {
  * Whether a card-valued member's value (`card.parentCard`, `card.upgrades`) is only read in turn, so that the
  * reference the view gives can take the card's place. Returns the parameters of the callbacks over it, whose reads
  * then read references, or `null` when the value is used as a card: compared with one, handed to a system or a
- * function, kept, or returned. The lint rule `forceteki/lki-read-candidates-now` follows the same definition.
+ * function, kept, or returned.
  *
  * Read in turn: `x.parentCard.title`, `x.upgrades.length`, `x.upgrades.some((u) => u.isShield())` (and `every`),
  * `x.upgrades.filter(…).length`, a comparison with `null` or `undefined`, `!x.parentCard`, and a card-valued member of
@@ -346,10 +389,12 @@ function isWrite(node: PropertyAccessExpression): boolean {
 export function analyzeFile(sourceFile: SourceFile): IFileAnalysis {
     const skipped = skipReasonFor(sourceFile);
     if (skipped) {
-        return { sourceFile, skipped, reads: [] };
+        return { sourceFile, skipped, reads: [], untypedReads: [], candidateReads: [] };
     }
 
     const reads: ICardRead[] = [];
+    const untypedReads: IUntypedRead[] = [];
+    const candidateReads: ICandidateRead[] = [];
     for (const node of sourceFile.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression)) {
         const member = node.getName();
         const known = cardMembers.get(member);
@@ -360,22 +405,25 @@ export function analyzeFile(sourceFile: SourceFile): IFileAnalysis {
         const receiver = node.getExpression();
         const receiverType = receiver.getType();
         let receiverTyping: 'typed' | 'untyped';
-        let candidate: CandidateKind | null;
         if (receiverType.isAny()) {
-            // an untyped candidate is a card all the same: the callback is over a zone's cards, or is a selector's
-            candidate = candidateOf(receiver);
-            if (!candidate && !UNTYPED_RECEIVER.test(receiver.getText())) {
-                continue;
-            }
             receiverTyping = 'untyped';
         } else if (isCardType(receiverType)) {
             receiverTyping = 'typed';
-            candidate = candidateOf(receiver);
         } else {
             continue;
         }
-
         if (isWrite(node)) {
+            continue;
+        }
+
+        // a candidate, typed or not, is read directly, as the card it is now (D-38): left as it is
+        const candidate = candidateOf(receiver);
+        if (candidate) {
+            candidateReads.push({ node, member, candidate });
+            continue;
+        }
+        if (receiverTyping === 'untyped' && !UNTYPED_RECEIVER.test(receiver.getText())) {
+            untypedReads.push({ node, member, receiverText: receiver.getText() });
             continue;
         }
 
@@ -388,7 +436,7 @@ export function analyzeFile(sourceFile: SourceFile): IFileAnalysis {
         let view: ViewKind | 'cardValued';
         if (elementParameters === null) {
             view = 'cardValued';
-        } else if (candidate || known?.presence) {
+        } else if (known?.presence) {
             view = ViewKind.Current;
         } else {
             view = ViewKind.LastKnown;
@@ -404,12 +452,11 @@ export function analyzeFile(sourceFile: SourceFile): IFileAnalysis {
             cardValued: !known,
             elementParameters: elementParameters ?? [],
             view,
-            candidate,
             enclosingFunction: enclosingFunctionOf(node),
             enclosingMethod: enclosingMethodName(node),
             cardStatesInScope: cardStatesInScopeAt(node)
         });
     }
 
-    return { sourceFile, skipped: null, reads };
+    return { sourceFile, skipped: null, reads, untypedReads, candidateReads };
 }

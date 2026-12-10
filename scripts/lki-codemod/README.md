@@ -20,33 +20,42 @@ npm run lki-codemod-test -- --update        # rewrite the fixtures' expected out
 ## What it rewrites
 
 A **read** is a member of `Card` that the views expose (`cardMembers.ts`), read on a **card receiver**: an expression
-the compiler types as a card, a candidate (below) whatever its type, or one of the `any` expressions the phase-0
-survey fixed (`context.target`, `ifYouDoContext.target`, `event.card`, and callback parameters named `card`, `unit`,
-`upgrade` or `attacker`).
+the compiler types as a card, or one of the `any` expressions the phase-0 survey fixed (`context.target`,
+`ifYouDoContext.target`, `event.card`, and callback parameters named `card`, `unit`, `upgrade` or `attacker`).
 
 Each read goes to one view, named by the call (D-37):
 
 | Read | View |
 |---|---|
-| a selector's candidate: the first parameter of one of the eight selector callbacks, or a card a multi-select has selected (D-38) | `getCurrentProperties` |
-| a card that card code takes from a zone itself: the parameter of a zone helper's `condition`, or of a callback over a zone's cards (F2) | `getCurrentProperties` |
-| a parameter of one of the card's own methods that every `this.method(…)` call passes a candidate to | `getCurrentProperties` |
 | presence: `zoneName`, `zone`, `isInPlay()`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()`, `activeAttack` | `getCurrentProperties` |
 | everything else | `getLastKnownProperties` |
 
-The first three rows are the **candidates**. The lint rule `forceteki/lki-read-candidates-now`
-(`eslint-rules/lki-read-candidates-now.mjs`) uses the same definitions, so what the codemod rewrites and what the rule
-requires agree.
+A **candidate** is read directly, as the card it is now (D-38), so the codemod leaves its reads as they are, typed or
+not, and only counts them in the report:
+
+- a selector's candidate: the first parameter of one of the nine selector callbacks (`cardCondition`, `matchTarget`,
+  … and `match`, a cost adjuster's), or a card a multi-select has selected (the element of a callback over the
+  selection, or a card taken from it by its index);
+- a card that card code takes from a zone itself: the parameter of a zone helper's `condition`, or the element
+  parameter of a callback over a zone's cards: the first, a `reduce`'s second, both of a `sort`'s (F2);
+- a parameter of one of the card's own methods that every `this.method(…)` call passes a candidate to, or the
+  selection, for a parameter that holds it.
+
+A card reached through a candidate (`card.parentCard`) is not one, and its reads go to the views like any other card's.
 
 Exceptions:
 
-- An `isInPlay()` on a receiver whose in-play stats the same function reads from the last-known view is the guard
-  for those stats, so it becomes that view's `wasInPlay()` (plan, step 3.2).
+- An `isInPlay()` on a receiver whose in-play members (a unit's stats, an upgrade's `parentCard`, …) the same function
+  reads from the last-known view is the guard for those reads, so it becomes that view's `wasInPlay()` (plan,
+  step 3.2). So does `isAttached()` on a card that can only be an upgrade, which is attached exactly while it is in
+  play; a unit that can be a pilot is not, and keeps the current view's. It stays the current view's presence read
+  where none of those reads is rewritten.
 - `getPower()`, `getHp()`, `getPrintedPower()`, `getPrintedHp()` and `getType()` become `power`, `hp`,
   `printedPower`, `printedHp` and `type`.
 - Card-valued members (`upgrades`, `capturedUnits`, `parentCard`, `parentUnit`) are references on the views. One
   whose value is only read in turn goes through the view, and each read of its value through the getter:
-  `card.parentCard.title` becomes `cardStates.getLastKnownProperties(<view>.asUpgrade().asInPlay().parentCard).title`.
+  `context.source.parentCard.title` becomes
+  `cardStates.getLastKnownProperties(<view>.asUpgrade().asInPlay().parentCard).title`.
   Read in turn means a member of it, `.length`, a `some` or `every` callback that only reads members of its
   element, `.filter(…).length`, a comparison with `null` or `undefined`, or `!` (`readThroughUse` in
   `analysis.ts`). One used as a card (handed to a system, compared with a card) stays on the live card, because
@@ -55,14 +64,19 @@ Exceptions:
 
 ## How it rewrites
 
-- **A local per receiver,** when a function reads the same receiver twice or more, or a read needs a guard (below),
-  and the receiver is a chain of properties from a parameter with no call and no card in between (`card`,
-  `context.source`, `context.player.base`): `const currentCard = cardStates.getCurrentProperties(card);` at the top of
-  the function, and every read of that receiver in the function goes through it. Guards then narrow the local as they
+- **A local per receiver,** when a function reads the same receiver twice or more, a read needs a guard (below), or a
+  card-valued member is read through it (so that the getter for the member's value does not take another getter's
+  call), and the receiver is a chain of properties from a parameter with no call and no card in between (`card`,
+  `context.source`, `context.player.base`): `const lastKnownSource = cardStates.getLastKnownProperties(context.source);`
+  at the top of the function, and every read of that receiver in the function goes through it. Guards then narrow the local as they
   narrowed the card. The name says the moment: `current…` or `lastKnown…`, numbered only where nested functions would
   otherwise reuse a name.
-- **A guarded local,** `const currentTarget = context.target ? cardStates.getCurrentProperties(context.target) : undefined;`,
-  for a receiver that may be missing, and for an optional read (`card?.title` becomes `currentCard?.title`).
+- **A receiver that may be missing** (anything but a parameter, its `.source` or a player's `.base`: `event.card`,
+  `context.target`) gets that local only where the function dereferences it every time it runs (`isEvaluatedOnEveryPath`
+  in `plan.ts`: outside any branch, short circuit, loop or nested function, and before any `return`), so the getter at
+  the top fails only where today's read failed. Otherwise its reads are written inline where they are, except that a
+  guard, which narrows only a local, and an optional read (`target?.title` becomes `lastKnownTarget?.title`) get a
+  local made only when the card is there: `const lastKnownTarget = context.target ? cardStates.getLastKnownProperties(context.target) : undefined;`.
 - **Inline** for every other receiver (a call, or a chain through a card): `cardStates.getLastKnownProperties(event.card).title`.
 - **Narrowing the compiler asks for** is added from the type checker's errors, in forms that keep today's
   behavior, including where today's read throws (plan, step 3.2: "the rewrite must not turn a read that throws
@@ -75,9 +89,11 @@ Exceptions:
     card with no cost (plan, step 3.2, "Where the live-only getter is not identical");
   - the same forms with `canBeExhausted()` for `exhausted` and `canBeDamaged()` for `damage`, `hp`,
     `remainingHp` and the attack members;
-  - `asSameCopy()` on the view of an untyped receiver, which gets the reference's overload: on the local's
-    declaration, or after the inline call. A card is always the same copy, so this changes no answer.
-- **A guard kept on the live card:** a kind check (`card.isUpgrade()`, `card.isShield()`, …) that a later live
+  - for an untyped receiver, which gets the reference's overload of `getCurrentProperties`: a `Card` annotation on a
+    callback's parameter whose every use is a rewritten read (`(unit: any) =>` becomes `(unit: Card) =>`), and
+    otherwise `asSameCopy()` on the view, on the local's declaration or after the inline call. A card is always the
+    same copy, so neither changes an answer.
+- **A guard kept on the live card:** a kind check (`context.source.isUpgrade()`, `card.isUnit()`, …) that a later live
   access needs, because it narrows the card for a card-valued member used as a card, for passing the card on, or
   for a member the views do not have, stays as it is, and the receiver's other reads are rewritten. A note above
   it, marked `LKI migration, temporary:`, names the use it narrows for (`notes.ts`). A rerun finds the marker and
@@ -91,12 +107,15 @@ Exceptions:
 
 ## What it leaves, and reports
 
-The report (`build/lki-codemod/report.md`) lists every read it leaves and why, and which of them are candidates: the
-selector lint rule flags those.
+The report (`build/lki-codemod/report.md`) lists every read it leaves and why; the candidate reads, which it leaves by
+design, are only counted. Above each read it leaves it writes a note, marked `LKI migration, temporary:`, that quotes
+the read as the code below has it and says why it stays (`notes.ts`); a guard kept on the live card gets the note
+described above. A rerun finds a note that quotes the read, on its statement or one around it, and does not write
+another.
 
 - Files that create a delayed effect, which spans an action boundary (SC-20), and the cards that have already opted
   in: both are migrated by hand in phase 4. The codemod writes a note above the class of each delayed-effect file
-  saying so; the candidate reads in both kinds are fixed by hand in their set's sweep PR.
+  saying so.
 - A read that would not compile after the rewrite, with the error: the read the error is on, or the reads whose
   value reaches it through a local (`const arena = card.zoneName;` and then `{ arena }`). It leaves every read of
   that receiver in that function. Only when it cannot tell which read an error comes from does it leave every read
@@ -108,16 +127,8 @@ selector lint rule flags those.
   the receiver (`event.card?.parentCard.title`), an optional call, or a `?.` on a receiver that cannot have a local
   (`card.parentCard?.title`).
 
-## The selector lint rule
-
-`forceteki/lki-read-candidates-now` requires every read of a candidate to go through
-`cardStates.getCurrentProperties` (D-38): a direct read and `getLastKnownProperties` are both flagged, and so is a
-card-valued member read in turn, as the codemod rewrites it. It is on only for the sets in `LKI_SWEPT_SETS` in
-`eslint.config.mjs`, because before the sweep every selector reads its candidate directly; each sweep PR adds its
-sets. Until phase 4 it allows a kind check on a candidate that is also used as a card in the same function (a
-card-valued member used as a card, the candidate handed to a function, or a member the views do not have), which
-covers the guards the codemod keeps without a type checker. In a swept set it then flags what the codemod left: the
-other candidate reads in the report, and the ones in the skipped files.
+The report also lists, without changing them, the members of `Card` read on an `any` receiver outside the fixed set
+(`context.targets.friendlyUnit.damage`). Some of those are cards and some are not, which only a reader can tell.
 
 ## Tests
 

@@ -3,17 +3,17 @@
 How card code reads a card once the LKI codemod has swept its set: each case before and after, what the
 codemod leaves alone for now, and what changes next. It is short on purpose. The reasons are in the plan,
 [lki-redesign-decisions-and-insights.md](./lki-redesign-decisions-and-insights.md) (step 3.2 for the
-codemod, D-37 and D-38 for which view a read goes to), and the codemod itself is described in
-[scripts/lki-codemod/README.md](../scripts/lki-codemod/README.md).
+codemod, D-37 for which view a read goes to, D-38 for the candidates a selector reads directly), and the
+codemod itself is described in [scripts/lki-codemod/README.md](../scripts/lki-codemod/README.md).
 
 Comments in card code marked `LKI migration, temporary:` point here. Each marks something left on the old
 pattern on purpose, and names the section that says when it goes.
 
 ## Where this applies
 
-- **The swept sets** are the folders listed in `LKI_SWEPT_SETS` in `eslint.config.mjs`. The codemod has
-  rewritten their reads, and the selector lint rule (`forceteki/lki-read-candidates-now`) is on for them.
-  The sets are swept two at a time (see [Sweeping a set](#sweeping-a-set)).
+- **The swept sets**, whose reads the codemod has rewritten, are so far SOR (`01_SOR`) and SHD
+  (`02_SHD`). The sets are swept two at a time (see [Sweeping a set](#sweeping-a-set)), and each sweep
+  PR adds its sets here.
 - **New code anywhere** is best written this way: every card already receives `cardStates`, and the
   codemod leaves a read that goes through it alone.
 - **Nothing changes in behavior yet.** A card that has not opted in (`usesLkiRegistry`) gets a getter that
@@ -66,21 +66,26 @@ condition: (context) => context.source.zoneName === ZoneName.Discard,
 condition: (context) => cardStates.getCurrentProperties(context.source).zoneName === ZoneName.Discard,
 ```
 
-### A selector's candidate, or a card taken from a zone: the current view
+### A selector's candidate, or a card taken from a zone: read directly
 
-The card a selector callback is asked about (`cardCondition`, `matchTarget`, `attackerCondition` and the
-other five), and the parameter of a zone helper's `condition` or of a callback over a zone's cards, is
-read with `getCurrentProperties`, every read of it (D-38). The lint rule requires this in swept sets.
+The card a selector callback is asked about (`cardCondition`, `matchTarget`, `attackerCondition`, a cost
+adjuster's `match` and the other five), a card a multi-select has selected, and a card that card code
+takes from a zone itself (the parameter of a zone helper's `condition`, or the element of a callback over
+a zone's cards: the parameter of `filter`, `some` and the like, a `reduce`'s second, both of a `sort`'s)
+is read directly, as the card it is now (D-38). So is a helper method's parameter that every call passes
+one. The codemod leaves these reads as they are:
 
 ```ts
-// before
 cardCondition: (card) => card.isUnit() && card.cost <= 2,
-// after
-cardCondition: (card) => {
-    const currentCard = cardStates.getCurrentProperties(card);
-    return currentCard.isUnit() && currentCard.cost <= 2;
-},
 ```
+
+A card reached through a candidate (its `parentCard`, its `upgrades`, its attack's target) is not one, and
+its reads go through the getter like any other card's:
+`cardStates.getLastKnownProperties(card.parentCard).controller`.
+
+Today the candidate is the live `Card`. Whether the engine should hand the callback the candidate's
+current view instead, and how card code would tell a candidate from the other cards it reads, is under
+review (D-38 in the plan).
 
 ### Renamed members
 
@@ -96,8 +101,10 @@ cardCondition: (card) => {
 
 A view has a unit's members only once it is narrowed to a unit, and the in-play members (`power`, `hp`,
 `damage`, `remainingHp`, `exhausted`, `upgrades`, an upgrade's `parentCard`, …) only once it is narrowed to
-in play. A kind check such as `isUnit()` narrows a view held in a local. Otherwise `asUnit()`,
-`asUpgrade()` and `asInPlay()` assert it, and fail where today's read fails.
+in play. `isUnit()`, `isUpgrade()`, `isBase()`, `hasCost()`, `canBeDamaged()` and `canBeExhausted()`
+narrow a view held in a local, and so does a unit's or an upgrade's in-play check (`isInPlay()` on the
+current view, `wasInPlay()` on the last-known one). Otherwise `asUnit()`, `asUpgrade()` and `asInPlay()`
+assert it, and fail where today's read fails.
 
 ```ts
 // before
@@ -106,44 +113,86 @@ amount: context.source.getPower()
 amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().power
 ```
 
+The other kind checks (`isNonLeaderUnit()`, `isLeaderUnit()`, `isTokenUnit()`, `isShield()`, …) answer a
+`boolean` on the views and narrow nothing, so a unit's member read after one is asserted:
+`lastKnownCard.isNonLeaderUnit() && lastKnownCard.asUnit().cost <= 3`.
+
 ### Members a card may not have
 
 A read that is `undefined` today on a card without the member is guarded, so it stays `undefined`:
-`hasCost()` before `cost`, `canBeDamaged()` before `damage`, `canBeExhausted()` before `exhausted`.
+`hasCost()` before `cost`, `canBeDamaged()` before `damage`, `hp` and `remainingHp`, `canBeExhausted()`
+before `exhausted`. Around a comparison such as `<=`, which is false with `undefined`, and where only the
+read's truth matters (a condition, what a selector answers), the guard is joined with `&&`; elsewhere it
+gives `undefined`.
 
 ```ts
 // before
-onCardPlayed: (event, context) => event.player === context.player && event.card.cost <= 3
+.filter((p) => p.base.damage >= 15)
+amount: context.event.card.cost,
 // after
-onCardPlayed: (event, context) => {
-    const lastKnownEventCard = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
-    return event.player === context.player && (lastKnownEventCard.hasCost() && lastKnownEventCard.cost <= 3);
-}
+.filter((p) => {
+    const lastKnownBase = cardStates.getLastKnownProperties(p.base);
+    return (lastKnownBase.canBeDamaged() && lastKnownBase.damage >= 15);
+})
+const lastKnownEventCard = cardStates.getLastKnownProperties(context.event.card);
+… amount: (lastKnownEventCard.hasCost() ? lastKnownEventCard.cost : undefined),
 ```
 
-### `isInPlay()` guarding in-play stats becomes `wasInPlay()`
+### `isInPlay()` guarding in-play members becomes `wasInPlay()`
 
-On the last-known view the guard for its own in-play members is `wasInPlay()`. Guarding last-known stats
-with the current view's `isInPlay()` would give printed stats for a unit that has just left play.
+On the last-known view the guard for its own in-play members (a unit's stats, an upgrade's `parentCard`,
+`upgrades`, …) is `wasInPlay()`. Guarding them with the current view's `isInPlay()` would answer that a
+unit which has just left play is not in play, so its last-known stats would never be read. On a card that
+can only be an upgrade, `isAttached()` is the same guard, since an upgrade is attached exactly while it is
+in play. A unit that can be a pilot is also in play unattached, so its `isAttached()` stays the current
+view's.
 
 ```ts
 // before
 amount: context.source.isInPlay() ? context.source.getPower() : 0
+condition: (context) => context.source.isAttached() && context.source.parentCard.title === 'Darth Vader',
 // after
 const lastKnownSource = cardStates.getLastKnownProperties(context.source);
 … amount: lastKnownSource.wasInPlay() ? lastKnownSource.asUnit().asInPlay().power : 0
+condition: (context) => {
+    const lastKnownSource = cardStates.getLastKnownProperties(context.source);
+    return lastKnownSource.wasInPlay() && cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+},
 ```
+
+Where the function reads none of those members from the last-known view, the check is about where the card
+is now, and stays the current view's `isInPlay()` or `isAttached()`.
 
 ### A card that may be missing
 
-`target?.title` becomes a local made only when the card is there.
+`event.card`, `context.target` and the like can be missing, and the getter fails on a missing card. So
+the local is made only where the function already reads the card every time it runs (outside any branch,
+short circuit, loop or nested function, and before any `return`). Elsewhere each read goes through the
+getter where it is, and fails only where today's read failed:
+
+```ts
+// before
+onDamageDealt: (event, context) => event.type === DamageType.Combat && event.card.hasSomeTrait(Trait.Wookiee) && event.card.controller === context.player
+// after
+onDamageDealt: (event, context) => event.type === DamageType.Combat &&
+    cardStates.getLastKnownProperties(event.card).hasSomeTrait(Trait.Wookiee) &&
+    cardStates.getLastKnownProperties(event.card).controller === context.player
+```
+
+An optional read (`target?.title`), and a guard, which narrows only a local, get a local all the same,
+made only when the card is there. A missing card then fails at the guard, where today's read failed.
 
 ```ts
 // before
 title: `Draw a card for returning ${thenContext.target?.title}`,
+onCardPlayed: (event, context) => event.player === context.player && event.card.cost <= 3
 // after
 const lastKnownTarget = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
 … title: `Draw a card for returning ${lastKnownTarget?.title}`,
+onCardPlayed: (event, context) => {
+    const lastKnownEventCard = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
+    return event.player === context.player && (lastKnownEventCard.hasCost() && lastKnownEventCard.cost <= 3);
+}
 ```
 
 ### Card-valued members: `parentCard`, `parentUnit`, `upgrades`, `capturedUnits`
@@ -153,16 +202,11 @@ so each read of one goes through the getter in turn. Read this way only where th
 
 ```ts
 // before
-cardCondition: (card, context) => card.isShield() && card.parentCard.controller === context.player,
-cardCondition: (card) => card.isUnit() && !card.upgrades.some((upgrade) => upgrade.hasSomeTrait(Trait.Pilot)),
+condition: (context) => context.source.upgrades.filter((upgrade) => upgrade.hasSomeTrait(Trait.Lightsaber)).length >= 2,
 // after
-cardCondition: (card, context) => {
-    const currentCard = cardStates.getCurrentProperties(card);
-    return currentCard.isShield() && cardStates.getLastKnownProperties(currentCard.asUpgrade().asInPlay().parentCard).controller === context.player;
-},
-cardCondition: (card) => {
-    const currentCard = cardStates.getCurrentProperties(card);
-    return currentCard.isUnit() && !currentCard.asInPlay().upgrades.some((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Pilot));
+condition: (context) => {
+    const lastKnownSource = cardStates.getLastKnownProperties(context.source);
+    return lastKnownSource.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
 },
 ```
 
@@ -171,17 +215,35 @@ its element, `.filter(…).length`, a comparison with `null` or `undefined`, and
 used as a card instead, it stays on the live card: see
 [Card-valued members used as cards](#card-valued-members-used-as-cards).
 
-### An untyped receiver: `.asSameCopy()`
+The view the member is read on is held in a local wherever the card can have one (`lastKnownSource`
+above), so that one getter call does not take another's as its argument.
 
-`event.card` and `context.target` are untyped, so the compiler picks the reference's overload of
-`getCurrentProperties`, which only answers `isInPlay()`, `isAttached()` and `isResource()`. For the rest,
-`.asSameCopy()` gives the full current view. A card is always its own copy, so it never fails there.
+On a candidate, which is read directly, the member stays as it is, and the card it gives is read through
+the getter:
 
 ```ts
 // before
-condition: (context) => context.event.card.zone === context.player.discardZone,
+cardCondition: (card, context) => card.isShield() && card.parentCard.controller === context.player,
 // after
-condition: (context) => cardStates.getCurrentProperties(context.event.card).asSameCopy().zone === context.player.discardZone,
+cardCondition: (card, context) => card.isShield() && cardStates.getLastKnownProperties(card.parentCard).controller === context.player,
+```
+
+### An untyped receiver: a `Card` annotation, or `.asSameCopy()`
+
+`event.card`, `context.target` and a parameter typed `any` are untyped, so the compiler picks the
+reference's overload of `getCurrentProperties`, which only answers `isInPlay()`, `isAttached()` and
+`isResource()`. (`getLastKnownProperties` has one signature, which gives the full view.) A callback's
+parameter whose every use is a read through the getter is annotated `Card` instead, which picks the
+card's overload. Elsewhere `.asSameCopy()` gives the full current view. A card is always its own copy, so
+neither changes an answer.
+
+```ts
+// before
+ongoingEffect: AbilityHelper.ongoingEffects.modifyStats((unit: any) => ({ power: unit.zoneName === ZoneName.GroundArena ? 1 : 0, hp: 0 })),
+playType: context.target.zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
+// after
+ongoingEffect: AbilityHelper.ongoingEffects.modifyStats((unit: Card) => ({ power: cardStates.getCurrentProperties(unit).zoneName === ZoneName.GroundArena ? 1 : 0, hp: 0 })),
+playType: cardStates.getCurrentProperties(context.target).asSameCopy().zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
 ```
 
 ### Values that differ
@@ -197,29 +259,28 @@ condition: (context) => cardStates.getCurrentProperties(context.event.card).asSa
 
 ### Checks kept on the live card
 
-A kind check (`card.isUnit()`, `card.isUpgrade()`, `card.canBeInPlay()`, …) stays on the card when the card
-is used after it in a way that needs the narrowing it gives: a card-valued member used as a card, the
-card handed to a function that takes the narrowed type, or a member the views do not have (`inPlayId`,
-`getTriggeredAbilities()`). On the view, the check would no longer narrow the card, and that use would
-not compile. The codemod writes a note above each one:
+A kind check (`context.source.isUpgrade()`, `card.isUnit()`, `card.canBeInPlay()`, …) stays on the card
+when the card is used after it in a way that needs the narrowing it gives: a card-valued member used as a
+card, the card handed to a function that takes the narrowed type, or a member the views do not have
+(`inPlayId`, `getTriggeredAbilities()`). On the view, the check would no longer narrow the card, and that
+use would not compile. The codemod writes a note above each one:
 
 ```ts
-// LKI migration, temporary: `card.isUnit()` stays on the live card to narrow it for passing `card` to `wasDefeatedThisPhase()`.
+// LKI migration, temporary: `context.source.isUpgrade()` stays on the live card to narrow it for `context.source.parentCard`.
 // Phase 4 moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Checks kept on the live card").
-cardCondition: (card) => card.isUnit() && cardStates.getCurrentProperties(card).asUnit().cost <= 3 && this.cardsDefeatedThisPhaseWatcher.wasDefeatedThisPhase(card),
+shouldCardHaveDamageModification: (card, context) => context.source.isUpgrade() && card === context.source.parentCard && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Boba Fett'
 ```
 
-The selector lint rule allows such a check on a candidate when the candidate is used one of those ways in
-the same function. New code should not need it: read through the view, and narrow the card only where
-something needs a narrowed `Card`.
+A candidate needs none of this: it is read directly, so its checks narrow it as before. In new code,
+narrow a card itself only where something needs a narrowed `Card`, and read everything else through the
+view.
 
-**Goes when** selector parameters, `context.source` and `event.card` become references (phase 4, R8). A
-reference cannot be narrowed this way, so these checks stop compiling and move onto the view, and the
-rule's allowance is deleted.
+**Goes when** phase 4 migrates the card: the use the check narrows for then takes a reference or reads a
+view, and the check moves onto the view.
 
 ### Card-valued members used as cards
 
-`target: context.source.parentCard`, `card.parentCard === context.source`: systems take cards, and a
+`target: context.source.parentCard`, `card === context.source.parentCard`: systems take cards, and a
 reference never equals a card, so these stay on the live card (the plan's F7). So does every card-valued
 member read on the same card in the same function. A read of the card such a member gives goes through the
 getter like any other: `cardStates.getLastKnownProperties(context.source.parentCard).title`.
@@ -230,19 +291,40 @@ getter like any other: `cardStates.getLastKnownProperties(context.source.parentC
 
 - **Cards that create a delayed effect** (`delayedCardEffect`, `delayedPlayerEffect`,
   `whenSourceLeavesPlayDelayedCardEffect`). The effect runs in a later action, and some deliberately read
-  live state then (SC-20), so each needs a decision. The codemod writes a note above the class. Their
-  selector candidates are fixed by hand in the PR that sweeps their set, since the lint rule requires them;
-  everything else is left. **Goes when** phase 4 migrates each by hand.
-- **The cards that have opted in** (`usesLkiRegistry = true`), migrated by hand already. Their selector
-  candidates are fixed by hand in their set's sweep PR.
+  live state then (SC-20), so each needs a decision. The codemod writes a note above the class.
+  **Goes when** phase 4 migrates each by hand.
+- **The cards that have opted in** (`usesLkiRegistry = true`), migrated by hand already.
 
 ### Other reads left on the live card
 
+The codemod writes a note above every other read it leaves, quoting the read as the code below has it and
+saying why it stays:
+
+```ts
+// LKI migration, temporary: `card.activeAttack?.getSingleTarget().isUnit()` stays on the live card: the rewrite cannot keep its optional chaining.
+// Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+matchTarget: (card, context) => card.isUnit() && card.isAttacking() && card.controller === context.player && card.cost <= 3 && card.activeAttack?.getSingleTarget().isUnit(),
+```
+
+(The read left is `isUnit()` on the attack's target, a card that `getSingleTarget()` returns. The other
+reads are of the candidate, which is read directly.) The reasons:
+
+- **Optional chaining the rewrite cannot keep**: a `?.` inside the read (`event.card?.parentCard.title`,
+  `topCard?.printedCost` where the card cannot have a local), or an optional call. The getter would be
+  called on a missing card.
+- **The rewrite does not compile here**: the read needs a guard (`hasCost()`, …) but its card cannot have a
+  local for the guard to narrow (`(cards[0] as ICardWithCostProperty).cost`), or the view's type does not
+  fit where the value goes (`context.target.zoneName` handed on as an arena's name, which the untyped read
+  never had checked). The report gives the compiler's error.
+- **Out of reach of `cardStates`**: a read in `setupStateWatchers`, which does not receive it, in a
+  constructor or property initializer, in a static method, or in an override of an engine method, whose
+  parameters the engine fixes.
+
 The codemod's report (`npm run lki-codemod -- --check`, then `build/lki-codemod/report.md`, "Reads left as
-they are") lists each one with its reason: a read in `setupStateWatchers` or in an override of an engine
-method, which cannot receive `cardStates`; optional chaining it cannot keep; and the few that do not compile
-once rewritten. A candidate read among them is flagged by the lint rule, and is fixed by hand in its set's
-sweep PR.
+they are") lists each one with its reason.
+
+**Goes when** phase 4 migrates the card by hand: a test for the missing card before the read, a type the
+view can follow, or a getter reached another way.
 
 ## Sweeping a set
 
@@ -250,23 +332,26 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
 
 1. `npm run lki-codemod -- --write --sets <set> <set>` rewrites the sets' card files and runs `eslint --fix`
    on them. `--check` does the same in memory and leaves the new text under `build/lki-codemod/preview/`.
-2. Add the sets' folders to `LKI_SWEPT_SETS` in `eslint.config.mjs`, then fix by hand each read
-   `npx eslint --quiet` flags: candidates in skipped files, and the few the codemod could not rewrite.
+2. Add the sets to the list under [Where this applies](#where-this-applies). Look over the report's list
+   of members of `Card` read on other untyped receivers (`context.targets.friendlyUnit.damage`): the
+   codemod cannot tell which of those are cards, so it changes none of them.
 3. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
    `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, and `npm run lki-audit`, whose section J
    lists any read where a view answered differently from the card.
 
 When review changes the codemod, rerun it over the sets already swept, in the same PR. A rerun changes
 nothing it did before, so it carries a change that makes it rewrite more. A change to how it rewrites a
-read has to regenerate those sets from before their sweep, and redo their hand fixes.
+read, or one that makes it rewrite less, has to regenerate those sets from before their sweep, and redo
+their hand fixes.
 
 ## Coming next
 
 - **Cards opt in one at a time** (phase 4). A card's reads then answer from last known information where
   D-37 says so. Each card moves with its own spec, and switches `event.card` to `event.cardRef` where it
   should.
-- **Selector parameters, `context.source` and `event.card` become references** (R8), together, since a
-  reference never equals a card. Then the checks kept on the live card move onto the view.
+- **How a selector receives its candidate** is under review (D-38). The direction is the engine handing
+  the callback the candidate's current view, which needs a way for card code to tell a candidate from the
+  other cards it reads, and an answer for comparing the candidate with a card and passing it on.
 - **Systems accept references**, and card-valued members used as cards go through the view.
 - **Ability queries** (`getConstantAbilities()` and the like) get a member or a getter call. The views leave
   abilities out.

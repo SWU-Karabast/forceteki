@@ -7,8 +7,8 @@ import { EventCard } from '../../core/card/EventCard';
 import { PhaseName, WildcardCardType } from '../../core/Constants';
 
 // LKI migration, temporary: this card creates a delayed effect, which runs in a later action (SC-20), so the
-// codemod skips it and its reads of cards stay on the live card, apart from any selector candidates (fixed by
-// hand). Phase 4 migrates the rest by hand (long-term-project-docs/lki-migration-guide.md, "Files the codemod skips").
+// codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand
+// (long-term-project-docs/lki-migration-guide.md, "Files the codemod skips").
 export default class SkippedDelayedEffect extends EventCard {
     protected override getImplementationId() {
         return { id: 'fixture-skipped-delayed-effect', internalName: 'fixture-skipped-delayed-effect' };

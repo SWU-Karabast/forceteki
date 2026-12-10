@@ -14,6 +14,10 @@ function count(counts: Counts, key: string, by = 1): void {
     counts[key] = (counts[key] ?? 0) + by;
 }
 
+function total(counts: Counts): number {
+    return Object.values(counts).reduce((sum, n) => sum + n, 0);
+}
+
 function sorted(counts: Counts): [string, number][] {
     return Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
@@ -34,7 +38,7 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
 
     const skipped: Counts = {};
     const byView: Counts = {};
-    const byCandidate: Counts = {};
+    const candidateReads: Counts = {};
     const byTyping: Counts = {};
     const byMember: Counts = {};
     const byReceiver: Counts = {};
@@ -47,6 +51,7 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
             count(skipped, analysis.skipped);
             continue;
         }
+        analysis.candidateReads.forEach((read) => count(candidateReads, read.candidate));
         if (analysis.reads.length === 0) {
             continue;
         }
@@ -54,7 +59,6 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         for (const read of analysis.reads) {
             readCount++;
             count(byView, read.view);
-            count(byCandidate, read.candidate ?? 'not a candidate');
             count(byTyping, read.receiverTyping);
             count(byReceiver, read.receiverText.length > 40 ? `${read.receiverText.slice(0, 37)}...` : read.receiverText);
             count(byMember, `${read.member}${read.called ? '()' : ''} → ${read.view}`);
@@ -73,17 +77,22 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         perFile.push({ file: relative(analysis), reads: analysis.reads.length, ...tally });
     }
 
+    // members of `Card` read on other `any` receivers, which the codemod does not treat as cards
+    const untypedRows = analyses.flatMap((analysis) => analysis.untypedReads.map((read) =>
+        `| ${relative(analysis)}:${read.node.getStartLineNumber()} | \`${cell(read.receiverText)}.${read.member}\` |`));
+
     const swept = analyses.filter((analysis) => !analysis.skipped);
     const touched = perFile.length;
     const lines = [
         '# LKI codemod: report',
         '',
         `${analyses.length} card files: ${swept.length} swept, ${analyses.length - swept.length} skipped. ` +
-        `${touched} of the swept files read a card, ${readCount} reads in all.`,
+        `${touched} of the swept files read a card, ${readCount} reads in all. ` +
+        `${total(candidateReads)} reads of a candidate are left as they are, read directly (D-38).`,
         '',
         ...table('Skipped files', skipped),
         ...table('Reads by view', byView),
-        ...table('Reads by how the card was reached', byCandidate),
+        ...table('Reads of a candidate, left as they are (D-38), by how the card was reached', candidateReads),
         ...table('Reads by receiver typing', byTyping),
         ...table('Reads by receiver (top 40)', byReceiver, 40),
         ...table('Reads where `cardStates` is not in scope, by method', withoutCardStates),
@@ -94,31 +103,45 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         '|---|---:|---:|---:|---:|---:|',
         ...perFile.sort((a, b) => a.file.localeCompare(b.file))
             .map((f) => `| ${f.file} | ${f.reads} | ${f.lastKnown} | ${f.current} | ${f.cardValued} | ${f.noCardStates} |`),
+        '',
+        '### Card members read on other untyped receivers',
+        '',
+        `${untypedRows.length} reads of a member of \`Card\` on an \`any\` receiver outside the fixed set (plan, step 3.2), which the ` +
+        'codemod does not treat as a card and leaves as it is. Some are cards (`context.targets.friendlyUnit`) and some are not, ' +
+        'which only a reader can tell; phase 4 reads each card by hand, and a lint rule for direct reads (D-28) would find them too.',
+        '',
+        '| Where | Read |',
+        '|---|---|',
+        ...untypedRows,
         ''
     ];
     fs.writeFileSync(path.join(outDir, 'report.md'), lines.join('\n'));
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({
         files: analyses.length, swept: swept.length, touched, reads: readCount,
-        skipped, byView, byCandidate, byTyping, withoutCardStates, byMember, perFile,
-        skippedFiles: analyses.filter((a) => a.skipped).map((a) => ({ file: relative(a), reason: a.skipped }))
+        skipped, byView, candidateReads, byTyping, withoutCardStates, byMember, perFile,
+        skippedFiles: analyses.filter((a) => a.skipped).map((a) => ({ file: relative(a), reason: a.skipped })),
+        untypedReads: analyses.flatMap((analysis) => analysis.untypedReads.map((read) => ({
+            file: relative(analysis), line: read.node.getStartLineNumber(), read: `${read.receiverText}.${read.member}`
+        })))
     }, null, 1));
 
     return [
         `[lki-codemod] ${analyses.length} card files, ${swept.length} swept, ${touched} read a card, ${readCount} reads`,
         `[lki-codemod] by view: ${sorted(byView).map(([k, n]) => `${k} ${n}`)
             .join(', ')}`,
-        `[lki-codemod] candidates: ${sorted(byCandidate).map(([k, n]) => `${k} ${n}`)
-            .join(', ')}`,
+        `[lki-codemod] candidate reads left as they are (D-38): ${sorted(candidateReads).map(([k, n]) => `${k} ${n}`)
+            .join(', ') || 'none'}`,
         `[lki-codemod] no cardStates in scope: ${sorted(withoutCardStates).slice(0, 8)
             .map(([k, n]) => `${k} ${n}`)
             .join(', ')}`,
         `[lki-codemod] skipped: ${sorted(skipped).map(([k, n]) => `${n} ${k.split(':')[0]}`)
-            .join(', ')}`
+            .join(', ')}`,
+        `[lki-codemod] members of Card read on other untyped receivers, left for review: ${untypedRows.length}`
     ].join('\n');
 }
 
 export function describeRead(read: ICardRead): string {
-    return `${read.receiverText}.${read.member}${read.called ? '()' : ''} → ${read.view}${read.candidate ? ` (${read.candidate})` : ''}`;
+    return `${read.receiverText}.${read.member}${read.called ? '()' : ''} → ${read.view}`;
 }
 
 /** Line number (1-based) of an offset in a text. */
@@ -138,7 +161,6 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
     const repairs: Counts = {};
     const exclusions: Counts = {};
     const methods: Counts = {};
-    const candidatesLeft: Counts = {};
     let rewritten = 0;
     let cardValued = 0;
     let excluded = 0;
@@ -164,10 +186,7 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
         result.methodsGivenParameter.forEach((name) => count(methods, name));
         for (const { read, reason } of result.excluded) {
             excludedRows.push(`| ${relative(state)}:${lineAt(state.original, read.access.start)} | \`${cell(read.receiverText)}.${read.member}\` | ` +
-              `${read.candidate ?? ''} | ${cell(reason)} |`);
-            if (read.candidate) {
-                count(candidatesLeft, reason.split(':')[0]);
-            }
+              `${cell(reason)} |`);
         }
     }
 
@@ -182,11 +201,10 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
         ...table('Repairs made from type errors', repairs),
         ...table('Groups excluded, by cause', exclusions),
         ...table('Methods given the `cardStates` parameter', methods),
-        ...table('Candidate reads left as they are (the selector lint rule allows the kept guards and flags the rest)', candidatesLeft),
         '### Reads left as they are',
         '',
-        '| Where | Read | Candidate | Why |',
-        '|---|---|---|---|',
+        '| Where | Read | Why |',
+        '|---|---|---|',
         ...excludedRows,
         '',
         ...(outcome.unresolved.length > 0
@@ -204,8 +222,6 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
             .join(', ') || 'none'}`,
         `[lki-codemod] exclusions: ${sorted(exclusions).slice(0, 6)
             .map(([k, n]) => `${n} × ${k}`)
-            .join(' | ') || 'none'}`,
-        `[lki-codemod] candidate reads left: ${sorted(candidatesLeft).map(([k, n]) => `${n} × ${k}`)
             .join(' | ') || 'none'}`,
         `[lki-codemod] unresolved errors: ${outcome.unresolved.length}`
     ].join('\n');

@@ -6,10 +6,10 @@
 
 import * as path from 'path';
 import { Node, SyntaxKind } from 'ts-morph';
-import type { ClassDeclaration, MethodDeclaration, SourceFile } from 'ts-morph';
-import type { CandidateKind, FunctionLike, ICardRead, IFileAnalysis, ReceiverKind } from './analysis';
+import type { ClassDeclaration, MethodDeclaration, ParameterDeclaration, SourceFile } from 'ts-morph';
+import type { FunctionLike, ICardRead, IFileAnalysis, ReceiverKind } from './analysis';
 import { isCardType } from './analysis';
-import { cardMembers, inPlayMembers, narrowingChecks, selectorCallbacks, ViewKind } from './cardMembers';
+import { cardMembers, selectorCallbacks, ViewKind } from './cardMembers';
 import { NOTE_MARKER } from './notes';
 
 export const SETUP_METHODS = new Set(['setupCardAbilities', 'setupLeaderSideAbilities', 'setupLeaderUnitSideAbilities']);
@@ -29,17 +29,43 @@ export interface ILocalOwner extends IRange {
     readonly arrowEnd: number | null;
     readonly bodyIsBlock: boolean;
 
-    /** Whether the receiver can be missing when the function runs, so its local is only made when it is there. */
+    /** Whether the receiver can be missing when the function runs. */
     readonly mayBeMissing: boolean;
+
+    /**
+     * Whether the function dereferences the receiver every time it runs to its end (`receiver.member` outside any
+     * branch, short circuit, loop or nested function, and before any `return`). Today that throws if the receiver is
+     * missing, so a local made at the top, which throws there instead, changes nothing; otherwise a receiver that may
+     * be missing gets no local, and its reads are written inline where they are.
+     */
+    readonly dereferenced: boolean;
 }
 
-/** Where the note above a guard kept on the live card goes: before the statement or property that holds it. */
+/** A parameter typed `any`, explicitly or by its context (`(card) => …` over an untyped array), that a read is on. */
+export interface IUntypedParameter {
+    readonly name: IRange;
+
+    /** The `any` annotation, if it has one. */
+    readonly type: IRange | null;
+
+    /** Whether the parameter is in parentheses already: an arrow's single parameter can be written without. */
+    readonly parenthesized: boolean;
+
+    /** Each use of it in its function: typing it `Card` is safe once every one is the receiver of a rewritten read. */
+    readonly references: readonly IRange[];
+}
+
+/** Where a note goes: before the statement or property that holds the read it is about. */
 export interface INoteAnchor {
     readonly at: number;
     readonly indent: string;
 
-    /** Whether a migration note is already there, from an earlier run. */
-    readonly noted: boolean;
+    /**
+     * The migration notes already on that statement or property and on those around it, from an earlier run. A read
+     * one of them quotes is noted already, though the rewrite may have moved it since (into the `return` of a body
+     * that was an expression).
+     */
+    readonly notes: readonly string[];
 }
 
 export interface IReadPlan {
@@ -60,13 +86,22 @@ export interface IReadPlan {
      */
     readonly dependents: readonly number[];
 
-    /** For a narrowing check, where the note goes if it is kept on the live card. */
+    /** Where the note goes if the read is left on the live card. */
     readonly noteAnchor: INoteAnchor | null;
+
+    /**
+     * An in-play guard: `isInPlay()`, or `isAttached()` on a card that can only be an upgrade, which answers as
+     * `isInPlay()` does for one. Where the same group reads in-play members from the last-known view, it guards them,
+     * so it becomes that view's `wasInPlay()` (plan, step 3.2). Decided when rendering, from the reads rewritten.
+     */
+    readonly inPlayGuard: boolean;
+
+    /** The `any` parameter the read is on, keyed as in {@link IFilePlan.untypedParameters}. */
+    readonly untypedParameter: string | null;
 
     /** Whether the member is a method on the view. A renamed accessor (`getPower()`) is called on the card only. */
     readonly calledOnView: boolean;
     readonly view: ViewKind;
-    readonly candidate: CandidateKind | null;
 
     /** The property access, and the call around it when the member is called. */
     readonly access: IRange;
@@ -129,6 +164,14 @@ export interface IFilePlan {
     readonly hasCardStateGetterImport: boolean;
     readonly cardStateGetterModule: string;
 
+    /** The `any` parameters reads are on, by the parameter's start. */
+    readonly untypedParameters: ReadonlyMap<string, IUntypedParameter>;
+
+    /** Whether the file imports `Card`, where it would import it from, and whether the name is free to import. */
+    readonly hasCardImport: boolean;
+    readonly cardModule: string;
+    readonly cardNameFree: boolean;
+
     /** Identifiers already used in the file, so new locals do not collide with them. */
     readonly usedNames: ReadonlySet<string>;
 }
@@ -176,6 +219,89 @@ function baseNameOf(receiverText: string): string {
     return last;
 }
 
+const SHORT_CIRCUIT = new Set([SyntaxKind.AmpersandAmpersandToken, SyntaxKind.BarBarToken, SyntaxKind.QuestionQuestionToken,
+    SyntaxKind.AmpersandAmpersandEqualsToken, SyntaxKind.BarBarEqualsToken, SyntaxKind.QuestionQuestionEqualsToken]);
+
+const isFunctionLike = (node: Node) => Node.isArrowFunction(node) || Node.isFunctionExpression(node) || Node.isFunctionDeclaration(node) ||
+  Node.isMethodDeclaration(node) || Node.isConstructorDeclaration(node) || Node.isGetAccessorDeclaration(node) || Node.isSetAccessorDeclaration(node);
+
+/** Whether a call or member access is part of an optional chain, so that what it is given may not be evaluated. */
+function inOptionalChain(node: Node): boolean {
+    for (let at: Node = node; Node.isPropertyAccessExpression(at) || Node.isElementAccessExpression(at) || Node.isCallExpression(at) ||
+      Node.isNonNullExpression(at); at = at.getExpression()) {
+        if (!Node.isNonNullExpression(at) && at.hasQuestionDotToken()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Whether a statement can leave the function before the statements after it run: a `return` or `throw` in it. */
+function canExitEarly(statement: Node): boolean {
+    if (Node.isReturnStatement(statement) || Node.isThrowStatement(statement)) {
+        return true;
+    }
+    let exits = false;
+    statement.forEachDescendant((node, traversal) => {
+        if (isFunctionLike(node) || Node.isClassDeclaration(node) || Node.isClassExpression(node)) {
+            traversal.skip();
+        } else if (Node.isReturnStatement(node) || Node.isThrowStatement(node)) {
+            exits = true;
+            traversal.stop();
+        }
+    });
+    return exits;
+}
+
+/**
+ * Whether a node in a function's body is evaluated every time the function runs to its end: not on the right of a
+ * short circuit, in a branch or a loop's body, under `?.`, in a nested function, or after a statement that can return.
+ */
+function isEvaluatedOnEveryPath(node: Node, owner: FunctionLike): boolean {
+    const body = owner.getBody();
+    for (let child: Node = node, parent = node.getParent(); child !== body; child = parent, parent = parent.getParent()) {
+        if (!parent || isFunctionLike(parent) || Node.isClassDeclaration(parent) || Node.isClassExpression(parent)) {
+            return false;
+        }
+        if (Node.isBinaryExpression(parent) && SHORT_CIRCUIT.has(parent.getOperatorToken().getKind()) && parent.getRight() === child) {
+            return false;
+        }
+        if (Node.isConditionalExpression(parent) && parent.getCondition() !== child) {
+            return false;
+        }
+        if ((Node.isCallExpression(parent) || Node.isElementAccessExpression(parent)) && parent.getExpression() !== child && inOptionalChain(parent)) {
+            return false;
+        }
+        if ((Node.isIfStatement(parent) || Node.isSwitchStatement(parent) || Node.isWhileStatement(parent) || Node.isForOfStatement(parent) ||
+          Node.isForInStatement(parent)) && parent.getExpression() !== child) {
+            return false;
+        }
+        if (Node.isForStatement(parent) && parent.getInitializer() !== child) {
+            return false;
+        }
+        if (Node.isDoStatement(parent) || Node.isCaseBlock(parent) || Node.isCaseClause(parent) || Node.isDefaultClause(parent) ||
+          Node.isTryStatement(parent) || Node.isCatchClause(parent) || Node.isLabeledStatement(parent)) {
+            return false;
+        }
+        if (Node.isBlock(parent)) {
+            const statements: Node[] = parent.getStatements();
+            if (statements.slice(0, statements.indexOf(child)).some(canExitEarly)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+/**
+ * Whether the function dereferences the receiver every time it runs to its end, so that a missing receiver throws
+ * today: a member read on it, without `?.`, that is evaluated on every path ({@link isEvaluatedOnEveryPath}).
+ */
+function dereferencesOnEveryPath(owner: FunctionLike, receiverText: string): boolean {
+    return owner.getDescendants().some((node) => (Node.isPropertyAccessExpression(node) || Node.isElementAccessExpression(node)) &&
+      !node.hasQuestionDotToken() && node.getExpression().getText() === receiverText && isEvaluatedOnEveryPath(node, owner));
+}
+
 /**
  * The function that owns a receiver a local can hold, and the local's base name. The receiver must be a parameter of
  * that function, or a chain of property reads on one (`context.source`, `event.card`, `context.player.base`), with no
@@ -208,6 +334,45 @@ function localOwnerOf(read: ICardRead): { owner: FunctionLike; base: string; may
     }
     const text = receiver.getText();
     return { owner, base: baseNameOf(text), mayBeMissing: !ALWAYS_PRESENT.test(text) };
+}
+
+/**
+ * The parameter a read is on, when the parameter is typed `any` (by an annotation or by its context) and a `Card`
+ * annotation could take its place: a plain parameter of a callback, not a method's, whose callers the codemod does
+ * not see.
+ */
+function untypedParameterOf(read: ICardRead): ParameterDeclaration | null {
+    const receiver = read.node.getExpression();
+    if (read.receiverTyping !== 'untyped' || !Node.isIdentifier(receiver)) {
+        return null;
+    }
+    const declaration = receiver.getSymbol()?.getDeclarations()[0];
+    if (!declaration || !Node.isParameterDeclaration(declaration) || declaration.isRestParameter() || declaration.hasInitializer() ||
+      declaration.hasQuestionToken() || !Node.isIdentifier(declaration.getNameNode())) {
+        return null;
+    }
+    const fn = declaration.getParent();
+    const typeNode = declaration.getTypeNode();
+    if ((!Node.isArrowFunction(fn) && !Node.isFunctionExpression(fn)) || (typeNode && typeNode.getKind() !== SyntaxKind.AnyKeyword)) {
+        return null;
+    }
+    return declaration;
+}
+
+function describeUntypedParameter(declaration: ParameterDeclaration): IUntypedParameter {
+    const fn = declaration.getParent() as FunctionLike;
+    const nameNode = declaration.getNameNode();
+    const typeNode = declaration.getTypeNode();
+    const references = fn.getDescendantsOfKind(SyntaxKind.Identifier)
+        .filter((identifier) => identifier !== nameNode && identifier.getText() === nameNode.getText() &&
+          identifier.getSymbol()?.getDeclarations()[0] === declaration)
+        .map(range);
+    return {
+        name: range(nameNode),
+        type: typeNode ? range(typeNode) : null,
+        parenthesized: !!fn.getFirstChildByKind(SyntaxKind.OpenParenToken),
+        references
+    };
 }
 
 function optionalOf(read: ICardRead): 'self' | 'elsewhere' | null {
@@ -309,15 +474,16 @@ function planMethods(cardClass: ClassDeclaration | undefined): Map<string, IMeth
 
         let kind: IMethodPlan['kind'];
         let unthreadableReason: string | null = null;
+        // each reason is a clause, which the report lists and the note above a read left live gives
         if (SETUP_METHODS.has(name)) {
             kind = 'setup';
         } else if (method.isStatic()) {
             kind = 'unthreadable';
-            unthreadableReason = 'a static method';
+            unthreadableReason = `\`${name}\` is static, so \`this.${name}(…)\` calls do not reach it`;
         } else if (method.hasOverrideKeyword() || method.isAbstract()) {
             kind = 'unthreadable';
             unthreadableReason = name === 'setupStateWatchers'
-                ? '`setupStateWatchers`, which does not receive `cardStates`'
+                ? '`setupStateWatchers` does not receive `cardStates`'
                 : `\`${name}\` overrides an engine method, whose parameters the engine fixes`;
         } else {
             kind = 'helper';
@@ -367,23 +533,30 @@ function planMethods(cardClass: ClassDeclaration | undefined): Map<string, IMeth
  */
 function noteAnchorOf(node: Node): INoteAnchor | null {
     const text = node.getSourceFile().getFullText();
+    const notes: string[] = [];
+    let anchor: { at: number; indent: string } | null = null;
     for (let at = node.getParent(); at; at = at.getParent()) {
         if (!Node.isPropertyAssignment(at) && !Node.isStatement(at)) {
             continue;
         }
+        const comments = at.getLeadingCommentRanges().map((comment) => comment.getText());
+        if (comments.some((comment) => comment.includes(NOTE_MARKER))) {
+            notes.push(comments.join('\n'));
+        }
         const start = at.getStart();
         const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
-        if ((/^[ \t]*$/).test(indent)) {
-            return { at: start, indent, noted: at.getLeadingCommentRanges().some((range) => range.getText().includes(NOTE_MARKER)) };
+        if (!anchor && (/^[ \t]*$/).test(indent)) {
+            anchor = { at: start, indent };
         }
     }
-    return null;
+    return anchor ? { ...anchor, notes } : null;
 }
 
-function cardStateGetterModuleFor(sourceFile: SourceFile): string {
+/** How the file imports a module of the server, given by its path under `server/`. */
+function moduleFor(sourceFile: SourceFile, target: string): string {
     const filePath = sourceFile.getFilePath();
     const serverRoot = filePath.slice(0, filePath.lastIndexOf('/server/') + '/server'.length);
-    const relative = path.posix.relative(sourceFile.getDirectoryPath(), `${serverRoot}/game/core/lki/CardStateGetter`);
+    const relative = path.posix.relative(sourceFile.getDirectoryPath(), `${serverRoot}/${target}`);
     return relative.startsWith('.') ? relative : `./${relative}`;
 }
 
@@ -400,6 +573,16 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
     // A card-valued member goes through the view only where every card-valued member read on the same receiver in
     // the same function does: one used as a card keeps that receiver's card, and the guards that narrow it, live.
     const liveCardValuedGroups = new Set(analysis.reads.filter((read) => read.view === 'cardValued').map(groupKeyOf));
+
+    const dereferenced = new Map<string, boolean>();
+    const dereferencedIn = (owner: FunctionLike, receiverText: string) => {
+        const key = `${owner.getStart()}|${receiverText}`;
+        if (!dereferenced.has(key)) {
+            dereferenced.set(key, dereferencesOnEveryPath(owner, receiverText));
+        }
+        return dereferenced.get(key);
+    };
+    const untypedParameters = new Map<string, IUntypedParameter>();
 
     const reads: IReadPlan[] = [];
     const sources: ICardRead[] = [];
@@ -419,6 +602,11 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             : null;
         const local = localOwnerOf(read);
         const method = read.node.getFirstAncestor((ancestor) => Node.isMethodDeclaration(ancestor) && ancestor.getParent() === cardClass) as MethodDeclaration | undefined;
+        const untypedParameter = untypedParameterOf(read);
+        const parameterKey = untypedParameter ? `${untypedParameter.getStart()}` : null;
+        if (untypedParameter && !untypedParameters.has(parameterKey)) {
+            untypedParameters.set(parameterKey, describeUntypedParameter(untypedParameter));
+        }
 
         reads.push({
             id: reads.length,
@@ -426,10 +614,11 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             viewName: known?.viewName ?? read.member,
             cardValued: read.cardValued,
             dependents: [],
-            noteAnchor: narrowingChecks.has(read.member) ? noteAnchorOf(read.node) : null,
+            noteAnchor: noteAnchorOf(read.node),
+            inPlayGuard: read.member === 'isInPlay' || (read.member === 'isAttached' && read.receiverKind === 'upgrade'),
+            untypedParameter: parameterKey,
             calledOnView: known?.calledOnView ?? false,
             view: read.view,
-            candidate: read.candidate,
             access: range(read.node),
             call,
             callArgs,
@@ -444,7 +633,8 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
                     returned: range(unparenthesized(local.owner.getBody())),
                     arrowEnd: Node.isArrowFunction(local.owner) ? local.owner.getEqualsGreaterThan().getEnd() : null,
                     bodyIsBlock: Node.isBlock(local.owner.getBody()),
-                    mayBeMissing: local.mayBeMissing
+                    mayBeMissing: local.mayBeMissing,
+                    dereferenced: dereferencedIn(local.owner, read.receiverText)
                 }
                 : null,
             localBase: local ? local.base : null,
@@ -472,28 +662,22 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         reads[index] = { ...read, dependents };
     }
 
-    // An `isInPlay()` that guards in-play stats read from the last-known view in the same group is that view's
-    // `wasInPlay()` (plan, step 3.2).
-    const guardedGroups = new Set(reads
-        .filter((read) => read.view === ViewKind.LastKnown && inPlayMembers.has(read.viewName))
-        .map((read) => read.groupKey));
-    for (let i = 0; i < reads.length; i++) {
-        const read = reads[i];
-        if (read.member === 'isInPlay' && !read.candidate && guardedGroups.has(read.groupKey)) {
-            reads[i] = { ...read, view: ViewKind.LastKnown, viewName: 'wasInPlay' };
-        }
-    }
-
     const imports = sourceFile.getImportDeclarations();
+    const importsName = (module: string, name: string) => imports.some((declaration) => declaration.getModuleSpecifierValue().endsWith(module) &&
+      declaration.getNamedImports().some((named) => named.getName() === name && !named.getAliasNode()));
     const usedNames = new Set(sourceFile.getDescendantsOfKind(SyntaxKind.Identifier).map((identifier) => identifier.getText()));
+    const hasCardImport = importsName('core/card/Card', 'Card');
     return {
         path: sourceFile.getFilePath(),
         reads,
         methods,
         importInsertAt: imports.length > 0 ? imports[imports.length - 1].getEnd() : 0,
-        hasCardStateGetterImport: imports.some((declaration) => declaration.getModuleSpecifierValue().endsWith('lki/CardStateGetter') &&
-          declaration.getNamedImports().some((named) => named.getName() === 'ICardStateGetter')),
-        cardStateGetterModule: cardStateGetterModuleFor(sourceFile),
+        hasCardStateGetterImport: importsName('lki/CardStateGetter', 'ICardStateGetter'),
+        cardStateGetterModule: moduleFor(sourceFile, 'game/core/lki/CardStateGetter'),
+        untypedParameters,
+        hasCardImport,
+        cardModule: moduleFor(sourceFile, 'game/core/card/Card'),
+        cardNameFree: hasCardImport || !usedNames.has('Card'),
         usedNames
     };
 }

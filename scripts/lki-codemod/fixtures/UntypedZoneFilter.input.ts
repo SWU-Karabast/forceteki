@@ -1,7 +1,7 @@
-// An untyped `context` makes a zone filter's candidate untyped too, and it is a candidate all the same, read on the
-// current view. The untyped argument gets the reference's overload, so the view is narrowed to the same copy, and a
-// guard in a predicate takes the `&&` form. A compile error leaves only the reads it comes from: the zone name that
-// flows into `arena` stays on the card, and the candidate beside it is rewritten.
+// An untyped `context` makes a zone filter's candidate untyped too, and it is a candidate all the same: it is read
+// directly, so the codemod leaves it as it is and does not report it with the untyped reads. A read whose rewrite does
+// not compile stays on the card with a note: the zone name, which the view types where today's `any` does not, no
+// longer fits `arena`.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';

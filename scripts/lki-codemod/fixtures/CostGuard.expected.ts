@@ -4,6 +4,7 @@
 // `hasCost() ? cost : undefined`.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import type { Card } from '../../core/card/Card';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
 import type { ICardStateGetter } from '../../core/lki/CardStateGetter';
 
@@ -13,15 +14,12 @@ export default class CostGuard extends NonLeaderUnitCard {
     }
 
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
-        registrar.addWhenPlayedAbility({
-            title: 'Exhaust a card that costs 3 or less',
-            targetResolver: {
-                cardCondition: (card) => {
-                    const currentCard = cardStates.getCurrentProperties(card);
-                    return currentCard.hasCost() && currentCard.cost <= 3;
-                },
-                immediateEffect: AbilityHelper.immediateEffects.exhaust()
-            }
+        registrar.addTriggeredAbility({
+            title: 'When a card that costs 3 or less is defeated, draw a card',
+            when: {
+                onCardDefeated: (event) => this.costsThreeOrLess(event.card, cardStates)
+            },
+            immediateEffect: AbilityHelper.immediateEffects.draw()
         });
 
         registrar.addTriggeredAbility({
@@ -34,10 +32,15 @@ export default class CostGuard extends NonLeaderUnitCard {
             },
             targetResolver: {
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
-                    const lastKnownEventCard = context.event.card ? cardStates.getLastKnownProperties(context.event.card) : undefined;
+                    const lastKnownEventCard = cardStates.getLastKnownProperties(context.event.card);
                     return { amount: (lastKnownEventCard.hasCost() ? lastKnownEventCard.cost : undefined) };
                 })
             }
         });
+    }
+
+    private costsThreeOrLess(card: Card, cardStates: ICardStateGetter): boolean {
+        const lastKnownCard = cardStates.getLastKnownProperties(card);
+        return lastKnownCard.hasCost() && lastKnownCard.cost <= 3;
     }
 }
