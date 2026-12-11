@@ -163,7 +163,7 @@ function enclosingMethodName(node: Node): string | null {
 }
 
 /** Whether an identifier named `cardStates` is a parameter of, or declared in, any function around the node. */
-function cardStatesInScopeAt(node: Node): boolean {
+export function cardStatesInScopeAt(node: Node): boolean {
     for (let fn = enclosingFunctionOf(node); fn; fn = enclosingFunctionOf(fn)) {
         if (fn.getParameters().some((parameter) => parameter.getName() === 'cardStates')) {
             return true;

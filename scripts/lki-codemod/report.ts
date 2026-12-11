@@ -7,6 +7,7 @@ import * as path from 'path';
 import type { ICardRead, IFileAnalysis } from './analysis';
 import { ViewKind } from './cardMembers';
 import type { ICheckOutcome, IFileState } from './check';
+import type { ISwitchError, ISwitchResult } from './switch';
 
 type Counts = Record<string, number>;
 
@@ -27,9 +28,9 @@ function cell(text: string): string {
     return text.replace(/\|/g, '\\|');
 }
 
-function table(title: string, counts: Counts, limit = 100): string[] {
+function table(title: string, counts: Counts, limit = 100, counted = 'Reads'): string[] {
     const rows = sorted(counts).slice(0, limit);
-    return [`### ${title}`, '', '| | Reads |', '|---|---:|', ...rows.map(([key, n]) => `| ${cell(key)} | ${n} |`), ''];
+    return [`### ${title}`, '', `| | ${counted} |`, '|---|---:|', ...rows.map(([key, n]) => `| ${cell(key)} | ${n} |`), ''];
 }
 
 /** Writes report.md and report.json, and returns a short summary for the console. */
@@ -224,5 +225,69 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
             .map(([k, n]) => `${n} × ${k}`)
             .join(' | ') || 'none'}`,
         `[lki-codemod] unresolved errors: ${outcome.unresolved.length}`
+    ].join('\n');
+}
+
+/**
+ * Writes switch-report.md and switch.json for the switch mode: what it rewrote, what it leaves for a hand fix, and with
+ * `--check`, the errors the switched files have against views. Returns a short summary for the console.
+ */
+export function writeSwitchReport(results: readonly ISwitchResult[], errors: readonly ISwitchError[] | null, outDir: string, root: string): string {
+    const relative = (filePath: string) => path.relative(root, filePath).replace(/\\/g, '/');
+    const rewrites: Counts = {};
+    for (const result of results) {
+        result.rewrites.forEach((n, rewrite) => count(rewrites, rewrite, n));
+    }
+    const changed = results.filter((result) => result.text !== result.original);
+    const callbacks = results.reduce((sum, result) => sum + result.callbacks, 0);
+    const notes = results.flatMap((result) => result.notes.map((note) => ({ file: relative(result.path), ...note })));
+
+    // an error in a callback whose declaration still hands it a card is the engine's to fix, not the card's
+    const unswitched: Counts = {};
+    const handFixes = (errors ?? []).filter((error) => {
+        if (error.unswitchedCallback) {
+            count(unswitched, `\`${error.unswitchedCallback}\``);
+            return false;
+        }
+        return true;
+    });
+
+    const lines = [
+        '# LKI codemod: switch report',
+        '',
+        `${results.length} card files, ${callbacks} selector callbacks; ${changed.length} files change. ${notes.length} places are left for a hand fix` +
+        (errors ? `, and the switched files have ${handFixes.length} compile errors against views.` : '. Run with `--check` to type-check the result against views.'),
+        '',
+        ...table('Rewrites', rewrites, 100, 'Times'),
+        '### Left for a hand fix',
+        '',
+        '| Where | Code | Why |',
+        '|---|---|---|',
+        ...notes.map((note) => `| ${note.file}:${note.line} | \`${cell(note.code)}\` | ${cell(note.why)} |`),
+        ''
+    ];
+    if (errors) {
+        lines.push(
+            '### Compile errors against views',
+            '',
+            '| Where | Error |',
+            '|---|---|',
+            ...handFixes.map((error) => `| ${relative(error.path)}:${error.line} | ${cell(error.message.slice(0, 200))} |`),
+            '',
+            ...table('Errors in callbacks the engine still hands a card (their declarations switch with the engine)', unswitched, 100, 'Errors')
+        );
+    }
+    fs.writeFileSync(path.join(outDir, 'switch-report.md'), lines.join('\n'));
+    fs.writeFileSync(path.join(outDir, 'switch.json'), JSON.stringify({
+        files: results.length, callbacks, changed: changed.length, rewrites,
+        notes, errors: handFixes.map((error) => ({ ...error, path: relative(error.path) })), unswitched
+    }, null, 1));
+
+    return [
+        `[lki-codemod] switch: ${results.length} card files, ${callbacks} selector callbacks, ${changed.length} files change`,
+        `[lki-codemod] switch rewrites: ${sorted(rewrites).map(([k, n]) => `${k} ${n}`)
+            .join(', ') || 'none'}`,
+        `[lki-codemod] switch: ${notes.length} places left for a hand fix` +
+        (errors ? `; ${handFixes.length} compile errors against views, ${total(unswitched)} more in callbacks the engine still hands a card` : '')
     ].join('\n');
 }

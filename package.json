@@ -40,7 +40,8 @@
     "capture-states": "node scripts/captureStates.js",
     "lki-audit": "node scripts/lki-audit/run.js",
     "lki-codemod": "ts-node --transpile-only scripts/lki-codemod/run.ts",
-    "lki-codemod-test": "ts-node --transpile-only scripts/lki-codemod/test.ts"
+    "lki-codemod-test": "ts-node --transpile-only scripts/lki-codemod/test.ts",
+    "lki-codemod-swept": "ts-node --transpile-only scripts/lki-codemod/run.ts --swept"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.758.0",

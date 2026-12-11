@@ -48,7 +48,7 @@ export interface ICheckOutcome {
 const UNIT_NARROWED = /Unit(InPlay)?Properties/;
 const UPGRADE_NARROWED = /Upgrade(InPlay)?Properties/;
 
-function messageOf(diagnostic: Diagnostic): string {
+export function messageOf(diagnostic: Diagnostic): string {
     const text = diagnostic.getMessageText();
     if (typeof text === 'string') {
         return text;
@@ -58,6 +58,27 @@ function messageOf(diagnostic: Diagnostic): string {
         parts.push(chain.getMessageText());
     }
     return parts.join(' ');
+}
+
+/** An argument that is a card, not a view, which the parameter does not accept. */
+const REJECTED_CARD_ARGUMENT = /^Argument of type '(?![^']*Properties)[^']+' is not assignable to parameter of type/;
+
+/**
+ * Whether an error rejects a card passed as an argument: its own error, or for a call with overloads (a watcher query
+ * that takes a reference or a unit), the error each overload gives.
+ */
+function rejectsCardArgument(diagnostic: Diagnostic): boolean {
+    const text = diagnostic.getMessageText();
+    if (typeof text === 'string') {
+        return REJECTED_CARD_ARGUMENT.test(text);
+    }
+    if (REJECTED_CARD_ARGUMENT.test(text.getMessageText())) {
+        return true;
+    }
+    // "No overload matches this call.", then for each overload "Overload i of n, … gave the following error." and its error
+    const overloads = text.getMessageText().startsWith('No overload matches this call') ? (text.getNext() ?? []) : [];
+    return overloads.length > 0 &&
+      overloads.every((overload) => (overload.getNext() ?? []).some((error) => REJECTED_CARD_ARGUMENT.test(error.getMessageText())));
 }
 
 /** The rendered range of each rewritten read, from its sentinels. */
@@ -316,7 +337,7 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
 
         // The live card lost the narrowing its own guard gave it, which a live access after the guard needs (a
         // card-valued member, or passing the card on): keep the guard on the card, and rewrite the other reads.
-        const rejectsArgument = (/^Argument of type '(?![^']*Properties)[^']+' is not assignable to parameter of type/).test(message);
+        const rejectsArgument = rejectsCardArgument(diagnostic);
         const lostNarrowing = (missing && !(/Properties/).test(missing[2])) || rejectsArgument;
         if (lostNarrowing) {
             const kept = guardsToKeep(state, position, rejectsArgument, spans, readsById);

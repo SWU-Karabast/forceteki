@@ -6,6 +6,10 @@
  *   npm run lki-codemod -- --write              transform, save, and run eslint --fix on the changed files
  *   npm run lki-codemod -- --sets <a> <b> …     limit to some card sets (`SOR`, or its folder `01_SOR`)
  *   npm run lki-codemod -- --files <a> <b> …    limit to some card files (paths or file names)
+ *   npm run lki-codemod -- --switch …           the switch of selector candidates to views (D-38) in place of the
+ *                                               sweep, with the same options: build/lki-codemod/switch-report.md
+ *   npm run lki-codemod -- --swept              `--check` over the swept sets (`sweptSets.ts`), failing and naming the
+ *                                               files if it would change any (`npm run lki-codemod-swept`, run by CI)
  *
  * `--check` and `--write` also leave the new text of each file they change under build/lki-codemod/preview/. A rerun
  * over files it has already swept changes nothing it did before, so a set can be swept again after the codemod is.
@@ -15,25 +19,37 @@ import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Project } from 'ts-morph';
+import type { SourceFile } from 'ts-morph';
 import type { IFileAnalysis } from './analysis';
 import { analyzeFile, SkipReason } from './analysis';
 import type { IFileState } from './check';
 import { checkLoop } from './check';
 import { withDelayedEffectNote } from './notes';
 import { planFile } from './plan';
-import { writeReport, writeTransformReport } from './report';
+import { writeReport, writeSwitchReport, writeTransformReport } from './report';
+import { SWEPT_SETS } from './sweptSets';
+import type { ISwitchResult } from './switch';
+import { checkSwitched, switchFile } from './switch';
 
 export const ROOT = path.resolve(__dirname, '..', '..');
 const OUT_DIR = path.join(ROOT, 'build', 'lki-codemod');
 
+type Mode = 'report' | 'check' | 'write';
+
 interface IOptions {
-    mode: 'report' | 'check' | 'write';
+    mode: Mode;
     sets: string[] | null;
     files: string[] | null;
+
+    /** The switch of selector candidates to views (D-38) in place of the sweep. */
+    switch: boolean;
+
+    /** Check the swept sets, and fail if the codemod would change any of their files. */
+    swept: boolean;
 }
 
 function parseArgs(argv: string[]): IOptions {
-    const options: IOptions = { mode: 'report', sets: null, files: null };
+    const options: IOptions = { mode: 'report', sets: null, files: null, switch: false, swept: false };
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
         if (arg === '--check' || arg === '--write') {
@@ -44,9 +60,20 @@ function parseArgs(argv: string[]): IOptions {
                 values.push(argv[++i]);
             }
             options[arg === '--files' ? 'files' : 'sets'] = values;
+        } else if (arg === '--switch') {
+            options.switch = true;
+        } else if (arg === '--swept') {
+            options.swept = true;
         } else {
             throw new Error(`Unknown argument '${arg}'`);
         }
+    }
+    if (options.swept) {
+        if (options.sets || options.files || options.mode === 'write' || options.switch) {
+            throw new Error('--swept checks the sweep over every swept set as it is, so it takes no --sets, --files, --write or --switch');
+        }
+        options.sets = [...SWEPT_SETS];
+        options.mode = 'check';
     }
     return options;
 }
@@ -121,29 +148,57 @@ export function changedFiles(analyses: IFileAnalysis[], states: IFileState[]): M
     return changed;
 }
 
+/** The switch's results for the card files it applies to: every file but those that are not cards. */
+export function switchResults(files: SourceFile[]): ISwitchResult[] {
+    return files.map((file) => switchFile(file)).filter((result) => result !== null);
+}
+
+/** The sweep: the report, and with `--check` or `--write` the new text of each file it changes. */
+function sweep(files: SourceFile[], mode: Mode, log: (line: string) => void): Map<string, string> | null {
+    log(`[lki-codemod] analyzing ${files.length} card files…`);
+    const analyses: IFileAnalysis[] = files.map((file) => analyzeFile(file));
+    log(writeReport(analyses, OUT_DIR, ROOT));
+    if (mode === 'report') {
+        return null;
+    }
+
+    const states = buildStates(analyses);
+    const outcome = checkLoop(states, log);
+    log(writeTransformReport(states, outcome, OUT_DIR, ROOT));
+    if (outcome.unresolved.length > 0) {
+        log('[lki-codemod] some rewritten files do not compile: a bug in the codemod (see "Unresolved errors" in the report)');
+        process.exitCode = 1;
+    }
+    const changed = changedFiles(analyses, states);
+    const notedFiles = [...changed.keys()].filter((filePath) => !states.some((state) => state.plan.path === filePath)).length;
+    log(`[lki-codemod] ${changed.size} files change, ${notedFiles} of them only by the note on a delayed effect`);
+    return changed;
+}
+
+/**
+ * The switch to views: its report, and with `--check` or `--write` the new text of each file it changes, which
+ * `--check` type-checks against views.
+ */
+function switchToViews(project: Project, files: SourceFile[], mode: Mode, log: (line: string) => void): Map<string, string> | null {
+    log(`[lki-codemod] switching the selector callbacks of ${files.length} card files…`);
+    const results = switchResults(files);
+    const changed = results.filter((result) => result.text !== result.original);
+    const errors = mode === 'report' ? null : checkSwitched(project, changed);
+    log(writeSwitchReport(results, errors, OUT_DIR, ROOT));
+    return mode === 'report' ? null : new Map(changed.map((result) => [result.path, result.text]));
+}
+
 function main() {
     const options = parseArgs(process.argv.slice(2));
     const started = Date.now();
     const log = (line: string) => console.log(line);
     const project = loadProject();
     const files = cardFiles(project, options.sets, options.files);
-    log(`[lki-codemod] analyzing ${files.length} card files…`);
-
-    const analyses: IFileAnalysis[] = files.map((file) => analyzeFile(file));
     fs.mkdirSync(OUT_DIR, { recursive: true });
-    log(writeReport(analyses, OUT_DIR, ROOT));
 
-    if (options.mode !== 'report') {
-        const states = buildStates(analyses);
-        const outcome = checkLoop(states, log);
-        log(writeTransformReport(states, outcome, OUT_DIR, ROOT));
-        if (outcome.unresolved.length > 0) {
-            log('[lki-codemod] some rewritten files do not compile: a bug in the codemod (see "Unresolved errors" in the report)');
-            process.exitCode = 1;
-        }
-
+    const changed = options.switch ? switchToViews(project, files, options.mode, log) : sweep(files, options.mode, log);
+    if (changed) {
         // the new text of each changed file, for review without touching the card files
-        const changed = changedFiles(analyses, states);
         const previewDir = path.join(OUT_DIR, 'preview');
         fs.rmSync(previewDir, { recursive: true, force: true });
         for (const [filePath, text] of changed) {
@@ -151,26 +206,38 @@ function main() {
             fs.mkdirSync(path.dirname(target), { recursive: true });
             fs.writeFileSync(target, text);
         }
-        const notedFiles = [...changed.keys()].filter((filePath) => !states.some((state) => state.plan.path === filePath)).length;
-        log(`[lki-codemod] ${changed.size} files change, ${notedFiles} of them only by the note on a delayed effect`);
+    }
 
-        if (options.mode === 'write') {
-            for (const [filePath, text] of changed) {
-                fs.writeFileSync(filePath, text);
-            }
-            log(`[lki-codemod] wrote ${changed.size} files; running eslint --fix on them…`);
-            const relativePaths = [...changed.keys()].map((filePath) => path.relative(ROOT, filePath));
-            for (let i = 0; i < relativePaths.length; i += 100) {
-                try {
-                    execFileSync(process.execPath, [path.join(ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js'), '--fix', '--quiet', ...relativePaths.slice(i, i + 100)],
-                        { cwd: ROOT, stdio: 'inherit' });
-                } catch {
-                    log('[lki-codemod] eslint reported problems it could not fix; see above');
-                }
+    if (changed && options.mode === 'write') {
+        for (const [filePath, text] of changed) {
+            fs.writeFileSync(filePath, text);
+        }
+        log(`[lki-codemod] wrote ${changed.size} files; running eslint --fix on them…`);
+        const relativePaths = [...changed.keys()].map((filePath) => path.relative(ROOT, filePath));
+        for (let i = 0; i < relativePaths.length; i += 100) {
+            try {
+                execFileSync(process.execPath, [path.join(ROOT, 'node_modules', 'eslint', 'bin', 'eslint.js'), '--fix', '--quiet', ...relativePaths.slice(i, i + 100)],
+                    { cwd: ROOT, stdio: 'inherit' });
+            } catch {
+                log('[lki-codemod] eslint reported problems it could not fix; see above');
             }
         }
     }
-    log(`[lki-codemod] done in ${Math.round((Date.now() - started) / 1000)}s; report: ${path.relative(ROOT, path.join(OUT_DIR, 'report.md'))}`);
+
+    if (options.swept && changed && changed.size > 0) {
+        log(`[lki-codemod] FAIL: the codemod would change ${changed.size} files of the swept sets (${SWEPT_SETS.join(', ')}), ` +
+          'whose new text is under build/lki-codemod/preview/:');
+        for (const filePath of changed.keys()) {
+            log(`  ${path.relative(ROOT, filePath).replace(/\\/g, '/')}`);
+        }
+        log(`[lki-codemod] run \`npm run lki-codemod -- --sets ${SWEPT_SETS.join(' ')} --write\`, review the change and commit it ` +
+          '(scripts/lki-codemod/README.md, "Swept sets stay swept")');
+        process.exitCode = 1;
+    } else if (options.swept) {
+        log(`[lki-codemod] the swept sets (${SWEPT_SETS.join(', ')}) are swept: the codemod changes none of their files`);
+    }
+    log(`[lki-codemod] done in ${Math.round((Date.now() - started) / 1000)}s; report: ` +
+      `${path.relative(ROOT, path.join(OUT_DIR, options.switch ? 'switch-report.md' : 'report.md'))}`);
 }
 
 if (require.main === module) {

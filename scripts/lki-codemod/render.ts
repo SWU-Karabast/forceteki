@@ -72,7 +72,7 @@ export interface IRenderResult {
     readonly methodsGivenParameter: string[];
 }
 
-interface IEdit {
+export interface IEdit {
     readonly start: number;
     readonly end: number;
     readonly build: (renderRange: (start: number, end: number) => string) => string;
@@ -98,7 +98,7 @@ function renderSlice(original: string, edits: IEdit[], range: IRange, filePath: 
  * Applies a set of properly nested edits to a range of the original text, by default all of it. Of two edits on the
  * same range, the one added later goes outside: a comparison two reads each want wrapped is wrapped twice.
  */
-function applyEdits(original: string, edits: IEdit[], filePath: string, range: IRange = { start: 0, end: original.length }): string {
+export function applyEdits(original: string, edits: IEdit[], filePath: string, range: IRange = { start: 0, end: original.length }): string {
     const order = new Map(edits.map((edit, index) => [edit, index]));
     const width = (edit: IEdit) => edit.end - edit.start;
 
@@ -141,7 +141,7 @@ function applyEdits(original: string, edits: IEdit[], filePath: string, range: I
 }
 
 /** Which methods can receive `cardStates`, following helper calls up to a setup method. */
-function threadableMethods(methods: ReadonlyMap<string, IMethodPlan>): Map<string, string | null> {
+export function threadableMethods(methods: ReadonlyMap<string, IMethodPlan>): Map<string, string | null> {
     const result = new Map<string, string | null>();
     const visit = (key: string, stack: Set<string>): string | null => {
         if (result.has(key)) {
@@ -181,6 +181,45 @@ function threadableMethods(methods: ReadonlyMap<string, IMethodPlan>): Map<strin
         visit(key, new Set());
     }
     return result;
+}
+
+/**
+ * The edits that bring `cardStates` into scope in each method by its key: the parameter, added where it is missing,
+ * and for a helper, the argument at each of its calls, whose methods need it in turn. Only for methods
+ * {@link threadableMethods} can thread. Returns the edits and the methods given the parameter.
+ */
+export function cardStatesParameterEdits(methods: ReadonlyMap<string, IMethodPlan>, needing: Iterable<string>): { edits: IEdit[]; given: Set<string> } {
+    const edits: IEdit[] = [];
+    const given = new Set<string>();
+    const addParameterTo = (key: string) => {
+        if (given.has(key)) {
+            return;
+        }
+        const method = methods.get(key);
+        if (method.hasCardStatesParameter) {
+            return;
+        }
+        given.add(key);
+        let text: string;
+        if (method.kind === 'setup' && method.parameterCount < 2) {
+            text = method.parameterCount === 0
+                ? `_registrar: unknown, _abilityHelper: unknown, ${PARAMETER}`
+                : `, _abilityHelper: unknown, ${PARAMETER}`;
+        } else {
+            text = method.parameterCount === 0 ? PARAMETER : `, ${PARAMETER}`;
+        }
+        edits.push({ start: method.parameterInsertAt, end: method.parameterInsertAt, build: () => text });
+        if (method.kind === 'helper') {
+            for (const site of method.callSites) {
+                edits.push({ start: site.insertAt, end: site.insertAt, build: () => (site.hasArguments ? ', cardStates' : 'cardStates') });
+                addParameterTo(site.inMethodKey);
+            }
+        }
+    };
+    for (const key of needing) {
+        addParameterTo(key);
+    }
+    return { edits, given };
 }
 
 /** The live uses a kept guard narrows the card for, for the report and the note. */
@@ -378,33 +417,8 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
 
     // ----- `cardStates` into scope
     const needing = new Set(reads.filter((read) => !read.cardStatesInScope).map((read) => read.methodKey));
-    const givenParameter = new Set<string>();
-    const addParameterTo = (key: string) => {
-        if (givenParameter.has(key)) {
-            return;
-        }
-        const method = plan.methods.get(key);
-        if (method.hasCardStatesParameter) {
-            return;
-        }
-        givenParameter.add(key);
-        let text: string;
-        if (method.kind === 'setup' && method.parameterCount < 2) {
-            text = method.parameterCount === 0
-                ? `_registrar: unknown, _abilityHelper: unknown, ${PARAMETER}`
-                : `, _abilityHelper: unknown, ${PARAMETER}`;
-        } else {
-            text = method.parameterCount === 0 ? PARAMETER : `, ${PARAMETER}`;
-        }
-        edits.push({ start: method.parameterInsertAt, end: method.parameterInsertAt, build: () => text });
-        if (method.kind === 'helper') {
-            for (const site of method.callSites) {
-                edits.push({ start: site.insertAt, end: site.insertAt, build: () => (site.hasArguments ? ', cardStates' : 'cardStates') });
-                addParameterTo(site.inMethodKey);
-            }
-        }
-    };
-    needing.forEach((key) => addParameterTo(key));
+    const { edits: parameterEdits, given: givenParameter } = cardStatesParameterEdits(plan.methods, needing);
+    edits.push(...parameterEdits);
 
     const imports: string[] = [];
     if (typedAsCard.size > 0 && !plan.hasCardImport) {

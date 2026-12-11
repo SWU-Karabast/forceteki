@@ -5,7 +5,7 @@ code's reads of cards to go through the card state getter, so that a card which 
 information (`usesLkiRegistry`) reads the right moment by default. The card sets are swept two per PR, and the
 swept files are reviewed (plan, step 3.2); `long-term-project-docs/lki-migration-guide.md` shows each rewrite before
 and after, and how a set is swept. It is re-runnable: a rerun over files it has already swept changes nothing it did
-before, so when the codemod changes, the sets already swept are swept again.
+before, so when the codemod changes, the sets already swept are swept again (see "Swept sets stay swept").
 
 ```bash
 npm run lki-codemod                         # report only: build/lki-codemod/report.md
@@ -13,6 +13,8 @@ npm run lki-codemod -- --sets SOR SHD       # limit to some card sets (`SOR`, or
 npm run lki-codemod -- --files Wampa.ts     # limit to some card files (paths or file names)
 npm run lki-codemod -- --check              # transform in memory and type-check, writing nothing; previews in build/lki-codemod/preview/
 npm run lki-codemod -- --write              # transform and save, then run eslint --fix on the changed files
+npm run lki-codemod -- --switch             # the switch of selector candidates to views (D-38), with the options above: build/lki-codemod/switch-report.md
+npm run lki-codemod-swept                   # --check over the swept sets (sweptSets.ts): fails, naming the files, if it would change any
 npm run lki-codemod-test                    # the codemod's own tests (fixtures/)
 npm run lki-codemod-test -- --update        # rewrite the fixtures' expected outputs; review the diff
 ```
@@ -130,6 +132,63 @@ another.
 The report also lists, without changing them, the members of `Card` read on an `any` receiver outside the fixed set
 (`context.targets.friendlyUnit.damage`). Some of those are cards and some are not, which only a reader can tell.
 
+## Swept sets stay swept
+
+`sweptSets.ts` lists the sets the sweep has rewritten; the PR that sweeps a set adds it there.
+`npm run lki-codemod-swept` (`--swept`) runs the codemod over exactly those sets, in memory as `--check` does, and
+fails, naming the files, if it would change any. CI runs it in the `lki-codemod` job, so a change that the codemod would
+answer with a change to a swept card (a card edited with a live read, an engine signature the type-check loop now
+reads differently, a change to the codemod) fails in the PR that makes it rather than in the next sweep. When it
+fails, look at the new text under `build/lki-codemod/preview/`. If it is right, run
+`npm run lki-codemod -- --sets SOR SHD --write` (the sets it names), review the change and commit it with the change
+that caused it; if it is wrong, fix the codemod.
+
+## The switch to views (`--switch`)
+
+D-38 hands each selector callback a current view of its candidate in place of the card: the narrowest view the
+selector's filters make sound (`Candidate` in `server/game/TargetInterfaces.ts`). The PR that makes that change runs
+`--switch` once, over every set, and applies its output; no PR before it does, and the sweep never does. It takes
+`--sets`, `--files`, `--check` and `--write` as the sweep does. In each of the nine selector callbacks (`switch.ts`),
+on its candidate:
+
+- the parameter is named for the view (`card` becomes `currentCard`; `_card` and a `current…` name stay) and loses
+  its annotation and its casts;
+- `x !== context.source`, as a selector's whole `cardCondition` or its first condition, becomes the selector's
+  `otherThan: (context) => context.source` where its props take one, and the context parameter goes if nothing else
+  uses it;
+- `===` and `!==` become `is()`, and `includes`, `indexOf` compared with -1 or 0 and a `Set`'s `has` become
+  `isOneOf()` (a list reached through an optional chain as `list ?? []`, where only the answer's truth is used);
+- `getPower()` and the other renamed accessors become the view's members (`power`, …);
+- about the card it is attached to, `parentCard === x` becomes `isAttachedTo(x)`, `parentCard.isBase()` and
+  `!parentCard.isUnit()` become `isAttachedToBase()`, and `parentCard.controller` becomes `parentCardController`,
+  whether written on the card or through the getter as the sweep writes them; about its upgrades,
+  `upgrades.includes(x)` becomes `hasUpgrade(x)` and `upgrades.some((upgrade) => upgrade.hasSomeTrait(Trait.X))`
+  becomes `hasUpgradeWithTrait(Trait.X)`. Any other read of one of those cards, a reference on the view, goes
+  through the getter (`cardStates.getLastKnownProperties(currentCard.parentCard).title`), which brings `cardStates`
+  into scope as the sweep does. A setup method whose `cardStates` the switch leaves unused loses it;
+- the lists of its abilities become the view's questions: `canRegisterTriggeredAbilities()` with
+  `getWhenDefeatedAbilities().length > 0` becomes `hasWhenDefeatedAbility()`, with
+  `getTriggeredAbilities().some((ability) => ability.isWhenPlayed)` becomes `hasWhenPlayedAbility()`, and the four
+  tests for no constant, action or triggered ability and no keyword become `!hasAnyAbility()`.
+  `getTriggeredAbilities().some((ability) => ability.isWhenDefeated)` becomes `hasWhenDefeatedAbility()` too, and is
+  listed for a check: the two differ for a combined When Played/When Defeated ability while an effect removes When
+  Defeated abilities;
+- handed to a call that takes a reference (a watcher's query, `canAttach`), it is handed its `ref`, and
+  `query(card, card.inPlayId)` becomes `query(card.ref)`.
+
+What it cannot rewrite safely it lists for a hand fix in `build/lki-codemod/switch-report.md` rather than guessing:
+the candidate handed to anything else (a helper that takes a card, one that takes it untyped and so would compile with
+a view, a list), kept in a variable, annotated with a type other than `Card`, or read in a way the views do not have,
+and a read through a related card that the getter's view has only after a guard. `--check` and `--write` also
+type-check the changed files against views: while the engine's `Candidate` is still the placeholder `Card`, the
+check gives it the view mapping in memory (`withViewCandidates`), so the errors are the ones the change will meet. The
+report lists them, and apart from them the errors in callbacks the engine still hands a card (`attackerCondition`, …),
+whose declarations switch with the engine. A callback in named `targetResolvers`, or in a nested `ifYouDo` or `then`,
+gets the widest view, as its filters are not inferred there, so an in-play read in one needs a guard by hand.
+
+A switched file is stable: a second switch changes nothing, and the sweep, which leaves a view as it is, leaves a swept
+file as it is after the switch.
+
 ## Tests
 
 Each fixture in `fixtures/` is an input card (`*.input.ts`) and its expected output (`*.expected.ts`), loaded into
@@ -137,4 +196,13 @@ the project as `server/game/cards/__codemod_fixtures__/` so that they type-check
 compile as written. The test runs the analysis and the type-check loop, formats the result with ESLint's fixes, and
 compares it with the expected output. An expected output that starts with `// skipped:` is for a file the codemod
 leaves. Then it runs the codemod again over every output and fails if anything changes, so a rerun over a swept set
-is safe. CI runs the tests (`lki-codemod` in `.github/workflows/pullrequest.yml`).
+is safe.
+
+Fixtures named `Switch…` are the switch's. The test switches each input, formats it, and type-checks it against
+views, mapping `Candidate` in memory as `--check` does. The expected output starts with what the switch lists for a
+hand fix (`// hand fix, input line N: …`) and then the output's compile errors (`// against views, line N: …`, at
+their line in the expected file). An output must compile wherever the switch lists nothing, so a fixture with errors
+and no hand fix fails. Then the test switches every output again, and sweeps each output whose input the sweep leaves
+as it is: neither may change anything.
+
+CI runs the tests and `lki-codemod-swept` (the `lki-codemod` job in `.github/workflows/pullrequest.yml`).
