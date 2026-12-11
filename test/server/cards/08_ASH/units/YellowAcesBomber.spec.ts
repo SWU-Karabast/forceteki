@@ -131,7 +131,7 @@ describe('Yellow Aces bomber', function() {
             expect(context.player2).toBeActivePlayer();
         });
 
-        it('should not throw or deal damage to a base if it was defeated before its On Attack resolves', async function() {
+        it('should not throw and still deal 2 damage to a base if it was defeated while upgraded before its On Attack resolves', async function() {
             await contextRef.setupTestAsync({
                 phase: 'action',
                 player1: {
@@ -151,7 +151,7 @@ describe('Yellow Aces bomber', function() {
             context.player1.clickPrompt('Deploy Luke Skywalker as a Pilot');
             context.player1.clickCard(context.yellowAcesBomber);
 
-            // bring the bomber (9 HP, 3 damage) down to 3 HP remaining, within reach of Luke's 3 damage
+            // bring the bomber (9 HP, 3 damage) down to 2 HP remaining, within reach of Luke's 3 damage
             const [firstRaid, secondRaid] = context.player2.findCardsByName('daring-raid');
             context.player2.clickCard(firstRaid);
             context.player2.clickCard(context.yellowAcesBomber);
@@ -169,8 +169,14 @@ describe('Yellow Aces bomber', function() {
             context.player1.clickCard(context.yellowAcesBomber);
 
             expect(context.yellowAcesBomber).toBeInZone('discard');
+
+            // the bomber's own On Attack still resolves and asks for its base target
+            expect(context.player1).toBeAbleToSelectExactly([context.p1Base, context.p2Base]);
+            context.player1.clickCard(context.p2Base);
+
             expect(context.p1Base.damage).toBe(0);
-            expect(context.p2Base.damage).toBe(0);
+            // the bomber had Luke attached when it was defeated, so it was still upgraded
+            expect(context.p2Base.damage).toBe(2);
             expect(context.player2).toBeActivePlayer();
         });
     });
