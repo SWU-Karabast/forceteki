@@ -1,3 +1,4 @@
+import { SpectatorRedactedContent } from '../../../../server/gamenode/SpectatorView';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ILobbyWithGuest, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { ITestClientOptions, TestClient } from '../../../helpers/server/TestClient';
@@ -20,8 +21,19 @@ async function startGameAsync(harness: ServerTestHarness): Promise<ILobbyWithGue
  * Makes `game` change, which sends it to everyone watching: a player's line in the game chat. That is also activity,
  * so the server does not close the game as abandoned while a spec moves the clock on by hours.
  */
-async function changeGameAsync(game: ILobbyWithGuest, message = 'still playing'): Promise<void> {
-    await game.owner.sendGameChatAsync(message);
+async function changeGameAsync(game: ILobbyWithGuest): Promise<void> {
+    await game.owner.sendGameChatAsync('still playing');
+}
+
+/**
+ * Changes `game` and expects `spectator` to be sent the change: the player's line, which a spectator is sent as a
+ * placeholder.
+ */
+async function expectSentChangeAsync(spectator: TestClient, game: ILobbyWithGuest): Promise<void> {
+    const linesBefore = spectator.gameChat.length;
+    await changeGameAsync(game);
+    expect(spectator.gameChat.slice(linesBefore)).withContext('sent the change')
+        .toEqual([{ redacted: SpectatorRedactedContent.PlayerChat, text: '', playerIds: [] }]);
 }
 
 /** Has `spectator` start watching `game`: it registers, then connects, and is sent the game. */
@@ -151,8 +163,7 @@ describe('Spectating hours limit', function () {
             await expectJoinRefusedAsync(spectator, await startGameAsync(harness), 6 * 60 * 60);
 
             // hour 18: still watching
-            await changeGameAsync(watched, 'the game goes on');
-            expect(spectator.gameChat.map((line) => line.text)).toContain('the game goes on');
+            await expectSentChangeAsync(spectator, watched);
 
             // a dropped connection or a refresh, back inside the grace window
             await spectator.disconnectTransportAsync();
@@ -166,8 +177,7 @@ describe('Spectating hours limit', function () {
             await spectator.connectAsync({ spectator: true });
             expect(spectator.isConnected).withContext('second tab')
                 .toBeTrue();
-            await changeGameAsync(watched, 'and goes on');
-            expect(spectator.gameChat.map((line) => line.text)).toContain('and goes on');
+            await expectSentChangeAsync(spectator, watched);
         });
 
         it('gives the longer wait when the join limit refuses the account too', async function () {

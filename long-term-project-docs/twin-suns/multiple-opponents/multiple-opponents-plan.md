@@ -1,9 +1,10 @@
 # Multiple opponents: plan
 
 **Status:** draft for kickoff, 2026-11-25. Revised the same day after an independent review, and its findings are applied.
-Revised again on 2026-12-01 to build on the Twin Suns test research (#3222), and to leave room for Always Two. Nothing in
-it is built yet. Progress is tracked in [multiple-opponents-progress.md](multiple-opponents-progress.md), and
-each workstream gets its own document in this folder when it starts.
+Revised again on 2026-12-01 to build on the Twin Suns test research (#3222), and to leave room for Always Two. Updated
+on 2026-12-09 with #3222's confirmed rulings and its tentative answers to this plan's open questions. Nothing in it is
+built yet. Progress is tracked in [multiple-opponents-progress.md](multiple-opponents-progress.md), and each workstream
+gets its own document in this folder when it starts.
 
 This project moves the engine from "the opponent" to "opponents". Every place that assumes a player has exactly one
 opponent should either work with several opponents or fail loudly.
@@ -119,11 +120,12 @@ overview, and it covers both Twin Suns and Always Two:
 
 - judge rulings and deductions on what the rules leave open, R1–R57 (`rulings.md`). This plan cites them by ID;
 - the behaviors to test once at the engine level (`engine-test-notes.md`);
-- the questions still open (`open-questions.md`);
+- the questions still open (`open-questions.md`). Questions 8–10 were raised for this plan, and have tentative answers;
 - per-set lists of the multiplayer tests each card needs (`card-test-needs/`, generated from `card-notes.json`). There
-  are Twin Suns tests for 545 cards (701 notes), and Always Two tests for more.
+  are Twin Suns tests for 545 cards (701 notes), and Always Two tests for more. Each note is tagged with the area it
+  tests, and its README maps the tags to this plan's workstreams.
 
-Its files get linked from here once it merges.
+Its files will sit in `long-term-project-docs/twin-suns/test-research/`, and get linked from here once it merges.
 
 **How much code assumes a single opponent**, measured at `4f5ac59b9`:
 
@@ -164,10 +166,11 @@ projects.
 | Defender changes control | 11.4 | If the defending unit goes to a player other than the attacker, the attack continues, with the new controller as the defending player. Today the engine drops a defender whenever it changes control, which is right only with two players. |
 | Who defeated a unit | 1.18 | In this order: the controller of the unit whose damage defeated it; the controller of the ability that defeated it; nobody, if it happened in the regroup phase or when a lasting effect expired; the last player whose ability or effect changed its remaining HP; otherwise the active player. Bounty depends on this. |
 | Bounty | 7.5.13 e–f | The opponent who defeated or captured the unit collects. A player who defeats or captures their own unit chooses an opponent to collect. By a ruling, the player whose unit dealt the lethal damage comes before the player whose ability did (1.18a). |
-| Effects on several players | 7.1.4 | If an ability affects several players and they can be affected at the same time, they are. Otherwise the controlling player chooses the order. It is worded for two players, but probably extends to more. |
+| Effects on several players | 7.1.4 | If an ability affects several players and they can be affected at the same time, they are. Otherwise the controlling player chooses the order. It is worded for two players; #3222's R9 extends it to more, citing v9.0's 11.4.3. |
 
 **Rulings and deductions this project relies on**, from #3222's `rulings.md` and `engine-test-notes.md`:
 
+- **Official:** stated in the CR or the Doubles overview.
 - **Judge:** a judge ruling.
 - **Deduced:** a reading that follows from the official text but isn't stated.
 - **To confirm:** not yet confirmed by an official source.
@@ -175,7 +178,7 @@ projects.
 | ID | What it says | Status | Used by |
 |---|---|---|---|
 | R1, R45 | "An opponent" in a static condition or a constant ability involves no choice. It holds while any one opponent meets it. | Deduced (R1); judge (R45) | VOCAB, CARDS |
-| R40 | In an effect that resolves (When Played, On Attack, an event), the controller chooses which opponent a condition about "an opponent" is checked against. They may choose one for whom it isn't met. | Judge; believed, not officially confirmed | VOCAB, CHOICE, CARDS |
+| R40 | In any ability that isn't constant (a trigger such as When Played or On Attack, an action ability, an event), the controller chooses which opponent a condition about "an opponent" is checked against. They may choose one for whom it isn't met. | Official (CR 11.4.2, the Doubles overview), except choosing one for whom it isn't met: judge | VOCAB, CHOICE, CARDS |
 | R55 | "An opponent" repeated in separate sentences is a separate choice each time, and may be a different player. | Judge | VOCAB, CARDS |
 | R18 | "If [condition] an opponent, [effect on] that opponent": the controller chooses an opponent for whom the condition holds, and the effect applies to that opponent. | Deduced | VOCAB, CARDS |
 | R17 | A comparison or total over "enemy units" pools every opponent's units. It isn't worked out per opponent. | Deduced | VOCAB, CARDS |
@@ -184,24 +187,31 @@ projects.
 | R29 | Several "enemy" cards may come from any mix of opponents, unless the card names one player. "Its controller" means each card's own controller. | Deduced | CHOICE |
 | R30 | "Choose any number of players, opponents or bases" allows any subset, including none and all. An exact count ("choose 2 players") works for any number of legal players. The engine can't do either yet. | Deduced | CHOICE |
 | R7 | "The player to their right" is the player before them in turn order. | Deduced | MODEL |
-| R9 | When each player makes a choice in turn, the order is clockwise, starting with the player who played the card. "In player order" starts at the active player's left. | Deduced; to confirm | CHOICE, TRIGGER |
+| R9 | When several players make choices that can't be made at the same time, the controller chooses the order they go in (for an event, the player who played it). Choices about hidden information are made at the same time. A card that states an order follows it: "in player order" starts at the active player's left and goes clockwise. R9 doesn't set the order of triggers. | Deduced from CR 7.1.4 and 11.4.3; to confirm | CHOICE, TRIGGER |
 | R20, R25 | "You" in a granted ability is the controller of the card that has it. When your card lets you use another unit's ability, "you" in that ability is you. | Judge (R20); deduced (R25) | TRIGGER |
-| R41 | A Bounty is collected by an opponent of the unit's controller. If the controller defeats their own unit, the defeating player chooses which opponent collects it. | Judge; believed, not officially confirmed | DERIVED |
+| R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR Bounty f–g), except the teammate case: judge | DERIVED |
 | R54 | After a card returns a unit to its owner's hand, "that player" is the owner, not the controller. | Judge | CARDS |
-| R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. | Deduced | VISIBILITY |
+| R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. In Always Two, teammates may look at each other's hands and resources at any time, though a card one is told to look at stays private to them. | Official for hands, resources and looks (the Doubles overview); deduced for reveals and discloses | VISIBILITY |
 
-**Not settled.** RULES checks v9.0, or asks for a ruling.
+**Not settled.** RULES checks v9.0, or asks for a ruling. #3222's open questions 8–10 give tentative answers to three of
+these.
 
-- **Trigger order with 3 or more players.** 7.6.10 is worded for two, and #3222 doesn't cover it. 7.6.9 (one player's
-  order) and 7.6.11 (nested abilities) are its neighbours.
-- **R9 against 7.1.4.** 7.1.4 says the controlling player chooses the order in which several players are affected. R9 has
-  each player choosing in turn, clockwise from the player who played the card. How do the two fit together?
+- **Trigger order with 3 or more players.** 7.6.10 is worded for two. 7.6.9 (one player's order) and 7.6.11 (nested
+  abilities) are its neighbours. Tentative answer (open question 8): the active player chooses, one player at a time,
+  which player resolves all of their triggers next, and each player orders their own.
+- **Where "in player order" starts.** R9 says at the active player's left. Two cards say it. On Lom Pyke, Making a
+  Withdrawal the start makes no difference, since the active player isn't an opponent. On Reveal Intentions it decides
+  whether the player who played it goes first or last. If R9 holds, the two-player implementation has the order
+  reversed: it has the player who played the card go first.
 - **Attack targets.** The attack rule (6.3.1) says "an enemy unit in the same arena or the opponent's base". #3222 reads
   attack targeting as per opponent: the attacker chooses one opponent's unit or base, and its controller is the defending
-  player. Can one attack target units belonging to different opponents?
+  player. Can one attack target units belonging to different opponents? Tentative answer (open question 9): yes, for
+  Darth Maul, Revenge At Last, the only unit that attacks two units. Each defender's excess Overwhelm damage then goes
+  to its own controller's base. That leaves open what "the defending player" means when there are two; 24 cards say it.
 - **Control.** A player keeps control "until the card leaves play or the opponent takes control" (1.5.2). Presumably that
   means any opponent.
-- **Older card text.** "Your opponent" (11 cards) presumably means "an opponent", with R40's choice.
+- **Older card text.** "Your opponent" (11 cards) appears only in Bounty reminder text, so the Bounty rule decides who
+  it is (R41). Tentative reading (open question 10): "an opponent", with R40's choice.
 
 ## Working agreements
 
@@ -299,22 +309,25 @@ project. That covers the files matched by the searches, plus the sites the revie
 - Start from #3222's `rulings.md`, which already works from CR v9.0 and the official Doubles overview. Reconcile the
   tables in this document with it.
 - Check CR v9.0 (swudb.com/rules, which needs a browser to read) against the tables in this document. Check these rules:
-  - §11–12;
+  - §11–12, including 11.4.2 and 11.4.3, which #3222 cites for R40 and R9;
   - the rules worded for two players:
     - §5 (setup, the phases, the end of the game);
     - 1.5.2 (control);
     - 1.7 and 4.7.4 (hidden information);
     - 1.18 (responsibility for defeats);
     - 6.3.1 (attack targets);
-    - 7.1.4, and 7.6.9–7.6.11;
+    - 7.1.4 (and 7.1.4.a, which #3222 cites for choices made at the same time), and 7.6.9–7.6.11;
     - Bounty (7.5.13).
 - It is one reading for all the Twin Suns projects. Answers that belong to held projects go in
   [Appendix C](#appendix-c-rules-for-the-held-projects) until those projects start.
 - Update `.claude/reference/swu-rules/` to v9.0, and add the official Doubles overview.
 - Ask for rulings on the open questions, and hand each answer to the workstream that needs it.
-- Some of #3222's rulings this project relies on still need confirming:
-  - R9 is marked "to confirm";
-  - R40 and R41 are believed, but not officially confirmed.
+- Some of #3222's answers this project relies on still need confirming:
+  - R9 is marked "to confirm", including where "in player order" starts;
+  - the answers to its open questions 8–10 are tentative.
+
+  #3222 confirmed R40 and R41 on 2026-12-09. Both are official, apart from two judge rulings: choosing an opponent who
+  doesn't meet the condition (R40), and the Always Two teammate case (R41).
 
 ### Phase 1: foundation (critical path)
 
@@ -652,8 +665,9 @@ for a third player.
 - **What #3222 adds.**
   - A reveal is seen by every player, but a look is private to the player who looks (R3 and the engine notes). That
     points VISIBILITY-1 towards each player knowing different things.
-  - #3222 also notes that in Always Two a teammate's hand is visible. The model should therefore be able to show a zone
-    to its owner's team, even though only the Always Two project uses that.
+  - In Always Two, teammates may look at each other's hands and resources at any time (R3, from the Doubles overview),
+    though a card one of them is told to look at stays private to them. The model should therefore be able to show a
+    player's hand and resources to their team, even though only the Always Two project uses that.
 - **Decision:**
   - **VISIBILITY-1:** Is hidden information hidden from everyone but the controller, or does each player know different
     things (for example, after looking at another player's hand)? That includes what the log may name, and to whom.
@@ -669,7 +683,11 @@ for a third player.
   - `TriggeredAbility` builds one context per player and keeps those that pass `controllerMeetsRequirements`. Under "any
     opponent", every opponent would get a context.
   - `PlayerOrCardAbility.controller` and `CardAbilityStep`'s sub-step player both map "opponent" to `.opponent` too.
-- **The order of an effect that affects several players** (7.1.4).
+- **The order of an effect that affects several players** (7.1.4, R9).
+  - When the players can't be affected at the same time, the controller chooses the order they go in. For an event,
+    that's the player who played it. A card that states its own order follows it.
+  - Choices about hidden information, such as each player choosing a card from their own hand, are made at the same
+    time, so no player sees another's choice before making their own.
 - **LKI.** `controllerMeetsRequirements` also reads the event's last-known controller, which LKI changes. See the LKI
   section.
 - **Start from:**
@@ -678,7 +696,9 @@ for a third player.
   - [PlayerOrCardAbility.ts](../../../server/game/core/ability/PlayerOrCardAbility.ts) (`controller`);
   - [CardAbilityStep.ts](../../../server/game/core/ability/CardAbilityStep.ts).
 - **Decisions:**
-  - **TRIGGER-1:** How does the active player order the triggers of 3 or more players? This one waits on RULES.
+  - **TRIGGER-1:** How does the active player order the triggers of 3 or more players? This one waits on RULES. #3222's
+    tentative answer (open question 8): the active player chooses which player resolves all of their triggers next, one
+    player at a time.
   - **TRIGGER-2:** When an opponent can trigger an ability, which opponent does it belong to: the player an event points
     to, a chosen one, or each in turn? This is the single owner of that question. Cards and DERIVED use the answer.
     #3222's rulings settle the related question of who "you" is:
@@ -693,13 +713,17 @@ for a third player.
     - `FrameworkDefeatCardSystem` implements 1.18's later steps;
     - `UnitProperties` records the last player to change a unit's HP, through `ability.controller`, which itself reads
       `.opponent` for opponents' abilities.
-  - A player who defeats their own unit chooses an opponent, through CHOICE (R41). In Always Two the same applies when a
-    teammate defeats the unit, and only the other team's players can collect.
+  - A player who defeats or captures their own unit chooses which opponent collects, through CHOICE (R41). In Always
+    Two, a teammate who defeats or captures the unit chooses which enemy collects (R41's judge ruling).
   - DERIVED also cites the Clone Deserter and Snoke ruling, in which a third player collects a bounty
     ([dev-team-sets-123.md](../../../.claude/reference/swu-rules/clarifications/dev-team-sets-123.md)).
 - **The defending player.**
   - `Attack` stores one defending player, `targets[0].controller`, and Overwhelm damage goes to that player's base (a
     TSTODO in `AttackFlow` marks this). That depends on DERIVED-1.
+  - If an attack's defenders can belong to different opponents, each defender has its own defending player, and its
+    excess Overwhelm damage goes to that player's base. 24 cards say "the defending player", and some can apply to
+    such an attack: Fallen Lightsaber and Condemn give the attacker an On Attack ability, and Fearless Attack and
+    Masterstroke count the defending player's units.
   - Under rule 11.4, a defending unit that changes control mid-attack stays in the attack. Today any change of control
     removes it (`takeControl` → `Attack.unitChangedController`).
 - **Control.** Effects that give a card to "an opponent": about 11 call sites in card code, plus
@@ -712,9 +736,10 @@ for a third player.
   - [Attack.ts](../../../server/game/core/attack/Attack.ts) and [AttackFlow.ts](../../../server/game/core/attack/AttackFlow.ts);
   - [AttachUpgradeSystem.ts](../../../server/game/gameSystems/AttachUpgradeSystem.ts).
 - **Decisions:**
-  - **DERIVED-1:** Can one attack target units of different opponents? This waits on RULES. #3222 reads attack targeting
-    as per opponent, with the controller of the chosen defender as the defending player. It doesn't cover an attack on
-    several units at once.
+  - **DERIVED-1:** Can one attack target units of different opponents, and if so, what does "the defending player" mean
+    when there are two? This waits on RULES. #3222 reads attack targeting as per opponent, with the controller of the
+    chosen defender as the defending player. Its tentative answer for an attack on several units is yes (open question
+    9), but it doesn't yet say what "the defending player" means then.
   - **DERIVED-2:** How are these players expressed in VOCAB's terms?
 
 ### Phase 3: card sweep
@@ -725,14 +750,16 @@ against what LKI step 3.2's codemod produced.
 
 - **Scope.** 300 `.opponent` lines in 232 files, and 333 `RelativePlayer.Opponent` lines in 287 files.
 - **What each card means comes from its text.**
-  - About 220 cards mention an opponent: "an opponent" 110 times, "each opponent" 21, "your opponent" 11.
+  - About 220 cards mention an opponent: "an opponent" 110 times, "each opponent" 21, "your opponent" 11. The 11 are
+    all Bounty reminder text, so the Bounty rule decides who collects.
   - 31 refer back to "that player" (21) or "that opponent" (10).
   - About 460 cards say "enemy".
 - **The checklist is #3222's per-set lists.**
   - 545 cards have Twin Suns notes (701 lines), each written as an "Ensure …" test statement.
-  - 47 of those lines are about elimination, so they belong to the game-flow project.
+  - Each line is tagged with the area it tests. 90 lines carry a held project's tag (elimination 49, the Twin Suns
+    format 33, game flow 10; some carry two), and 55 of them carry no other tag, so they belong to those projects.
   - The Always Two notes belong to the Always Two project.
-  - Once #3222 groups its lists by first printing, they match the set folders this sweep is split by.
+  - The lists are grouped by first printing, so they match the set folders this sweep is split by.
 - **Patterns,** each mapped onto VOCAB's terms using #3222's rulings:
   - "Each enemy X", written as `context.player.opponent.getArenaUnits()`, is a mechanical change.
   - Conditions about "an opponent":
@@ -815,7 +842,7 @@ VOCAB's design runs alongside all three, and its implementation starts once HARN
 | VISIBILITY | MODEL's second PR, HARNESS, VOCAB's API | CHOICE |
 | TRIGGER | VOCAB's API, HARNESS, MODEL's second PR, RULES (7.6.10) | DERIVED; LKI (`controllerMeetsRequirements`) |
 | DERIVED | VOCAB's API, CHOICE's "choose an opponent" step, TRIGGER-2 decided, RULES (DERIVED-1) | TRIGGER; LKI phase 2, which comes later |
-| CARDS | VOCAB, CHOICE, DERIVED, TRIGGER-2 decided, HARNESS, RULES ("your opponent"), and **LKI step 3.2 merged** | LKI step 3.4 and phase 4; #3222's per-set lists |
+| CARDS | VOCAB, CHOICE, DERIVED, TRIGGER-2 decided, HARNESS, and **LKI step 3.2 merged** | LKI step 3.4 and phase 4; #3222's per-set lists |
 
 **How many developers can work at once.**
 
@@ -991,8 +1018,9 @@ fails loudly in a game with 3 or more players, and each project removes its own.
 **Always Two (2v2).** A later format, played in teams of two. #3222 lists what it needs, mostly from the official Doubles
 overview and judge rulings:
 
-- **Teams.** Assigning players to teams and seats. Teams sit across from each other, so teammates are adjacent (R8, to
-  confirm). Seating within a team isn't defined (#3222's open question 7).
+- **Teams.** Assigning players to teams and seats. Teams sit across from each other, so teammates are adjacent (R8, a
+  judge ruling, since the Doubles overview doesn't cover seating). Seating within a team isn't defined (#3222's open
+  question 7).
 - **What "friendly" covers.**
   - Most "friendly" effects include the teammate's cards: units, resources and Credit tokens (R21, R23, R24, R46).
   - The exceptions are playing the teammate's cards, attacking with their units, paying with their resources, Exploit
@@ -1011,7 +1039,7 @@ overview and judge rulings:
 - **What it needs from this project:**
   - teams in the model (MODEL-4);
   - the own, friendly and enemy terms (VOCAB-1);
-  - a visibility model that can show a zone to its owner's team (VISIBILITY-1).
+  - a visibility model that can show a player's hand and resources to their team (VISIBILITY-1).
 
 ## Risks
 
@@ -1029,9 +1057,8 @@ overview and judge rulings:
 - **Team assumptions that can't be tested yet.** Nothing in this project can run a game with teams, so the room left for
   Always Two can only be checked by review. MODEL-4 and VOCAB-1 should be reviewed against #3222's Always Two notes
   before they're decided.
-- **Rulings that aren't confirmed.** Some of #3222's rulings this project relies on are believed but not officially
-  confirmed (R40, R41), or marked "to confirm" (R9). RULES gets them confirmed. If one changes, the workstreams that cite
-  it update.
+- **Rulings that aren't confirmed.** R9 is still marked "to confirm", and #3222's answers to its open questions 8–10 are
+  tentative. RULES gets them confirmed. If one changes, the workstreams that cite it update.
 
 ## Glossary
 

@@ -77,6 +77,8 @@ public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, Ab
 
 Leaders instead implement `setupLeaderSideAbilities` and `setupLeaderUnitSideAbilities` (both required). If both sides share an ability, build the props from a **method call**, never a shared field — the props object is mutated during setup. Cards needing "X this phase" queries declare watchers in `setupStateWatchers(registrar, AbilityHelper)` (see `server/game/stateWatchers/`). Keywords are parsed from card data automatically; only implement them when conditionally granted.
 
+**Reading a card** goes through the card state getter, the setup methods' third parameter (`cardStates: ICardStateGetter`; a helper that reads a card takes it as a parameter too). A characteristic comes from `cardStates.getLastKnownProperties(card).title`; where a card is (`zoneName`, `isInPlay()`, …) and every read of a selector's candidate (`cardCondition`'s card, …) from `cardStates.getCurrentProperties(card)`. The card itself stays a `Card`: compare it and hand it to systems as before. The LKI codemod is rewriting existing cards to this two sets at a time, and the lint rule `forceteki/lki-read-candidates-now` enforces the candidate reads in the swept sets. Comments marked `LKI migration, temporary:` flag what it leaves for now. Each case, before and after, is in `long-term-project-docs/lki-migration-guide.md`.
+
 The building blocks reachable from `AbilityHelper`:
 
 - `immediateEffects.*` → `GameSystem` subclasses in `server/game/gameSystems/` (registry: `GameSystemLibrary.ts`). Each has `canAffect()` (called repeatedly; must return true *every* time for the target to be legal) and `eventHandler()` (mutates state). This is the first place to debug an ability that triggers but does nothing.
