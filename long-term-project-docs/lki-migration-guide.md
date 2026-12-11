@@ -137,8 +137,8 @@ amount: context.event.card.cost,
     const baseLki = cardStates.getLastKnownProperties(p.base);
     return (baseLki.canBeDamaged() && baseLki.damage >= 15);
 })
-const eventCardLki = cardStates.getLastKnownProperties(context.event.card);
-… amount: (eventCardLki.hasCost() ? eventCardLki.cost : undefined),
+const cardLki = cardStates.getLastKnownProperties(context.event.card);
+… amount: (cardLki.hasCost() ? cardLki.cost : undefined),
 ```
 
 ### `isInPlay()` guarding in-play members becomes `wasInPlay()`
@@ -193,8 +193,8 @@ onCardPlayed: (event, context) => event.player === context.player && event.card.
 const targetLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
 … title: `Draw a card for returning ${targetLki?.title}`,
 onCardPlayed: (event, context) => {
-    const eventCardLki = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
-    return event.player === context.player && (eventCardLki.hasCost() && eventCardLki.cost <= 3);
+    const cardLki = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
+    return event.player === context.player && (cardLki.hasCost() && cardLki.cost <= 3);
 }
 ```
 

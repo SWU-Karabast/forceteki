@@ -212,12 +212,15 @@ function isReassigned(parameterName: string, fn: FunctionLike): boolean {
 /** Receivers that always hold a card when the function runs: the parameter itself, its `.source`, a player's base. */
 const ALWAYS_PRESENT = /^\w+(?:\.source|(?:\.player)?(?:\.opponent)?\.base)?$/;
 
-/** A local's base name from its receiver: the last name in the chain, with `event.card` and `opponent.base` kept apart. */
+/**
+ * A local's base name from its receiver: the last name in the chain, with `opponent.base` kept apart from a
+ * player's own. `event.card` is `card`, since `eventCard` would read as a card of the event type.
+ */
 function baseNameOf(receiverText: string): string {
     const names = receiverText.split('.');
     const last = names[names.length - 1];
     const previous = names[names.length - 2];
-    if ((last === 'card' && previous === 'event') || (last === 'base' && previous === 'opponent')) {
+    if (last === 'base' && previous === 'opponent') {
         return `${previous}${capitalize(last)}`;
     }
     return last;

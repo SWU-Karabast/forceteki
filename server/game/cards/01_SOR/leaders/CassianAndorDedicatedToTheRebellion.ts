@@ -47,9 +47,9 @@ export default class CassianAndorDedicatedToTheRebellion extends LeaderUnitCard 
             optional: true,
             when: {
                 onDamageDealt: (event, context) => {
-                    const eventCardLki = cardStates.getLastKnownProperties(event.card);
-                    return eventCardLki.isBase() &&
-                      eventCardLki.controller !== context.player &&
+                    const cardLki = cardStates.getLastKnownProperties(event.card);
+                    return cardLki.isBase() &&
+                      cardLki.controller !== context.player &&
                       event.damageSource.player === context.player;
                 }
             },

@@ -28,8 +28,8 @@ export default class MaybeMissingReceiver extends NonLeaderUnitCard {
             title: 'When an enemy base takes damage, draw a card',
             when: {
                 onDamageDealt: (event, context) => {
-                    const eventCardLki = cardStates.getLastKnownProperties(event.card);
-                    return eventCardLki.isBase() && eventCardLki.controller !== context.player;
+                    const cardLki = cardStates.getLastKnownProperties(event.card);
+                    return cardLki.isBase() && cardLki.controller !== context.player;
                 }
             },
             immediateEffect: AbilityHelper.immediateEffects.draw()

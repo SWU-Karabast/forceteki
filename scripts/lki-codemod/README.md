@@ -72,7 +72,8 @@ Exceptions:
   `context.source`, `context.player.base`): `const sourceLki = cardStates.getLastKnownProperties(context.source);`
   at the top of the function, and every read of that receiver in the function goes through it. Guards then narrow the local as they
   narrowed the card. The name says the moment: `current…` for the current view, and the receiver's name and `Lki` for
-  the last-known view (`baseLki`, `eventCardLki`), numbered only where nested functions would otherwise reuse a name.
+  the last-known view (`baseLki`, and `cardLki` for `event.card`, since `eventCardLki` would read as an event card's),
+  numbered only where nested functions would otherwise reuse a name.
 - **A receiver that may be missing** (anything but a parameter, its `.source` or a player's `.base`: `event.card`,
   `context.target`) gets that local only where the function dereferences it every time it runs (`isEvaluatedOnEveryPath`
   in `plan.ts`: outside any branch, short circuit, loop or nested function, and before any `return`), so the getter at

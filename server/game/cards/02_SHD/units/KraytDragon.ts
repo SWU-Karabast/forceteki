@@ -23,9 +23,9 @@ export default class KraytDragon extends NonLeaderUnitCard {
                 controller: RelativePlayer.Opponent,
                 zoneFilter: [ZoneName.GroundArena, ZoneName.Base],
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
-                    const eventCardLki = cardStates.getLastKnownProperties(context.event.card);
+                    const cardLki = cardStates.getLastKnownProperties(context.event.card);
                     return {
-                        amount: (eventCardLki.hasCost() ? eventCardLki.cost : undefined),
+                        amount: (cardLki.hasCost() ? cardLki.cost : undefined),
                     };
                 })
             }
