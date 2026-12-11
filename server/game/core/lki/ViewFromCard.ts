@@ -10,7 +10,8 @@ import type { Player } from '../Player';
 import { Contract } from '../utils/Contract';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import type { CardRef } from './CardRef';
-import type { ICardKeyword, ICostCharacteristics } from './CardPropertiesInterfaces';
+import type { CardCopy, ICardKeyword, ICostCharacteristics } from './CardPropertiesInterfaces';
+import { namesAnyOf, namesSameCopy } from './ViewHelpers';
 
 /**
  * The reads both views backed by the live card share: {@link LastKnownFromCard}, the last-known view of
@@ -35,6 +36,16 @@ export abstract class ViewFromCard {
 
     /** The view's in-play guard, for failure messages: `wasInPlay()` or `isInPlay()`. */
     protected abstract get inPlayGuardName(): string;
+
+    // ----- comparing copies
+
+    public is(other: CardCopy | null | undefined): boolean {
+        return namesSameCopy(this.ref, other);
+    }
+
+    public isOneOf(others: Iterable<CardCopy>): boolean {
+        return namesAnyOf(this.ref, others);
+    }
 
     // ----- characteristics
 
@@ -128,48 +139,12 @@ export abstract class ViewFromCard {
         return this.card.canBeInPlay();
     }
 
-    public isEvent(): boolean {
-        return this.card.isEvent();
-    }
-
     public isLeader(): boolean {
         return this.card.isLeader();
     }
 
-    public isLeaderUnit(): boolean {
-        return this.card.isLeaderUnit();
-    }
-
-    public isNonLeaderUnit(): boolean {
-        return this.card.isNonLeaderUnit();
-    }
-
     public isToken(): boolean {
         return this.card.isToken();
-    }
-
-    public isTokenUnit(): boolean {
-        return this.card.isTokenUnit();
-    }
-
-    public isTokenUpgrade(): boolean {
-        return this.card.isTokenUpgrade();
-    }
-
-    public isShield(): boolean {
-        return this.card.isShield();
-    }
-
-    public isExperience(): boolean {
-        return this.card.isExperience();
-    }
-
-    public isAdvantage(): boolean {
-        return this.card.isAdvantage();
-    }
-
-    public isWeakness(): boolean {
-        return this.card.isWeakness();
     }
 
     public isCreditToken(): boolean {
@@ -212,6 +187,14 @@ export abstract class ViewFromCard {
 
     public isUpgraded(): boolean {
         return this.cardWithUpgrades('isUpgraded').isUpgraded();
+    }
+
+    public hasUpgrade(upgrade: CardCopy): boolean {
+        return this.cardWithUpgrades('hasUpgrade').upgrades.some((card) => namesSameCopy(this.identityOf(card), upgrade));
+    }
+
+    public hasUpgradeWithTrait(trait: Trait): boolean {
+        return this.cardWithUpgrades('hasUpgradeWithTrait').upgrades.some((card) => card.hasSomeTrait(trait));
     }
 
     // ----- a unit
@@ -264,6 +247,14 @@ export abstract class ViewFromCard {
 
     public get parentCardController(): Player {
         return this.upgradeCardInPlay('parentCardController').parentCard.controller;
+    }
+
+    public isAttachedTo(card: CardCopy): boolean {
+        return namesSameCopy(this.identityOf(this.upgradeCardInPlay('isAttachedTo').parentCard), card);
+    }
+
+    public isAttachedToBase(): boolean {
+        return this.upgradeCardInPlay('isAttachedToBase').parentCard.isBase();
     }
 
     // ----- the card, narrowed to the kind a member needs

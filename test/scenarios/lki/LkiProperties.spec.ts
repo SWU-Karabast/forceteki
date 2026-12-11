@@ -18,7 +18,8 @@
  */
 
 import { Aspect, KeywordName, Trait } from '../../../server/game/core/Constants';
-import type { ICardStateGetter } from '../../../server/game/core/lki/CardStateGetter';
+import type { Card } from '../../../server/game/core/card/Card';
+import { viewOf, type ICardStateGetter } from '../../../server/game/core/lki/CardStateGetter';
 
 interface IFlushRead<T> {
     ran: boolean;
@@ -554,6 +555,298 @@ describe('Last known information properties', function () {
                 expect(leader.canBeExhausted()).toBeTrue();
                 expect(leader.exhausted).toBeFalse();
                 expect(leader.zoneName as string).toBe('base');
+            });
+
+            it('is the view the engine hands card code for a card it asks about, even while the card has a record', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: ['helgait#dooku-was-a-visionary', 'wampa']
+                    },
+                    player2: {
+                        hasInitiative: true,
+                        hand: ['rivals-fall']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player2.clickCard(context.rivalsFall);
+                context.player2.clickCard(context.helgait);
+                expect(context.player1).toHavePrompt('Distribute 6 Advantage tokens among targets');
+
+                // Helgait's last-known view reads its record. The view the engine hands card code, as a
+                // selector does its candidate, reads the card in the discard pile.
+                const helgait = viewOf(context.helgait);
+                expect(helgait.zoneName as string).toBe('discard');
+                expect(helgait.isInPlay()).toBeFalse();
+                expect(helgait.is(context.helgait)).toBeTrue();
+                expect(viewOf(context.wampa).isInPlay()).toBeTrue();
+
+                context.player1.setDistributeTokenUpgradePromptState(new Map([
+                    [context.wampa, 6]
+                ]));
+            });
+        });
+
+        describe('Comparing copies', function () {
+            it('says whether a view names the same copy as a card, a reference or another view', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: ['wampa', 'battlefield-marine']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Typed explicitly, because the harness hands out the game untyped and the compiler is
+                // half of this test.
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const wampaCard: Card = context.wampa;
+
+                const now = cardStates.getCurrentProperties(wampaCard);
+                const lastKnown = cardStates.getLastKnownProperties(wampaCard);
+                const ref = cardStates.getIdentity(wampaCard);
+
+                // A view is not the card, so `===` between them is never true. `is()` compares copies.
+                expect(now.is(wampaCard)).toBeTrue();
+                expect(now.is(ref)).toBeTrue();
+                expect(now.is(lastKnown)).toBeTrue();
+                expect(lastKnown.is(now)).toBeTrue();
+                expect(lastKnown.is(wampaCard)).toBeTrue();
+                expect(now.is(context.battlefieldMarine)).toBeFalse();
+                expect(now.is(null)).toBeFalse();
+                expect(now.is(undefined)).toBeFalse();
+
+                expect(now.isOneOf([context.battlefieldMarine, wampaCard])).toBeTrue();
+                expect(now.isOneOf(new Set([ref]))).toBeTrue();
+                expect(lastKnown.isOneOf([cardStates.getCurrentProperties(wampaCard)])).toBeTrue();
+                expect(now.isOneOf([context.battlefieldMarine])).toBeFalse();
+                expect(now.isOneOf([])).toBeFalse();
+            });
+
+            it('tells the copy that left play from the copy that came back', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: ['helgait#dooku-was-a-visionary', 'wampa']
+                    },
+                    player2: {
+                        hasInitiative: true,
+                        hand: ['rivals-fall']
+                    }
+                });
+
+                const { context } = contextRef;
+                const cardStates: ICardStateGetter = context.game.cardStates;
+
+                context.player2.clickCard(context.rivalsFall);
+                context.player2.clickCard(context.helgait);
+                expect(context.player1).toHavePrompt('Distribute 6 Advantage tokens among targets');
+
+                // In the discard pile Helgait is still the copy that was defeated, which its record describes.
+                const asDefeated = cardStates.getIdentity(context.helgait);
+                expect(cardStates.getLastKnownProperties(asDefeated).is(context.helgait)).toBeTrue();
+
+                // Back in play, it is a new copy.
+                context.player1.moveCard(context.helgait, 'groundArena');
+                const defeatedNow = cardStates.getCurrentProperties(asDefeated);
+                expect(defeatedNow.isSameCopy()).toBeFalse();
+
+                // Comparing needs no isSameCopy() first: it asks only which copy a view names.
+                expect(defeatedNow.is(asDefeated)).toBeTrue();
+                expect(defeatedNow.is(context.helgait)).toBeFalse();
+                expect(defeatedNow.isOneOf([context.helgait, context.wampa])).toBeFalse();
+                expect(cardStates.getLastKnownProperties(asDefeated).is(context.helgait)).toBeFalse();
+                expect(cardStates.getLastKnownProperties(asDefeated).is(asDefeated)).toBeTrue();
+                expect(cardStates.getLastKnownProperties(context.helgait).is(asDefeated)).toBeFalse();
+
+                context.player1.setDistributeTokenUpgradePromptState(new Map([
+                    [context.wampa, 6]
+                ]));
+            });
+        });
+
+        describe('Kind checks', function () {
+            it('narrow each view to the members of the kind of unit, upgrade or event they name', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['rivals-fall'],
+                        groundArena: [{ card: 'wampa', upgrades: ['shield'] }],
+                        leader: { card: 'luke-skywalker#faithful-friend', deployed: true }
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Typed explicitly, because the harness hands out the game untyped and the compiler is
+                // half of this test. Each directive fails the build if its line starts compiling.
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const wampaCard: Card = context.wampa;
+                const lukeCard: Card = context.p1Leader;
+                const shieldCard = context.wampa.upgrades[0];
+
+                const wampaLastKnown = cardStates.getLastKnownProperties(wampaCard);
+                // @ts-expect-error - printedPower needs a unit check first
+                expect(wampaLastKnown.printedPower).toBe(4);
+                expect(wampaLastKnown.isNonLeaderUnit() && wampaLastKnown.printedPower).toBe(4);
+                const wampaNow = cardStates.getCurrentProperties(wampaCard);
+                // @ts-expect-error - printedPower needs a unit check first
+                expect(wampaNow.printedPower).toBe(4);
+                expect(wampaNow.isNonLeaderUnit() && wampaNow.printedPower).toBe(4);
+
+                // A leader unit is always in play, so its check narrows to the in-play members as well.
+                const lukeLastKnown = cardStates.getLastKnownProperties(lukeCard);
+                expect(lukeLastKnown.isLeaderUnit() && lukeLastKnown.power).toBe(4);
+                const lukeNow = cardStates.getCurrentProperties(lukeCard);
+                expect(lukeNow.isLeaderUnit() && lukeNow.power).toBe(4);
+
+                const shield = cardStates.getLastKnownProperties(shieldCard);
+                // @ts-expect-error - printedUpgradePower needs an upgrade check first
+                expect(shield.printedUpgradePower).toBe(shieldCard.printedUpgradePower);
+                expect(shield.isShield() && shield.printedUpgradePower).toBe(shieldCard.printedUpgradePower);
+
+                const rivalsFall = cardStates.getLastKnownProperties(context.rivalsFall);
+                // @ts-expect-error - cost needs hasCost() first
+                expect(rivalsFall.cost).toBe(6);
+                expect(rivalsFall.isEvent() && rivalsFall.cost).toBe(6);
+            });
+        });
+
+        describe('Questions about related cards', function () {
+            it('ask a unit or a base about its upgrades, and an upgrade what it is attached to, by copy', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['entrenched'],
+                        groundArena: [{ card: 'wampa', upgrades: ['academy-training'] }, 'battlefield-marine'],
+                        base: { card: 'kestro-city', upgrades: ['landing-pad'] }
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Typed explicitly, because the harness hands out the game untyped and the compiler is
+                // half of this test.
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const wampaCard: Card = context.wampa;
+                const trainingCard: Card = context.academyTraining;
+                const landingPadCard: Card = context.landingPad;
+                const baseCard: Card = context.p1Base;
+
+                // The card, its reference and a view of it all name the same copy of the upgrade.
+                const wampa = cardStates.getCurrentProperties(wampaCard).asUnit()
+                    .asInPlay();
+                expect(wampa.hasUpgrade(trainingCard)).toBeTrue();
+                expect(wampa.hasUpgrade(cardStates.getIdentity(trainingCard))).toBeTrue();
+                expect(wampa.hasUpgrade(cardStates.getLastKnownProperties(trainingCard))).toBeTrue();
+                expect(wampa.hasUpgrade(context.entrenched)).toBeFalse();
+                expect(wampa.hasUpgradeWithTrait(Trait.Learned)).toBeTrue();
+                expect(wampa.hasUpgradeWithTrait(Trait.Condition)).toBeFalse();
+
+                const base = cardStates.getCurrentProperties(baseCard);
+                expect(base.isBase() && base.hasUpgrade(landingPadCard)).toBeTrue();
+                expect(base.isBase() && base.hasUpgradeWithTrait(Trait.Fortification)).toBeTrue();
+
+                const training = cardStates.getCurrentProperties(trainingCard).asUpgrade()
+                    .asInPlay();
+                expect(training.isAttachedTo(wampaCard)).toBeTrue();
+                expect(training.isAttachedTo(cardStates.getIdentity(wampaCard))).toBeTrue();
+                expect(training.isAttachedTo(context.battlefieldMarine)).toBeFalse();
+                expect(training.isAttachedToBase()).toBeFalse();
+
+                const landingPad = cardStates.getCurrentProperties(landingPadCard).asUpgrade()
+                    .asInPlay();
+                expect(landingPad.isAttachedToBase()).toBeTrue();
+                expect(landingPad.isAttachedTo(baseCard)).toBeTrue();
+
+                // The last-known view of a card with no record reads the card, and answers the same.
+                const wampaLastKnown = cardStates.getLastKnownProperties(wampaCard).asUnit()
+                    .asInPlay();
+                expect(wampaLastKnown.hasUpgrade(trainingCard)).toBeTrue();
+                expect(wampaLastKnown.hasUpgradeWithTrait(Trait.Learned)).toBeTrue();
+                const trainingLastKnown = cardStates.getLastKnownProperties(trainingCard).asUpgrade()
+                    .asInPlay();
+                expect(trainingLastKnown.isAttachedTo(wampaCard)).toBeTrue();
+                expect(trainingLastKnown.isAttachedToBase()).toBeFalse();
+            });
+
+            it('answer from the records of a unit and its upgrade that left play', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: [{ card: 'helgait#dooku-was-a-visionary', upgrades: ['academy-training'] }, 'wampa']
+                    },
+                    player2: {
+                        hasInitiative: true,
+                        hand: ['rivals-fall']
+                    }
+                });
+
+                const { context } = contextRef;
+                const cardStates: ICardStateGetter = context.game.cardStates;
+
+                context.player2.clickCard(context.rivalsFall);
+                context.player2.clickCard(context.helgait);
+                expect(context.player1).toHavePrompt('Distribute 8 Advantage tokens among targets');
+                expect(context.academyTraining).toBeInZone('discard');
+
+                const helgait = cardStates.getLastKnownProperties(context.helgait).asUnit()
+                    .asInPlay();
+                expect(helgait.hasUpgrade(context.academyTraining)).toBeTrue();
+                expect(helgait.hasUpgrade(context.wampa)).toBeFalse();
+                expect(helgait.hasUpgradeWithTrait(Trait.Learned)).toBeTrue();
+                expect(helgait.hasUpgradeWithTrait(Trait.Condition)).toBeFalse();
+
+                const training = cardStates.getLastKnownProperties(context.academyTraining).asUpgrade()
+                    .asInPlay();
+                expect(training.isAttachedTo(context.helgait)).toBeTrue();
+                expect(training.isAttachedTo(context.wampa)).toBeFalse();
+                expect(training.isAttachedToBase()).toBeFalse();
+
+                context.player1.setDistributeTokenUpgradePromptState(new Map([
+                    [context.wampa, 8]
+                ]));
+            });
+        });
+
+        describe('Ability questions', function () {
+            it('ask the current view which abilities a card has now', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: ['helgait#dooku-was-a-visionary', 'wampa', 'battlefield-marine'],
+                        spaceArena: ['cartel-spacer']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Typed explicitly, because the harness hands out the game untyped and the compiler is
+                // half of this test. Each directive fails the build if its line starts compiling.
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const now = (card: Card) => cardStates.getCurrentProperties(card);
+
+                expect(now(context.helgait).hasWhenDefeatedAbility()).toBeTrue();
+                expect(now(context.helgait).hasWhenPlayedAbility()).toBeFalse();
+                expect(now(context.cartelSpacer).hasWhenPlayedAbility()).toBeTrue();
+                expect(now(context.cartelSpacer).hasWhenDefeatedAbility()).toBeFalse();
+
+                // Wampa's one ability is a keyword, Overwhelm. Battlefield Marine has none.
+                expect(now(context.helgait).hasAnyAbility()).toBeTrue();
+                expect(now(context.wampa).hasAnyAbility()).toBeTrue();
+                expect(now(context.battlefieldMarine).hasAnyAbility()).toBeFalse();
+
+                // The last-known view leaves abilities out, and fails if a question is forced through.
+                const lastKnown = cardStates.getLastKnownProperties(context.helgait);
+                // @ts-expect-error - abilities are asked of the current view
+                expect(() => lastKnown.hasWhenDefeatedAbility()).toThrowError(/getCurrentProperties/);
+                // @ts-expect-error - abilities are asked of the current view
+                expect(() => lastKnown.hasWhenPlayedAbility()).toThrowError(/getCurrentProperties/);
+                // @ts-expect-error - abilities are asked of the current view
+                expect(() => lastKnown.hasAnyAbility()).toThrowError(/getCurrentProperties/);
             });
         });
 

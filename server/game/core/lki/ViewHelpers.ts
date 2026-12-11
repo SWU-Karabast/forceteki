@@ -1,7 +1,9 @@
 import { Contract } from '../utils/Contract';
 import type { CardType } from '../Constants';
-import type { CardRef } from './CardRef';
+import type { ICardReference } from './CardRef';
+import { CardRef } from './CardRef';
 import type {
+    CardCopy,
     ICurrentBaseProperties,
     ICurrentUnitInPlayProperties,
     ICurrentUpgradeInPlayProperties,
@@ -15,13 +17,40 @@ export function notOfKind(ref: CardRef, kind: string, actualType: CardType): () 
     return () => `Expected ${ref} to be ${kind}, but it is a ${actualType}`;
 }
 
+/**
+ * Whether `ref` names the copy `other` names, for the views' `is()` and the members built on it. References
+ * are interned, so the comparison is by copy: a card names its current copy, and a view the copy it
+ * describes. `null` and `undefined` name no copy.
+ */
+export function namesSameCopy(ref: ICardReference, other: CardCopy | null | undefined): boolean {
+    if (other == null) {
+        return false;
+    }
+
+    const engineRef = CardRef.fromCardReference(ref);
+    return engineRef === engineRef.getCardForEngine().game.lkiRegistry.refOf(other);
+}
+
+/** Whether `ref` names the copy any of `others` names, as {@link namesSameCopy} compares each. */
+export function namesAnyOf(ref: ICardReference, others: Iterable<CardCopy>): boolean {
+    for (const other of others) {
+        if (namesSameCopy(ref, other)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 type MemberKind = 'getter' | 'method';
 type ViewClass = abstract new (...args: never[]) => object;
 
 type AnyCurrentView = ICurrentUnitInPlayProperties & ICurrentUpgradeInPlayProperties & ICurrentBaseProperties;
 type AnyLastKnownView = ILastKnownUnitInPlayProperties & ILastKnownUpgradeInPlayProperties & ILastKnownBaseProperties;
 
-/** The members only the current view has: where the card is now, and the questions about now. */
+/**
+ * The members only the current view has: where the card is now, and the other questions about now, such as
+ * which abilities it has.
+ */
 export type PresenceMember = Exclude<keyof AnyCurrentView, keyof AnyLastKnownView>;
 
 /**
@@ -38,7 +67,10 @@ export const presenceMembers: Readonly<Record<PresenceMember, MemberKind>> = Obj
     isAttacking: 'method',
     isDefending: 'method',
     isSameCopy: 'method',
-    asSameCopy: 'method'
+    asSameCopy: 'method',
+    hasWhenDefeatedAbility: 'method',
+    hasWhenPlayedAbility: 'method',
+    hasAnyAbility: 'method'
 });
 
 function defineRefusal(prototype: object, member: string, kind: MemberKind, failure: (ref: CardRef, member: string) => string): void {

@@ -4,10 +4,12 @@ import type { Player } from '../Player';
 import { Contract } from '../utils/Contract';
 import type { CardRef, ICardReference } from './CardRef';
 import type {
+    CardCopy,
     ICardKeyword,
     ICostCharacteristics,
     ILastKnownBaseProperties,
     ILastKnownDamageableProperties,
+    ILastKnownEventProperties,
     ILastKnownExhaustableProperties,
     ILastKnownUnitInPlayProperties,
     ILastKnownUnitProperties,
@@ -15,7 +17,7 @@ import type {
     ILastKnownUpgradeProperties
 } from './CardPropertiesInterfaces';
 import type { IRecordedCardState, RecordedGroup } from './CardRecord';
-import { notOfKind, refusePresence } from './ViewHelpers';
+import { namesAnyOf, namesSameCopy, notOfKind, refusePresence } from './ViewHelpers';
 
 function asList<T>(items: T | readonly T[] | ReadonlySet<T>): readonly T[] {
     // a read-only set or array is a `Set` or an `Array` at runtime, which the compiler cannot narrow to
@@ -42,6 +44,16 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         public readonly ref: CardRef,
         private readonly record: IRecordedCardState
     ) {}
+
+    // ----- comparing copies
+
+    public is(other: CardCopy | null | undefined): boolean {
+        return namesSameCopy(this.ref, other);
+    }
+
+    public isOneOf(others: Iterable<CardCopy>): boolean {
+        return namesAnyOf(this.ref, others);
+    }
 
     // ----- characteristics
 
@@ -158,7 +170,7 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.record.checks.canBeInPlay;
     }
 
-    public isEvent(): boolean {
+    public isEvent(): this is ILastKnownEventProperties {
         return this.record.checks.isEvent;
     }
 
@@ -166,11 +178,11 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.record.checks.isLeader;
     }
 
-    public isLeaderUnit(): boolean {
+    public isLeaderUnit(): this is ILastKnownUnitInPlayProperties {
         return this.record.checks.isLeaderUnit;
     }
 
-    public isNonLeaderUnit(): boolean {
+    public isNonLeaderUnit(): this is ILastKnownUnitProperties {
         return this.record.checks.isNonLeaderUnit;
     }
 
@@ -178,27 +190,27 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.record.checks.isToken;
     }
 
-    public isTokenUnit(): boolean {
+    public isTokenUnit(): this is ILastKnownUnitProperties {
         return this.record.checks.isTokenUnit;
     }
 
-    public isTokenUpgrade(): boolean {
+    public isTokenUpgrade(): this is ILastKnownUpgradeProperties {
         return this.record.checks.isTokenUpgrade;
     }
 
-    public isShield(): boolean {
+    public isShield(): this is ILastKnownUpgradeProperties {
         return this.record.checks.isShield;
     }
 
-    public isExperience(): boolean {
+    public isExperience(): this is ILastKnownUpgradeProperties {
         return this.record.checks.isExperience;
     }
 
-    public isAdvantage(): boolean {
+    public isAdvantage(): this is ILastKnownUpgradeProperties {
         return this.record.checks.isAdvantage;
     }
 
-    public isWeakness(): boolean {
+    public isWeakness(): this is ILastKnownUpgradeProperties {
         return this.record.checks.isWeakness;
     }
 
@@ -273,6 +285,17 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.inPlayGroup('unitInPlay', 'isUpgraded').isUpgraded;
     }
 
+    public hasUpgrade(upgrade: CardCopy): boolean {
+        return this.inPlayGroup('unitInPlay', 'hasUpgrade').upgrades.some((ref) => namesSameCopy(ref, upgrade));
+    }
+
+    /** Each upgrade as its own last-known view answers: from its record if it left play with the unit. */
+    public hasUpgradeWithTrait(trait: Trait): boolean {
+        const cardStates = this.ref.getCardForEngine().game.cardStates;
+        return this.inPlayGroup('unitInPlay', 'hasUpgradeWithTrait').upgrades
+            .some((ref) => cardStates.getLastKnownProperties(ref).hasSomeTrait(trait));
+    }
+
     public hasShield(): boolean {
         return this.inPlayGroup('unitInPlay', 'hasShield').hasShield;
     }
@@ -310,6 +333,15 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
 
     public get parentCardController(): Player {
         return this.inPlayGroup('upgradeInPlay', 'parentCardController').parentCardController;
+    }
+
+    public isAttachedTo(card: CardCopy): boolean {
+        return namesSameCopy(this.inPlayGroup('upgradeInPlay', 'isAttachedTo').parentCard, card);
+    }
+
+    /** The record holds no parent unit for an upgrade that was attached to a base. */
+    public isAttachedToBase(): boolean {
+        return this.inPlayGroup('upgradeInPlay', 'isAttachedToBase').parentUnit == null;
     }
 
     /**

@@ -1,8 +1,8 @@
 import { Contract } from '../utils/Contract';
 import type { CardRef } from './CardRef';
-import type { ICurrentCardProperties, ICurrentRefProperties } from './CardPropertiesInterfaces';
+import type { CardCopy, ICurrentCardProperties, ICurrentRefProperties } from './CardPropertiesInterfaces';
 import { CurrentFromCard } from './CurrentFromCard';
-import { refuseMembersMissingFrom } from './ViewHelpers';
+import { namesAnyOf, namesSameCopy, refuseMembersMissingFrom } from './ViewHelpers';
 
 function noAnswerForFormerCopy(ref: CardRef, member: string): string {
     return `${ref} names a copy of the card that no longer exists: it has since re-entered play or moved into a ` +
@@ -17,11 +17,19 @@ function noAnswerForFormerCopy(ref: CardRef, member: string): string {
  *
  * That copy is nowhere, so it is not in play, attached or a resource, and it has nothing else to answer
  * about now: what it was is on the last-known view, and what the card is now is read through the card's
- * current reference. Its interface, {@link ICurrentRefProperties}, holds only those three questions and
- * {@link isSameCopy}; every other member fails, for code that gets past the types.
+ * current reference. Its interface, {@link ICurrentRefProperties}, holds only those three questions,
+ * {@link isSameCopy} and the comparisons; every other member fails, for code that gets past the types.
  */
 export class CurrentOfFormerCopy implements ICurrentRefProperties {
     public constructor(public readonly ref: CardRef) {}
+
+    public is(other: CardCopy | null | undefined): boolean {
+        return namesSameCopy(this.ref, other);
+    }
+
+    public isOneOf(others: Iterable<CardCopy>): boolean {
+        return namesAnyOf(this.ref, others);
+    }
 
     public isSameCopy(): this is ICurrentCardProperties {
         return false;

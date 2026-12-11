@@ -1,7 +1,12 @@
 import type { Card } from '../card/Card';
 import { CardRef } from './CardRef';
+import type { CardCopy, ICardView } from './CardPropertiesInterfaces';
 import type { IRecordedCardState } from './CardRecord';
 import { buildCardRecord } from './CardRecord';
+
+function isCardView(copy: CardCopy): copy is ICardView {
+    return (copy as Partial<ICardView>).ref instanceof CardRef;
+}
 
 /**
  * Holds the references and records last known information is read from. Storage only: the card state
@@ -39,6 +44,22 @@ export class LkiRegistry {
         const ref = CardRef.createForRegistry(card, card.identityId);
         this.interned.set(key, ref);
         return ref;
+    }
+
+    /**
+     * The reference for anything that names a copy of a card: a reference is itself, a view names the copy
+     * it describes, and a card names its current identity.
+     */
+    public refOf(copy: CardCopy): CardRef {
+        if (copy instanceof CardRef) {
+            return copy;
+        }
+        if (isCardView(copy)) {
+            return CardRef.fromCardReference(copy.ref);
+        }
+
+        // Every reference is a `CardRef`, because only the registry makes them, so anything else is a card.
+        return this.getIdentity(copy as Card);
     }
 
     /** The committed record for the identity the reference names, if it left play during the current action. */

@@ -103,8 +103,38 @@ function toRef(registry: LkiRegistry, refOrCard: ICardReference | Card): CardRef
         'last known information captured — see LastKnownInformation.addDepartureRecordToEvent.'
     );
 
-    // Every reference is a `CardRef`, because only the registry makes them, so anything else is a card.
-    return refOrCard instanceof CardRef ? refOrCard : registry.getIdentity(refOrCard as Card);
+    return registry.refOf(refOrCard);
+}
+
+/**
+ * The current view of a card, for engine code that hands a card to card code as a view, as a selector does
+ * its candidates (D-38). The view `getCurrentProperties(card)` returns, from either getter: a card is always
+ * its own current copy, and the current view never reads a record.
+ */
+export function viewOf(card: Card): ICurrentCardProperties {
+    return new CurrentFromCard(card.game.lkiRegistry.getIdentity(card), card);
+}
+
+/**
+ * The card an engine query is asked about, for the queries that take a card or a reference to one: the
+ * state watchers' and `canAttach`. They answer about the card as it is now, and the watchers key what they
+ * track by card and in-play id, which name no earlier copy, so a reference must name the card's current
+ * copy and one to an earlier copy fails. LKI phase 4 keys the watchers by identity, which lets them answer
+ * about an earlier copy too.
+ *
+ * The caller names the kind of card it expects, which a reference does not carry.
+ */
+export function currentCardOf<TCard extends Card>(cardOrRef: TCard | ICardReference): TCard {
+    if (!(cardOrRef instanceof CardRef)) {
+        return cardOrRef as TCard;
+    }
+
+    Contract.assertTrue(
+        cardOrRef.isCurrent,
+        () => `${cardOrRef} names an earlier copy of the card, which this query has no record of. Ask it about ` +
+          'the card\'s current copy.'
+    );
+    return cardOrRef.getCardForEngine() as TCard;
 }
 
 /**

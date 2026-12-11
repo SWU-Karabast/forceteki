@@ -1,5 +1,6 @@
 import type { Arena, Aspect, CardType, KeywordName, Trait, ZoneName } from '../Constants';
 import type { Attack } from '../attack/Attack';
+import type { Card } from '../card/Card';
 import type { Player } from '../Player';
 import type { NumericKeywordName, Zone } from '../../Interfaces';
 import type { ICardReference } from './CardRef';
@@ -8,6 +9,35 @@ import type { ICardReference } from './CardRef';
 export interface ICardKeyword {
     readonly name: KeywordName;
     readonly value: number | null;
+}
+
+/** A view of a card, as other code holds one: through the reference to the copy it describes. */
+export interface ICardView {
+    readonly ref: ICardReference;
+}
+
+/**
+ * Something that names one copy of a card, for the members that compare copies (`is`, `isAttachedTo`,
+ * …): a reference, a view, which names the copy it describes, or a card, which names its current copy.
+ *
+ * A live {@link Card} is accepted transitionally, while contexts and events still carry card objects
+ * rather than references, as the card state getter accepts one.
+ */
+export type CardCopy = ICardReference | ICardView | Card;
+
+/** The comparisons every view has: whether it describes the same copy of a card as something else. */
+export interface ICopyComparison {
+
+    /**
+     * Whether this describes the same copy of a card as `other`, which a card's own `===` compared
+     * before views. A card that left play and returned, or moved into a hidden zone, is a new copy
+     * (SWU 8.5.4), so it is not the copy a reference from before then names. `null` and `undefined`
+     * name no copy, and answer false.
+     */
+    is(other: CardCopy | null | undefined): boolean;
+
+    /** Whether this describes the same copy as any of `others`, as {@link is} answers for each. */
+    isOneOf(others: Iterable<CardCopy>): boolean;
 }
 
 // =================================================================================================
@@ -36,7 +66,7 @@ export interface ICardCharacteristicValues {
 }
 
 /** The characteristics every card has, with the questions about them. */
-export interface ICardCharacteristics extends ICardCharacteristicValues {
+export interface ICardCharacteristics extends ICardCharacteristicValues, ICopyComparison {
 
     /** Reference to the copy this view describes. */
     readonly ref: ICardReference;
@@ -57,20 +87,11 @@ export interface ICardCharacteristics extends ICardCharacteristicValues {
     /** Total of a numeric keyword's values (Raid 2 and Raid 1 make 3), or `null` if the card has none. */
     getNumericKeywordTotal(keywordName: NumericKeywordName): number | null;
 
-    // ----- kind checks that do not narrow (the narrowing ones are declared on each view)
+    // ----- kind checks that do not narrow (the narrowing ones are declared on each view, with its types)
 
     canBeInPlay(): boolean;
-    isEvent(): boolean;
     isLeader(): boolean;
-    isLeaderUnit(): boolean;
-    isNonLeaderUnit(): boolean;
     isToken(): boolean;
-    isTokenUnit(): boolean;
-    isTokenUpgrade(): boolean;
-    isShield(): boolean;
-    isExperience(): boolean;
-    isAdvantage(): boolean;
-    isWeakness(): boolean;
     isCreditToken(): boolean;
     isForceToken(): boolean;
 }
@@ -160,6 +181,32 @@ export interface IUpgradeInPlayCharacteristics {
     readonly parentCardController: Player;
 }
 
+/**
+ * The questions about a unit's or a base's upgrades, at the view's moment. Not characteristics a record
+ * holds: each view answers them from the upgrades it has.
+ */
+export interface IUpgradeQuestions {
+
+    /** Whether `upgrade` names one of the card's upgrades, compared by copy as {@link ICopyComparison.is} does. */
+    hasUpgrade(upgrade: CardCopy): boolean;
+
+    /**
+     * Whether any of the card's upgrades has the trait. On the last-known view of a card that left play,
+     * each upgrade answers as its own last-known view does.
+     */
+    hasUpgradeWithTrait(trait: Trait): boolean;
+}
+
+/** The questions about the card an upgrade in play is attached to, at the view's moment. */
+export interface IAttachmentQuestions {
+
+    /** Whether the upgrade is attached to the copy `card` names, compared as {@link ICopyComparison.is} does. */
+    isAttachedTo(card: CardCopy): boolean;
+
+    /** Whether the upgrade is attached to a base, as a Fortify upgrade is, rather than to a unit. */
+    isAttachedToBase(): boolean;
+}
+
 // =================================================================================================
 // The last-known view
 
@@ -223,6 +270,20 @@ export interface ILastKnownCardProperties extends ICardCharacteristics {
     canBeExhausted(): this is ILastKnownExhaustableProperties;
     canBeDamaged(): this is ILastKnownDamageableProperties;
 
+    // ----- kind checks that narrow to the kind they imply, as the card's own do
+
+    isEvent(): this is ILastKnownEventProperties;
+    isNonLeaderUnit(): this is ILastKnownUnitProperties;
+    isTokenUnit(): this is ILastKnownUnitProperties;
+
+    /** A leader is a unit only while it is deployed in an arena, so this narrows to a unit in play. */
+    isLeaderUnit(): this is ILastKnownUnitInPlayProperties;
+    isTokenUpgrade(): this is ILastKnownUpgradeProperties;
+    isShield(): this is ILastKnownUpgradeProperties;
+    isExperience(): this is ILastKnownUpgradeProperties;
+    isAdvantage(): this is ILastKnownUpgradeProperties;
+    isWeakness(): this is ILastKnownUpgradeProperties;
+
     /**
      * Whether the card was in play at the moment the reference represents: in an arena, or attached to
      * a base. A card that left play during the current action was in play when it left, so this is true
@@ -234,6 +295,9 @@ export interface ILastKnownCardProperties extends ICardCharacteristics {
     wasInPlay(): boolean;
 }
 
+/** An event, on the last-known view. */
+export interface ILastKnownEventProperties extends ILastKnownCardProperties, ICostCharacteristics {}
+
 /** A card with a ready or exhausted state, on the last-known view. */
 export interface ILastKnownExhaustableProperties extends ILastKnownCardProperties, IExhaustableCharacteristics {}
 
@@ -241,7 +305,7 @@ export interface ILastKnownExhaustableProperties extends ILastKnownCardPropertie
 export interface ILastKnownDamageableProperties extends ILastKnownCardProperties, IDamageableCharacteristics {}
 
 /** A base, on the last-known view. */
-export interface ILastKnownBaseProperties extends ILastKnownDamageableProperties, IBaseCharacteristics {}
+export interface ILastKnownBaseProperties extends ILastKnownDamageableProperties, IBaseCharacteristics, IUpgradeQuestions {}
 
 /**
  * A unit card on the last-known view, whether or not it was in play.
@@ -259,7 +323,7 @@ export interface ILastKnownUnitProperties extends ILastKnownCardProperties, IUni
 
 /** A unit that was in play at the represented moment, on the last-known view. */
 export interface ILastKnownUnitInPlayProperties extends ILastKnownUnitProperties, ILastKnownExhaustableProperties,
-    ILastKnownDamageableProperties, IUnitInPlayCharacteristics {
+    ILastKnownDamageableProperties, IUnitInPlayCharacteristics, IUpgradeQuestions {
 
     /** Redeclared because the bases disagree: the unit's guard narrows. */
     wasInPlay(): this is ILastKnownUnitInPlayProperties;
@@ -277,7 +341,7 @@ export interface ILastKnownUpgradeProperties extends ILastKnownCardProperties, I
 }
 
 /** An upgrade that was in play, and so attached, at the represented moment, on the last-known view. */
-export interface ILastKnownUpgradeInPlayProperties extends ILastKnownUpgradeProperties, IUpgradeInPlayCharacteristics {}
+export interface ILastKnownUpgradeInPlayProperties extends ILastKnownUpgradeProperties, IUpgradeInPlayCharacteristics, IAttachmentQuestions {}
 
 // =================================================================================================
 // The current view
@@ -298,7 +362,7 @@ export interface ILastKnownUpgradeInPlayProperties extends ILastKnownUpgradeProp
  * Asked about a `Card` rather than a reference, the getter returns the full
  * {@link ICurrentCardProperties} directly, because a card is always its own current copy.
  */
-export interface ICurrentRefProperties {
+export interface ICurrentRefProperties extends ICopyComparison {
 
     /** Reference to the copy this view describes. */
     readonly ref: ICardReference;
@@ -351,6 +415,20 @@ export interface ICurrentCardProperties extends ICardCharacteristics, ICurrentRe
     canBeExhausted(): this is ICurrentExhaustableProperties;
     canBeDamaged(): this is ICurrentDamageableProperties;
 
+    // ----- kind checks that narrow to the kind they imply, as the card's own do
+
+    isEvent(): this is ICurrentEventProperties;
+    isNonLeaderUnit(): this is ICurrentUnitProperties;
+    isTokenUnit(): this is ICurrentUnitProperties;
+
+    /** A leader is a unit only while it is deployed in an arena, so this narrows to a unit in play. */
+    isLeaderUnit(): this is ICurrentUnitInPlayProperties;
+    isTokenUpgrade(): this is ICurrentUpgradeProperties;
+    isShield(): this is ICurrentUpgradeProperties;
+    isExperience(): this is ICurrentUpgradeProperties;
+    isAdvantage(): this is ICurrentUpgradeProperties;
+    isWeakness(): this is ICurrentUpgradeProperties;
+
     // ----- presence
 
     /** The zone the card is in now. */
@@ -358,7 +436,47 @@ export interface ICurrentCardProperties extends ICardCharacteristics, ICurrentRe
 
     /** The zone the card is in now. */
     readonly zone: Zone | null;
+
+    // ----- abilities, which effects can grant and take away, so only the current view answers about them
+
+    /** Whether the card has a When Defeated ability now: one it has gained counts, and one it has lost does not. */
+    hasWhenDefeatedAbility(): boolean;
+
+    /** Whether the card has a When Played ability now: one it has gained counts, and one it has lost does not. */
+    hasWhenPlayedAbility(): boolean;
+
+    /**
+     * Whether the card has any ability now: a constant, action or triggered ability, or a keyword. A card
+     * whose abilities are all blanked has none.
+     */
+    hasAnyAbility(): boolean;
 }
+
+/**
+ * The current view of a card known to be in play now, such as a selector's candidate from an arena (D-38).
+ * Its kind checks narrow straight to the in-play views, so a unit's stats and an upgrade's parent need no
+ * in-play guard. A base is never in play in the sense of `isInPlay()`, so `isBase()` narrows as it does on
+ * {@link ICurrentCardProperties}.
+ *
+ * A type only: the object behind it is the ordinary current view, and the engine code that hands one out
+ * vouches that the card is in play.
+ */
+export interface ICurrentInPlayCardProperties extends ICurrentCardProperties {
+    isUnit(): this is ICurrentUnitInPlayProperties;
+    asUnit(): ICurrentUnitInPlayProperties;
+    isUpgrade(): this is ICurrentUpgradeInPlayProperties;
+    asUpgrade(): ICurrentUpgradeInPlayProperties;
+    isNonLeaderUnit(): this is ICurrentUnitInPlayProperties;
+    isTokenUnit(): this is ICurrentUnitInPlayProperties;
+    isTokenUpgrade(): this is ICurrentUpgradeInPlayProperties;
+    isShield(): this is ICurrentUpgradeInPlayProperties;
+    isExperience(): this is ICurrentUpgradeInPlayProperties;
+    isAdvantage(): this is ICurrentUpgradeInPlayProperties;
+    isWeakness(): this is ICurrentUpgradeInPlayProperties;
+}
+
+/** An event, on the current view. */
+export interface ICurrentEventProperties extends ICurrentCardProperties, ICostCharacteristics {}
 
 /** A card with a ready or exhausted state, on the current view. */
 export interface ICurrentExhaustableProperties extends ICurrentCardProperties, IExhaustableCharacteristics {}
@@ -374,7 +492,7 @@ export interface ICurrentDamageableProperties extends ICurrentCardProperties, ID
 }
 
 /** A base, on the current view. */
-export interface ICurrentBaseProperties extends ICurrentDamageableProperties, IBaseCharacteristics {}
+export interface ICurrentBaseProperties extends ICurrentDamageableProperties, IBaseCharacteristics, IUpgradeQuestions {}
 
 /**
  * A unit card on the current view, whether or not it is in play.
@@ -400,7 +518,7 @@ export interface ICurrentUnitProperties extends ICurrentCardProperties, IUnitCha
 
 /** A unit in play now, on the current view. */
 export interface ICurrentUnitInPlayProperties extends ICurrentUnitProperties, ICurrentExhaustableProperties,
-    ICurrentDamageableProperties, IUnitInPlayCharacteristics {
+    ICurrentDamageableProperties, IUnitInPlayCharacteristics, IUpgradeQuestions {
 
     /** Redeclared because the bases disagree: the unit's guard narrows. */
     isInPlay(): this is ICurrentUnitInPlayProperties;
@@ -418,4 +536,4 @@ export interface ICurrentUpgradeProperties extends ICurrentCardProperties, IUpgr
 }
 
 /** An upgrade in play now, and so attached, on the current view. */
-export interface ICurrentUpgradeInPlayProperties extends ICurrentUpgradeProperties, IUpgradeInPlayCharacteristics {}
+export interface ICurrentUpgradeInPlayProperties extends ICurrentUpgradeProperties, IUpgradeInPlayCharacteristics, IAttachmentQuestions {}

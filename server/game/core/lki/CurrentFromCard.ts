@@ -6,6 +6,7 @@ import type {
     ICurrentBaseProperties,
     ICurrentCardProperties,
     ICurrentDamageableProperties,
+    ICurrentEventProperties,
     ICurrentExhaustableProperties,
     ICurrentUnitInPlayProperties,
     ICurrentUnitProperties,
@@ -60,6 +61,60 @@ export class CurrentFromCard extends ViewFromCard
 
     public canBeDamaged(): this is ICurrentDamageableProperties {
         return this.card.canBeDamaged();
+    }
+
+    public isEvent(): this is ICurrentEventProperties {
+        return this.card.isEvent();
+    }
+
+    public isNonLeaderUnit(): this is ICurrentUnitProperties {
+        return this.card.isNonLeaderUnit();
+    }
+
+    public isTokenUnit(): this is ICurrentUnitProperties {
+        return this.card.isTokenUnit();
+    }
+
+    public isLeaderUnit(): this is ICurrentUnitInPlayProperties {
+        return this.card.isLeaderUnit();
+    }
+
+    public isTokenUpgrade(): this is ICurrentUpgradeProperties {
+        return this.card.isTokenUpgrade();
+    }
+
+    public isShield(): this is ICurrentUpgradeProperties {
+        return this.card.isShield();
+    }
+
+    public isExperience(): this is ICurrentUpgradeProperties {
+        return this.card.isExperience();
+    }
+
+    public isAdvantage(): this is ICurrentUpgradeProperties {
+        return this.card.isAdvantage();
+    }
+
+    public isWeakness(): this is ICurrentUpgradeProperties {
+        return this.card.isWeakness();
+    }
+
+    // ----- abilities, as the card has them now
+
+    public hasWhenDefeatedAbility(): boolean {
+        return this.card.canRegisterTriggeredAbilities() && this.card.getWhenDefeatedAbilities().length > 0;
+    }
+
+    public hasWhenPlayedAbility(): boolean {
+        return this.card.canRegisterTriggeredAbilities() && this.card.getTriggeredAbilities().some((ability) => ability.isWhenPlayed);
+    }
+
+    public hasAnyAbility(): boolean {
+        const card = this.card;
+        return card.getConstantAbilities().length > 0 ||
+          card.getActionAbilities().length > 0 ||
+          (card.canRegisterTriggeredAbilities() && card.getTriggeredAbilities().length > 0) ||
+          card.keywords.length > 0;
     }
 
     // ----- presence
