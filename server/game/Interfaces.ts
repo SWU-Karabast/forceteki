@@ -2,10 +2,10 @@ import type { AbilityContext } from './core/ability/AbilityContext';
 import type { TriggeredAbilityContext } from './core/ability/TriggeredAbilityContext';
 import type { GameSystem } from './core/gameSystem/GameSystem';
 import type { Card } from './core/card/Card';
-import type { Aspect, DamageModificationType, Duration, GameErrorSeverity, RelativePlayerFilter, StandardTriggeredAbilityType, SwuGameFormat, Trait } from './core/Constants';
-import { type RelativePlayer, type CardType, type EventName, type PhaseName, type ZoneFilter, type KeywordName, type AbilityType, type CardTypeFilter } from './core/Constants';
+import type { Aspect, DamageModificationType, Duration, GameErrorSeverity, RelativePlayerFilter, StandardTriggeredAbilityType, SwuGameFormat, Trait, WildcardCardType, WildcardZoneName } from './core/Constants';
+import { type RelativePlayer, type CardType, type EventName, type PhaseName, type ZoneFilter, type KeywordName, type AbilityType } from './core/Constants';
 import type { GameEvent } from './core/event/GameEvent';
-import type { IActionTargetResolver, IActionTargetsResolver, ICardTargetResolver, ITriggeredAbilityTargetResolver, ITriggeredAbilityTargetsResolver } from './TargetInterfaces';
+import type { Candidate, CardTypeFilterValue, IActionTargetResolver, IActionTargetsResolver, ICardTargetResolver, ITriggeredAbilityTargetResolver, ITriggeredAbilityTargetsResolver, ZoneFilterValue } from './TargetInterfaces';
 import type { IReplacementEffectSystemProperties } from './gameSystems/ReplacementEffectSystem';
 import type { ICost } from './core/cost/ICost';
 import type { Game } from './core/Game';
@@ -41,7 +41,11 @@ import type { IOngoingAllCardsForPlayerEffectProps, OngoingAllCardsForPlayerEffe
 export type PropsFactory<Props, TContext extends AbilityContext = AbilityContext> = Props | ((context: TContext) => Props);
 
 /** Interface definition for addTriggeredAbility */
-export type ITriggeredAbilityProps<TSource extends Card = Card> = ITriggeredAbilityWhenProps<TSource> | ITriggeredAbilityAggregateWhenProps<TSource>;
+export type ITriggeredAbilityProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = ITriggeredAbilityWhenProps<TSource, TType, TZone> | ITriggeredAbilityAggregateWhenProps<TSource, TType, TZone>;
 export type IReplacementEffectAbilityProps<TSource extends Card = Card> = IReplacementEffectAbilityWhenProps<TSource> | IReplacementEffectAbilityAggregateWhenProps<TSource>;
 export type IDamageModificationAbilityProps<TSource extends Card = Card> = Omit<IReplacementEffectAbilityBaseProps<TSource>, 'when' | 'onlyIfYouDoEffect'> & {
     modificationType: DamageModificationType;
@@ -72,13 +76,21 @@ export type IDamageModificationAbilityProps<TSource extends Card = Card> = Omit<
     applyAtAbilityInitiation?: boolean;
 };
 
-export type IWhenAttackEndsAbilityProps<TSource extends Card = Card> = ITriggeredAbilityProps<TSource> & {
+export type IWhenAttackEndsAbilityProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = ITriggeredAbilityProps<TSource, TType, TZone> & {
     /** Indicates that the attacker must survive the attack for the trigger to happen. Defaults to false. */
     attackerMustSurvive?: boolean;
 };
 
 /** Interface definition for addActionAbility */
-export type IActionAbilityProps<TSource extends Card = Card> = Exclude<IAbilityPropsWithSystems<AbilityContext<TSource>>, 'optional'> & {
+export type IActionAbilityProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = Exclude<IAbilityPropsWithSystems<AbilityContext<TSource>, TType, TZone>, 'optional'> & {
     condition?: (context?: AbilityContext<TSource>) => boolean;
     cost?: ICost<AbilityContext<TSource>> | ICost<AbilityContext<TSource>>[] |
       ((context: AbilityContext<TSource>) => ICost<AbilityContext<TSource>> | ICost<AbilityContext<TSource>>[]);
@@ -195,8 +207,12 @@ export interface IAbilityProps<TContext extends AbilityContext> {
     ifYouDoNot?: ((context?: TContext) => IAbilityPropsWithSystems<TContext>) | IAbilityPropsWithSystems<TContext>;
 }
 
-export interface IAbilityPropsWithSystems<TContext extends AbilityContext> extends IAbilityProps<TContext> {
-    targetResolver?: IActionTargetResolver<TContext>;
+export interface IAbilityPropsWithSystems<
+    TContext extends AbilityContext,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> extends IAbilityProps<TContext> {
+    targetResolver?: IActionTargetResolver<TContext, TType, TZone>;
     targetResolvers?: IActionTargetsResolver<TContext>;
     immediateEffect?: GameSystem<TContext>;
     handler?: (context: TContext) => void;
@@ -253,8 +269,21 @@ export type IPlayCostProperties<TSource extends Card = Card> = ExclusiveUnion<
     ExclusiveUnion<IImmediateEffectPlayCostProperties<TSource>, ITargetResolverPlayCostProperties<TSource>>
 >;
 
+/** The card type a constant ability's targets have when no filter is written: units. */
+export type DefaultConstantTargetCardTypeFilter = WildcardCardType.Unit;
+
+/**
+ * The zone a constant ability's targets are in when no filter is written: the arenas. A `sourceZoneFilter` of
+ * `WildcardZoneName.Any` widens it to any zone, which the type parameter's default does not follow.
+ */
+export type DefaultConstantTargetZoneFilter = WildcardZoneName.AnyArena;
+
 /** Interface definition for addConstantAbility */
-export interface IConstantAbilityProps<TSource extends Card = Card> {
+export interface IConstantAbilityProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilter = ZoneFilter
+> {
     title: string;
     contextTitle?: (context: AbilityContext<TSource>) => string;
     sourceZoneFilter?: ZoneFilter | ZoneFilter[];
@@ -263,10 +292,10 @@ export interface IConstantAbilityProps<TSource extends Card = Card> {
     condition?: (context: AbilityContext<TSource>) => boolean;
 
     /** A handler to determine if a specific card is impacted by the ability effect */
-    matchTarget?: (card: Card, context?: AbilityContext<TSource>) => boolean;
+    matchTarget?: (card: Candidate<TType, TZone>, context?: AbilityContext<TSource>) => boolean;
     targetController?: RelativePlayerFilter;
-    targetZoneFilter?: ZoneFilter;
-    targetCardTypeFilter?: CardTypeFilter | CardTypeFilter[];
+    targetZoneFilter?: TZone;
+    targetCardTypeFilter?: TType;
     cardName?: string;
     ongoingEffect: IOngoingEffectGenerator | IOngoingEffectGenerator[];
     abilityIdentifier?: string;
@@ -324,9 +353,13 @@ export type IAbilityPropsWithType<TSource extends Card = Card> =
   IDamageModificationEffectAbilityPropsWithType<TSource>;
 
 // exported for use in situations where we need to exclude "when" and "aggregateWhen"
-export type ITriggeredAbilityBaseProps<TSource extends Card = Card> = IAbilityPropsWithSystems<TriggeredAbilityContext<TSource>> & {
+export type ITriggeredAbilityBaseProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = IAbilityPropsWithSystems<TriggeredAbilityContext<TSource>, TType, TZone> & {
     collectiveTrigger?: boolean;
-    targetResolver?: ITriggeredAbilityTargetResolver<TriggeredAbilityContext<TSource>>;
+    targetResolver?: ITriggeredAbilityTargetResolver<TriggeredAbilityContext<TSource>, TType, TZone>;
     targetResolvers?: ITriggeredAbilityTargetsResolver<TriggeredAbilityContext<TSource>>;
     immediateEffect?: GameSystem<TriggeredAbilityContext<TSource>>;
     handler?: (context: TriggeredAbilityContext) => void;
@@ -336,10 +369,18 @@ export type ITriggeredAbilityBaseProps<TSource extends Card = Card> = IAbilityPr
 };
 
 /** Interface definition for setEventAbility */
-export type IEventAbilityProps<TSource extends Card = Card> = IAbilityPropsWithSystems<AbilityContext<TSource>>;
+export type IEventAbilityProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = IAbilityPropsWithSystems<AbilityContext<TSource>, TType, TZone>;
 
 /** Interface definition for setEpicActionAbility */
-export type IEpicActionProps<TSource extends Card = Card> = Omit<IActionAbilityProps<TSource>, 'limit' | 'handler'>;
+export type IEpicActionProps<
+    TSource extends Card = Card,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = Omit<IActionAbilityProps<TSource, TType, TZone>, 'limit' | 'handler'>;
 
 export type IKeywordProperties =
   | IAmbushKeywordProperties
@@ -595,11 +636,11 @@ interface IReplacementEffectAbilityBaseProps<TSource extends Card = Card> extend
     onlyIfYouDoEffect?: GameSystem<TriggeredAbilityContext<TSource>>;
 }
 
-type ITriggeredAbilityWhenProps<TSource extends Card> = ITriggeredAbilityBaseProps<TSource> & {
+type ITriggeredAbilityWhenProps<TSource extends Card, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue> = ITriggeredAbilityBaseProps<TSource, TType, TZone> & {
     when: WhenTypeOrStandard<TSource>;
 };
 
-type ITriggeredAbilityAggregateWhenProps<TSource extends Card> = ITriggeredAbilityBaseProps<TSource> & {
+type ITriggeredAbilityAggregateWhenProps<TSource extends Card, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue> = ITriggeredAbilityBaseProps<TSource, TType, TZone> & {
     aggregateWhen: (events: GameEvent[], context: TriggeredAbilityContext) => boolean;
 };
 

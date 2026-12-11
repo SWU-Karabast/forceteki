@@ -1,4 +1,5 @@
 import type { IActionAbilityProps } from '../../../Interfaces';
+import type { CardTypeFilterValue, DefaultCardTypeFilter, DefaultZoneFilter, ZoneFilterValue } from '../../../TargetInterfaces';
 import type PreEnterPlayAbility from '../../ability/PreEnterPlayAbility';
 import { type PlayableOrDeployableCardConstructor } from '../baseClasses/PlayableOrDeployableCard';
 import type { Card } from '../Card';
@@ -6,7 +7,9 @@ import { Contract } from '../../utils/Contract';
 import { registerStateBase } from '../../GameObjectUtils';
 
 export interface IPreEnterPlayAbilityRegistrar<T extends Card> {
-    addPreEnterPlayAbility(properties: IActionAbilityProps<T>): PreEnterPlayAbility;
+    addPreEnterPlayAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: IActionAbilityProps<T, TType, TZone>
+    ): PreEnterPlayAbility;
 }
 
 export interface ICardWithPreEnterPlayAbilities {

@@ -2,31 +2,71 @@ import type { AbilityContext } from './core/ability/AbilityContext';
 import type { TriggeredAbilityContext } from './core/ability/TriggeredAbilityContext';
 import type { GameSystem } from './core/gameSystem/GameSystem';
 import type { Card } from './core/card/Card';
-import type { CardTypeFilter, GameStateChangeRequired, NamedAction, RelativePlayer, RelativePlayerFilter, TargetMode, ZoneFilter } from './core/Constants';
+import type { CardTypeFilter, GameStateChangeRequired, NamedAction, RelativePlayer, RelativePlayerFilter, TargetMode, WildcardCardType, WildcardZoneName, ZoneFilter } from './core/Constants';
 import type { PlayerTargetSystem } from './core/gameSystem/PlayerTargetSystem';
 import type { AggregateSystem } from './core/gameSystem/AggregateSystem';
+import type { ICardReference } from './core/lki/CardRef';
 
 // allow block comments without spaces so we can have compact jsdoc descriptions in this file
 /* eslint @stylistic/lines-around-comment: off */
 
 // ********************************************** EXPORTED TYPES **********************************************
-export type ICardTargetResolver<TContext extends AbilityContext> =
-  | ICardExactlyUpToTargetResolver<TContext>
-  | ICardExactlyUpToVariableTargetResolver<TContext>
-  | ICardBetweenVariableTargetResolver<TContext>
-  | ICardMaxStatTargetResolver<TContext>
-  | ICardSingleUnlimitedTargetResolver<TContext>;
 
-export type IActionTargetResolver<TContext extends AbilityContext = AbilityContext> =
-  | ICardTargetResolver<TContext>
+/** A selector's card type filter as written: one filter, or several. */
+export type CardTypeFilterValue = CardTypeFilter | CardTypeFilter[];
+
+/** A selector's zone filter as written: one filter, or several. */
+export type ZoneFilterValue = ZoneFilter | ZoneFilter[];
+
+/** The card type filter a selector has when none is written: any card. */
+export type DefaultCardTypeFilter = WildcardCardType.Any;
+
+/** The zone filter a selector has when none is written: every zone a card can be attacked in. */
+export type DefaultZoneFilter = WildcardZoneName.AnyAttackable;
+
+/**
+ * What a selector's callbacks receive for each candidate, given the card type and zone filters the selector
+ * was written with. The calls that take a selector (the registrar's, `selectCard`, the select costs) infer
+ * both from the props, and a filter left out is the selector's default: any card type, in any attackable zone.
+ *
+ * For now every candidate is the card itself. LKI's switch to views (D-38) maps each pair of filters to the
+ * narrowest current view they make sound, such as a unit in an arena to the in-play unit view, so a callback
+ * reads a unit's power without an in-play guard only where the filters guarantee one.
+ */
+// LKI migration, temporary: the filters go unused until the switch to views maps them to a view (D-38), which
+// removes this exemption; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export type Candidate<TType extends CardTypeFilterValue = CardTypeFilterValue, TZone extends ZoneFilterValue = ZoneFilterValue> = Card;
+
+export type ICardTargetResolver<
+    TContext extends AbilityContext,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> =
+  | ICardExactlyUpToTargetResolver<TContext, TType, TZone>
+  | ICardExactlyUpToVariableTargetResolver<TContext, TType, TZone>
+  | ICardBetweenVariableTargetResolver<TContext, TType, TZone>
+  | ICardMaxStatTargetResolver<TContext, TType, TZone>
+  | ICardSingleUnlimitedTargetResolver<TContext, TType, TZone>;
+
+export type IActionTargetResolver<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> =
+  | ICardTargetResolver<TContext, TType, TZone>
   | ISelectTargetResolver<TContext>
   | ISelectUnlessTargetResolver<TContext>
   | INumberTargetResolver<TContext>
   | IDropdownListTargetResolver<TContext>
   | IPlayerTargetResolver<TContext>;
 
-export type ITriggeredAbilityTargetResolver<TContext extends TriggeredAbilityContext = TriggeredAbilityContext> =
-  | ICardTargetResolver<TContext>
+export type ITriggeredAbilityTargetResolver<
+    TContext extends TriggeredAbilityContext = TriggeredAbilityContext,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> =
+  | ICardTargetResolver<TContext, TType, TZone>
   | ISelectTargetResolver<TContext>
   | ISelectUnlessTargetResolver<TContext>
   | INumberTargetResolver<TContext>
@@ -113,11 +153,19 @@ export interface ISelectUnlessEffect<TContext extends AbilityContext> {
 }
 
 // ********************************************** INTERNAL TYPES **********************************************
-interface ICardTargetResolverBase<TContext extends AbilityContext> extends ITargetResolverBase<TContext> {
+interface ICardTargetResolverBase<TContext extends AbilityContext, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue>
+    extends ITargetResolverBase<TContext> {
     activePromptTitle?: ((context: TContext, selectedCards?: Card[]) => string) | string;
-    cardTypeFilter?: CardTypeFilter | CardTypeFilter[];
-    zoneFilter?: ZoneFilter | ZoneFilter[];
-    cardCondition?: (card: Card, context?: TContext) => boolean;
+    cardTypeFilter?: TType;
+    zoneFilter?: TZone;
+
+    /**
+     * A card the selector never offers, as a function of the ability's own context: `(context) => context.source`
+     * for "another unit". Compared by copy, as a view's `is()` compares, and checked before {@link cardCondition}.
+     * Returning `null` or `undefined` leaves every card in.
+     */
+    otherThan?: (context: TContext) => Card | ICardReference | null | undefined;
+    cardCondition?: (card: Candidate<TType, TZone>, context?: TContext) => boolean;
 
     /** If zoneFilter includes ZoneName.Capture, use this to filter down to only the capture zones of specific units. Otherwise, all captured units in the arena will be targeted. */
     capturedByFilter?: Card | Card[] | ((context: TContext) => (Card | Card[]));
@@ -128,29 +176,33 @@ interface ICardTargetResolverBase<TContext extends AbilityContext> extends ITarg
     onSelectionSetChanged?: (selectedCards: Card[], context: TContext) => void;
 }
 
-interface ICardExactlyUpToTargetResolver<TContext extends AbilityContext> extends ICardTargetResolverBase<TContext> {
+interface ICardExactlyUpToTargetResolver<TContext extends AbilityContext, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue>
+    extends ICardTargetResolverBase<TContext, TType, TZone> {
     mode: TargetMode.Exactly | TargetMode.UpTo;
     canChooseNoCards?: boolean;
     numCards: number;
-    multiSelectCardCondition?: (card: Card, selectedCards: Card[], context?: TContext) => boolean;
+    multiSelectCardCondition?: (card: Candidate<TType, TZone>, selectedCards: Card[], context?: TContext) => boolean;
 }
 
-interface ICardExactlyUpToVariableTargetResolver<TContext extends AbilityContext> extends ICardTargetResolverBase<TContext> {
+interface ICardExactlyUpToVariableTargetResolver<TContext extends AbilityContext, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue>
+    extends ICardTargetResolverBase<TContext, TType, TZone> {
     mode: TargetMode.ExactlyVariable | TargetMode.UpToVariable;
     numCardsFunc: (context: TContext, selectedCards?: Card[]) => number;
     canChooseNoCards?: boolean;
-    multiSelectCardCondition?: (card: Card, selectedCards: Card[], context?: TContext) => boolean;
+    multiSelectCardCondition?: (card: Candidate<TType, TZone>, selectedCards: Card[], context?: TContext) => boolean;
 }
 
-interface ICardBetweenVariableTargetResolver<TContext extends AbilityContext> extends ICardTargetResolverBase<TContext> {
+interface ICardBetweenVariableTargetResolver<TContext extends AbilityContext, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue>
+    extends ICardTargetResolverBase<TContext, TType, TZone> {
     mode: TargetMode.BetweenVariable;
     minNumCardsFunc?: (context: TContext, selectedCards?: Card[]) => number;
     maxNumCardsFunc?: (context: TContext, selectedCards?: Card[]) => number;
     useSingleSelectModeFunc?: (card: Card, selectedCards: Card[], context?: TContext) => boolean;
-    multiSelectCardCondition?: (card: Card, selectedCards: Card[], context?: TContext) => boolean;
+    multiSelectCardCondition?: (card: Candidate<TType, TZone>, selectedCards: Card[], context?: TContext) => boolean;
 }
 
-interface ICardMaxStatTargetResolver<TContext extends AbilityContext> extends ICardTargetResolverBase<TContext> {
+interface ICardMaxStatTargetResolver<TContext extends AbilityContext, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue>
+    extends ICardTargetResolverBase<TContext, TType, TZone> {
     mode: TargetMode.MaxStat;
     numCards: number;
     cardStat: (card: Card) => number;
@@ -158,10 +210,11 @@ interface ICardMaxStatTargetResolver<TContext extends AbilityContext> extends IC
     canChooseNoCards?: boolean;
 }
 
-interface ICardSingleUnlimitedTargetResolver<TContext extends AbilityContext> extends ICardTargetResolverBase<TContext> {
+interface ICardSingleUnlimitedTargetResolver<TContext extends AbilityContext, TType extends CardTypeFilterValue, TZone extends ZoneFilterValue>
+    extends ICardTargetResolverBase<TContext, TType, TZone> {
     mode?: TargetMode.Single | TargetMode.Unlimited;
     canChooseNoCards?: boolean;
-    multiSelectCardCondition?: (card: Card, selectedCards: Card[], context?: TContext) => boolean;
+    multiSelectCardCondition?: (card: Candidate<TType, TZone>, selectedCards: Card[], context?: TContext) => boolean;
 }
 
 interface ISelectTargetResolverBase<TContext extends AbilityContext> extends ITargetResolverBase<TContext> {

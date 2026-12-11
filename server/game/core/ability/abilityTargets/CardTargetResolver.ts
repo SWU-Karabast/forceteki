@@ -16,6 +16,7 @@ import type { ISelectCardPromptProperties } from '../../gameSteps/PromptInterfac
 import { SelectCardMode } from '../../gameSteps/PromptInterfaces';
 import type { BaseCardSelector } from '../../cardSelector/BaseCardSelector';
 import type { IPassAbilityHandler } from '../../gameSteps/AbilityResolver';
+import { namesSameCopy } from '../../lki/ViewHelpers';
 
 /**
  * Target resolver for selecting cards for the target of an effect.
@@ -68,6 +69,11 @@ export class CardTargetResolver extends TargetResolver<ICardTargetsResolver<Abil
 
     private checkCardCondition(card: Card, context: AbilityContext, properties: ICardTargetResolver<AbilityContext>) {
         try {
+            // read from the ability's own context, not the copy below that has the candidate as its target
+            if (properties.otherThan && namesSameCopy(context.game.lkiRegistry.getIdentity(card), properties.otherThan(context))) {
+                return false;
+            }
+
             const contextCopy = this.getContextCopy(card, context, properties.mode);
             if (context.stage === Stage.PreTarget && this.dependentCost && !this.dependentCost.canPay(contextCopy)) {
                 return false;
@@ -358,7 +364,7 @@ export class CardTargetResolver extends TargetResolver<ICardTargetsResolver<Abil
     private isChoosingFromHidden(legalTargets: Card[], context: AbilityContext): boolean {
         const choosingPlayer = typeof this.properties.choosingPlayer === 'function' ? this.properties.choosingPlayer(context) : this.properties.choosingPlayer;
         const zones = new Set<ZoneName>(legalTargets.map((card) => card.zoneName));
-        return (!!this.properties.cardTypeFilter || !!this.properties.cardCondition) &&
+        return (!!this.properties.cardTypeFilter || !!this.properties.cardCondition || !!this.properties.otherThan) &&
           (
               (zones.size === 0 && !!this.properties.zoneFilter && CardTargetResolver.allZonesAreHidden(this.properties.zoneFilter, choosingPlayer)) ||
               CardTargetResolver.allZonesAreHidden([...zones], choosingPlayer)

@@ -1,5 +1,6 @@
-import type { IConstantAbilityProps } from '../../../Interfaces';
-import { WildcardZoneName } from '../../Constants';
+import type { DefaultConstantTargetCardTypeFilter, DefaultConstantTargetZoneFilter, IConstantAbilityProps } from '../../../Interfaces';
+import type { CardTypeFilterValue } from '../../../TargetInterfaces';
+import { WildcardZoneName, type ZoneFilter } from '../../Constants';
 import type { IConstantAbility } from '../../ongoingEffect/IConstantAbility';
 import type { Card, CardConstructor } from '../Card';
 import { Contract } from '../../utils/Contract';
@@ -7,7 +8,9 @@ import type { ConstantAbility } from '../../ability/ConstantAbility';
 import { registerStateBase } from '../../GameObjectUtils';
 
 export interface IConstantAbilityRegistrar<T extends Card> {
-    addConstantAbility(properties: IConstantAbilityProps<T>): IConstantAbility;
+    addConstantAbility<TType extends CardTypeFilterValue = DefaultConstantTargetCardTypeFilter, TZone extends ZoneFilter = DefaultConstantTargetZoneFilter>(
+        properties: IConstantAbilityProps<T, TType, TZone>
+    ): IConstantAbility;
     addGainedConstantAbility(properties: IConstantAbilityProps<T>): string;
 }
 
