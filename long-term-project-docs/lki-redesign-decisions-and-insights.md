@@ -14,8 +14,9 @@ engine actually behaves today**.
 
 ## Start here
 
-> **Step 3.1 is built; next is the codemod (step 3.2), after one decision.** D-36 to D-39 are built on
-> the branch `ammayberry1/lki-refactor-3`, which is not merged yet. On 2026-11-18 D-37 was revised: a
+> **The sweep is under way (step 3.2).** D-36 to D-39 merged in
+> [#3187](https://github.com/SWU-Karabast/forceteki/pull/3187), and the codemod in
+> [#3234](https://github.com/SWU-Karabast/forceteki/pull/3234). On 2026-11-18 D-37 was revised: a
 > card has two views, and each answers about one moment. The last-known view (`getLastKnownProperties`)
 > holds characteristics only; the current view (`getCurrentProperties`) holds the card as it is now,
 > presence included. Before, one view mixed members that answered about different moments, and nothing
@@ -25,11 +26,11 @@ engine actually behaves today**.
 > fixed on the branch, and three cases where the default reads a card wrongly in the zone it went to
 > (F1 to F3), which are open with pending specs (register §B.3).
 >
-> The decision left is how a selector receives its candidate (D-38). The review proposed a third option,
-> (c), a rule by when a reference was bound, which would also fix F1 to F3. The audit measured it: in the
-> suite it changes 26 answers and improves none. [Step 3.1](#31--widen-the-properties-surface) has the
-> options, the measurement, and a recommendation: (a), with narrower fixes for F1 to F3. A maintainer
-> decides before the codemod is written.
+> D-38 is decided (2026-12-10): the engine hands a selector callback its candidate's current view, named
+> `current…` ([step 3.1](#31--widen-the-properties-surface), "The decision"). The sweep of SOR and SHD
+> ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)) carries the groundwork; one PR then
+> switches every set at once, and the sweeps resume after it. The review's option (c), a rule by when a
+> reference was bound, changed 26 answers in the suite and improved none; F1 and F3 get narrower fixes.
 
 **Reading order.** This section, then §1 and §1.1 (the design), then §7 (the plan and where it stands),
 then the register (the work list). Everything else is reference: §2–§6 hold the reasoning behind each
@@ -48,8 +49,10 @@ was written before the code existed, so where a decision was later dropped or ch
 
 Nothing else for this work has landed. The sweep of SOR and SHD is in progress on
 `ammayberry1/lki-sweep-sor-shd` ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)), which also
-removes the selector lint rule, since a selector reads its candidate directly (D-38, revised 2026-12-10).
-The other sets follow, two at a time (step 3.2). Phase 2 and phase 4 are planned, not built.
+removes the selector lint rule, since a selector reads its candidate directly (D-38, revised 2026-12-10),
+and lays the groundwork for handing a selector its candidate's current view (D-38, decided 2026-12-10).
+One PR then makes that switch across every set, and the other sets follow, two at a time (step 3.2).
+Phase 2 and phase 4 are planned, not built.
 
 ### Where the plan stands
 
@@ -59,7 +62,7 @@ The other sets follow, two at a time (step 3.2). Phase 2 and phase 4 are planned
 | 1 — core components, seven migrated cards | ✅ done ([#2931](https://github.com/SWU-Karabast/forceteki/pull/2931)) |
 | 3.0 — the opt-in flag | ✅ done ([#3030](https://github.com/SWU-Karabast/forceteki/pull/3030)) |
 | 3.1 — widen the properties surface, and build D-37 to D-39 | ✅ done ([#3187](https://github.com/SWU-Karabast/forceteki/pull/3187)). The two views cover every member card code reads, apart from engine machinery. Reviewed on 2026-11-17 (three findings open, register §B.3), revised on 2026-11-18 (two views, one moment each), and reviewed twice more on 2026-11-19 |
-| 3.2–3.4 — the codemod, its verification, authoring guidance | In progress. The tooling landed in [#3234](https://github.com/SWU-Karabast/forceteki/pull/3234); the sweep goes two card sets per PR (decided 2026-12-03), SOR and SHD first ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)). D-38 decided on 2026-12-03 and revised on 2026-12-10: a selector reads its candidate directly, and how the engine should hand it over is under review |
+| 3.2–3.4 — the codemod, its verification, authoring guidance | In progress. The tooling landed in [#3234](https://github.com/SWU-Karabast/forceteki/pull/3234); the sweep goes two card sets per PR (decided 2026-12-03), SOR and SHD first ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)). D-38 decided on 2026-12-03, revised on 2026-12-10 and settled the same day: the engine hands a selector its candidate's current view, named `current…`. #3247 carries the groundwork, and one PR switches every set before the sweeps resume |
 | 2 — event plumbing | Not started; runs after phase 3 |
 | 4 — grow the opted-in set | Not started |
 
@@ -338,7 +341,7 @@ still waiting for an answer has the status **Open**.
 | D-35 | How does a card opt in to last known information, and what does a card that has not opted in get? | **`Card.usesLkiRegistry`** (public, default `false`) selects the getter passed to the card's setup: `game.cardStates.forCard(card)` returns the registry-backed getter for an opted-in card and a **live-only** getter for every other. The live-only getter reads the card as it is now — it never consults records, tombstones or identity, so a reference to an earlier identity reads the card instead of throwing. That is what lets every card's reads be rewritten through the getter before the card is migrated, with no change in behavior. `getIdentity` works for every card either way, because identity does not depend on the timeline. When one card runs another's setup (Clone, copied triggered abilities) the getter follows the card whose *code* is running, not the card receiving the abilities. The flag is transitional and is removed in phase 4. | Decided |
 | D-36 | How much of the `Card` surface must the properties object cover before the sweep (phase 3), and how is it built? | **Every member card code reads, apart from engine machinery, written by hand, under `Card`'s names.** The interface had 19 members where card code reads about 76 (§3.20), and a read can be rewritten through the getter only if its member exists. The five questions of [step 3.1](#31--widen-the-properties-surface), answered: (1) **Coverage:** every member in §3.20's categories except engine machinery, so the sweep can rewrite every read. (2) **The recorded side:** every *characteristic* the interface exposes is recorded at departure, so a card that opts in never meets a field that was not recorded. Presence members are never recorded: they are only on the current view, which reads the live card (D-37). Register §G.2 lists the characteristics read on departed cards. (3) **Names:** `Card`'s (`isUnit`, `isUpgrade`, `isNonLeaderUnit`, `isBase` …), so most rewrites only swap the receiver; `isUnitCard` and `asUnitCard` become `isUnit` and `asUnit`. D-37 adds: the in-play guard is `wasInPlay()` / `asInPlay()` on the last-known view (the asserting form was `asWasInPlay()` until 2026-11-19) and `isInPlay()` / `asInPlay()` on the current view, where `isInPlay()` means what it means on `Card`; and `arena` is new. The last-known family is named for its moment: `ILastKnownCardProperties`, `ILastKnownUnitProperties` and so on (`ICardProperties`, `IUnitProperties` until 2026-11-19). (4) **Built by hand:** under D-37 every member is one of three kinds — a characteristic on both views, a presence member on the current view only, or excluded — which a mapped type would have to restate member by member, and hand-writing keeps mutators and engine machinery out by construction (D-28). The spike step 3.1 proposed was not run; this requirement settled it. (5) **Kinds:** on the current view, `isInPlay()` means for every kind what it means on `Card`, and on the last-known view `wasInPlay()` asks the same about the represented moment. Card, unit and upgrade come first, with `parentCard`, `parentUnit` and `parentCardController` recorded for upgrades; other kinds follow when a read needs them. | Decided 2026-11-05. Built 2026-11-16 (step 3.1), with bases as a kind as well |
 | D-37 | Which reads default to last known information, and which to the present? | **Characteristics default to last known information; presence reads the present. Each is read from its own view, and each view answers about one moment.** Card implementers are not expected to know when last known information applies, so the default has to be right nearly everywhere and the exceptions few and named. The **last-known view** (`getLastKnownProperties`, `ILastKnownCardProperties`) is the default. It holds characteristics only — what SWU 8.11.1 lists: attributes, controller, modifiers, damage, exhausted status, upgrades, and for an upgrade the card it was attached to (the Gar Saxon ruling) — as of the moment its reference represents. The **current view** (`getCurrentProperties`, `ICurrentCardProperties`) holds the card as it is now: the same characteristics, and presence — `isInPlay()`, `zoneName`, `zone`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()`, `activeAttack`. Through a reference it is `ICurrentRefProperties` until `isSameCopy()` confirms the copy still exists (2026-11-19). Presence is not on the last-known view, so a question about now does not compile there, and the call names the moment each read answers about. The last known location is a characteristic of its own, `arena`. D-27's guard is `wasInPlay()` on the last-known view; `isInPlay()` keeps `Card`'s meaning on the current view. Measured by the behavior-delta audit (register §G.2): every one of the 30 presence reads of a departed card wanted the present, and the five characteristic answers that change are each correct or without effect. Two exceptions need an explicit present read (register §F.1). Supersedes D-31, and restores the split in [D-3 in detail](#d-3-in-detail). See [below](#d-37-to-d-39-in-detail--the-default-measured). | Decided 2026-11-05, revised 2026-11-18: the first form kept one view and had its presence members read now, which left a reader unable to tell from a call which moment a member answered about. Built 2026-11-16 (step 3.1); the revision built 2026-11-18 |
-| D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. **How the candidate reaches it (revised 2026-12-10): read directly.** A selector callback reads its candidate as card code did before the sweep, `cardCondition: (card) => card.isUnit() && card.cost <= 2`, and so does card code's own zone filter (F2); the codemod leaves those reads alone. Today the candidate is the live `Card`, which answers about the present. The direction under review is option (a), the engine handing the callback a current view, so that this code stays as written; how a card author tells a candidate from the other cards in the same code is open. | Decided 2026-11-05; mechanism revised 2026-12-10. The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. Option (b), `getCurrentProperties(card)` in every selector callback, required by a lint rule, was decided on 2026-12-03 and reverted on 2026-12-10 with its rule. The engine marking reads during selection was rejected because the same call would quietly answer about a different moment inside a selector. The review's (c) changed 26 answers in the suite, none for the better. See [step 3.1](#31--widen-the-properties-surface), "The decision" |
+| D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. **How the candidate reaches it (decided 2026-12-10): as the card's current view, named `current…`.** The engine hands a selector callback the candidate's current view, `cardCondition: (currentCard) => currentCard.isUnit() && currentCard.cost <= 2`. The view is compared by copy (`is()`, `isOneOf()`, and `otherThan` on the selector), is handed on as `.ref`, reaches the cards related to it as references or through questions it answers itself (`parentCardController`, `isAttachedTo()`, `hasUpgrade()`), and narrows by the selector's own filters. Card code's own zone filter (F2) takes its cards from the zone and reads them directly, as the live `Card`, which answers about the present. Until one PR after the sweep of SOR and SHD switches every set at once, the candidate is the live `Card` too, read directly. | Decided 2026-11-05; mechanism decided 2026-12-10 (design B). The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. Option (b), `getCurrentProperties(card)` in every selector callback, required by a lint rule, was decided on 2026-12-03 and reverted on 2026-12-10 with its rule; the candidate was then read directly as a `Card` while review settled (a). The engine marking reads during selection was rejected because the same call would quietly answer about a different moment inside a selector. The review's (c) changed 26 answers in the suite, none for the better. See [step 3.1](#31--widen-the-properties-surface), "The decision" |
 | D-39 | What does a read of a tombstoned identity return? | **The card as it is now. Tombstones are dropped.** A tombstone cannot tell a reference held past its action, the bug D-21 targets, from a card someone has picked up again from the zone it went to, because interning makes the two the same reference. The audit found 55 legitimate reads in 41 card files that the throw would have broken: discard-pile selectors, triggers on a card played back from the discard pile, a leader reading itself after its unit side was defeated. Reading the present is today's behavior, so nothing regresses. What D-21 guarded becomes guidance (requirement 11, SC-20). The orphan throw stays (D-14, case ④). Supersedes D-21. | Decided 2026-11-05. Built 2026-11-16 (step 3.1) |
 | D-20 | When are footprints flushed? | **At the action boundary.** LKI is only meaningful between a trigger and its resolution, and no ability resolution spans an action boundary — so after it, any LKI read through a reference is definitionally a bug. Retention would mask those bugs. | Decided |
 | D-21 | How is a flushed-but-referenced identity detected? | **Tombstones** — retain the identity key after dropping its data, so a stale read throws instead of silently reading live. Tombstones persist for the game but are **cleared on rollback** (D-29). | **Superseded by D-39** |
@@ -370,7 +373,7 @@ apart from the naming differences in the [terminology table](#terminology).
 | D-24 — the getter reaches every setup entry point | `setupCardAbilities`, `setupLeaderSideAbilities` and `setupLeaderUnitSideAbilities` | `setupStateWatchers`, because watchers keep their own extracts (D-16) |
 | D-22 — a record for every departure that loses information | Records at the seven capture points, plus visible → hidden moves (R4) | Unverified for engine paths no spec exercises. The assertion that would check it fails 27 specs, all of them test-harness moves (register §G.1) |
 | D-20 — flush wherever no trigger can still be pending | Between actions, and at each phase start | The end of the action phase, and after the phase-start and phase-end windows — phase 2, item 4 |
-| D-38 — a selector's candidate reads the present | `getCurrentProperties` on both getters returns the current view, the card as it is now (step 3.1) | How a selector receives its candidate: **open**, see [step 3.1](#31--widen-the-properties-surface), item 6. Until step 3.2, card code reads the candidate from the `Card`, which is the present |
+| D-38 — a selector's candidate reads the present | `getCurrentProperties` on both getters returns the current view, the card as it is now (step 3.1). The groundwork for handing it to a selector ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)): comparison by copy and the questions about related cards and abilities on the views, `otherThan` on selectors, references accepted by the watcher queries and `canAttach`, the `Candidate` type, the codemod's `--switch` mode, and the two lint rules, off | The switch, in one PR before the sweeps resume ([step 3.1](#31--widen-the-properties-surface), "The decision"): the engine hands every selector callback the view, the codemod's `--switch` mode rewrites every set, and the lint rules go on. Until then card code reads the candidate from the `Card`, which is the present |
 
 ### D-5 in detail — two independent lifecycle events
 
@@ -2329,7 +2332,8 @@ field at a time, and question 4 is settled.
    the current view, which is also where presence lives, so it stays in the getter card code receives
    whichever mechanism is chosen. *Decided 2026-12-03:* the codemod writes the read into each selector
    callback, and a lint rule requires it. *Revised 2026-12-10:* a selector callback reads its candidate
-   directly, and the rule is gone (see "The decision" below).
+   directly, and the rule is gone. *Decided later on 2026-12-10:* the engine passes the callback the
+   candidate's current view, named `current…` (see "The decision" below).
 7. **The record-key collision** in register §B, because under these rules the record becomes the
    common answer.
 
@@ -2508,6 +2512,73 @@ for a clearer one:
   a zone's `cards`, a player's `hand`, `discard`, `resources` or `deck`, or `getArenaUnits()`, and the
   zone helpers' `condition`), and a parameter of the card's own method when every call passes it a
   candidate, as a selector that calls `this.isValidTarget(card)` does.
+
+**Decided later on 2026-12-10: the candidate is the card's current view, named `current…` (design B).**
+This settles the direction above:
+
+- **The engine hands every selector callback the candidate's current view**: `viewOf(card)`, the view
+  `getCurrentProperties(card)` returns, made at the 27 places the engine hands a selector its candidate;
+  the engine's own selector callbacks (about 16) are rewritten to match. The parameter is named `current`
+  and a capital letter (`currentCard`, `currentUnit`), so a reader can tell the candidate from the other
+  cards in the same code, which are read through the getter. A lint rule requires the name
+  (`forceteki/lki-candidate-name`).
+- **Compared by copy.** A view is not the card, so `===` against a card is never true. Every view, and
+  the current view of a reference, has `is(other)` and `isOneOf(others)`, which take a card, a reference
+  or another view and compare the copies they name. A lint rule flags `===`, `!==`, `includes`, `indexOf`
+  and `has` on a `current…` name (`forceteki/no-lki-view-identity`). "Another unit"
+  (`card !== context.source`) becomes a property of the selector, `otherThan: (context) => context.source`,
+  checked before `cardCondition` with the ability's own context.
+- **Handed on as a reference.** The candidate handed to an engine query is `currentCard.ref`, and
+  `card, card.inPlayId` becomes `card.ref`. The state watchers' queries (`wasDefeatedThisPhase`,
+  `wasHealedThisPhase`, `cardDidAttack`, `unitHasDealtDamage`, `wasUnitDamagedThisPhase`) and
+  `canAttach` take a reference as well as a card. The reference has to name the card's current copy,
+  because the watchers key by card and in-play id until phase 4 keys them by identity; one to an earlier
+  copy fails. `canAttach` resolves the reference and calls `canAttachTo(card, …)`, which an upgrade with
+  its own attachment condition overrides.
+- **Related cards are references.** `parentCard` and `upgrades` on the view are references, read through
+  the getter, and the view answers the common questions itself: `parentCardController`,
+  `isAttachedTo(cardOrRef)`, `isAttachedToBase()`, `hasUpgrade(cardOrRef)` and
+  `hasUpgradeWithTrait(trait)`. Rose Tico becomes
+  `cardCondition: (currentCard, context) => currentCard.isShield() && currentCard.parentCardController === context.player`,
+  and Boss Nass adds `&& cardStates.getLastKnownProperties(currentCard.parentCard).hasSomeTrait(Trait.Gungan)`.
+- **Abilities are questions on the current view**, for the ability lists card code reads today:
+  `hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()` and `hasAnyAbility()`. One edge for the codemod:
+  under `LoseWhenDefeatedAbilities`, a combined When Played/When Defeated ability still counts in
+  `getTriggeredAbilities().some((ability) => ability.isWhenDefeated)` but not in
+  `hasWhenDefeatedAbility()`, so the codemod reports that rewrite instead of making it quietly (Krennic
+  is the case to check).
+- **Narrowed by the selector's filters.** The kind checks narrow both views: `isNonLeaderUnit()` and
+  `isTokenUnit()` to the unit view, `isLeaderUnit()` to the unit in play (a leader unit is always in
+  play), `isShield()` and the other token-upgrade checks to the upgrade view, `isEvent()` to a card with
+  a cost. The candidate's type, `Candidate<TType, TZone>` in `TargetInterfaces.ts`, is inferred from the
+  filters the selector writes (`cardTypeFilter` and `zoneFilter`, or a constant ability's
+  `targetCardTypeFilter` and `targetZoneFilter`) through the registrar methods, `selectCard` and the
+  select costs. A probe confirmed the inference with TypeScript 5.5: the filters' enum literals survive
+  without `const` type parameters, and a nested `then` keeps its own defaults rather than the outer
+  ability's. `Candidate` is `Card` until the switch maps it to the view, the in-play view
+  (`ICurrentInPlayCardProperties`, a type the engine vouches for) where the filters allow only cards in
+  play. Two cases stay wide: a named resolver (`targetResolvers`), and a constant ability whose
+  `sourceZoneFilter` is `Any` and that has no `targetZoneFilter`, whose target zone widens at runtime
+  where the type cannot see it (Ewok Archers). Where the filters allow a card out of play, an in-play
+  read gets `isInPlay()` first; the codemod reports those rather than guess. The selector callbacks
+  declared outside the card target resolvers and constant abilities (the systems' and the cost
+  adjusters' `cardCondition`, `match`, `attackerCondition`, `attachTargetCondition`, `targetCondition`,
+  the prompts' `multiSelectCondition`, `shouldCardHaveDamageModification`) still take `Card`, and are
+  typed with the switch; until then the switch's type-check lists errors in them apart.
+
+**The order.** The sweep of SOR and SHD ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247))
+carries what touches few files: the view members, `otherThan` and the three cards that compared a target
+resolver's candidate with `context.source`, the references the watcher queries and `canAttach` accept,
+the `Candidate` typing, the codemod's `--switch` mode with its fixtures (its output not applied), the two
+lint rules (off), specs, and a CI check that the sets already swept stay swept. One PR then makes the
+noisy change across every set at once, about 775 files: the engine hands over views, the codemod's
+switch mode runs over every card, the lint rules go on, and the documents follow, along with a separate
+`matchTarget` type for effects on players and return types for the props builders. The sweeps resume
+after it, two sets at a time, on candidates that are already views. That order also covers a gap in the
+sweep: it does not recognise a candidate behind a cast, and would send `(card as IUnitCard).getPower()`
+(Sando Aqua Monster, HMW) through the last-known getter, but the switch drops the cast first. Measured on
+2026-12-10, `--switch --check` over every set changes 718 files and lists 32 places for a hand fix. Left
+out on the way: a `resolver()` wrapper around each selector, interning views, and `hasAdvantage()`.
 
 Why it matters only in a few zones: a card gets a new identity when it enters play or moves into a hand,
 a deck or the resource zone, so a candidate with a record from the current action can only be in a

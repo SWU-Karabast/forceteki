@@ -83,9 +83,9 @@ A card reached through a candidate (its `parentCard`, its `upgrades`, its attack
 its reads go through the getter like any other card's:
 `cardStates.getLastKnownProperties(card.parentCard).controller`.
 
-Today the candidate is the live `Card`. Whether the engine should hand the callback the candidate's
-current view instead, and how card code would tell a candidate from the other cards it reads, is under
-review (D-38 in the plan).
+Today the candidate is the live `Card`. One PR after the sweep of SOR and SHD hands every selector
+callback the candidate's current view instead, named `current…`, and rewrites every set to match (D-38
+in the plan, and [Coming next](#coming-next)).
 
 ### Renamed members
 
@@ -332,28 +332,38 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
 
 1. `npm run lki-codemod -- --write --sets <set> <set>` rewrites the sets' card files and runs `eslint --fix`
    on them. `--check` does the same in memory and leaves the new text under `build/lki-codemod/preview/`.
-2. Add the sets to the list under [Where this applies](#where-this-applies). Look over the report's list
-   of members of `Card` read on other untyped receivers (`context.targets.friendlyUnit.damage`): the
-   codemod cannot tell which of those are cards, so it changes none of them.
+2. Add the sets to the list under [Where this applies](#where-this-applies), and to `SWEPT_SETS` in
+   `scripts/lki-codemod/sweptSets.ts`. Look over the report's list of members of `Card` read on other
+   untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell which of those are
+   cards, so it changes none of them.
 3. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
-   `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, and `npm run lki-audit`, whose section J
-   lists any read where a view answered differently from the card.
+   `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, `npm run lki-codemod-swept`, and
+   `npm run lki-audit`, whose section J lists any read where a view answered differently from the card.
 
 When review changes the codemod, rerun it over the sets already swept, in the same PR. A rerun changes
 nothing it did before, so it carries a change that makes it rewrite more. A change to how it rewrites a
 read, or one that makes it rewrite less, has to regenerate those sets from before their sweep, and redo
-their hand fixes.
+their hand fixes. CI's `npm run lki-codemod-swept` fails any PR after which the codemod would change a
+swept set's file, whether the change is to the codemod, to the engine or to the card.
 
 ## Coming next
 
 - **Cards opt in one at a time** (phase 4). A card's reads then answer from last known information where
   D-37 says so. Each card moves with its own spec, and switches `event.card` to `event.cardRef` where it
   should.
-- **How a selector receives its candidate** is under review (D-38). The direction is the engine handing
-  the callback the candidate's current view, which needs a way for card code to tell a candidate from the
-  other cards it reads, and an answer for comparing the candidate with a card and passing it on.
+- **A selector receives its candidate's current view** (D-38, decided 2026-12-10), in one PR across every
+  set before the sweeps resume. The parameter is named `current…`
+  (`cardCondition: (currentCard) => currentCard.isUnit()`), is compared with `is()` and `isOneOf()`, or
+  with the selector's `otherThan: (context) => context.source`, never with `===`, and is handed on as
+  `currentCard.ref`. Its related cards are references, read through the getter or asked of the view
+  (`parentCardController`, `isAttachedTo()`, `isAttachedToBase()`, `hasUpgrade()`,
+  `hasUpgradeWithTrait()`), and its abilities are asked of it too (`hasWhenDefeatedAbility()`,
+  `hasWhenPlayedAbility()`, `hasAnyAbility()`). The codemod's `--switch` mode makes the change, and the
+  lint rules `forceteki/lki-candidate-name` and `forceteki/no-lki-view-identity`, registered and off
+  until then, go on with it.
 - **Systems accept references**, and card-valued members used as cards go through the view.
-- **Ability queries** (`getConstantAbilities()` and the like) get a member or a getter call. The views leave
-  abilities out.
+- **Ability queries** (`getConstantAbilities()` and the like) get a member or a getter call. The current
+  view answers the three questions the selectors ask (`hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()`,
+  `hasAnyAbility()`); the last-known view leaves abilities out.
 - **Delayed-effect cards** are migrated by hand.
 - **Direct reads in card code** may get a lint rule of their own (D-28).
