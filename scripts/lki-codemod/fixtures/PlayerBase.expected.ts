@@ -15,8 +15,8 @@ export default class PlayerBase extends NonLeaderUnitCard {
             title: 'If your base has 5 or more damage on it, heal 2 damage from it',
             immediateEffect: AbilityHelper.immediateEffects.conditional({
                 condition: (context) => {
-                    const lastKnownBase = cardStates.getLastKnownProperties(context.player.base);
-                    return (lastKnownBase.canBeDamaged() && lastKnownBase.damage >= 5);
+                    const baseLki = cardStates.getLastKnownProperties(context.player.base);
+                    return (baseLki.canBeDamaged() && baseLki.damage >= 5);
                 },
                 onTrue: AbilityHelper.immediateEffects.heal((context) => ({ amount: 2, target: context.player.base }))
             })

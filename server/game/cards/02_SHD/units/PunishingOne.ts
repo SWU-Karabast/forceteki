@@ -16,11 +16,11 @@ export default class PunishingOne extends NonLeaderUnitCard {
             title: 'Ready this unit',
             when: {
                 onCardDefeated: (event, context) => {
-                    const lastKnownEventCard = cardStates.getLastKnownProperties(event.card);
-                    return lastKnownEventCard.isUnit() &&
-                      lastKnownEventCard.wasInPlay() &&
-                      lastKnownEventCard.isUpgraded() &&
-                      lastKnownEventCard.controller !== context.player;
+                    const eventCardLki = cardStates.getLastKnownProperties(event.card);
+                    return eventCardLki.isUnit() &&
+                      eventCardLki.wasInPlay() &&
+                      eventCardLki.isUpgraded() &&
+                      eventCardLki.controller !== context.player;
                 },
             },
             optional: true,

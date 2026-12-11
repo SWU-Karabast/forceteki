@@ -17,15 +17,15 @@ export default class AttachedGuard extends UpgradeCard {
         registrar.addWhenPlayedAbility({
             title: 'Deal 4 damage to a unit if the attached unit is Darth Vader',
             contextTitle: (context) => {
-                const lastKnownSource = cardStates.getLastKnownProperties(context.source);
-                return `Deal 4 damage to a unit if ${lastKnownSource.wasInPlay() ? cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title : 'the attached unit'} is Darth Vader`;
+                const sourceLki = cardStates.getLastKnownProperties(context.source);
+                return `Deal 4 damage to a unit if ${sourceLki.wasInPlay() ? cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title : 'the attached unit'} is Darth Vader`;
             },
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => {
-                        const lastKnownSource = cardStates.getLastKnownProperties(context.source);
-                        return lastKnownSource.wasInPlay() && cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+                        const sourceLki = cardStates.getLastKnownProperties(context.source);
+                        return sourceLki.wasInPlay() && cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
                     },
                     onTrue: AbilityHelper.immediateEffects.damage({ amount: 4 })
                 })

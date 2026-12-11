@@ -31,8 +31,8 @@ export default class DoctorAphraRapaciousArchaeologist extends LeaderUnitCard {
             condition: (context) => new Set(
                 context.player.getCardsInZone(ZoneName.Discard).filter((card) => card.hasCost())
                     .map((card) => {
-                        const lastKnownCard = cardStates.getLastKnownProperties(card);
-                        return (lastKnownCard.hasCost() ? lastKnownCard.cost : undefined);
+                        const cardLki = cardStates.getLastKnownProperties(card);
+                        return (cardLki.hasCost() ? cardLki.cost : undefined);
                     })
             ).size >= 5,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 3, hp: 0 })

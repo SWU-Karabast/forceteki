@@ -66,6 +66,9 @@ condition: (context) => context.source.zoneName === ZoneName.Discard,
 condition: (context) => cardStates.getCurrentProperties(context.source).zoneName === ZoneName.Discard,
 ```
 
+A view kept in a local is named for its card and its moment, as the codemod names it: `sourceLki` for the
+last-known view of `context.source`, `currentSource` for its current view.
+
 ### A selector's candidate, or a card taken from a zone: read directly
 
 The card a selector callback is asked about (`cardCondition`, `matchTarget`, `attackerCondition`, a cost
@@ -115,7 +118,7 @@ amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().po
 
 The other kind checks (`isNonLeaderUnit()`, `isLeaderUnit()`, `isTokenUnit()`, `isShield()`, …) answer a
 `boolean` on the views and narrow nothing, so a unit's member read after one is asserted:
-`lastKnownCard.isNonLeaderUnit() && lastKnownCard.asUnit().cost <= 3`.
+`cardLki.isNonLeaderUnit() && cardLki.asUnit().cost <= 3`.
 
 ### Members a card may not have
 
@@ -131,11 +134,11 @@ gives `undefined`.
 amount: context.event.card.cost,
 // after
 .filter((p) => {
-    const lastKnownBase = cardStates.getLastKnownProperties(p.base);
-    return (lastKnownBase.canBeDamaged() && lastKnownBase.damage >= 15);
+    const baseLki = cardStates.getLastKnownProperties(p.base);
+    return (baseLki.canBeDamaged() && baseLki.damage >= 15);
 })
-const lastKnownEventCard = cardStates.getLastKnownProperties(context.event.card);
-… amount: (lastKnownEventCard.hasCost() ? lastKnownEventCard.cost : undefined),
+const eventCardLki = cardStates.getLastKnownProperties(context.event.card);
+… amount: (eventCardLki.hasCost() ? eventCardLki.cost : undefined),
 ```
 
 ### `isInPlay()` guarding in-play members becomes `wasInPlay()`
@@ -152,11 +155,11 @@ view's.
 amount: context.source.isInPlay() ? context.source.getPower() : 0
 condition: (context) => context.source.isAttached() && context.source.parentCard.title === 'Darth Vader',
 // after
-const lastKnownSource = cardStates.getLastKnownProperties(context.source);
-… amount: lastKnownSource.wasInPlay() ? lastKnownSource.asUnit().asInPlay().power : 0
+const sourceLki = cardStates.getLastKnownProperties(context.source);
+… amount: sourceLki.wasInPlay() ? sourceLki.asUnit().asInPlay().power : 0
 condition: (context) => {
-    const lastKnownSource = cardStates.getLastKnownProperties(context.source);
-    return lastKnownSource.wasInPlay() && cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+    const sourceLki = cardStates.getLastKnownProperties(context.source);
+    return sourceLki.wasInPlay() && cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
 },
 ```
 
@@ -187,11 +190,11 @@ made only when the card is there. A missing card then fails at the guard, where 
 title: `Draw a card for returning ${thenContext.target?.title}`,
 onCardPlayed: (event, context) => event.player === context.player && event.card.cost <= 3
 // after
-const lastKnownTarget = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
-… title: `Draw a card for returning ${lastKnownTarget?.title}`,
+const targetLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
+… title: `Draw a card for returning ${targetLki?.title}`,
 onCardPlayed: (event, context) => {
-    const lastKnownEventCard = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
-    return event.player === context.player && (lastKnownEventCard.hasCost() && lastKnownEventCard.cost <= 3);
+    const eventCardLki = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
+    return event.player === context.player && (eventCardLki.hasCost() && eventCardLki.cost <= 3);
 }
 ```
 
@@ -205,8 +208,8 @@ so each read of one goes through the getter in turn. Read this way only where th
 condition: (context) => context.source.upgrades.filter((upgrade) => upgrade.hasSomeTrait(Trait.Lightsaber)).length >= 2,
 // after
 condition: (context) => {
-    const lastKnownSource = cardStates.getLastKnownProperties(context.source);
-    return lastKnownSource.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
+    const sourceLki = cardStates.getLastKnownProperties(context.source);
+    return sourceLki.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
 },
 ```
 
@@ -215,7 +218,7 @@ its element, `.filter(…).length`, a comparison with `null` or `undefined`, and
 used as a card instead, it stays on the live card: see
 [Card-valued members used as cards](#card-valued-members-used-as-cards).
 
-The view the member is read on is held in a local wherever the card can have one (`lastKnownSource`
+The view the member is read on is held in a local wherever the card can have one (`sourceLki`
 above), so that one getter call does not take another's as its argument.
 
 On a candidate, which is read directly, the member stays as it is, and the card it gives is read through

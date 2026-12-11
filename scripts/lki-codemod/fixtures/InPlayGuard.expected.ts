@@ -15,9 +15,9 @@ export default class InPlayGuard extends NonLeaderUnitCard {
             title: 'Deal damage equal to this unit\'s power to a unit',
             targetResolver: {
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
-                    const lastKnownSource = cardStates.getLastKnownProperties(context.source);
+                    const sourceLki = cardStates.getLastKnownProperties(context.source);
                     return {
-                        amount: lastKnownSource.wasInPlay() ? lastKnownSource.asUnit().asInPlay().power : 0
+                        amount: sourceLki.wasInPlay() ? sourceLki.asUnit().asInPlay().power : 0
                     };
                 })
             }

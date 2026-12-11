@@ -14,9 +14,9 @@ export default class TheMandaloriansRifle extends UpgradeCard {
 
     public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.setAttachCondition((context) => {
-            const lastKnownAttachTarget = cardStates.getLastKnownProperties(context.attachTarget);
-            return !lastKnownAttachTarget.hasSomeTrait(Trait.Vehicle) &&
-              lastKnownAttachTarget.controller === context.controllingPlayer;
+            const attachTargetLki = cardStates.getLastKnownProperties(context.attachTarget);
+            return !attachTargetLki.hasSomeTrait(Trait.Vehicle) &&
+              attachTargetLki.controller === context.controllingPlayer;
         }
         );
 
@@ -27,8 +27,8 @@ export default class TheMandaloriansRifle extends UpgradeCard {
                 cardCondition: (card) => card.isUnit() && card.exhausted,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => {
-                        const lastKnownSource = cardStates.getLastKnownProperties(context.source);
-                        return lastKnownSource.wasInPlay() && cardStates.getLastKnownProperties(lastKnownSource.asUpgrade().asInPlay().parentCard).title === 'The Mandalorian';
+                        const sourceLki = cardStates.getLastKnownProperties(context.source);
+                        return sourceLki.wasInPlay() && cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title === 'The Mandalorian';
                     },
                     onTrue: AbilityHelper.immediateEffects.capture((context) => ({
                         captor: context.source.parentUnit

@@ -19,8 +19,8 @@ export default class TheMandalorianWhereverIGoHeGoes extends NonLeaderUnitCard {
                 cardCondition: (card) => card.isUnit() && card.cost <= 2,
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.heal((context) => {
-                        const lastKnownTarget = cardStates.getLastKnownProperties(context.target);
-                        return { amount: (lastKnownTarget.canBeDamaged() ? lastKnownTarget.damage : undefined) };
+                        const targetLki = cardStates.getLastKnownProperties(context.target);
+                        return { amount: (targetLki.canBeDamaged() ? targetLki.damage : undefined) };
                     }),
                     AbilityHelper.immediateEffects.giveShield({ amount: 2 })
                 ])

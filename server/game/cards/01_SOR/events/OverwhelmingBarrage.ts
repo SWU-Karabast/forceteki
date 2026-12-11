@@ -23,12 +23,12 @@ export default class OverwhelmingBarrage extends EventCard {
                 })
             },
             then: (thenContext) => {
-                const lastKnownTarget = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
+                const targetLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
                 return {
                     title: 'Deal damage equal to the unit\'s power divided as you choose among any number of other units',
                     thenCondition: (context) => context.target != null,
                     immediateEffect: AbilityHelper.immediateEffects.distributeDamageAmong({
-                        amountToDistribute: lastKnownTarget?.asUnit().asInPlay().power,
+                        amountToDistribute: targetLki?.asUnit().asInPlay().power,
                         canChooseNoTargets: true,
                         controller: WildcardRelativePlayer.Any,
                         cardTypeFilter: WildcardCardType.Unit,

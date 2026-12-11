@@ -27,12 +27,12 @@ export default class GalacticAmbition extends EventCard {
                 })
             },
             ifYouDo: (ifYouDoContext) => {
-                const lastKnownTarget = cardStates.getLastKnownProperties(ifYouDoContext.target);
+                const targetLki = cardStates.getLastKnownProperties(ifYouDoContext.target);
                 return {
                     title: 'Deal damage to your base equal to the played unit\'s cost',
                     immediateEffect: AbilityHelper.immediateEffects.damage({
                         target: ifYouDoContext.player.base,
-                        amount: (lastKnownTarget.hasCost() ? lastKnownTarget.printedCost : undefined)
+                        amount: (targetLki.hasCost() ? targetLki.printedCost : undefined)
                     })
                 };
             }

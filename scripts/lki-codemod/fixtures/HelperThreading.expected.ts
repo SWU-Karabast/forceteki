@@ -23,7 +23,7 @@ export default class HelperThreading extends NonLeaderUnitCard {
     }
 
     private isFactionUnit(card: Card, cardStates: ICardStateGetter): boolean {
-        const lastKnownCard = cardStates.getLastKnownProperties(card);
-        return lastKnownCard.isUnit() && lastKnownCard.hasSomeTrait([Trait.Rebel, Trait.Imperial]);
+        const cardLki = cardStates.getLastKnownProperties(card);
+        return cardLki.isUnit() && cardLki.hasSomeTrait([Trait.Rebel, Trait.Imperial]);
     }
 }

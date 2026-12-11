@@ -37,15 +37,15 @@ export default class BobaFettDisintegrator extends NonLeaderUnitCard {
     }
 
     private checkBobaCondition(defender: IAttackableCard, cardStates: ICardStateGetter): boolean {
-        const lastKnownDefender = cardStates.getLastKnownProperties(defender);
-        if (lastKnownDefender.isBase()) {
+        const defenderLki = cardStates.getLastKnownProperties(defender);
+        if (defenderLki.isBase()) {
             return false;
         }
-        if (!lastKnownDefender.asUnit().asInPlay().exhausted) {
+        if (!defenderLki.asUnit().asInPlay().exhausted) {
             return false;
         }
         if (this.cardsEnteredPlayThisPhaseWatcher.getCardsEnteredPlay((playedCardEntry) =>
-            playedCardEntry.playedBy === lastKnownDefender.owner && defender === playedCardEntry.card).length > 0) {
+            playedCardEntry.playedBy === defenderLki.owner && defender === playedCardEntry.card).length > 0) {
             return false;
         }
         return true;

@@ -186,6 +186,10 @@ function capitalize(text: string): string {
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+function uncapitalize(text: string): string {
+    return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 /** The expression inside any parentheses around it. */
 function unparenthesized(node: Node): Node {
     let inner = node;
@@ -682,9 +686,9 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
     };
 }
 
-/** A local's name says its moment: `currentCard`, `lastKnownSource` … with a number only if the name is taken. */
+/** A local's name says its moment: `currentCard`, `sourceLki` … with a number only if the name is taken. */
 export function localName(view: ViewKind, base: string, isTaken: (name: string) => boolean): string {
-    const stem = `${view === ViewKind.Current ? 'current' : 'lastKnown'}${capitalize(base)}`;
+    const stem = view === ViewKind.Current ? `current${capitalize(base)}` : `${uncapitalize(base)}Lki`;
     if (!isTaken(stem)) {
         return stem;
     }

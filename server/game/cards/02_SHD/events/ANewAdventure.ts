@@ -22,12 +22,12 @@ export default class ANewAdventure extends EventCard {
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
             },
             then: (thenContext) => {
-                const lastKnownTarget = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
+                const targetLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
                 return {
-                    title: `Play ${lastKnownTarget?.title} for free`,
+                    title: `Play ${targetLki?.title} for free`,
                     optional: true,
                     // TODO: Update this to use a GameSystem that lets the opponent play a card
-                    canBeTriggeredBy: EnumHelpers.asRelativePlayer(thenContext.player, lastKnownTarget?.controller),
+                    canBeTriggeredBy: EnumHelpers.asRelativePlayer(thenContext.player, targetLki?.controller),
                     immediateEffect: AbilityHelper.immediateEffects.playCardFromHand({
                         target: thenContext.target,
                         playAsType: WildcardCardType.Unit,

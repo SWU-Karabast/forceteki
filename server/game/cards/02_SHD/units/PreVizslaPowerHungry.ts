@@ -35,11 +35,11 @@ export default class PreVizslaPowerHungry extends NonLeaderUnitCard {
                 }))
             },
             ifYouDo: (ifYouDoContext) => {
-                const lastKnownTarget = cardStates.getLastKnownProperties(ifYouDoContext.target);
+                const targetLki = cardStates.getLastKnownProperties(ifYouDoContext.target);
                 return {
                     title: ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player)
-                        ? `Take control of ${lastKnownTarget.title} and attach it to this unit`
-                        : `Defeat ${lastKnownTarget.title}`,
+                        ? `Take control of ${targetLki.title} and attach it to this unit`
+                        : `Defeat ${targetLki.title}`,
                     immediateEffect: AbilityHelper.immediateEffects.conditional({
                         condition: () => ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player),
                         onTrue: AbilityHelper.immediateEffects.attachUpgrade({

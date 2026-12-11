@@ -606,22 +606,22 @@ describe('Last known information properties', function () {
                 const wampaCard: Card = context.wampa;
 
                 const now = cardStates.getCurrentProperties(wampaCard);
-                const lastKnown = cardStates.getLastKnownProperties(wampaCard);
+                const wampaLki = cardStates.getLastKnownProperties(wampaCard);
                 const ref = cardStates.getIdentity(wampaCard);
 
                 // A view is not the card, so `===` between them is never true. `is()` compares copies.
                 expect(now.is(wampaCard)).toBeTrue();
                 expect(now.is(ref)).toBeTrue();
-                expect(now.is(lastKnown)).toBeTrue();
-                expect(lastKnown.is(now)).toBeTrue();
-                expect(lastKnown.is(wampaCard)).toBeTrue();
+                expect(now.is(wampaLki)).toBeTrue();
+                expect(wampaLki.is(now)).toBeTrue();
+                expect(wampaLki.is(wampaCard)).toBeTrue();
                 expect(now.is(context.battlefieldMarine)).toBeFalse();
                 expect(now.is(null)).toBeFalse();
                 expect(now.is(undefined)).toBeFalse();
 
                 expect(now.isOneOf([context.battlefieldMarine, wampaCard])).toBeTrue();
                 expect(now.isOneOf(new Set([ref]))).toBeTrue();
-                expect(lastKnown.isOneOf([cardStates.getCurrentProperties(wampaCard)])).toBeTrue();
+                expect(wampaLki.isOneOf([cardStates.getCurrentProperties(wampaCard)])).toBeTrue();
                 expect(now.isOneOf([context.battlefieldMarine])).toBeFalse();
                 expect(now.isOneOf([])).toBeFalse();
             });
@@ -688,18 +688,18 @@ describe('Last known information properties', function () {
                 const lukeCard: Card = context.p1Leader;
                 const shieldCard = context.wampa.upgrades[0];
 
-                const wampaLastKnown = cardStates.getLastKnownProperties(wampaCard);
+                const wampaLki = cardStates.getLastKnownProperties(wampaCard);
                 // @ts-expect-error - printedPower needs a unit check first
-                expect(wampaLastKnown.printedPower).toBe(4);
-                expect(wampaLastKnown.isNonLeaderUnit() && wampaLastKnown.printedPower).toBe(4);
+                expect(wampaLki.printedPower).toBe(4);
+                expect(wampaLki.isNonLeaderUnit() && wampaLki.printedPower).toBe(4);
                 const wampaNow = cardStates.getCurrentProperties(wampaCard);
                 // @ts-expect-error - printedPower needs a unit check first
                 expect(wampaNow.printedPower).toBe(4);
                 expect(wampaNow.isNonLeaderUnit() && wampaNow.printedPower).toBe(4);
 
                 // A leader unit is always in play, so its check narrows to the in-play members as well.
-                const lukeLastKnown = cardStates.getLastKnownProperties(lukeCard);
-                expect(lukeLastKnown.isLeaderUnit() && lukeLastKnown.power).toBe(4);
+                const lukeLki = cardStates.getLastKnownProperties(lukeCard);
+                expect(lukeLki.isLeaderUnit() && lukeLki.power).toBe(4);
                 const lukeNow = cardStates.getCurrentProperties(lukeCard);
                 expect(lukeNow.isLeaderUnit() && lukeNow.power).toBe(4);
 
@@ -763,14 +763,14 @@ describe('Last known information properties', function () {
                 expect(landingPad.isAttachedTo(baseCard)).toBeTrue();
 
                 // The last-known view of a card with no record reads the card, and answers the same.
-                const wampaLastKnown = cardStates.getLastKnownProperties(wampaCard).asUnit()
+                const wampaLki = cardStates.getLastKnownProperties(wampaCard).asUnit()
                     .asInPlay();
-                expect(wampaLastKnown.hasUpgrade(trainingCard)).toBeTrue();
-                expect(wampaLastKnown.hasUpgradeWithTrait(Trait.Learned)).toBeTrue();
-                const trainingLastKnown = cardStates.getLastKnownProperties(trainingCard).asUpgrade()
+                expect(wampaLki.hasUpgrade(trainingCard)).toBeTrue();
+                expect(wampaLki.hasUpgradeWithTrait(Trait.Learned)).toBeTrue();
+                const trainingLki = cardStates.getLastKnownProperties(trainingCard).asUpgrade()
                     .asInPlay();
-                expect(trainingLastKnown.isAttachedTo(wampaCard)).toBeTrue();
-                expect(trainingLastKnown.isAttachedToBase()).toBeFalse();
+                expect(trainingLki.isAttachedTo(wampaCard)).toBeTrue();
+                expect(trainingLki.isAttachedToBase()).toBeFalse();
             });
 
             it('answer from the records of a unit and its upgrade that left play', async function () {
@@ -840,13 +840,13 @@ describe('Last known information properties', function () {
                 expect(now(context.battlefieldMarine).hasAnyAbility()).toBeFalse();
 
                 // The last-known view leaves abilities out, and fails if a question is forced through.
-                const lastKnown = cardStates.getLastKnownProperties(context.helgait);
+                const helgaitLki = cardStates.getLastKnownProperties(context.helgait);
                 // @ts-expect-error - abilities are asked of the current view
-                expect(() => lastKnown.hasWhenDefeatedAbility()).toThrowError(/getCurrentProperties/);
+                expect(() => helgaitLki.hasWhenDefeatedAbility()).toThrowError(/getCurrentProperties/);
                 // @ts-expect-error - abilities are asked of the current view
-                expect(() => lastKnown.hasWhenPlayedAbility()).toThrowError(/getCurrentProperties/);
+                expect(() => helgaitLki.hasWhenPlayedAbility()).toThrowError(/getCurrentProperties/);
                 // @ts-expect-error - abilities are asked of the current view
-                expect(() => lastKnown.hasAnyAbility()).toThrowError(/getCurrentProperties/);
+                expect(() => helgaitLki.hasAnyAbility()).toThrowError(/getCurrentProperties/);
             });
         });
 

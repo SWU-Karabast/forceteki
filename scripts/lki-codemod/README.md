@@ -69,16 +69,16 @@ Exceptions:
 - **A local per receiver,** when a function reads the same receiver twice or more, a read needs a guard (below), or a
   card-valued member is read through it (so that the getter for the member's value does not take another getter's
   call), and the receiver is a chain of properties from a parameter with no call and no card in between (`card`,
-  `context.source`, `context.player.base`): `const lastKnownSource = cardStates.getLastKnownProperties(context.source);`
+  `context.source`, `context.player.base`): `const sourceLki = cardStates.getLastKnownProperties(context.source);`
   at the top of the function, and every read of that receiver in the function goes through it. Guards then narrow the local as they
-  narrowed the card. The name says the moment: `current…` or `lastKnown…`, numbered only where nested functions would
-  otherwise reuse a name.
+  narrowed the card. The name says the moment: `current…` for the current view, and the receiver's name and `Lki` for
+  the last-known view (`baseLki`, `eventCardLki`), numbered only where nested functions would otherwise reuse a name.
 - **A receiver that may be missing** (anything but a parameter, its `.source` or a player's `.base`: `event.card`,
   `context.target`) gets that local only where the function dereferences it every time it runs (`isEvaluatedOnEveryPath`
   in `plan.ts`: outside any branch, short circuit, loop or nested function, and before any `return`), so the getter at
   the top fails only where today's read failed. Otherwise its reads are written inline where they are, except that a
-  guard, which narrows only a local, and an optional read (`target?.title` becomes `lastKnownTarget?.title`) get a
-  local made only when the card is there: `const lastKnownTarget = context.target ? cardStates.getLastKnownProperties(context.target) : undefined;`.
+  guard, which narrows only a local, and an optional read (`target?.title` becomes `targetLki?.title`) get a
+  local made only when the card is there: `const targetLki = context.target ? cardStates.getLastKnownProperties(context.target) : undefined;`.
 - **Inline** for every other receiver (a call, or a chain through a card): `cardStates.getLastKnownProperties(event.card).title`.
 - **Narrowing the compiler asks for** is added from the type checker's errors, in forms that keep today's
   behavior, including where today's read throws (plan, step 3.2: "the rewrite must not turn a read that throws

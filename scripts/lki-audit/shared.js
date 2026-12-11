@@ -45,7 +45,7 @@ const VIEW_CALL = /^cardStates\.get(?:LastKnown|Current)Properties\((.+)\)$/;
 /**
  * The card a read through a view was about, from the view's receiver: `context.source` for
  * `cardStates.getLastKnownProperties(context.source).asUnit()`, or for a local the codemod declared as
- * `const lastKnownSource = cardStates.getLastKnownProperties(context.source);` (`fileText` is the file's
+ * `const sourceLki = cardStates.getLastKnownProperties(context.source);` (`fileText` is the file's
  * source). Any other receiver is returned as it is.
  */
 function cardReceiverOf(receiver, fileText) {

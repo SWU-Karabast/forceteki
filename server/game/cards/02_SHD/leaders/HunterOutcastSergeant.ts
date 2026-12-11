@@ -41,10 +41,10 @@ export default class HunterOutcastSergeant extends LeaderUnitCard {
                 }),
                 AbilityHelper.immediateEffects.conditional({
                     condition: (context) => {
-                        const lastKnownTarget = context.target ? cardStates.getLastKnownProperties(context.target) : undefined;
+                        const targetLki = context.target ? cardStates.getLastKnownProperties(context.target) : undefined;
                         return context.player.getArenaUnits({ condition: (card) => card.unique })
                             .map((unit) => unit.title)
-                            .includes(lastKnownTarget?.title);
+                            .includes(targetLki?.title);
                     },
                     onTrue: AbilityHelper.immediateEffects.simultaneous([
                         AbilityHelper.immediateEffects.returnToHand(),

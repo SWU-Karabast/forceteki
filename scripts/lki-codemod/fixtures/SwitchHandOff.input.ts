@@ -96,8 +96,8 @@ export default class SwitchHandOff extends NonLeaderUnitCard {
     private costSum(cards: Card[], cardStates: ICardStateGetter): number {
         let costSum = 0;
         for (const card of cards) {
-            const lastKnownCard = cardStates.getLastKnownProperties(card);
-            costSum += lastKnownCard.hasCost() ? lastKnownCard.cost : 0;
+            const cardLki = cardStates.getLastKnownProperties(card);
+            costSum += cardLki.hasCost() ? cardLki.cost : 0;
         }
         return costSum;
     }

@@ -21,8 +21,8 @@ export default class BoKatanKryzeFightingForMandalore extends NonLeaderUnitCard 
             immediateEffect: AbilityHelper.immediateEffects.draw((context) => ({
                 amount: context.game.getPlayers()
                     .filter((p) => {
-                        const lastKnownBase = cardStates.getLastKnownProperties(p.base);
-                        return (lastKnownBase.canBeDamaged() && lastKnownBase.damage >= 15);
+                        const baseLki = cardStates.getLastKnownProperties(p.base);
+                        return (baseLki.canBeDamaged() && baseLki.damage >= 15);
                     })
                     .length
             }))

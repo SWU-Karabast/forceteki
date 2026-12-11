@@ -26,21 +26,21 @@ export default class CostGuard extends NonLeaderUnitCard {
             title: 'When you play a card that costs 3 or less, deal damage equal to its cost to a unit',
             when: {
                 onCardPlayed: (event, context) => {
-                    const lastKnownEventCard = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
-                    return event.player === context.player && (lastKnownEventCard.hasCost() && lastKnownEventCard.cost <= 3);
+                    const eventCardLki = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
+                    return event.player === context.player && (eventCardLki.hasCost() && eventCardLki.cost <= 3);
                 }
             },
             targetResolver: {
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
-                    const lastKnownEventCard = cardStates.getLastKnownProperties(context.event.card);
-                    return { amount: (lastKnownEventCard.hasCost() ? lastKnownEventCard.cost : undefined) };
+                    const eventCardLki = cardStates.getLastKnownProperties(context.event.card);
+                    return { amount: (eventCardLki.hasCost() ? eventCardLki.cost : undefined) };
                 })
             }
         });
     }
 
     private costsThreeOrLess(card: Card, cardStates: ICardStateGetter): boolean {
-        const lastKnownCard = cardStates.getLastKnownProperties(card);
-        return lastKnownCard.hasCost() && lastKnownCard.cost <= 3;
+        const cardLki = cardStates.getLastKnownProperties(card);
+        return cardLki.hasCost() && cardLki.cost <= 3;
     }
 }

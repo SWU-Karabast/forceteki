@@ -19,11 +19,11 @@ export default class UntypedTarget extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             },
             ifYouDo: (ifYouDoContext) => {
-                const lastKnownTarget = cardStates.getLastKnownProperties(ifYouDoContext.target);
+                const targetLki = cardStates.getLastKnownProperties(ifYouDoContext.target);
                 return {
-                    title: `Deal ${lastKnownTarget.asUnit().asInPlay().power} damage to a unit named other than ${lastKnownTarget.title}`,
+                    title: `Deal ${targetLki.asUnit().asInPlay().power} damage to a unit named other than ${targetLki.title}`,
                     targetResolver: {
-                        immediateEffect: AbilityHelper.immediateEffects.damage({ amount: lastKnownTarget.asUnit().asInPlay().power })
+                        immediateEffect: AbilityHelper.immediateEffects.damage({ amount: targetLki.asUnit().asInPlay().power })
                     }
                 };
             }
