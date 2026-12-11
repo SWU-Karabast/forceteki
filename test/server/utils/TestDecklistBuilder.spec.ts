@@ -1,7 +1,7 @@
 import { CardPool, SwuGameFormat } from '../../../server/game/core/Constants';
 import { UnitTestCardDataGetter } from '../../../server/utils/cardData/UnitTestCardDataGetter';
 import { DeckValidator } from '../../../server/utils/deck/DeckValidator';
-import { buildTestDecklist } from '../../../server/utils/deck/TestDecklistBuilder';
+import { buildTestDecklist, hasTestDecklistLeadersAndBase } from '../../../server/utils/deck/TestDecklistBuilder';
 
 /** Every format and card pool the client lets a player pick, for a lobby or for the queue. */
 const offeredFormatsAndCardPools: [SwuGameFormat, CardPool][] = [
@@ -27,11 +27,9 @@ describe('Test decklists', function () {
 
     for (const [format, cardPool] of offeredFormatsAndCardPools) {
         it(`are legal for ${format} with the ${cardPool} card pool`, function () {
-            try {
-                DeckValidator.getLegalSets(format, cardPool);
-            } catch (error) {
-                // e.g. Limited's next-set pool exists only while a mainline set is in preview
-                pending(`the set catalog has no ${format}/${cardPool} card pool right now: ${error.message}`);
+            // e.g. Limited's next-set pool exists only while a mainline set is in preview, and has no base until one is revealed
+            if (!hasTestDecklistLeadersAndBase(validator, format, cardPool)) {
+                pending(`the ${format}/${cardPool} card pool has no legal leader and base right now`);
             }
 
             const decklist = buildTestDecklist(validator, { format, cardPool });

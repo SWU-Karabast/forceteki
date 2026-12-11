@@ -1,4 +1,6 @@
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
+import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import { initiativeChooserOf, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
@@ -280,6 +282,50 @@ describe('ServerTestHarness', function () {
                 // the resource step's button is disabled until two cards are chosen
                 await expectAsync(owner.clickButtonAsync('Confirm Resources'))
                     .toBeRejectedWithError(/no enabled 'Confirm Resources' button.*Confirm Resources \(disabled\)/);
+            });
+
+            it('starts a scripted game on the board a spec writes, with each player sent their own side of it', async function () {
+                const { harness } = contextRef;
+
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { hand: ['battlefield-marine'], groundArena: ['wampa'] },
+                    player2: { hand: ['atst'] },
+                });
+
+                expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine']);
+                expect(player2.hand.map((card) => card.name)).toEqual(['AT-ST']);
+                expect(player2.cardNamed('Wampa', player1).uuid).toBeDefined();
+                expect(player1.prompt.promptType).toBe(PromptType.ActionWindow);
+                expect(player2.prompt.buttons).toEqual([]);
+                expect(player2.timerOf(player1).isRunning).withContext('untimed, as a test game')
+                    .toBeFalse();
+            });
+
+            it('times a scripted game when asked, from a fresh turn at the board\'s first action, pushing what the timer does', async function () {
+                const { harness } = contextRef;
+                const { turnTimeMs, mainTimeMs } = actionTimerLimits;
+
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { hand: ['battlefield-marine'] },
+                    player2: { hand: ['atst'] },
+                }, { actionTimers: true });
+
+                expect(player2.timerOf(player1)).toEqual({
+                    turnTimeRemainingSeconds: turnTimeMs / 1000,
+                    mainTimeRemainingSeconds: mainTimeMs / 1000,
+                    timeRemainingStatus: PlayerTimeRemainingStatus.NoAlert,
+                    isRunning: true,
+                });
+                expect(player2.timerOf(player2).isRunning).toBeFalse();
+                const statesSent = player2.receivedEvents('gamestate').length;
+
+                await harness.clock.advanceAsync(turnTimeMs);
+
+                expect(player2.receivedEvents('gamestate').length).withContext('pushed with no command sent')
+                    .toBeGreaterThan(statesSent);
+                expect(player2.timerOf(player1)).toEqual(jasmine.objectContaining({ turnTimeRemainingSeconds: null, isRunning: true }));
             });
         });
     });

@@ -1,6 +1,8 @@
 import { RematchMode } from '../../../../server/game/core/Constants';
+import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import { LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
+import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { ITestClientOptions, TestClient } from '../../../helpers/server/TestClient';
@@ -11,8 +13,8 @@ const loggedIn: ITestClientOptions = { authenticated: true };
  * The spectator branch of the socket path (`GameServer.onConnectionAsync`). A spectator registers over HTTP
  * (`spectate-game`, whose rules `GameServerAnonymousRestrictions` covers) while a game is running, then
  * connects with the spectator flag. The refactor-readiness checklist's rows C4 to C8 and C22 (admission), and D7 and D8
- * (leaving). A lobby counts as having a game running once its first game has started, including between the games of a
- * rematch (`Lobby.hasOngoingGame`), which is why a spectator can be admitted then.
+ * (leaving). Someone not already watching is admitted only while a game is being played: not once it has ended, nor
+ * between the games of a rematch or a best-of-three (`Lobby.isOpenToNewSpectators`).
  */
 describe('Spectator connections', function () {
     /** A logged-in user registered to spectate the game in `lobbyId`. */
@@ -22,6 +24,24 @@ describe('Spectator connections', function () {
         expect(response.status).withContext(JSON.stringify(response.body))
             .toBe(200);
         return spectator;
+    }
+
+    /** Expects a new logged-in user to be refused registering to spectate the game in `lobbyId`, because it has ended. */
+    async function expectNewSpectatorRefusedAsync(harness: ServerTestHarness, lobbyId: string, context: string): Promise<void> {
+        const response = await harness.createClient(loggedIn).spectateGameAsync(lobbyId);
+        expect(response.status).withContext(context)
+            .toBe(404);
+        expect(response.body).withContext(context)
+            .toEqual({ success: false, message: 'This game has ended' });
+    }
+
+    /** The games offered for spectating (`/api/ongoing-games`), by lobby id, and how many games it counts as under way. */
+    async function gamesInProgressAsync(harness: ServerTestHarness): Promise<{ listed: string[]; counted: number }> {
+        const response = await harness.api.get('/api/ongoing-games');
+        return {
+            listed: (response.body.ongoingGames as { id: string }[]).map((game) => game.id),
+            counted: response.body.numberOfOngoingGames,
+        };
     }
 
     serverIntegration(function (contextRef) {
@@ -124,14 +144,17 @@ describe('Spectator connections', function () {
             expect(spectator.gameState.winners).toEqual([owner.spectatorSeat.name]);
         });
 
-        it('admits a spectator between the games of a rematch, sending them the lobby and then the next game', async function () {
+        it('keeps a spectator watching between the games of a rematch, sending them the lobby and then the next game', async function () {
             const { harness } = contextRef;
             const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
+            const spectator = await registeredSpectatorAsync(harness, lobbyId);
+            await spectator.connectAsync({ spectator: true });
             await guest.concedeAsync();
             await owner.requestRematchAsync(RematchMode.Regular);
             await guest.rematchAsync();
-            const spectator = await registeredSpectatorAsync(harness, lobbyId);
 
+            // between games, a spectator is sent the lobby state when they connect
+            await spectator.disconnectTransportAsync();
             await spectator.connectAsync({ spectator: true });
             const lobbyIdBetweenGames = spectator.lobbyState?.id;
             const gameBetweenGames = spectator.gameState;
@@ -144,6 +167,104 @@ describe('Spectator connections', function () {
             expect(gameBetweenGames).toBeUndefined();
             expect(spectator.gameState).withContext('the next game reaches the spectator')
                 .toBeDefined();
+        });
+
+        describe('once its game has ended', function () {
+            it('refuses a new spectator, and leaves the game off the spectate list while still counting it', async function () {
+                const { harness } = contextRef;
+                const { guest, lobbyId } = await harness.startLiveGameAsync();
+                const whilePlayed = await gamesInProgressAsync(harness);
+
+                await guest.concedeAsync();
+
+                await expectNewSpectatorRefusedAsync(harness, lobbyId, 'after the end');
+                expect(whilePlayed).toEqual({ listed: [lobbyId], counted: 1 });
+                expect(await gamesInProgressAsync(harness)).toEqual({ listed: [], counted: 1 });
+            });
+
+            it('refuses a new spectator between the games of a rematch, and admits one once the next game starts', async function () {
+                const { harness } = contextRef;
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
+                await guest.concedeAsync();
+                await owner.requestRematchAsync(RematchMode.Regular);
+                await guest.rematchAsync();
+
+                await expectNewSpectatorRefusedAsync(harness, lobbyId, 'between games');
+                await owner.setReadyStatusAsync(true);
+                await guest.setReadyStatusAsync(true);
+                await owner.startGameAsync();
+
+                const spectator = await registeredSpectatorAsync(harness, lobbyId);
+                await spectator.connectAsync({ spectator: true });
+                expect(spectator.gameState).toBeDefined();
+                expect((await gamesInProgressAsync(harness)).listed).toEqual([lobbyId]);
+            });
+
+            it('refuses a new spectator after a game of a best-of-three, and between its games', async function () {
+                const { harness } = contextRef;
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync(loggedIn, loggedIn, { config: premierBestOfThree });
+                await guest.concedeAsync();
+
+                await expectNewSpectatorRefusedAsync(harness, lobbyId, 'after the first game');
+                await owner.proceedToNextBo3GameAsync();
+                await guest.proceedToNextBo3GameAsync();
+                await expectNewSpectatorRefusedAsync(harness, lobbyId, 'between games');
+            });
+
+            it('turns away a spectator who registered before the end but connects only after it, and forgets the registration', async function () {
+                const { harness } = contextRef;
+                const { guest, lobbyId } = await harness.startLiveGameAsync();
+                const spectator = await registeredSpectatorAsync(harness, lobbyId);
+                await guest.concedeAsync();
+
+                await spectator.connectAsync({ spectator: true });
+
+                expect(spectator.isConnected).toBeFalse();
+                expect(spectator.connectionErrors).toEqual(['This game has ended']);
+                expect(spectator.gameState).toBeUndefined();
+                expect(await spectator.hasNoPlaceAsync()).withContext('the registration is forgotten')
+                    .toBeTrue();
+            });
+
+            it('lets a spectator who was watching at the end back in inside the grace window', async function () {
+                const { harness } = contextRef;
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
+                const spectator = await registeredSpectatorAsync(harness, lobbyId);
+                await spectator.connectAsync({ spectator: true });
+                await guest.concedeAsync();
+
+                await spectator.disconnectTransportAsync();
+                await harness.clock.advanceAsync(10_000);
+                await spectator.connectAsync({ spectator: true });
+
+                expect(spectator.isConnected).toBeTrue();
+                expect(spectator.gameState.winners).toEqual([owner.spectatorSeat.name]);
+            });
+
+            it('opens the game to new spectators, and lists it, again once an undo takes it back into play', async function () {
+                const { harness } = contextRef;
+                // a Wampa's attack defeats a 30-HP base with 26 damage on it, an end an undo can go back past
+                const { lobbyId, player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                    player2: { base: { card: 'kestro-city', damage: 26 } },
+                }, { undoMode: UndoMode.Request });
+                await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
+                await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+                expect(player1.gameState.winners).toEqual([player1.username]);
+                await expectNewSpectatorRefusedAsync(harness, lobbyId, 'after the end');
+
+                // an undo past the end of the game needs the opponent's approval
+                await player1.quickUndoAsync();
+                await player2.clickButtonAsync('Allow');
+
+                expect(player1.gameState.winners).withContext('the game goes on')
+                    .toEqual([]);
+                expect((await gamesInProgressAsync(harness)).listed).toEqual([lobbyId]);
+                const spectator = await registeredSpectatorAsync(harness, lobbyId);
+                await spectator.connectAsync({ spectator: true });
+                expect(spectator.gameState).toBeDefined();
+            });
         });
 
         describe('the spectator count', function () {
@@ -248,13 +369,19 @@ describe('Spectator connections', function () {
             it('is pushed to the players in the lobby state between the games of a rematch', async function () {
                 const { harness } = contextRef;
                 const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
+                const spectator = await registeredSpectatorAsync(harness, lobbyId);
+                await spectator.connectAsync({ spectator: true });
                 await guest.concedeAsync();
                 await owner.requestRematchAsync(RematchMode.Regular);
                 await guest.rematchAsync();
-                const spectator = await registeredSpectatorAsync(harness, lobbyId);
+                await harness.clock.advanceAsync(Lobby.SpectatorSummaryPushIntervalMs);
 
+                await spectator.disconnectTransportAsync();
+                const countAfterDrop = owner.lobbyState.spectatorCount;
+                await harness.clock.advanceAsync(Lobby.SpectatorSummaryPushIntervalMs);
                 await spectator.connectAsync({ spectator: true });
 
+                expect(countAfterDrop).toBe(0);
                 expect(owner.lobbyState.spectatorCount).toBe(1);
                 expect(guest.lobbyState.spectatorCount).toBe(1);
             });

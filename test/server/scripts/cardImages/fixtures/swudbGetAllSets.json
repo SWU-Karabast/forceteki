@@ -1,0 +1,82 @@
+[
+    {
+        "expansionId": 61,
+        "expansionAbbreviation": "WAR",
+        "expansionName": "Galaxy at War",
+        "logoFilePath": "",
+        "expansionType": 1,
+        "releaseDate": "2027-10-01",
+        "prereleaseDate": "2027-10-01",
+        "cardCount": null,
+        "previewedCount": 0,
+        "formatLegality": 0,
+        "children": []
+    },
+    {
+        "expansionId": 39,
+        "expansionAbbreviation": "HMW",
+        "expansionName": "Homeworlds",
+        "logoFilePath": "/expansions/hmw_logo.png",
+        "expansionType": 1,
+        "releaseDate": "2026-10-09",
+        "prereleaseDate": "2026-10-09",
+        "cardCount": null,
+        "previewedCount": 272,
+        "formatLegality": 7,
+        "children": [
+            {
+                "expansionId": 53,
+                "expansionAbbreviation": "THMW",
+                "expansionName": "Homeworlds Tokens",
+                "logoFilePath": "",
+                "expansionType": 2,
+                "releaseDate": "2026-10-09",
+                "prereleaseDate": "2026-10-09",
+                "cardCount": 5,
+                "previewedCount": 10,
+                "formatLegality": 0,
+                "children": []
+            },
+            {
+                "expansionId": 55,
+                "expansionAbbreviation": "HMWP",
+                "expansionName": "Homeworlds Weekly Play",
+                "logoFilePath": "",
+                "expansionType": 3,
+                "releaseDate": "2026-10-09",
+                "prereleaseDate": "2026-10-09",
+                "cardCount": 20,
+                "previewedCount": 40,
+                "formatLegality": 0,
+                "children": []
+            }
+        ]
+    },
+    {
+        "expansionId": 51,
+        "expansionAbbreviation": "IC27",
+        "expansionName": "Icons 2027 Edition",
+        "logoFilePath": "/expansions/ic27_logo.png",
+        "expansionType": 4,
+        "releaseDate": "2026-11-20",
+        "prereleaseDate": "2026-11-20",
+        "cardCount": 194,
+        "previewedCount": 568,
+        "formatLegality": 7,
+        "children": [
+            {
+                "expansionId": 56,
+                "expansionAbbreviation": "G26",
+                "expansionName": "Gift Box 2026",
+                "logoFilePath": "",
+                "expansionType": 3,
+                "releaseDate": "2026-11-20",
+                "prereleaseDate": "2026-11-20",
+                "cardCount": 3,
+                "previewedCount": 3,
+                "formatLegality": 0,
+                "children": []
+            }
+        ]
+    }
+]

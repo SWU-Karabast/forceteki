@@ -34,3 +34,6 @@ docs/superpowers/
 # @swupgn/format build output
 swupgn/dist
 swupgn/build-test
+
+# The card image tool's local working folder (npm run card-images)
+card-images/

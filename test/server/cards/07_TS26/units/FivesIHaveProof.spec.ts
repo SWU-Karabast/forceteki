@@ -39,7 +39,7 @@ describe('Fives, I Have Proof!', function() {
 
                     expect(context.getChatLogs(2)).toEqual([
                         'player1 uses Fives to copy the "When Played" abilities of Patrolling V-Wing',
-                        'player1 uses Fives to draw a card',
+                        'player1 uses Fives\'s gained ability from Patrolling V-Wing to draw a card',
                     ]);
                 });
 
@@ -254,7 +254,7 @@ describe('Fives, I Have Proof!', function() {
                 expect(context.getChatLogs(3)).toEqual([
                     'player1 uses Fives to copy the "When Played" abilities of Patrolling V-Wing',
                     'player1 uses Tear This Ship Apart to move the top card of player2\'s deck to their resources',
-                    'player1 uses Fives to draw a card',
+                    'player1 uses Fives\'s gained ability from Patrolling V-Wing to draw a card',
                 ]);
                 expect(context.player1.handSize).toBe(1);
                 expect(context.player2).toBeActivePlayer();

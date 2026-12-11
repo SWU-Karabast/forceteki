@@ -98,23 +98,23 @@ export abstract class ViewFromCard {
         return card.printedCost;
     }
 
-    public hasSomeTrait(traits: Trait | Trait[] | Set<Trait>): boolean {
+    public hasSomeTrait(traits: Trait | readonly Trait[] | ReadonlySet<Trait>): boolean {
         return this.card.hasSomeTrait(traits);
     }
 
-    public hasEveryTrait(traits: Trait[] | Set<Trait>): boolean {
+    public hasEveryTrait(traits: readonly Trait[] | ReadonlySet<Trait>): boolean {
         return this.card.hasEveryTrait(traits);
     }
 
-    public hasSomeAspect(aspects: Aspect | Aspect[] | Set<Aspect>): boolean {
+    public hasSomeAspect(aspects: Aspect | readonly Aspect[] | ReadonlySet<Aspect>): boolean {
         return this.card.hasSomeAspect(aspects);
     }
 
-    public hasEveryAspect(aspects: Aspect[] | Set<Aspect>): boolean {
+    public hasEveryAspect(aspects: readonly Aspect[] | ReadonlySet<Aspect>): boolean {
         return this.card.hasEveryAspect(aspects);
     }
 
-    public hasSomeKeyword(keywords: KeywordName | KeywordName[] | Set<KeywordName>): boolean {
+    public hasSomeKeyword(keywords: KeywordName | readonly KeywordName[] | ReadonlySet<KeywordName>): boolean {
         return this.card.hasSomeKeyword(keywords);
     }
 

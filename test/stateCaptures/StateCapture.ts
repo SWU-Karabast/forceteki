@@ -16,7 +16,7 @@ import { GameCommand } from '../../server/gamenode/SocketCommands';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { CaptureRun } from './CaptureRun';
-import type { ISpectatedGame } from '../../server/gamenode/SpectatorView';
+import type { ISpectatedGame, ISpectatorGameState } from '../../server/gamenode/SpectatorView';
 import { SpectatorView } from '../../server/gamenode/SpectatorView';
 
 /** The participants a state can be captured for, and the id each is read with. */
@@ -43,7 +43,7 @@ type GameMessage = [RecordedCommand, ...unknown[]];
 type CapturedGame = ISpectatedGame & { getState: (participantId: string) => Record<string, any> } & Record<RecordedCommand, (playerId: string, ...args: unknown[]) => unknown>;
 
 /** The state `participant` is sent: a spectator's goes through `SpectatorView`, as the Lobby sends it. */
-const stateFor = (game: CapturedGame, participant: Participant) => {
+const stateFor = (game: CapturedGame, participant: Participant): Record<string, any> | ISpectatorGameState => {
     const state = game.getState(Participants[participant]);
     return participant === 'spectator' ? SpectatorView.of(game).gameState(state) : state;
 };

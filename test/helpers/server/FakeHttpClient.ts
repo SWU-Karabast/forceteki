@@ -13,12 +13,29 @@ export interface IFakeHttpRequest {
 /** A canned response to return for a request. Defaults to a successful, empty JSON body. */
 export interface IFakeHttpResponse {
     status?: number;
+
+    /** A body to send as JSON, with a JSON content type. */
     body?: unknown;
+
+    /** A body to send exactly as given, such as image bytes or an HTML error page. Takes the place of {@link body}. */
+    rawBody?: Uint8Array | string;
+
+    /** Response headers, such as `ETag` or `Last-Modified`. */
+    headers?: Record<string, string>;
+
+    /** Fail the request the way `fetch` does when the network fails, instead of answering. */
+    networkError?: boolean;
+
+    /** Never answer: the request fails only when its abort signal fires, as when a caller's timeout runs out. */
+    hang?: boolean;
 }
+
+/** Statuses whose responses can't have a body; the `Response` constructor throws if given one. */
+const nullBodyStatuses = new Set([101, 103, 204, 205, 304]);
 
 /**
  * A controllable, in-process stand-in for {@link IHttpClient}, the network boundary `SwuStatsHandler`
- * / `SwuBaseHandler` call through instead of the global `fetch`. No request ever reaches the real
+ * / `SwuBaseHandler` and the card-image tool's swudb and FFG clients call through instead of the global `fetch`. No request ever reaches the real
  * network: every call is recorded in {@link requests} for a test to assert on, and answered with a
  * configurable canned response built from the real global `Response` class, so handler code reading
  * `.ok` / `.status` / `.json()` / `.text()` gets genuinely spec-compliant behaviour rather than a
@@ -71,7 +88,16 @@ export class FakeHttpClient implements IHttpClient {
             body: normalizeBody(init?.body),
         });
 
-        return Promise.resolve(buildResponse(this.takeResponseFor(url) ?? this.defaultResponse));
+        const response = this.takeResponseFor(url) ?? this.defaultResponse;
+        if (response.networkError) {
+            return Promise.reject(new TypeError('fetch failed'));
+        }
+
+        if (response.hang) {
+            return waitForAbort(init?.signal);
+        }
+
+        return Promise.resolve(buildResponse(response));
     }
 
     private takeResponseFor(url: string): IFakeHttpResponse | undefined {
@@ -112,10 +138,31 @@ function normalizeBody(body: RequestInit['body']): string | undefined {
 }
 
 function buildResponse(response: IFakeHttpResponse): Response {
-    const body = response.body === undefined ? '' : JSON.stringify(response.body);
+    const status = response.status ?? 200;
+    const isRaw = response.rawBody !== undefined;
+    let body: Uint8Array | string | null = isRaw ? response.rawBody : (response.body === undefined ? '' : JSON.stringify(response.body));
+    if (nullBodyStatuses.has(status)) {
+        body = null;
+    }
 
     return new Response(body, {
-        status: response.status ?? 200,
-        headers: { 'Content-Type': 'application/json' },
+        status,
+        headers: { ...(isRaw ? {} : { 'Content-Type': 'application/json' }), ...response.headers },
+    });
+}
+
+/** A request that never answers, rejecting with the signal's reason once it aborts, as `fetch` does. */
+function waitForAbort(signal: AbortSignal | null | undefined): Promise<Response> {
+    return new Promise((_resolve, reject) => {
+        if (!signal) {
+            return;
+        }
+
+        if (signal.aborted) {
+            reject(signal.reason);
+            return;
+        }
+
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
     });
 }

@@ -1,0 +1,114 @@
+/**
+ * The members of `Card` that card code reads and the card state views expose, and how each one maps onto
+ * a view. Everything else on `Card` (engine machinery, identity counters, mutators) is left as it is.
+ */
+
+export enum ViewKind {
+
+    /** `cardStates.getLastKnownProperties(card)`: the default for every read (D-37). */
+    LastKnown = 'lastKnown',
+
+    /** `cardStates.getCurrentProperties(card)`: presence, and a selector's candidate (D-37, D-38). */
+    Current = 'current'
+}
+
+export interface ICardMember {
+
+    /** The member's name on the views. Differs from the `Card` name only for the renamed accessors. */
+    readonly viewName: string;
+
+    /** Whether card code calls it. A renamed accessor is called on `Card` and read on the view. */
+    readonly calledOnCard: boolean;
+    readonly calledOnView: boolean;
+
+    /** Only the current view has it: where the card is now, or whether it is in play, attached or in an attack. */
+    readonly presence?: boolean;
+}
+
+const characteristic = (name: string): ICardMember => ({ viewName: name, calledOnCard: false, calledOnView: false });
+const check = (name: string): ICardMember => ({ viewName: name, calledOnCard: true, calledOnView: true });
+const renamed = (viewName: string): ICardMember => ({ viewName, calledOnCard: true, calledOnView: false });
+
+/** Keyed by the member's name on `Card`. */
+export const cardMembers: ReadonlyMap<string, ICardMember> = new Map<string, ICardMember>([
+    // characteristics every card has
+    ['title', characteristic('title')],
+    ['subtitle', characteristic('subtitle')],
+    ['type', characteristic('type')],
+    ['getType', renamed('type')],
+    ['controller', characteristic('controller')],
+    ['owner', characteristic('owner')],
+    ['traits', characteristic('traits')],
+    ['aspects', characteristic('aspects')],
+    ['keywords', characteristic('keywords')],
+    ['unique', characteristic('unique')],
+    ['cost', characteristic('cost')],
+    ['printedCost', characteristic('printedCost')],
+    ['hasCost', check('hasCost')],
+    ['hasSomeTrait', check('hasSomeTrait')],
+    ['hasEveryTrait', check('hasEveryTrait')],
+    ['hasSomeAspect', check('hasSomeAspect')],
+    ['hasEveryAspect', check('hasEveryAspect')],
+    ['hasSomeKeyword', check('hasSomeKeyword')],
+    ['getNumericKeywordTotal', check('getNumericKeywordTotal')],
+
+    // kind checks
+    ...['isUnit', 'isUpgrade', 'isBase', 'canBeExhausted', 'canBeDamaged', 'canBeInPlay', 'isEvent', 'isLeader',
+        'isLeaderUnit', 'isNonLeaderUnit', 'isToken', 'isTokenUnit', 'isTokenUpgrade', 'isShield', 'isExperience',
+        'isAdvantage', 'isWeakness', 'isCreditToken', 'isForceToken'].map((name) => [name, check(name)] as [string, ICardMember]),
+
+    // a card that can be exhausted or damaged, a base, a unit, an upgrade
+    ['exhausted', characteristic('exhausted')],
+    ['damage', characteristic('damage')],
+    ['remainingHp', characteristic('remainingHp')],
+    ['getHp', renamed('hp')],
+    ['isUpgraded', check('isUpgraded')],
+    ['getPrintedPower', renamed('printedPower')],
+    ['getPrintedHp', renamed('printedHp')],
+    ['defaultArena', characteristic('defaultArena')],
+    ['getPower', renamed('power')],
+    ['hasShield', check('hasShield')],
+    ['hasExperience', check('hasExperience')],
+    ['hasWeakness', check('hasWeakness')],
+    ['printedUpgradePower', characteristic('printedUpgradePower')],
+    ['printedUpgradeHp', characteristic('printedUpgradeHp')],
+
+    // presence: the current view only
+    ['zoneName', { ...characteristic('zoneName'), presence: true }],
+    ['zone', { ...characteristic('zone'), presence: true }],
+    ['isInPlay', { ...check('isInPlay'), presence: true }],
+    ['isAttached', { ...check('isAttached'), presence: true }],
+    ['isResource', { ...check('isResource'), presence: true }],
+    ['isAttacking', { ...check('isAttacking'), presence: true }],
+    ['isDefending', { ...check('isDefending'), presence: true }],
+    ['activeAttack', { ...characteristic('activeAttack'), presence: true }],
+]);
+
+/**
+ * Members whose values are cards. On the views they are references (`ICardReference`), which game systems do not
+ * accept and which never equal a card. So the codemod reads one through the view only when its value is only read in
+ * turn, through the getter; one that is used as a card stays on the live card (plan, step 3.2, F7).
+ */
+export const cardValuedMembers: ReadonlySet<string> = new Set(['upgrades', 'capturedUnits', 'parentCard', 'parentUnit']);
+
+/** The card-valued members that are arrays of cards. */
+export const cardArrayMembers: ReadonlySet<string> = new Set(['upgrades', 'capturedUnits']);
+
+/**
+ * Checks on `Card` that narrow its type (each is a type guard there), so a guard written with one can be what a later
+ * live access relies on, and be kept on the live card for it.
+ */
+export const narrowingChecks: ReadonlySet<string> = new Set(['isUnit', 'isUpgrade', 'isBase', 'isEvent', 'isLeader', 'isLeaderUnit',
+    'isNonLeaderUnit', 'isToken', 'isTokenUnit', 'isTokenUpgrade', 'isShield', 'isExperience', 'isAdvantage', 'isWeakness',
+    'isCreditToken', 'isForceToken', 'canBeExhausted', 'canBeDamaged', 'canBeInPlay', 'hasCost', 'isInPlay', 'isAttached']);
+
+/** Members that only a card in play has, on both views. Reading one needs the view's in-play guard. */
+export const inPlayMembers: ReadonlySet<string> = new Set([
+    'power', 'hp', 'damage', 'remainingHp', 'exhausted', 'isUpgraded', 'hasShield', 'hasExperience', 'hasWeakness'
+]);
+
+/** The eight kinds of selector callback (D-38): each one's first parameter is a candidate found in a zone. */
+export const selectorCallbacks: ReadonlySet<string> = new Set([
+    'cardCondition', 'matchTarget', 'attackerCondition', 'multiSelectCardCondition', 'attachTargetCondition',
+    'targetCondition', 'shouldCardHaveDamageModification', 'multiSelectCondition'
+]);

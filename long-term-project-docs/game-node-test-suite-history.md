@@ -1024,6 +1024,32 @@ the lobbies can be created and the queue matches. Outside one, each route lets t
 check refuses the deck. Removing the entries fails those three specs. The other options considered were listing it only
 while a Limited set is in preview, or changing the server each preview season.
 
+### Game timers follow-up — the timed scripted game (2026-12-02)
+
+On branch `ammayberry1/timer-tests-gamestate`, split out of the undo area's step b (branch
+`ammayberry1/gameserver-undo-tests`) so that it could merge first. The undo area needs boards that a game played from its
+setup cannot reach, and two of the game-timer area's rows had been waived for want of the same thing.
+
+- *The seam.* `GameServer.startScriptedGameAsync` (protected) is `start-test-game`'s set-up split out of the route, which
+  now calls it with the file and the development accounts. It takes the two players' users and `IScriptedGameOptions`
+  (`Lobby.ts`): `undoMode` (free by default, as before) and `actionTimers` (off by default, as before). With timers on,
+  `Lobby.startTestGameAsync` hands the engine harness's `GameStateBuilder` and `GameFlowWrapper` the lobby's scheduler
+  and a push of the lobby's game state, as a live game is configured, rather than the scheduler that never fires and the
+  push that does nothing. The push waits until the lobby holds the game, since the board is set up before then.
+- *The harness.* `harness.startScriptedGameAsync(setup, options)` seats two new anonymous clients, making their users
+  the way the server makes a socket's (`createAnonymousUserFromQuery`), connects both, and returns them as `player1` and
+  `player2`. `TestClient.cardNamed(name, owner)` finds a card in hand, in an arena, or as a base or leader, to click.
+- *Rows covered.* T10: `CostPaymentRecovery`'s board, where defeating The Starhawk halfway through paying for The Marauder
+  leaves its cost unpayable; the undo the game offers gives back none of the 5 s of turn time already used. T11's last part: a Wampa's
+  attack on a base with 26 damage wins, an undo request allowed by the opponent takes the game back, and the active
+  player's timer runs again. Each was checked against a deliberate break: no pause around the recovery's rollback (the
+  turn time comes back), and `UiPrompt`'s guard reading `finishedAt`, a plain field the rollback does not clear, instead
+  of `isEnded`, which is derived from the game's state (the timers stay off).
+- The scripted game's own spec checks that it is untimed by default, and that with timers its first action starts a
+  fresh turn and the turn time running out pushes the state with no command sent.
+- The plan's fragility register lists the seam, with the timer configuration it mirrors and the card interactions the
+  two specs rely on. 1308 → 1311 non-game specs.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)

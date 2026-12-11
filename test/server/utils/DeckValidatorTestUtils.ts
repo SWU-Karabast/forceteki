@@ -1,6 +1,6 @@
 import type { IDecklistInternal, IInternalCardEntry } from '../../../server/utils/deck/DeckInterfaces';
 import { UnitTestCardDataGetter } from '../../../server/utils/cardData/UnitTestCardDataGetter';
-import type { IFormatRules, ISetCatalog } from '../../../server/utils/deck/SwuSetData';
+import type { IFormatRules, ISetCatalog, ISwuSet } from '../../../server/utils/deck/SwuSetData';
 import { formatRules, isReleased, nonRotatingSets, ReleaseStage, rotationBlocks, SwuSetId } from '../../../server/utils/deck/SwuSetData';
 import { setCodeToString } from '../../../server/Util';
 import { DeckValidator } from '../../../server/utils/deck/DeckValidator';
@@ -255,20 +255,30 @@ function buildTestFormatRules(): Map<SwuGameFormat, IFormatRules> {
 }
 
 /**
+ * A real set in preview, demoted to `Future` so that TPRV is the only `Next` set whatever the real calendar says (Limited's
+ * NextSet pool is the first `Next` mainline set, so a real one would shadow TPRV).
+ */
+function withoutRealNextSet<T extends ISwuSet>(set: T): T {
+    return set.releaseStage === ReleaseStage.Next ? { ...set, releaseStage: ReleaseStage.Future } : { ...set };
+}
+
+/**
  * The default set catalog with the synthetic sets appended to the latest block (TPRV as `Next`, TFUT as
- * `Future`) and a synthetic Eternal suspension. Under {@link CardPool.Current} TPRV/TFUT are excluded, so
- * current-pool legality is unchanged; under {@link CardPool.NextSet} TPRV becomes legal (TFUT never does).
+ * `Future`), any real `Next` set demoted to `Future`, and a synthetic Eternal suspension. Under
+ * {@link CardPool.Current} TPRV/TFUT are excluded, so current-pool legality is unchanged; under
+ * {@link CardPool.NextSet} TPRV becomes legal (TFUT never does).
  */
 export const TEST_SET_CATALOG: ISetCatalog = {
     rotationBlocks: rotationBlocks.map((block, i) => {
+        const sets = block.sets.map(withoutRealNextSet);
         return i === rotationBlocks.length - 1
-            ? { ...block, sets: [...block.sets,
-                { id: TEST_PREVIEW_SET_ID as SwuSetId, releaseStage: ReleaseStage.Next, mainline: true },
-                { id: TEST_FUTURE_SET_ID as SwuSetId, releaseStage: ReleaseStage.Future, mainline: false },
+            ? { ...block, sets: [...sets,
+                { id: TEST_PREVIEW_SET_ID as SwuSetId, releaseStage: ReleaseStage.Next, mainline: true, cardCount: 101 },
+                { id: TEST_FUTURE_SET_ID as SwuSetId, releaseStage: ReleaseStage.Future, mainline: false, cardCount: 3 },
             ] }
-            : { ...block, sets: [...block.sets] };
+            : { ...block, sets };
     }),
-    nonRotatingSets,
+    nonRotatingSets: nonRotatingSets.map(withoutRealNextSet),
     formatRules: buildTestFormatRules(),
 };
 

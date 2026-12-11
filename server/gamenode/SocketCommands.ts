@@ -67,6 +67,9 @@ export enum CommandRejectionReason {
 
     /** A command for a game, sent while the lobby has none. */
     NoGame = 'noGame',
+
+    /** The sender has sent the command too often lately; it is answered again once enough time has passed. */
+    RateLimited = 'rateLimited',
 }
 
 /** What the {@link commandRejectedEvent} carries: the command as sent (cut to 64 characters) and why it was refused. */

@@ -213,7 +213,27 @@ describe('Feature flags', function () {
                     enabled: false,
                     roles: [],
                     userIds: [],
+                    users: [],
                 }]);
+            });
+
+            it('name the users a flag is on for, so the panel needs no lookups', async function () {
+                const { harness } = contextRef;
+                const admin = harness.createAccountClient(roles.accounts.admin);
+                const deletedAccountId = 'b0b2f6a4-0000-4000-8000-000000000000';
+                const expectedUsers = [
+                    { id: roles.accounts.nobody.id, username: roles.accounts.nobody.username },
+                    { id: deletedAccountId, username: null },
+                ];
+
+                const change = await admin.requestAsync('post', `/api/mod/feature-flags/${FeatureFlag.FauxSunsAccess}`, {
+                    userIds: [roles.accounts.nobody.id, deletedAccountId]
+                });
+                const list = await admin.requestAsync('get', '/api/mod/feature-flags');
+
+                expect(change.status).toBe(200);
+                expect(change.body.flag.users).toEqual(expectedUsers);
+                expect(list.body.flags[0].users).toEqual(expectedUsers);
             });
 
             it('record who changed a flag and keep the fields a change leaves out', async function () {

@@ -21,6 +21,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 3
+  # A local S3 for the card image tool (npm run card-images -- ... --endpoint http://localhost:9090)
+  # and its store specs (npm run test-card-images-s3). Objects last only as long as the container.
+  s3mock:
+    image: adobe/s3mock:5.2.3
+    container_name: karabast-s3mock
+    ports:
+      - "9090:9090"
+    environment:
+      - COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS=karabast-customization,karabast-data-local
+    networks:
+      - karabast-network
 networks:
   karabast-network:
     driver: bridge

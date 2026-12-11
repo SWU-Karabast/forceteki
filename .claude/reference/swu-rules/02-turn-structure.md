@@ -1,6 +1,8 @@
 # 5. Game Structure
 
-> Source: Star Wars Unlimited Comprehensive Rules v7.0 (3/6/26)
+> Source: Star Wars Unlimited Comprehensive Rules v9.0 (10/9/26)
+>
+> Multiplayer setup, turn order and elimination: see 09-special-rules.md, Sections 11–12.
 
 ---
 

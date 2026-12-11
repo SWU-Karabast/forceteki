@@ -1,6 +1,6 @@
 # Costs and Resources
 
-> Source: Star Wars Unlimited Comprehensive Rules v7.0 (3/6/26)
+> Source: Star Wars Unlimited Comprehensive Rules v9.0 (10/9/26)
 > See also: 01-overview.md sections 1.7 and 1.8 for base rules; 04-combat.md section 6.2 for "Play a Card" action steps.
 
 ---
@@ -9,7 +9,7 @@
 
 - A resource is a game object (not a card type) used to pay costs. A card becomes a resource when placed in a player's resource zone.
 - Resources are placed facedown and remain facedown. A player may view their own at any time.
-- The number of ready/exhausted resources is public; their identity is hidden from the opponent.
+- The number of ready/exhausted resources is public; their identity is hidden from the opponent. A player may rearrange their resources (announcing it first) until specific resources are chosen.
 - To pay a resource cost: exhaust ready resources equal to the cost. An exhausted resource cannot pay a cost.
 - Players may resource one card from their hand during each regroup phase.
 - When resourced, a card is facedown and exhausted. Its printed attributes are inactive while it's a resource (exception: Smuggle is active while a card is facedown as a resource).
@@ -30,29 +30,32 @@
 
 ## Aspect Penalty (8.1)
 
-- If a player plays a card with aspect icons not provided by their leader and/or base, they pay +2 resources per unmatched icon.
+- If a player plays a card with aspect icons not provided by their leader and/or base, they pay +2 resources per unmatched icon. If they can't pay this along with other costs, they can't play the card.
 - Each leader/base icon provides only 1 icon of that type. To avoid a penalty on a card with 2 of the same icon, the deck's leader and base must together provide 2 of that type.
 - "For free" bypasses the aspect penalty entirely.
-- Ignoring the aspect penalty (via abilities like Hera Syndulla) does not remove the icons from the card — other abilities that depend on aspects still apply.
+- Ignoring the aspect penalty (via abilities like Hera Syndulla, Spectre Two) does not remove the icons from the card — other abilities that depend on aspects still apply (8.10.2).
 
 ---
 
-## Modifiers (8.16)
+## Modifiers (8.15)
 
-- A "modifier" changes a printed value on a card through an ability or an attached upgrade, creating a "modified value."
-- When calculating a modified value: start with printed value, apply increases first, then decreases.
-- Modifiers are cumulative. When a new modifier is applied, recalculate immediately.
-- A value cannot be modified below 0 — treat as 0. Subsequent modifiers still account for earlier ones even while the value is at 0.
-- **Modifying Cost** (8.16.5):
-  - Cost modifiers only apply while the card is being played.
-  - If an ability checks a card's "cost," it checks the printed cost only.
+- A "modifier" changes a printed value on a card through an ability or an attached upgrade, creating a "modified value." Modified values are open information.
+- When calculating a modified value: apply additive modifiers, then subtractive modifiers, then multiplicative modifiers.
+- Modifiers are cumulative. When a new modifier is applied, recalculate immediately from the printed value and all active modifiers.
+- A value cannot be modified below 0 — treat as 0. Subsequent modifiers still account for earlier ones even while the value is at 0. *(Cantina Braggart at 0 power with −2/−2 then Raid 2 still attacks with 0.)*
+- **Modifying Cost** (8.15.5):
+  - Cost modifiers apply when paying for the card; if the modified cost can't be paid, the card can't be played.
+  - Cost modifiers only apply while the card is being played; otherwise its cost is its printed value.
+  - The aspect penalty is a special cost modifier.
   - "For free" bypasses all resource costs including aspect penalties.
-- **Modifying Power** (8.16.6):
+  - If an ability checks a card's "cost," it checks the printed cost only. *(Chewbacca, Walking Carpet can play Death Trooper with an aspect penalty: printed cost 3.)*
+- **Modifying Power** (8.15.6):
   - Modifiers only apply while the card is in play. When a card leaves play, it loses modifiers. For "When Defeated" abilities, use the last known power value.
   - Each attached upgrade cumulatively modifies power.
-- **Modifying HP** (8.16.7):
-  - When determining remaining HP: subtract damage from modified HP.
+- **Modifying HP** (8.15.7):
+  - When determining remaining HP: subtract damage from modified HP; at 0 or less the card is defeated.
   - Modifiers only apply while the card is in play.
+  - Each attached upgrade cumulatively modifies HP.
   - If removal of an upgrade or expiration of an effect causes remaining HP to reach 0 or less, immediately defeat that unit.
 
 ---
@@ -76,7 +79,7 @@ See 05-keywords.md for the full definition. In brief:
 ## Smuggle [Y] (Quick Reference)
 
 See 05-keywords.md for the full definition. In brief:
-- Lets a player play the card from their resource zone by paying cost Y instead of its printed cost.
+- Lets a player play the card from their resource zone by paying cost Y (plus any aspect penalty) instead of its printed cost.
 - The card is replaced in the resource zone by the top card of the deck (both enter play simultaneously).
 - Active while the card is facedown as a resource.
 - Can exhaust itself to help pay its own Smuggle cost.

@@ -1,6 +1,8 @@
 # IMPORTANT NOTE: DEPRECATED
 All content is being migrated to the [wiki](https://github.com/SWU-Karabast/forceteki/wiki), please use that in the future.
 
+**Reading a card has changed.** The examples below read cards directly (`card.title`, `context.source.getPower()`). Card code now reads them through the card state getter, the setup methods' third parameter: `setupCardAbilities(registrar, AbilityHelper, cardStates)`, then `cardStates.getLastKnownProperties(card).title`, or `cardStates.getCurrentProperties(card)` for where a card is and for a selector's candidate. Each case, before and after, is in [the LKI migration guide](../long-term-project-docs/lki-migration-guide.md).
+
 # Implementing Cards
 
 To implement a card, follow these steps:

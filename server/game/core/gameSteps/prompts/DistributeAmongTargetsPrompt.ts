@@ -27,8 +27,14 @@ export class DistributeAmongTargetsPrompt extends UiPrompt {
 
         Contract.assertNonNegative(properties.amount);
 
+        // a gained ability is named after the card it came from too, since the same unit can gain several similar
+        // abilities (e.g. Vernestra Rwoh copying both Kimogila Heavy Fighter and Guerilla Soldier)
+        const sourceDescription = properties.gainAbilitySource && properties.gainAbilitySource !== properties.source
+            ? `${properties.source.title}'s gained ability from ${properties.gainAbilitySource.title}`
+            : null;
+
         if (!properties.waitingPromptTitle) {
-            properties.waitingPromptTitle = 'Waiting for opponent to choose targets for ' + properties.source.title;
+            properties.waitingPromptTitle = 'Waiting for opponent to choose targets for ' + (sourceDescription ?? properties.source.title);
         }
 
         switch (this.properties.type) {
@@ -56,6 +62,10 @@ export class DistributeAmongTargetsPrompt extends UiPrompt {
                 : `Distribute ${this.properties.amount} ${this.distributeType} to 1 target`;
         } else {
             menuTitle = `Distribute ${this.properties.amount} ${this.distributeType} among targets`;
+        }
+
+        if (sourceDescription) {
+            menuTitle += ` for ${sourceDescription}`;
         }
 
         const promptData: IDistributeAmongTargetsPromptData = {

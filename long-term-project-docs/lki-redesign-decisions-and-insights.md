@@ -43,9 +43,12 @@ was written before the code existed, so where a decision was later dropped or ch
 |---|---|
 | [#2931](https://github.com/SWU-Karabast/forceteki/pull/2931), commit [`49405da2d`](https://github.com/SWU-Karabast/forceteki/commit/49405da2d2bbcef67a4180e4f8ed081cbd33e4cd), 2026-10-12, "LKI Refactor - Part 1" | Phases 0 and 1: the baselines, the `server/game/core/lki/` module (registry, `CardRef`, live and recorded properties, the getter), the record lifecycle, `Card.identityId`, the third setup parameter, seven migrated cards, and these three documents. |
 | [#3030](https://github.com/SWU-Karabast/forceteki/pull/3030), commit [`19421b9f3`](https://github.com/SWU-Karabast/forceteki/commit/19421b9f3fb6f8dc6250ea814d63fb57c5367b84), 2026-10-26, "LKI refactor pt 2" | Step 3.0, the opt-in flag (`Card.usesLkiRegistry`, `ICardStateInternal.forCard`, `LiveOnlyCardStateGetter`) with its five specs; a Commandeer spec and a pending Maul spec; and a correction pass over all three documents (D-34, D-35, SC-21, register §I). It also reordered the plan to 0 → 1 → 3 → 2 → 4. |
+| [#3187](https://github.com/SWU-Karabast/forceteki/pull/3187), commit `b78ac4694`, 2026-12-01, "LKI refactor pt 3 - new data structures" | Step 3.1: the two views (D-37) over the full properties surface (D-36), one class per view and backing, the records built through the last-known view, no tombstones (D-39), the first record winning within an action, the `forceteki/no-lki-engine-access` lint rule, the behavior-delta audit (`npm run lki-audit`), and decisions D-36 to D-39. |
 
-Nothing else for this work has landed. Step 3.1 is built on the branch and not merged yet. Phase 2, phase
-4 and steps 3.2–3.4 are planned, not built.
+Nothing else for this work has landed. Steps 3.2–3.4 are in progress on `ammayberry1/lki-card-migration`,
+which carries the tooling and changes no card: the codemod, the selector lint rule (on for no set yet), the
+audit's adaptation, the authoring guidance and the [migration guide](./lki-migration-guide.md). The sweep
+follows in later PRs, two card sets at a time (step 3.2). Phase 2 and phase 4 are planned, not built.
 
 ### Where the plan stands
 
@@ -54,8 +57,8 @@ Nothing else for this work has landed. Step 3.1 is built on the branch and not m
 | 0 — baselines and gates | ✅ done ([#2931](https://github.com/SWU-Karabast/forceteki/pull/2931)) |
 | 1 — core components, seven migrated cards | ✅ done ([#2931](https://github.com/SWU-Karabast/forceteki/pull/2931)) |
 | 3.0 — the opt-in flag | ✅ done ([#3030](https://github.com/SWU-Karabast/forceteki/pull/3030)) |
-| 3.1 — widen the properties surface, and build D-37 to D-39 | ✅ built on 2026-11-16, on the branch, not merged. The two views cover every member card code reads, apart from engine machinery. Reviewed on 2026-11-17: fixes made, three findings open (register §B.3). D-37 revised and rebuilt on 2026-11-18: two views, one moment each. Reviewed twice more on 2026-11-19, with fixes made (step 3.1) |
-| 3.2–3.4 — the codemod, its verification, authoring guidance | Not started |
+| 3.1 — widen the properties surface, and build D-37 to D-39 | ✅ done ([#3187](https://github.com/SWU-Karabast/forceteki/pull/3187)). The two views cover every member card code reads, apart from engine machinery. Reviewed on 2026-11-17 (three findings open, register §B.3), revised on 2026-11-18 (two views, one moment each), and reviewed twice more on 2026-11-19 |
+| 3.2–3.4 — the codemod, its verification, authoring guidance | In progress. D-38 decided on 2026-12-03. The tooling lands in one PR (the codemod, its lint rule, the audit's adaptation, the guidance), then the sweep goes two card sets per PR (decided 2026-12-03) |
 | 2 — event plumbing | Not started; runs after phase 3 |
 | 4 — grow the opted-in set | Not started |
 
@@ -63,8 +66,8 @@ Nothing else for this work has landed. Step 3.1 is built on the branch and not m
 
 | Decision | Tracked in | State |
 |---|---|---|
-| How a selector receives its candidate: (a) the engine passes the callback a current view, (b) a `getCurrentProperties` call in card code, or (c) a rule by when a reference was bound | D-38, [step 3.1](#31--widen-the-properties-surface), register §G.2 | **Open.** Recommended: (a). (c) was measured: 26 answers change in the suite, none for the better. A maintainer decides before step 3.2 |
-| Reading a card in the zone it went to, in the action it left play (F1 to F3 from the review) | register §B.3, [step 3.1](#31--widen-the-properties-surface) | **Open.** Each has a pending spec and a proposed fix; F2's belongs in the codemod |
+| Reading a card in the zone it went to, in the action it left play (F1 and F3 from the review) | register §B.3, [step 3.1](#31--widen-the-properties-surface) | **Open.** Each has a pending spec and a proposed fix. F2 is settled with D-38 (2026-12-03): card code's own zone filters follow the selector rule |
+| The candidate reads the selector lint rule would still flag after the codemod: kind checks kept on the live card to narrow it for a card-valued member or for passing it on, three reads the codemod cannot rewrite, and reads in the files it skips (delayed effects and the opted-in cards) | [step 3.2](#32--the-codemod), `scripts/lki-codemod/README.md` | **Decided** (2026-12-03). The rule allows a kept kind check structurally (a check on a candidate that the same function also uses as a card), and the codemod writes a temporary-migration note above each one (30, 25 of them on candidates); both go in phase 4 when selector parameters become references. Every other read the rule flags is fixed by hand in its set's sweep PR: 30 reads in 15 files on the dry run of 2026-12-03, 21 in 10 delayed-effect files, 6 in 3 opted-in cards, and 3 the codemod cannot rewrite (Dryden Vos, Bo-Katan Kryze). The codemod also notes each delayed-effect file as temporary |
 | Fix for Maul, Master of the Shadow Collective's wrong-copy bug (DJ - Blatant Thief shares the cause and is unverified) | register §B.1 | Deferred by decision on 2026-10-23: "We'll do the fix later." The bug predates the LKI work. A candidate fix is identified and not applied |
 | Real identity counters for event cards, bases and tokens | D-8, phase 4 | Deferred to phase 4 |
 | An event-level identity check | D-34, SC-21 | Not built. Only if wanted, and in shadow mode first |
@@ -75,6 +78,20 @@ Nothing else for this work has landed. Step 3.1 is built on the branch and not m
 These are the conventions the work so far followed. Keep to them so that the evidence stays comparable.
 
 - **Engine changes are behavior-preserving; card changes are where behavior moves** (§7).
+- **A card has the same type wherever card code meets it** (maintainer decision, 2026-12-03). Do not
+  design an API in which a card is one type in one place and another type somewhere else in the same
+  card's code, for example a selector's candidate handed over as a view while `context.source` is a
+  `Card`, so that which moment a read answers about shows only in the type. TypeScript types are opaque,
+  even to experienced developers with a good IDE, and most card developers are junior, so such a
+  distinction trips people up even when it is documented. A proposal of that kind may still be
+  recorded, but it must say that it falls into this category, and it ranks well below the alternatives.
+  The structural tools to use instead are an explicit, named call that the author writes, enforced by
+  the engine or by a lint rule. (`event.cardRef` beside `event.card` is accepted as transitional,
+  because the migration removes `event.card`.)
+- **An exemption made during the migration says that it is temporary** (maintainer decision,
+  2026-12-03). Wherever the migration leaves something on the old pattern on purpose, such as a lint
+  rule's allowance, an `eslint-disable` comment or a read kept on the live card, a comment there says
+  that it is temporary, what will change it, and points to the migration guide (step 3.4).
 - **Every new test is mutation-verified.** Break the production line the test covers, confirm the test
   fails for the expected reason, and restore the line. Several phase-1 tests passed under their first
   mutation, which showed they were not testing what they claimed.
@@ -288,9 +305,9 @@ before this work.
 > - `event.card` holding a `CardRef` (phase 4, D-28).
 >
 > The registry, `CardRef`, both views and their backings, the getter, the opt-in flag and the record
-> lifecycle are built. Step 3.1 (2026-11-16, revised 2026-11-18, not merged) built the full properties
-> surface (D-36) and the defaults of D-37 to D-39. One part of D-38 is open: how a selector receives its
-> candidate. See [Decided but not built](#decided-but-not-built).
+> lifecycle are built. Step 3.1 (#3187, merged 2026-12-01) built the full properties surface (D-36) and
+> the defaults of D-37 to D-39. How a selector reads its candidate was decided on 2026-12-03 and is built
+> by the codemod (step 3.2). See [Decided but not built](#decided-but-not-built).
 >
 > The default is known to answer wrongly in one shape of read: a card read in the zone it went to, in
 > the action it left play, outside a selector. The review of 2026-11-17 found three cases (F1 to F3,
@@ -301,8 +318,7 @@ before this work.
 ## 2. Decision log
 
 Rows are in the order they were recorded, not numeric order: D-32 to D-39 follow D-19. A decision that is
-still waiting for an answer has the status **Open**. One part of D-38 is open: how a selector receives its
-candidate. The spike in step 3.1 recommends an answer, and a maintainer confirms it before step 3.2.
+still waiting for an answer has the status **Open**.
 
 | ID | Question | Decision | Status |
 |---|---|---|---|
@@ -331,7 +347,7 @@ candidate. The spike in step 3.1 recommends an answer, and a maintainer confirms
 | D-35 | How does a card opt in to last known information, and what does a card that has not opted in get? | **`Card.usesLkiRegistry`** (public, default `false`) selects the getter passed to the card's setup: `game.cardStates.forCard(card)` returns the registry-backed getter for an opted-in card and a **live-only** getter for every other. The live-only getter reads the card as it is now — it never consults records, tombstones or identity, so a reference to an earlier identity reads the card instead of throwing. That is what lets every card's reads be rewritten through the getter before the card is migrated, with no change in behavior. `getIdentity` works for every card either way, because identity does not depend on the timeline. When one card runs another's setup (Clone, copied triggered abilities) the getter follows the card whose *code* is running, not the card receiving the abilities. The flag is transitional and is removed in phase 4. | Decided |
 | D-36 | How much of the `Card` surface must the properties object cover before the sweep (phase 3), and how is it built? | **Every member card code reads, apart from engine machinery, written by hand, under `Card`'s names.** The interface had 19 members where card code reads about 76 (§3.20), and a read can be rewritten through the getter only if its member exists. The five questions of [step 3.1](#31--widen-the-properties-surface), answered: (1) **Coverage:** every member in §3.20's categories except engine machinery, so the sweep can rewrite every read. (2) **The recorded side:** every *characteristic* the interface exposes is recorded at departure, so a card that opts in never meets a field that was not recorded. Presence members are never recorded: they are only on the current view, which reads the live card (D-37). Register §G.2 lists the characteristics read on departed cards. (3) **Names:** `Card`'s (`isUnit`, `isUpgrade`, `isNonLeaderUnit`, `isBase` …), so most rewrites only swap the receiver; `isUnitCard` and `asUnitCard` become `isUnit` and `asUnit`. D-37 adds: the in-play guard is `wasInPlay()` / `asInPlay()` on the last-known view (the asserting form was `asWasInPlay()` until 2026-11-19) and `isInPlay()` / `asInPlay()` on the current view, where `isInPlay()` means what it means on `Card`; and `arena` is new. The last-known family is named for its moment: `ILastKnownCardProperties`, `ILastKnownUnitProperties` and so on (`ICardProperties`, `IUnitProperties` until 2026-11-19). (4) **Built by hand:** under D-37 every member is one of three kinds — a characteristic on both views, a presence member on the current view only, or excluded — which a mapped type would have to restate member by member, and hand-writing keeps mutators and engine machinery out by construction (D-28). The spike step 3.1 proposed was not run; this requirement settled it. (5) **Kinds:** on the current view, `isInPlay()` means for every kind what it means on `Card`, and on the last-known view `wasInPlay()` asks the same about the represented moment. Card, unit and upgrade come first, with `parentCard`, `parentUnit` and `parentCardController` recorded for upgrades; other kinds follow when a read needs them. | Decided 2026-11-05. Built 2026-11-16 (step 3.1), with bases as a kind as well |
 | D-37 | Which reads default to last known information, and which to the present? | **Characteristics default to last known information; presence reads the present. Each is read from its own view, and each view answers about one moment.** Card implementers are not expected to know when last known information applies, so the default has to be right nearly everywhere and the exceptions few and named. The **last-known view** (`getLastKnownProperties`, `ILastKnownCardProperties`) is the default. It holds characteristics only — what SWU 8.11.1 lists: attributes, controller, modifiers, damage, exhausted status, upgrades, and for an upgrade the card it was attached to (the Gar Saxon ruling) — as of the moment its reference represents. The **current view** (`getCurrentProperties`, `ICurrentCardProperties`) holds the card as it is now: the same characteristics, and presence — `isInPlay()`, `zoneName`, `zone`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()`, `activeAttack`. Through a reference it is `ICurrentRefProperties` until `isSameCopy()` confirms the copy still exists (2026-11-19). Presence is not on the last-known view, so a question about now does not compile there, and the call names the moment each read answers about. The last known location is a characteristic of its own, `arena`. D-27's guard is `wasInPlay()` on the last-known view; `isInPlay()` keeps `Card`'s meaning on the current view. Measured by the behavior-delta audit (register §G.2): every one of the 30 presence reads of a departed card wanted the present, and the five characteristic answers that change are each correct or without effect. Two exceptions need an explicit present read (register §F.1). Supersedes D-31, and restores the split in [D-3 in detail](#d-3-in-detail). See [below](#d-37-to-d-39-in-detail--the-default-measured). | Decided 2026-11-05, revised 2026-11-18: the first form kept one view and had its presence members read now, which left a reader unable to tell from a call which moment a member answered about. Built 2026-11-16 (step 3.1); the revision built 2026-11-18 |
-| D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. How the candidate reaches the present-state read is settled by the spike in step 3.1. | Decided 2026-11-05. The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. How the candidate reaches it is **open**, between (a), (b) and the review's (c). [Step 3.1](#31--widen-the-properties-surface) recommends (a), the engine passing a current view, extended to cards that card code takes from a zone (F2); its measurement of (c) found no gain in the suite |
+| D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. **How the candidate reaches it (decided 2026-12-03): option (b), enforced by lint.** The candidate stays a `Card`, like every other card in card code. A selector callback reads it with `cardStates.getCurrentProperties(card)`; the codemod writes those calls, and a lint rule requires them in the selector callbacks and in card code's own zone filters (F2), so an author is told what to write. The same rule covers Brain Invaders, whose `matchTarget` is a selector. | Decided 2026-11-05; mechanism decided 2026-12-03. The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. Option (a), the engine handing the callback a current view, was rejected because it makes a card a different type in a selector than elsewhere in the same card's code (Working agreements). The engine marking reads during selection was rejected because the same call would quietly answer about a different moment inside a selector. The review's (c) changed 26 answers in the suite, none for the better. See [step 3.1](#31--widen-the-properties-surface), "The decision (2026-12-03)" |
 | D-39 | What does a read of a tombstoned identity return? | **The card as it is now. Tombstones are dropped.** A tombstone cannot tell a reference held past its action, the bug D-21 targets, from a card someone has picked up again from the zone it went to, because interning makes the two the same reference. The audit found 55 legitimate reads in 41 card files that the throw would have broken: discard-pile selectors, triggers on a card played back from the discard pile, a leader reading itself after its unit side was defeated. Reading the present is today's behavior, so nothing regresses. What D-21 guarded becomes guidance (requirement 11, SC-20). The orphan throw stays (D-14, case ④). Supersedes D-21. | Decided 2026-11-05. Built 2026-11-16 (step 3.1) |
 | D-20 | When are footprints flushed? | **At the action boundary.** LKI is only meaningful between a trigger and its resolution, and no ability resolution spans an action boundary — so after it, any LKI read through a reference is definitionally a bug. Retention would mask those bugs. | Decided |
 | D-21 | How is a flushed-but-referenced identity detected? | **Tombstones** — retain the identity key after dropping its data, so a stale read throws instead of silently reading live. Tombstones persist for the game but are **cleared on rollback** (D-29). | **Superseded by D-39** |
@@ -2317,9 +2333,10 @@ field at a time, and question 4 is settled.
    selector signatures alone.
 
    *Built:* the present-state read, `getCurrentProperties(refOrCard)` on both getters, which ignores
-   records. Either mechanism needs it. **Open:** which mechanism, after the spike below. Since D-37's
-   revision (2026-11-18) the present-state read returns the current view, which is also where presence
-   lives, so it stays in the getter card code receives whichever mechanism is chosen.
+   records. Either mechanism needs it. Since D-37's revision (2026-11-18) the present-state read returns
+   the current view, which is also where presence lives, so it stays in the getter card code receives
+   whichever mechanism is chosen. *Decided 2026-12-03:* the codemod writes the read into each selector
+   callback, and a lint rule requires it (see "The decision (2026-12-03)" below).
 7. **The record-key collision** in register §B, because under these rules the record becomes the
    common answer.
 
@@ -2468,6 +2485,48 @@ fix:
 *Recommendation, 2026-11-18: keep D-37's default, choose (a) for D-38 with the F2 extension, and fix F1
 and F3 as above.* A maintainer decides.
 
+**The decision (2026-12-03): (b), enforced by a lint rule.** A maintainer rejected (a), because it makes
+a card a different type in a selector callback (a view) than everywhere else in the same card's code (a
+`Card`), and the moment each read answers about would show only in that type. That is now a working
+agreement for this design. The decision keeps D-37's default and makes the selector rule structural:
+
+- **The candidate stays a `Card`** until phase 4, when selector parameters become references together
+  with `context.source` and `event.card` (R8). Selector signatures do not change now, so identity
+  comparisons such as `card !== context.source` (231 one-line callbacks) and calls that pass the
+  candidate on (30) keep working as they are.
+- **A selector callback reads its candidate with `cardStates.getCurrentProperties(card)`**, which says
+  at the call that it reads the card as it is now. Every other read keeps D-37's default,
+  `getLastKnownProperties`.
+- **The codemod writes those calls** in every selector callback (step 3.2).
+- **A lint rule requires them** from then on: in the eight kinds of selector callback (`cardCondition`,
+  `matchTarget`, `attackerCondition`, `multiSelectCardCondition`, `attachTargetCondition`,
+  `targetCondition`, `shouldCardHaveDamageModification`, `multiSelectCondition`), and in card code's own
+  zone filters (F2: callbacks over a zone's `cards`, a player's `hand`, `discard`, `resources` or `deck`,
+  or `getArenaUnits()`, and the zone helpers' `condition`). It follows a candidate into the card's own
+  method when every call passes it one, as a selector that calls `this.isValidTarget(card)` does. Its
+  message says what to write. The rule (`forceteki/lki-read-candidates-now`) and the codemod share one
+  definition of a candidate: on a dry run on 2026-12-03 the rule flagged exactly the candidate reads the
+  codemod left, and those in the files it skips.
+
+Why it matters only in a few zones: a card gets a new identity when it enters play or moves into a hand,
+a deck or the resource zone, so a candidate with a record from the current action can only be in a
+discard pile, a capture zone, or the base zone (a leader whose unit or pilot side was defeated). A scan of
+all 822 selector callbacks on 2026-12-03 found 20 that can run after a card left play in the same action
+and read something a record answers differently: a pilot recorded as the upgrade he was, a Clone recorded
+as the unit it copied, a stolen unit recorded under its thief. Nineteen select from a discard pile. The
+other is Brain Invaders, whose candidate is a leader back in the base zone; its `matchTarget` is a
+selector, so the rule covers it too. Events and action abilities never see such a candidate, because
+they choose before anything in their action has left play.
+
+Two other options were rejected. The engine marking reads during selection needs no author action, but
+the same `getLastKnownProperties(card)` would quietly answer about a different moment inside a selector
+than outside, which is the objection that led to D-37's revision. Making a card that leaves play
+a new copy would make LKI reachable only through `event.cardRef`, a different type for the same card,
+and the Gar Saxon ruling needs the card in the discard pile to match the upgrade that was attached.
+
+What remains open from the review: F1 (a leader side reading itself after its unit side's defeat; Grogu's
+condition reads `context.source`, which is not a selector) and F3 (phase 4).
+
 **Two views, one moment each (2026-11-18).** A maintainer's review of the branch objected to the single
 properties object D-37 had produced: some of its members answered from the record and others about now,
 and nothing at a call site said which. `controller` was last known information and `activeAttack` was
@@ -2593,11 +2652,24 @@ with `(cardCondition|matchTarget|attackerCondition)\s*:`; the phase-0 survey had
 files that read card properties off `context` and `event` are the phase-0 figure and have not been
 re-measured. Together that is roughly **800** files, not all 2,000.
 
-- **Write the transformation as a re-runnable codemod** so it can be regenerated after rebase, and
-  so reviewers verify the script and its tests rather than 800 files. The repo has `typescript` but no
-  `ts-morph` / `jscodeshift`; adding one is warranted. It should also run in report-only mode and
-  print per-file counts, including what it skipped.
-- **Coordinate a window** with in-flight card PRs, which will all conflict.
+- **Write the transformation as a re-runnable codemod** so it can be regenerated after rebase. The
+  repo has `typescript` but no `ts-morph` / `jscodeshift`; adding one is warranted. It should also run
+  in report-only mode and print per-file counts, including what it skipped.
+- **Sweep two card sets per PR, and review the swept files** (decided 2026-12-03). This replaces
+  reviewing the script instead of the files: the codemod cannot usefully be reviewed on its own, and
+  one PR over every card cannot be reviewed either. The dry run of 2026-12-03 changes 1,053 files: 1,017
+  rewritten, and 36 delayed-effect files that only get their note. Proposed grouping, in release order
+  with the small sets folded in: SOR+SHD (221 files), TWI+JTL (198), LOF+IBH+SEC (222), LAW+TS26+ASH (249),
+  HMW+IC27 (163). The codemod and the selector lint rule land first, in their own PR. Each sweep PR then
+  runs the codemod over its sets (`--sets`), adds them to `LKI_SWEPT_SETS` in `eslint.config.mjs`, which
+  switches the rule on for them, and fixes by hand what the rule then flags: 5, 11, 2, 9 and 3 reads in
+  the five PRs above. When review asks for a change to the codemod, that PR also reruns it
+  over the sets already swept. A rerun finds only the direct reads still there, so it carries a change
+  that makes the codemod rewrite more. A change to how a read is rewritten has to regenerate a swept
+  set from its source before the sweep and carry over everything since, that set's hand fixes
+  included: main squash-merges them into one commit with the sweep.
+- **Coordinate a window** for each sweep PR with the in-flight card PRs in its sets, which will all
+  conflict.
 - **Find card-typed receivers explicitly.** Most `event` parameters are untyped, so the type checker
   cannot say what `event.card` is. Fix the receiver set up front. The §3.20 survey used
   `context.source`, `context.target`, `thenContext.target`, `ifYouDoContext.target`, `event.card`, and
@@ -2619,16 +2691,27 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   counted on 2026-11-19). On the live-only getter `isSameCopy()` is always true, so this changes no
   answer. Every other read goes to the last-known view.
   An existing `isInPlay()` that only guards in-play stats on the same receiver goes to the view those
-  stats are read from: `wasInPlay()` when they go to the last-known view. A selector's candidate reads
-  the present by the mechanism D-38 settles. Under the recommended one the engine passes the candidate
-  as a current view, so its reads need no rewrite, and the codemod rewrites its identity comparisons and
-  the calls that pass it on (step 3.1, item 6). Reads of the legacy struct are phase 4's (step 2 there),
-  and when it reaches them, `lastKnownInformation.arena` becomes `arena`.
+  stats are read from: `wasInPlay()` when they go to the last-known view. A selector's candidate is read
+  on the current view, `getCurrentProperties(card)`, every read of it (D-38, decided 2026-12-03); the
+  candidate itself stays a `Card`, so its identity comparisons and the calls that pass it on are not
+  touched. The same goes for a card that card code takes from a zone itself (F2): the parameter of a
+  callback over a zone's `cards`, or of a zone helper's `condition`. Reads of the legacy struct are
+  phase 4's (step 2 there), and when it reaches them, `lastKnownInformation.arena` becomes `arena`.
+- **Add the selector lint rule** with the codemod (D-38): in the eight kinds of selector callback and
+  in card code's own zone filters, a read of the candidate must go through `getCurrentProperties`. It is
+  switched on for each set as the sweep reaches it, because before the sweep every callback reads its
+  candidate directly. Until phase 4 it allows a kind check on a candidate that the same function also
+  uses as a card (a card-valued member used as a card, the candidate handed to a function, or a member
+  the views do not have), which covers the checks the codemod keeps on the live card without a type
+  checker (decided 2026-12-03). The codemod writes a note above each kept check, marked
+  `LKI migration, temporary:`, naming the use it narrows for.
 - **Rename the accessors.** `getPower()` becomes `power`, `getHp()` becomes `hp`, and `getPrintedPower()`
   becomes `printedPower`.
 - **Skip two kinds of file.** Delayed effects: every one spans an action boundary, and at least one
   (`DjBlatantThief`) deliberately wants live state at fire time (SC-20). Leave them on `event.card` and
-  hand-migrate in phase 4. And the seven cards that already read through the getter.
+  hand-migrate in phase 4. And the seven cards that already read through the getter. The codemod writes a
+  temporary-migration note above the class of each delayed-effect file (decided 2026-12-03); the selector
+  candidates in both kinds are fixed by hand in their set's sweep PR.
 - **Emit `getLastKnownProperties(event.card)` uniformly** — never `event.cardRef`. Choosing between the
   two has a behavior delta, so it is a phase-4 judgment call, not a codemod rule.
 - **Leave a card expression used as a system target on the live card** (decided 2026-11-19, the second
@@ -2642,6 +2725,18 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   the card to affect was considered and rejected: it would reopen live-card access in card code. Four
   cards that take the target from the legacy struct (Finn, Rose Tico, System Shock, Reforge) are phase
   4's.
+  A card-valued member whose value is only read in turn goes through the view after all (added
+  2026-12-03): `card.parentCard.title` becomes
+  `cardStates.getLastKnownProperties(<view>.asUpgrade().asInPlay().parentCard).title`, and the element of
+  `upgrades.some((u) => u.isShield())` is read through the getter the same way. Read in turn means a
+  member of it, `.length`, a `some` or `every` callback that only reads members of its element,
+  `.filter(…).length`, a comparison with `null` or `undefined`, or `!`. One used as a card stays live,
+  and so does every card-valued member read on the same receiver in the same function, so the kind
+  checks that narrow it stay together. This removed 21 of the 51 kind checks the codemod had kept on
+  the live card. 63 such reads go through the view on the dry run. The codemod sends 8 back to the live
+  card, in 7 files. In all but Jedi Trials, a read of their value is presence (`zone`, `zoneName`,
+  `isAttacking()`, `activeAttack`), which the view of a reference does not have before `asSameCopy()`.
+  In Jedi Trials (`parentCard.upgrades.length`), the inner read does not type-check on the parent's view.
 
 The register's sites are not skipped. They must not have `usesLkiRegistry` set without individual
 review, but under D-35 a swept read in a card that has not opted in reads live state exactly as before.
@@ -2672,11 +2767,14 @@ Neither tsconfig enables `strictNullChecks`, so the compiler does not point at a
 
 #### 3.3 — Verification
 
-Done when the normal and undo suites are unchanged in count and result,
+Each sweep PR is done when the normal and undo suites are unchanged in count and result,
 `tsc`, `eslint`, `validate-cards` and `validate-specs` pass, the codemod's own tests pass, and each of
 the known differences above, and any that 3.1 adds, has a spec that fails without its handling. The
-behavior-delta audit must also classify the suite as register §G.2 does. Card code now reads through the
-getter, so the audit has to be adapted first to wrap the properties classes.
+behavior-delta audit must also classify the suite as register §G.2 does. Swept card code reads through
+the getter, so the audit has to be adapted to wrap the properties classes before the first sweep PR.
+*Done on the tooling branch (2026-12-03):* the audit also wraps the four view classes, counts a read
+through a view as a read of the `Card` member it replaced, and lists in a new section J each read where a
+view answered differently from the card. Its self-check passes with its three cards swept.
 
 #### 3.4 — Authoring guidance and guard rails
 
@@ -2684,7 +2782,16 @@ After the sweep, a card written in today's style
 reintroduces a direct read. `CLAUDE.md`, `.claude/agents/card-implementer.md`,
 `.claude/reference/forceteki-dev-guide.md` and `docs/implementing-cards.md` (deprecated, but still in
 circulation) show the card-setup signature and none mentions `cardStates`, `usesLkiRegistry` or these
-documents today. Update them in the sweep PR. Decide whether a lint rule on `server/game/cards/**`
+documents today. Update them by the first sweep PR at the latest: from then on, new code in a swept set
+has to pass the selector rule. *Done on the tooling branch (2026-12-03).*
+
+**An abbreviated migration guide** (planned on 2026-12-03, written the same day as
+[lki-migration-guide.md](./lki-migration-guide.md)): a new document in `long-term-project-docs/`,
+much shorter than these, for people and agents alike. Case by case, it shows how card code's syntax
+and behavior change with the codemod, before and after, and the changes still to come, such as
+selector parameters becoming references. The comments on temporary exemptions point to it.
+
+Decide whether a lint rule on `server/game/cards/**`
 (`eslint-rules/` has precedents) warns about direct property reads from the sweep onwards, rather than
 only at the end of phase 4 (D-28). A second candidate rule would flag a `zoneFilter` set from a card's
 `zoneName`. That almost always means "in the same arena", which wants `arena` (D-37).
@@ -2743,6 +2850,17 @@ Also covers the delayed effects skipped in phase 3.
   information where the rules say it does not apply. LKI covers *information*, not which abilities
   are active (register §F). Under D-37 they are also the exceptions to the default, where the card
   reads the present explicitly.
+- **Selector parameters become references (R8), in the same step as `context.source` and
+  `event.card`.** A reference never equals a `Card`, so if either side of `card !== context.source`
+  switches first, the comparison silently changes its answer. Once the candidate is a reference, the
+  kind checks that the codemod kept on the live card (step 3.2) no longer compile: they move onto the
+  view, and their notes and the selector rule's allowance for them (`needsLiveCard` in
+  `eslint-rules/lki-read-candidates-now.mjs`) are deleted. Added 2026-12-03: R8 decided the change, but
+  no step scheduled it.
+- **Ability queries have no home yet.** Card code asks a card for its abilities in about 15 places
+  (§3.20), for example [RexOutservedHisPurpose](../server/game/cards/09_HMW/units/RexOutservedHisPurpose.ts)'s
+  `getConstantAbilities()`. The views leave abilities out on purpose (register §F), so the end state,
+  in which card code holds no `Card`, needs a member or a getter call for them. Added 2026-12-03.
 - The 12 card files that still hand-roll `inPlayId` comparisons (register §E).
 - **49 card files** still mention `lastKnownInformation` (re-measured 2026-11-01). Each is a migration.
 - **Upgrade records carry no `parentCard`.** `LkiRegistry.buildRecord` records nothing upgrade-specific,

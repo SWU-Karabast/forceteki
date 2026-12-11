@@ -15,7 +15,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { PRESENCE, IDENTITY, receiverOf } = require('./shared');
+const { PRESENCE, IDENTITY, receiverOf, cardReceiverOf } = require('./shared');
 
 const SELECTOR_PATH = /checkCardCondition|cardConditionsAreSatisfied|CardSelector|matchTarget|checkMatch|attackerCondition|targetCondition/i;
 const SELECTOR_FN = /^(cardCondition|matchTarget|attackerCondition|targetCondition)$/;
@@ -27,14 +27,14 @@ function category(property) {
     return IDENTITY.has(property) ? 'identity' : 'characteristic';
 }
 
-function readSourceLine(root, cache, file, line) {
+function readSourceLines(root, cache, file) {
     try {
         if (!cache.has(file)) {
             cache.set(file, fs.readFileSync(path.join(root, file), 'utf8').split(/\r?\n/));
         }
-        return cache.get(file)[line - 1] || '';
+        return cache.get(file);
     } catch {
-        return '';
+        return [];
     }
 }
 
@@ -71,13 +71,17 @@ function outcomeUnderRules(site) {
 function classify(report, root) {
     const cache = new Map();
     return report.sites.map((raw) => {
-        const fullLine = readSourceLine(root, cache, raw.file, raw.line);
+        const lines = readSourceLines(root, cache, raw.file);
+        const fullLine = lines[raw.line - 1] || '';
+
+        // a read through a view names the view's member, on the view: the card is the view's
+        const receiver = receiverOf(fullLine, raw.member || raw.property, raw.column);
         const site = {
             ...raw,
             file: raw.file.replace(/\\/g, '/'),
             text: fullLine.trim(),
             category: category(raw.property),
-            receiver: receiverOf(fullLine, raw.property, raw.column)
+            receiver: raw.member ? cardReceiverOf(receiver, lines.join('\n')) : receiver
         };
         site.candidate = isSelectorCandidate(site);
         site.before = outcomeBefore(site);
@@ -163,6 +167,19 @@ function render(report, sites) {
                 lines.push(`  - live ${JSON.stringify(example.live).slice(0, 60)}; built getter ${JSON.stringify(example.lastKnown).slice(0, 60)}; option (c) ${JSON.stringify(example[variant].answer).slice(0, 60)}`);
                 lines.push(`  - spec: ${example.spec.slice(0, 150)}`);
             }
+        }
+    }
+
+    // Swept card code reads through a view, and gets the view's answer rather than the card's.
+    const throughViews = sites.filter((site) => site.views);
+    const changed = throughViews.filter((site) => site.viewDiffers > 0);
+    lines.push('', `## J. Reads through the card state views — ${throughViews.length} sites, ${changed.length} where the view answered differently from the card`, '');
+    lines.push('Card code the LKI codemod has swept reads through the views. Each site above counts such a read as a read of the `Card` member it replaced; here are the sites where what the view answered, which is what card code now gets, differs from what the card answers now, the change the sweep made.', '');
+    for (const site of changed) {
+        const example = site.viewExamples[0];
+        lines.push(`- \`${site.file.replace(/^server\/game\/cards\//, '')}:${site.line}\` \`${site.receiver}.${site.member}\` — ${site.state}, ${site.viewDiffers} of ${site.count} reads, through ${Object.keys(site.views).join('/')}`);
+        if (example) {
+            lines.push(`  - card ${JSON.stringify(example.live).slice(0, 70)}; view ${JSON.stringify(example.view).slice(0, 70)}; spec: ${example.spec.slice(0, 120)}`);
         }
     }
     return lines.join('\n');
