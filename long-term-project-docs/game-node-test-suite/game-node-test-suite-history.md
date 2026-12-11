@@ -1326,6 +1326,14 @@ V-9, V-12, V-13, V-28, V-36 and V-41. Each went in with the specs held for it, o
   same lines, both were kept: the undo area's sections and resolved finding #23 before this section and #1; the
   protocol rows with V-40 fixed there and V-8, V-9 and V-41 here, so only P3's part for V-10 stays held; and in
   `CommandRejections`, both branches' rows and helpers.
+- *V-10 (2026-12-11):* added on the same branch, by the owner's decision. The copy limit is now counted per card: a
+  card's copies in the deck and in the sideboard, and under each of its printings, count together
+  (`DeckValidator.validateCommonDeck`). That covers P3's part held for V-10, so no row of the protocol area is held.
+  1680 → 1695 non-game specs: the copy-limit specs shared by every format that has a limit (`CommonDeckRuleTests`, with
+  `getReprintedCardEntries`) and `GameServerLobbyApi`'s first `change-deck` spec. With the old count put back, the nine
+  specs of a deck over the limit failed and the six of one within it passed. The copy limit was not added to the checks
+  at game start (`Lobby.startBlockingFailures`): every deck reaches a lobby through the same check, and moving cards
+  between the lists leaves each card's total as it was, so that check could never refuse one.
 
 ## The account-auth PR
 

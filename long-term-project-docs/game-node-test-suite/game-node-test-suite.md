@@ -4,8 +4,8 @@ Status: **in progress.** Phases 0–2.5 and the account-auth guards are merged t
 #2950, #3021, #3117, #3129, #3152 and #3169). The remaining work is split by topic area (core server logic, game timers, stats and so on),
 each taken through the same five steps, from planning to an independent review. The core area, which gates the lobby /
 queue / connection refactor, is finished: the four checklist rows it held for security fixes were covered on 2026-12-09,
-so a coverage run is all that stands before the refactor can start. Game timers, protocol surface and undo in live games
-are done, apart from their held rows.
+so a coverage run is all that stands before the refactor can start. Game timers and protocol surface are done, and undo
+in live games apart from its held rows.
 
 This document is the plan: the current state, the decisions in force, the roadmap, and the reference material for working
 on the suite. The working record (what each phase built, what the reviews found, how each merge by other contributors was
@@ -132,7 +132,7 @@ code for anything the plan did not cover; the areas after protocol surface were 
 |---|---|---|---|
 | 1 | **Core server logic:** connections, lobbies, the queue and matchmaking, spectators, and the harness itself | - | ✅ done (2026-11-06); the held rows covered 2026-12-09 |
 | 2 | **Game timers:** the action timer, its warnings and timeouts, and what a player's activity does to it | core | ✅ done (2026-11-09) |
-| 3 | **Protocol surface:** the socket events and command allowlists, what a client is told when it sends something wrong, and the match configuration it sends | core | ✅ done (2026-11-30), apart from the row held for V-10 |
+| 3 | **Protocol surface:** the socket events and command allowlists, what a client is told when it sends something wrong, and the match configuration it sends | core | ✅ done (2026-11-30); the held rows covered by 2026-12-11 |
 | 4 | **Undo in live games:** the undo policy each lobby runs, its limits, the confirmation flow over the wire, and undo past the end of a game | core; game timers | ✅ done (2026-12-08), apart from the held rows |
 | 5 | **The database layer:** the real `DynamoDBService` against the fake every other spec uses, and the data migrations | core | step a |
 | 6 | **Decks:** deck routes, deck-link resolution, and deck checks in lobbies and at game start | core; the database layer | step a |
@@ -661,8 +661,8 @@ forceteki-client is covered by separate work: see decision 3.)
 **The local security documents** (read 2026-11-19, again 2026-11-30) touch this area: V-4, V-7, V-8, V-9, V-10, V-11, V-12,
 V-24, V-28, V-36, V-39, V-40 (found in step c) and V-41 (found in step e). The specs do not run a command where one of them
 applies, so those rows stay held until its fix ships. V-40 and V-7 were fixed in the undo area's step e, by the owner's
-decision, and V-4, V-8, V-9, V-12, V-28, V-36 and V-41 on 2026-12-09, with their specs. Tracked files cite them by number
-only.
+decision, V-4, V-8, V-9, V-12, V-28, V-36 and V-41 on 2026-12-09, and V-10 on 2026-12-11, with their specs. Tracked
+files cite them by number only.
 
 **Definition of done.** Every row below is covered, waived with a reason, or held, and a coverage run over `Lobby`'s three
 dispatchers, `server/socket.js` and the `create-lobby` and `enter-queue` handlers finds no unlisted gap. Every row is
@@ -672,7 +672,7 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
 |---|---|---|
 | P1 | every allowlisted name is a method of `Lobby` or `Game`, so a rename cannot silently disable a command | ✅ covered (step b) |
 | P2 | one list of game commands: the captured states derive theirs from `GameCommand` (less chat) instead of keeping a copy | ✅ done (step b) |
-| P3 | each lobby command reaches its method and takes effect, in a state in which the client sends it | ✅ covered: in `protocol/SocketCommands`, or the spec its table names for that command; `reportScreenResolution` waived (it only writes a log line, which no client sees). The parts held for V-8 and V-9 are covered since their fixes (2026-12-09): the refusals in `protocol/CommandRejections` (P7), and `startGameAsync` accepting a quick rematch in `protocol/SocketCommands`. Held where V-10 applies |
+| P3 | each lobby command reaches its method and takes effect, in a state in which the client sends it | ✅ covered: in `protocol/SocketCommands`, or the spec its table names for that command; `reportScreenResolution` waived (it only writes a log line, which no client sees). The parts held for V-8 and V-9 are covered since their fixes (2026-12-09): the refusals in `protocol/CommandRejections` (P7), and `startGameAsync` accepting a quick rematch in `protocol/SocketCommands`. The part held for V-10 is covered since its fix (2026-12-11): a deck over the copy limit is refused when it is chosen (`lobby/GameServerLobbyApi`, and the deck validator's copy-limit specs), so `updateDeck` cannot take one past it |
 | P4 | each game command reaches the game and takes effect, in a state in which it is offered (since #3110 an action-window menu command is accepted only while its button is offered) | ✅ covered (step c; `toggleOptionSetting` since the undo area's step e). `cardClicked`, `concede` and `toggleOptionSetting` in `protocol/SocketCommands`; `chat`, `menuButton` and `rollbackToSnapshot` in the specs its table names; `perCardMenuButton` and `statefulPromptResults` by the engine's card specs, whose harness makes the same `Game` call `Lobby` makes with the client's arguments |
 | P5 | a spectator's `retransmitGameMessages` is answered, and every other lobby or game command from a spectator changes nothing | ✅ covered: the answer in `protocol/SocketCommands`, the rest in `protocol/CommandRejections`, which sends each lobby command as a player's client would, so that one let through would take effect |
 | P6 | a command a channel does not know changes nothing, on all three channels: the sender gets the rejection event (decision 2), nobody else is sent anything, and it is logged as a warning | ✅ covered (`protocol/CommandRejections`), including a command that is not a string. A spectator has no `game` channel, so socket.io drops a spectator's game command before any server code runs |
@@ -801,8 +801,8 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
     none in a public or a private game, because a spectator is sent no lobby state during a game.
   - *Raised:* V-41, held privately.
   - *Follow-up:* Limited with the next set's pool (decision 1), done 2026-12-01 on its own branch.
-- **What remains:** the row held for V-10 (P3). P4's held command was covered in the undo area's step e; P13 and P14, and
-  the parts of P3 and P7 held for V-8, V-9 and V-41, on 2026-12-09 with those fixes.
+- **What remains:** nothing held. P4's held command was covered in the undo area's step e; P13 and P14, and the parts of
+  P3 and P7 held for V-8, V-9 and V-41, on 2026-12-09 with those fixes; P3's part held for V-10 on 2026-12-11.
 - **Not this area's:** what each HTTP route does (its own area), the prompts' own argument checks and undo (area 4).
 
 ### 4. Undo in live games — ✅ done

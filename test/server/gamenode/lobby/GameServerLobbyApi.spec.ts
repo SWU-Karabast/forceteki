@@ -1,13 +1,14 @@
 import { CardPool, GamesToWinMode, RematchMode, SwuGameFormat } from '../../../../server/game/core/Constants';
 import { Lobby } from '../../../../server/gamenode/Lobby';
+import { DeckValidationFailureReason } from '../../../../server/utils/deck/DeckInterfaces';
 import { premierBestOfOne } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 
 /**
- * The lobby routes over HTTP: creating a custom lobby, listing the open ones, and joining one. These were the suite's
- * first specs; they assert on the API's responses rather than on the server's internal maps. Where a socket connects is
- * covered by `SocketConnectionRouting`, and a lobby's life after that by `LobbyLifecycle`.
+ * The lobby routes over HTTP: creating a custom lobby, listing the open ones, joining one, and choosing a deck in it.
+ * These were the suite's first specs; they assert on the API's responses rather than on the server's internal maps.
+ * Where a socket connects is covered by `SocketConnectionRouting`, and a lobby's life after that by `LobbyLifecycle`.
  */
 describe('GameServer lobby API', function () {
     serverIntegration(function (contextRef) {
@@ -216,6 +217,28 @@ describe('GameServer lobby API', function () {
 
                 expect(response.status).toBe(400);
                 expect(response.body).toEqual({ success: false, message: 'Lobby is not open to join' });
+            });
+        });
+
+        describe('POST /api/lobby/:lobbyId/change-deck', function () {
+            it('refuses a deck whose deck and sideboard together hold more copies of a card than the format allows, so no move between them can exceed it', async function () {
+                const owner = await harness.openLobbyAsync();
+                const deckBefore = owner.ownLobbyEntry.deck;
+                const decklist = harness.decklists.validDecklist();
+                const [card, ...otherCards] = decklist.deck;
+
+                const response = await owner.changeDeckAsync(owner.lobbyId, {
+                    ...decklist,
+                    deck: [{ ...card, count: 3 }, ...otherCards],
+                    sideboard: [{ id: card.id, count: 1 }],
+                });
+
+                const errors = { [DeckValidationFailureReason.TooManyCopiesOfCard]: [jasmine.objectContaining({ maxCopies: 3, actualCopies: 4 })] };
+                expect(response.status).toBe(200);
+                expect(response.body.importDeckErrors).toEqual(errors);
+                expect(owner.ownLobbyEntry.importDeckErrors).toEqual(errors);
+                expect(owner.ownLobbyEntry.deck).withContext('the owner keeps the deck they had')
+                    .toEqual(deckBefore);
             });
         });
     });
