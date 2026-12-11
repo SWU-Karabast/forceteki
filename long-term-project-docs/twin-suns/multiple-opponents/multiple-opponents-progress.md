@@ -34,7 +34,7 @@ is actually blocking.
 
 | ID | Workstream | Phase | Stage | Owner | Doc | Waiting on | Updated |
 |---|---|---|---|---|---|---|---|
-| RULES | The rules baseline | 0 | ⬜ | — | — | — | 2026-11-25 |
+| RULES | The rules baseline | 0 | a | Chaqa | — | — (the rules reference is on v9.0 in #3270) | 2026-12-11 |
 | MODEL | The player model, seat order, games with more players | 1 | ⬜ | — | — | First PR: MODEL-2. Second PR: HARNESS's first PR, held (V-39) | 2026-11-25 |
 | VOCAB | The vocabulary for how players relate | 1 | ⬜ | — | — | MODEL's first PR, HARNESS's first PR | 2026-11-25 |
 | HARNESS | Tests with more players, smoke suite, audit | 1 | ⬜ | — | — | MODEL's first PR | 2026-11-25 |
@@ -151,4 +151,4 @@ Newest first.
 
 | Date | PR | Workstream | What it delivered |
 |---|---|---|---|
-| — | — | — | None yet |
+| — | #3270 | RULES | The rules reference updated from CR v7.0 to v9.0, with the official Doubles overview. Set the date when it merges. |

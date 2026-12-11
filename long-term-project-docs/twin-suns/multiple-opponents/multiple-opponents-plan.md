@@ -165,7 +165,7 @@ projects.
 | Sentinel | 11.4 | Sentinel protects only its controller's units and base, and only from attackers in the same arena. The engine already does this. In Always Two, a Sentinel protects its whole team; that belongs to the Always Two project. |
 | Defender changes control | 11.4 | If the defending unit goes to a player other than the attacker, the attack continues, with the new controller as the defending player. Today the engine drops a defender whenever it changes control, which is right only with two players. |
 | Who defeated a unit | 1.18 | In this order: the controller of the unit whose damage defeated it; the controller of the ability that defeated it; nobody, if it happened in the regroup phase or when a lasting effect expired; the last player whose ability or effect changed its remaining HP; otherwise the active player. Bounty depends on this. |
-| Bounty | 7.5.13 e–f | The opponent who defeated or captured the unit collects. A player who defeats or captures their own unit chooses an opponent to collect. By a ruling, the player whose unit dealt the lethal damage comes before the player whose ability did (1.18a). |
+| Bounty | 7.5.13 f–g | The opponent who defeated or captured the unit collects. A player who defeats or captures their own unit chooses an opponent to collect. By a ruling, the player whose unit dealt the lethal damage comes before the player whose ability did (1.18a). |
 | Effects on several players | 7.1.4 | If an ability affects several players and they can be affected at the same time, they are. Otherwise the controlling player chooses the order. It is worded for two players; #3222's R9 extends it to more, citing v9.0's 11.4.3. |
 
 **Rulings and deductions this project relies on**, from #3222's `rulings.md` and `engine-test-notes.md`:
@@ -189,7 +189,7 @@ projects.
 | R7 | "The player to their right" is the player before them in turn order. | Deduced | MODEL |
 | R9 | When several players make choices that can't be made at the same time, the controller chooses the order they go in (for an event, the player who played it). Choices about hidden information are made at the same time. A card that states an order follows it: "in player order" starts at the active player's left and goes clockwise. R9 doesn't set the order of triggers. | Deduced from CR 7.1.4 and 11.4.3; to confirm | CHOICE, TRIGGER |
 | R20, R25 | "You" in a granted ability is the controller of the card that has it. When your card lets you use another unit's ability, "you" in that ability is you. | Judge (R20); deduced (R25) | TRIGGER |
-| R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR Bounty f–g), except the teammate case: judge | DERIVED |
+| R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR 7.5.13 f–g), except the teammate case: judge | DERIVED |
 | R54 | After a card returns a unit to its owner's hand, "that player" is the owner, not the controller. | Judge | CARDS |
 | R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. In Always Two, teammates may look at each other's hands and resources at any time, though a card one is told to look at stays private to them. | Official for hands, resources and looks (the Doubles overview); deduced for reveals and discloses | VISIBILITY |
 
@@ -313,7 +313,7 @@ project. That covers the files matched by the searches, plus the sites the revie
   - the rules worded for two players:
     - §5 (setup, the phases, the end of the game);
     - 1.5.2 (control);
-    - 1.7 and 4.7.4 (hidden information);
+    - 1.17 and 4.7.4 (hidden information);
     - 1.18 (responsibility for defeats);
     - 6.3.1 (attack targets);
     - 7.1.4 (and 7.1.4.a, which #3222 cites for choices made at the same time), and 7.6.9–7.6.11;
@@ -1157,8 +1157,8 @@ Dated entries: what changed, and what was learned.
 These notes come from the same reading of CR v7.0, and are kept here until each held project starts. RULES checks them
 against v9.0 too.
 
-#3222 works from v9.0, whose numbering differs. For example, it cites 11.7.1 for the end of the game, where this
-appendix has 12.7. RULES moves the numbers to v9.0. #3222's rulings also answer some of the questions below, as marked.
+Sections 11 and 12 kept their numbers in v9.0, so the citations below still hold. #3222's rulings also answer some of
+the questions below, as marked.
 
 **Settled by the rules:**
 
