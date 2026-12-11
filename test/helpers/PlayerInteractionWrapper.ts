@@ -975,7 +975,8 @@ export class PlayerInteractionWrapper {
             );
         }
 
-        this.game.menuButton(this.player.id, card.uuid, currentPrompt.promptUuid, 'menuButton');
+        // no method, as the client sends none for a card clicked in a display prompt (so a captured chain records it as the client sends it)
+        this.game.menuButton(this.player.id, card.uuid, currentPrompt.promptUuid, undefined);
         this.game.continue();
 
         // this.checkUnserializableGameState();
