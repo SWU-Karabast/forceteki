@@ -32,35 +32,48 @@ The sources this project uses, and where they stand:
 
 **Section numbering.** Sections 1–7 and 11–12 kept their numbers from v7.0 to v9.0. Section 8 lost one rule before
 Modifiers, so v7.0 citations from 8.15 onwards are one higher than v9.0's (Take Control is now 8.27, Unique 8.29,
-Capture 8.33, Indirect Damage 8.35). The plan cites no section 8 rule, so only the clarifications are affected.
+Capture 8.33, Indirect Damage 8.35). The plan cites section 8 only by v9.0 numbers (8.27.1, 8.27.3); the
+clarifications still quote some v7.0 numbers.
+
+**Citation style.** The CR letters sub-rules with capitals after the number: 5.2.1.E, 7.1.4.A, 7.5.13.F–G. The repo's
+condensed copy writes them in lower case (7.1.4.a); these documents follow the CR.
 
 ## Rules
 
-Each rule the plan's [Phase 0](multiple-opponents-plan.md#phase-0-kickoff) asks RULES to check, as v9.0 has it.
+Each rule the plan's [Phase 0](multiple-opponents-plan.md#phase-0-kickoff) asks RULES to check, as v9.0 has it, plus
+the rules a second, adversarial pass found (marked *second pass*): every rule outside sections 9–12 that says "both
+players", "the other player", "their opponent", "the opponent" or "your opponent". Every citation in these documents
+was checked against the official v9.0 text on swudb.com on 2026-12-11, not only against the condensed copy.
 "Not in the v7.0 copy" means the repo's old paraphrase didn't have it; that copy was condensed, so some of these may
 already have been in v7.0 itself.
 
 | Rule (v9.0) | What it says | Compared with the v7.0 copy | Effect on the plan |
 |---|---|---|---|
 | 1.4.2, 1.5.3 | "A player's opponent is the other person playing the game." Enemy cards are the ones "a player's opponent" controls. | Unchanged. | Section 11.4.2 generalizes "opponent" for multiplayer. Nothing changes. |
+| 1.4.4, 5.4.1.B | *Second pass.* After the first player's action, "their opponent becomes the active player", then the first player again. | Unchanged. | 11.2.3 is the multiplayer version (clockwise). Nothing new. |
 | 1.5.2.B, 1.5.2.D, 8.27.1 | A player keeps control "until either that card leaves play or their opponent takes control of it." | Unchanged, still worded for two players. 1.5.2.E (exchanging control) is not in the v7.0 copy. | Ruled: any opponent ([RULES-5](#decisions), R61). |
+| 1.14.2 | *Second pass.* Some abilities have "their opponent" choose the card a player discards. | Unchanged. | With several opponents, 11.4.2 and R40 decide which opponent. CHOICE. |
+| 1.15.5.C, 1.15.6.C–D | *Second pass.* Taking the initiative on the action right after "their opponent passes" ends the action phase; it counts towards each player passing consecutively. | Unchanged. | 11.2.4 is the multiplayer version: every player has passed consecutively, taking the initiative counting as a pass. In Twin Suns, 12.5.3 and 12.6.1 replace it. Part of the turn rotation. |
 | 1.17, 4.5.2, 4.6.1, 4.7.4 | A hand and resources are hidden information "for that player's opponent"; a deck is hidden from both players. | Unchanged, worded for two players. | VISIBILITY-1 decides the model with more players. R3 and the Doubles overview cover looking and revealing. |
-| 1.18.1 | Who defeated a unit, steps a–e, as the plan's table has them. New preamble: a player is always responsible for a defeat they were directly told to make (including the uniqueness rule). | Steps unchanged. The preamble and 1.18.2 (which cards are responsible for damage) are not in the v7.0 copy. | The plan's row cites 1.18.1. |
-| 5.2.1, 5.6 | Setup and the end of the game, worded for two players: the player with the initiative decides on a mulligan first, "then their opponent"; when a base is defeated, "their opponent wins." | Unchanged. | The multiplayer versions are 11.2.1 and 11.3 (and 12.7 for Twin Suns). |
+| 1.18.1 | Who defeated a unit, steps A–E, as the plan's table has them. New preamble: a player is always responsible for a defeat they were directly told to make (including the uniqueness rule). | Steps unchanged. The preamble and 1.18.2 (which cards are responsible for damage) are not in the v7.0 copy. | The plan's row cites 1.18.1. |
+| 1.9.7, 5.2.1.E, 5.6.1, 5.6.3 | Setup and the end of the game, worded for two players: the player with the initiative decides on a mulligan first, "then their opponent"; when a base is defeated, "their opponent wins"; if "both players'" bases reach 0 at once, the game is a draw. | Unchanged. | The multiplayer versions are 11.2.1 and 11.3, and 12.7 for Twin Suns. Section 11 itself has no end-of-game rule for multiplayer formats other than Twin Suns (Appendix C asks what `fauxSuns` uses). |
+| 5.5.1.C | *Second pass.* The regroup resource step starts "with the active player". | Unchanged. | Appendix C's regroup-order question; it now cites this rule. |
 | 6.3.1 | The attacker attacks "an enemy unit or an opponent's base"; "the opponent that controls the enemy unit or base being attacked becomes the defending player." The same-arena requirement moved to 6.3.2.A. | The v7.0 copy had "an enemy unit in the same arena or the opponent's base." | Supports #3222's reading that an attack targets one opponent's unit or base, whose controller is the defending player. Still says nothing about defenders from two opponents: [RULES-4](#decisions). |
 | 6.3.4.D, 6.3.5.D, 7.5.7 | Overwhelm's excess damage goes to "the defending player's base." | Unchanged. | The Doubles overview sends it to the base of the controller of the unit that took the damage. See [RULES-4](#decisions). |
 | 7.1.4 | An ability "that affects both players": simultaneous if possible, otherwise the controller of the card chooses the order. | Unchanged, worded for two players. | 11.4.3 is the multiplayer version. |
 | 7.1.4.A | A choice about hidden information (each player discards from hand) is made by each player independently, then resolved simultaneously. A choice about open information (each player defeats a friendly unit) is made sequentially, then resolved simultaneously. | Not in the v7.0 copy. | Official basis for R9's hidden-information clause. New: open-information choices are made **in sequence**, which R9 doesn't say. |
-| 7.5.13.F–G (Bounty) | An opponent of the unit's controller collects; a player who defeats or captures their own unit chooses the opponent; with more than two players, the opponent who defeated or captured it collects. | Same rules; the letters moved from e–f to f–g. | Matches R41. The plan's table cites 7.5.13 f–g. |
+| 7.5.11.B–C | *Second pass.* Sentinel and Saboteur: "if their opponent controls multiple units with Sentinel"; Saboteur may attack any unit in the arena "or the opponent's base". | Unchanged. | 11.4.4 limits Sentinel to its controller's cards, and 6.3.1 lets an attacker choose any opponent's base. Nothing new. |
+| 7.5.13.F–G (Bounty) | An opponent of the unit's controller collects; a player who defeats or captures their own unit chooses the opponent; with more than two players, the opponent who defeated or captured it collects. | Same rules; the letters moved from E–F to F–G. | Matches R41. The plan's table cites 7.5.13.F–G. |
+| 7.5.19.B, 8.25.1, 8.25.5, 8.25.6 | *Second pass.* Plot: "show your opponent each card with Plot" before playing it. To reveal is to show a card "to both players". | Unchanged. | R3 (deduced) reads a reveal as shown to every player; Plot's "show your opponent" reads the same way. VISIBILITY. |
 | 7.6.9, 7.6.11–12 | One player orders their own triggers; nested triggers resolve before earlier ones. | Unchanged. | Unchanged. |
 | 7.6.10 | "If both players" have triggers, the active player "chooses one player at a time"; each chosen player resolves all of theirs, "then the other player". | The "one player at a time" wording is not in the v7.0 copy. "Both" and "the other player" are still worded for two. | Supports open question 8's tentative answer, ruled as R58: [RULES-2](#decisions). |
-| 7.7.4.E | Delayed effects at the same time: each controller orders their own; "if both players" have some, the active player chooses who goes first, "then the other player". | The v7.0 copy only said "the same rules apply as for simultaneous triggered abilities". | **Not in the plan yet.** The same question as 7.6.10, for delayed effects: [RULES-3](#decisions). Belongs to TRIGGER. |
+| 7.7.4.E | Delayed effects at the same time: each controller orders their own; "if both players" have some, the active player chooses who goes first, "then the other player". | The v7.0 copy only said "the same rules apply as for simultaneous triggered abilities". | The same question as 7.6.10, for delayed effects: [RULES-3](#decisions), ruled as R59. Added to the plan's Phase 0 list. Belongs to TRIGGER. |
 | 8.4.3 | "Choose a player" means "either player in the game", including the resolving player. | Unchanged, worded for two players. | R51 (judge) already reads unqualified "a player" as any player. Nothing new to rule on. |
 | 8.27.3 | A unit that changes control during an attack stops being part of it. | Unchanged. | 11.4.5 is the multiplayer exception the plan relies on. |
 | 11.2.1 | Multiplayer setup is as for two players, except mulligans go clockwise, starting with the active player. | The v7.0 copy said "first player decides, then clockwise". | Settles who starts the mulligans: the player with the initiative (the active player during setup, by 1.4.5). Appendix C updated. |
 | 11.2.2 | Each player has their own portion of each arena, and each portion is part of the larger arena. | Unchanged. | The shared arena zones stay. |
 | 11.2.3, 11.2.4 | Turns go clockwise from the player with the initiative. The phase ends once every player has passed consecutively. | Unchanged. | Unchanged. |
-| 11.3.1 | An eliminated player can take no more actions. All cards they own are removed from play, and cards other players own in their play area go to their owners' discard piles. Removed cards aren't defeated or discarded and trigger nothing. Their triggered abilities still waiting to resolve are ignored. | The cards other players own, and the ignored triggers, are not in the v7.0 copy. | Makes R42's main point official. Answers Appendix C's question about cards an eliminated player controls but doesn't own. |
+| 11.3.1 | An eliminated player can take no more actions. All cards they own are removed from play, and cards other players own in their play area go to their owners' discard piles. Removed cards aren't defeated or discarded and trigger nothing. Their triggered abilities still waiting to resolve are ignored. 11.3.1.A: the removed cards haven't "left play" for triggers, and units captured by them return to their owners' control. | The cards other players own, the ignored triggers and 11.3.1.A are not in the v7.0 copy (11.3.1.A is also missing from the current condensed copy). | Makes R42's main point official. Answers Appendix C's question about cards an eliminated player controls but doesn't own. |
 | 11.3.2 | An eliminated player can't return to play, their base can't be healed, and abilities can't affect them. | Not in the v7.0 copy. | New for the game-flow project, and for MODEL-1: an eliminated player is someone abilities can't affect. |
 | 11.3.3, 11.3.4 | An eliminated player's lasting and delayed effects remain, and the remaining players resolve them. If they held the initiative, it returns to the centre and "can then be taken by a different player." | 11.3.4's last sentence is not in the v7.0 copy. | Answers Appendix C's question about taking the initiative again. Who makes the choices in an eliminated player's effects is still open. |
 | 11.4.2 | "Opponent" is any one of the other players and "opponents" is each other player. "If a card ability only affects a single opponent, the player who played (for events) or controls (for unit abilities) the card chooses which opponent it affects." | The choice clause is not in the v7.0 copy. | The official basis for R40's choice. |
@@ -68,7 +81,7 @@ already have been in v7.0 itself.
 | 11.4.4 | Sentinel protects only its controller's units and base. | Unchanged. | Unchanged. |
 | 11.4.5 | If a defending unit goes to a player other than the attacker, the attack continues with its new controller as the defending player. | Unchanged. | Unchanged. |
 | 12.4–12.6.1 | Twin Suns setup, counters and passing. 12.5.3 adds that a player who took a counter still resolves abilities triggered on their cards. | The rules are unchanged. | Already built for `fauxSuns`. |
-| 12.6.2 | A player who eliminates another heals 5 from their own base, after elimination resolves. Not if a player eliminates themself. | The v7.0 copy listed it under 12.7. | Appendix C cites 12.6.2. |
+| 12.6.2 | A player who eliminates another heals 5 from their own base, after elimination resolves. Not if a player eliminates themself. Its example: eliminating a player is "being the last player to damage the eliminated player's base". | The v7.0 copy listed it under 12.7. | Appendix C cites 12.6.2. The example partly answers Appendix C's question about who eliminates a player when the damage has several sources. |
 | 12.7.1–12.7.3 | Once a player is eliminated, the game ends with the current phase; most remaining base HP wins; ties share the win. | Unchanged. | #3222 cited 11.7.1 (R48); corrected. |
 
 Two corrections to the plan came out of this check:
@@ -125,3 +138,9 @@ RULES changes no code, so no spec proves it. Its output is checked by review:
   may take control, and the engine keeps only owner and controller. Ruled RULES-6 (R62): "your opponent" reads as "an
   opponent"; open question 10 marked answered. Every decision is ruled; each answer is in the plan section of the
   workstream that waits on it. RULES moves to stage d, closing when this PR merges.
+- **2026-12-11, second pass.** An adversarial check against the official v9.0 text on swudb.com, not the condensed
+  copy. Every rule number these documents cite matches its rule. Fixed: Appendix C cited setup as 5.2.c and 5.2.e
+  (5.2.1.C, 5.2.1.E); the plan's Bounty row called 1.18.1's order "a ruling" and cited "1.18a"; this document still
+  said the plan cites no section 8 rule, and that 7.7.4.E was not in the plan; sub-rule letters are now capitals, as
+  in the CR. Added the two-player rules the first pass missed (marked *second pass* above), 11.3.1.A (captured
+  units go back to their owners), and 12.6.2's example for who eliminates a player. None needs a new ruling.

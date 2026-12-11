@@ -77,7 +77,7 @@ A **gate** blocks the work named. A **coordination point** doesn't block, but th
 
 | Item | Kind | Affects | State (2026-12-11) | Where to check |
 |---|---|---|---|---|
-| CR v9.0 checked against the plan | Gate | The decisions in TRIGGER and DERIVED; the v9.0 rules #3222 cites (11.4.2, 11.4.3, 7.1.4.a); Appendix C for the held projects | Done. The rules reference is on v9.0 (#3270, merged 2026-12-11); the check is in `rules.md` | RULES; #3270 |
+| CR v9.0 checked against the plan | Gate | The decisions in TRIGGER and DERIVED; the v9.0 rules #3222 cites (11.4.2, 11.4.3, 7.1.4.A); Appendix C for the held projects | Done. The rules reference is on v9.0 (#3270, merged 2026-12-11); the check is in `rules.md` | RULES; #3270 |
 | #3222's unconfirmed answers: where R9's "in player order" starts; its open questions 8 (trigger order), 9 (an attack on units of different opponents) and 10 ("your opponent") | Gate | CHOICE and TRIGGER (R9); TRIGGER-1 (question 8); DERIVED-1 (question 9); CARDS (question 10) | Done. Ruled as RULES-1, 2, 4 and 6 on 2026-12-11 (R9, R58, R60, R62; "in player order" deferred for Always Two). v9.0 made the rest of R9 official. #3222 confirmed R40 and R41 on 2026-12-09 | RULES; #3222's `rulings.md` and `open-questions.md` |
 | #3222, the Twin Suns test research | Coordination | RULES (rulings), VOCAB and CHOICE (the meanings of "an opponent"), HARNESS-2 (engine notes), CARDS (per-set lists) | Merged. Its files are in `twin-suns/test-research/`, linked from the plan | #3222 |
 | V-39 | Gate | MODEL's second PR | Held by the maintainers | Maintainers only |
