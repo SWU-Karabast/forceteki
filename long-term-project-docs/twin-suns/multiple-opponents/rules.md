@@ -1,6 +1,6 @@
 # Multiple opponents: the rules baseline (RULES)
 
-Stage: b · Owner: Chaqa · Started: 2026-12-10 · [Tracker](multiple-opponents-progress.md#workstreams) · [Plan](multiple-opponents-plan.md#phase-0-kickoff)
+Stage: d · Owner: Chaqa · Started: 2026-12-10 · [Tracker](multiple-opponents-progress.md#workstreams) · [Plan](multiple-opponents-plan.md#phase-0-kickoff)
 
 ## Scope
 
@@ -43,7 +43,7 @@ already have been in v7.0 itself.
 | Rule (v9.0) | What it says | Compared with the v7.0 copy | Effect on the plan |
 |---|---|---|---|
 | 1.4.2, 1.5.3 | "A player's opponent is the other person playing the game." Enemy cards are the ones "a player's opponent" controls. | Unchanged. | Section 11.4.2 generalizes "opponent" for multiplayer. Nothing changes. |
-| 1.5.2.B, 1.5.2.D, 8.27.1 | A player keeps control "until either that card leaves play or their opponent takes control of it." | Unchanged, still worded for two players. 1.5.2.E (exchanging control) is not in the v7.0 copy. | The control question stays open: [RULES-5](#decisions). |
+| 1.5.2.B, 1.5.2.D, 8.27.1 | A player keeps control "until either that card leaves play or their opponent takes control of it." | Unchanged, still worded for two players. 1.5.2.E (exchanging control) is not in the v7.0 copy. | Ruled: any opponent ([RULES-5](#decisions), R61). |
 | 1.17, 4.5.2, 4.6.1, 4.7.4 | A hand and resources are hidden information "for that player's opponent"; a deck is hidden from both players. | Unchanged, worded for two players. | VISIBILITY-1 decides the model with more players. R3 and the Doubles overview cover looking and revealing. |
 | 1.18.1 | Who defeated a unit, steps a–e, as the plan's table has them. New preamble: a player is always responsible for a defeat they were directly told to make (including the uniqueness rule). | Steps unchanged. The preamble and 1.18.2 (which cards are responsible for damage) are not in the v7.0 copy. | The plan's row cites 1.18.1. |
 | 5.2.1, 5.6 | Setup and the end of the game, worded for two players: the player with the initiative decides on a mulligan first, "then their opponent"; when a base is defeated, "their opponent wins." | Unchanged. | The multiplayer versions are 11.2.1 and 11.3 (and 12.7 for Twin Suns). |
@@ -53,7 +53,7 @@ already have been in v7.0 itself.
 | 7.1.4.A | A choice about hidden information (each player discards from hand) is made by each player independently, then resolved simultaneously. A choice about open information (each player defeats a friendly unit) is made sequentially, then resolved simultaneously. | Not in the v7.0 copy. | Official basis for R9's hidden-information clause. New: open-information choices are made **in sequence**, which R9 doesn't say. |
 | 7.5.13.F–G (Bounty) | An opponent of the unit's controller collects; a player who defeats or captures their own unit chooses the opponent; with more than two players, the opponent who defeated or captured it collects. | Same rules; the letters moved from e–f to f–g. | Matches R41. The plan's table cites 7.5.13 f–g. |
 | 7.6.9, 7.6.11–12 | One player orders their own triggers; nested triggers resolve before earlier ones. | Unchanged. | Unchanged. |
-| 7.6.10 | "If both players" have triggers, the active player chooses which player resolves all of theirs first, "then the other player". | Unchanged, still worded for two players. | Open question 8 stays open: [RULES-2](#decisions). |
+| 7.6.10 | "If both players" have triggers, the active player "chooses one player at a time"; each chosen player resolves all of theirs, "then the other player". | The "one player at a time" wording is not in the v7.0 copy. "Both" and "the other player" are still worded for two. | Supports open question 8's tentative answer, ruled as R58: [RULES-2](#decisions). |
 | 7.7.4.E | Delayed effects at the same time: each controller orders their own; "if both players" have some, the active player chooses who goes first, "then the other player". | The v7.0 copy only said "the same rules apply as for simultaneous triggered abilities". | **Not in the plan yet.** The same question as 7.6.10, for delayed effects: [RULES-3](#decisions). Belongs to TRIGGER. |
 | 8.4.3 | "Choose a player" means "either player in the game", including the resolving player. | Unchanged, worded for two players. | R51 (judge) already reads unqualified "a player" as any player. Nothing new to rule on. |
 | 8.27.3 | A unit that changes control during an attack stops being part of it. | Unchanged. | 11.4.5 is the multiplayer exception the plan relies on. |
@@ -88,20 +88,21 @@ The questions the rules leave open, for the judge. Each says which workstream wa
 | RULES-2 | **Trigger order with 3 or more players** (open question 8). 7.6.10 is still worded for two. Waits: TRIGGER-1. | (a) The active player picks one player at a time to resolve all of their triggers, and each player orders their own (the tentative answer). (b) Players resolve their triggers in turn order from the active player. | (a). It is the most direct extension of 7.6.10, and it leaves the active player the choice 7.6.10 gives them. | **(a).** The active player picks one player at a time, and may see each player's triggers resolve before picking the next. Also applies in Always Two. Chaqa, 2026-12-11. Recorded as R58. |
 | RULES-3 | **Order of delayed effects with 3 or more players** (7.7.4.E, new). The same wording as 7.6.10. Waits: TRIGGER. | (a) The same as RULES-2. (b) A different rule. | (a). The two rules are worded alike, so they should extend alike. | **(a),** the same as R58. Also applies in Always Two. Chaqa, 2026-12-11. Recorded as R59. |
 | RULES-4 | **One attack against units of different opponents** (open question 9; DERIVED-1). Only Darth Maul, Revenge At Last attacks two units. (i) May the two defenders belong to different opponents? (ii) If so, who is "the defending player" (24 cards say it)? Waits: DERIVED-1. | (i) Yes, the tentative answer; or no, both defenders must be one opponent's. (ii) Each defender's controller is a defending player, and an effect on "the defending player" applies to each of them; or the attacking player chooses one; or (i) is "no", so there is only ever one. | (i) Yes. 6.3.1 ties the defending player to the controller of what is attacked, and the Doubles overview already sends excess Overwhelm damage to each defender's own controller's base. (ii) Each defender's controller is a defending player, so Overwhelm needs no special case. For card text, a ruling is needed; the cards that can apply are Fallen Lightsaber, Condemn, Fearless Attack and Masterstroke. | **(i) Yes. (ii) Each defender's controller is a defending player,** and an effect on "the defending player" applies to each (Fearless Attack counts both players' units). Excess Overwhelm damage goes to each defender's controller's base. Chaqa, 2026-12-11. Recorded as R60. |
-| RULES-5 | **Control (1.5.2, 8.27.1).** A player keeps control "until … their opponent takes control." Does that mean any opponent? Waits: DERIVED. | (a) Any opponent. (b) Only a specific opponent. | (a). 11.4.2 makes "opponent" any one other player, and 11.4.5 already lets a defending unit pass to a third player. | |
-| RULES-6 | **"Your opponent" on older cards** (open question 10). Eleven cards say it, all in Bounty reminder text. Waits: CARDS. | (a) Read it as "an opponent", with R40's choice (the tentative answer). (b) Something else. | (a). Since the phrase is only reminder text, the Bounty rule (R41, 7.5.13.G) decides who collects in any case. | |
+| RULES-5 | **Control (1.5.2, 8.27.1).** A player keeps control "until … their opponent takes control." Does that mean any opponent? Waits: DERIVED. | (a) Any opponent. (b) Only a specific opponent. | (a). 11.4.2 makes "opponent" any one other player, and 11.4.5 already lets a defending unit pass to a third player. | **(a).** A player told to take control of a unit may take any eligible unit, whoever controls it now. The engine tracks only the owner and the current controller; if who a card was taken from ever matters, it comes from the take-control event or last-known information. Also applies in Always Two. Chaqa, 2026-12-11. Recorded as R61. |
+| RULES-6 | **"Your opponent" on older cards** (open question 10). Eleven cards say it, all in Bounty reminder text. Waits: CARDS. | (a) Read it as "an opponent", with R40's choice (the tentative answer). (b) Something else. | (a). Since the phrase is only reminder text, the Bounty rule (R41, 7.5.13.G) decides who collects in any case. | **(a).** Read it as "an opponent", with R40's choice; the Bounty rule (R41) decides who collects. Also applies in Always Two. Chaqa, 2026-12-11. Recorded as R62. |
 
 **Settled by v9.0, to record in `rulings.md`:**
 
 - **R9:** official by 11.4.3 (the controller orders the players) and 7.1.4.A (hidden-information choices at the same
   time); "in player order" is now a judge ruling (RULES-1). Updated in `rulings.md`. 7.1.4.A also says choices about
   open information are made one after another, which R9 should add.
+- **R58:** supported by 7.6.10's "chooses one player at a time" (pointed out in #3270's review).
 - **R42:** official by 11.3.1 that a card the eliminated player controls but doesn't own goes to its owner's discard pile
   and triggers nothing. Its points about effects that last "until it leaves play" stay a judge ruling.
 
 ## Implementation
 
-1. **#3270:** `.claude/reference/swu-rules/` updated to v9.0, with the Doubles overview. Open, waiting for review.
+1. **#3270:** `.claude/reference/swu-rules/` updated to v9.0, with the Doubles overview. Merged 2026-12-11.
 2. **This PR:** this document; the plan's rules tables, "not settled" list, Risks and Appendix C updated to v9.0; the
    tracker; R48's citation corrected.
 3. **After the rulings:** record each one in `rulings.md` and in the Decided column above, hand it to its workstream,
@@ -120,5 +121,7 @@ RULES changes no code, so no spec proves it. Its output is checked by review:
   (#3270). Compared the plan's rules with v9.0 (the table above). Found R48's wrong citation and the old copy's
   wrong pairing rule. Six questions for the judge.
 - **2026-12-11.** Chaqa named owner. Ruled RULES-1 (Twin Suns; Always Two deferred), RULES-2 (R58), RULES-3 (R59) and
-  RULES-4 (R60), recorded in `rulings.md`; open questions 8 and 9 marked answered. RULES-5 (control) was being asked
-  when work paused; RULES-6 is still to ask.
+  RULES-4 (R60), recorded in `rulings.md`; open questions 8 and 9 marked answered. Ruled RULES-5 (R61): any opponent
+  may take control, and the engine keeps only owner and controller. Ruled RULES-6 (R62): "your opponent" reads as "an
+  opponent"; open question 10 marked answered. Every decision is ruled; each answer is in the plan section of the
+  workstream that waits on it. RULES moves to stage d, closing when this PR merges.

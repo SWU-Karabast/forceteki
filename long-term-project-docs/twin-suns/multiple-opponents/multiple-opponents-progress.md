@@ -14,8 +14,8 @@ only status.
 **Last updated:** 2026-12-11. The plan is drafted, has been revised after an independent review, and has been aligned
 with the Twin Suns test research (#3222), leaving room for Always Two. On 2026-12-09 it took in #3222's confirmed
 rulings and its tentative answers to the plan's open questions. RULES started on 2026-12-10: the rules reference is on
-CR v9.0 (#3270), the plan has been checked against it, and four of its six questions were ruled on 2026-12-11 (RULES-5 and RULES-6
-remain).
+CR v9.0 (#3270), the plan has been checked against it, and all six of its questions were ruled on 2026-12-11. RULES is closing
+(stage d).
 
 ## Milestones
 
@@ -36,7 +36,7 @@ is actually blocking.
 
 | ID | Workstream | Phase | Stage | Owner | Doc | Waiting on | Updated |
 |---|---|---|---|---|---|---|---|
-| RULES | The rules baseline | 0 | b | Chaqa | [rules.md](rules.md) | Rulings on RULES-5 and RULES-6; #3270 merged | 2026-12-11 |
+| RULES | The rules baseline | 0 | d | Chaqa | [rules.md](rules.md) | Review and merge of the rules-baseline PR | 2026-12-11 |
 | MODEL | The player model, seat order, games with more players | 1 | ⬜ | — | — | First PR: MODEL-2. Second PR: HARNESS's first PR, held (V-39) | 2026-11-25 |
 | VOCAB | The vocabulary for how players relate | 1 | ⬜ | — | — | MODEL's first PR, HARNESS's first PR | 2026-11-25 |
 | HARNESS | Tests with more players, smoke suite, audit | 1 | ⬜ | — | — | MODEL's first PR | 2026-11-25 |
@@ -68,7 +68,7 @@ document; this table holds only its state.
 | VISIBILITY-1 | Is hidden information hidden from everyone but the controller, or does each player know different things, including what the log names? | The client project | Open |
 | TRIGGER-2 | When an opponent can trigger an ability, which opponent does it belong to? | DERIVED, CARDS | Open |
 | DERIVED-1 | Can one attack target units of different opponents, and if so, what does "the defending player" mean when there are two? | The client project; CARDS | Rule decided (R60, RULES-4, 2026-12-11): yes, and each defender's controller is a defending player. Open: how `Attack` holds them. |
-| RULES-1 to RULES-6 | The questions v9.0 leaves open: where "in player order" starts, trigger and delayed-effect order with 3 or more players, attacks on two opponents' units, control, and "your opponent" on older cards. See [rules.md](rules.md#decisions). | CHOICE, TRIGGER, DERIVED, CARDS | RULES-1 to 4 ruled 2026-12-11 (R9, R58–R60; RULES-1 deferred for Always Two). RULES-5 and 6 open. |
+| RULES-1 to RULES-6 | The questions v9.0 leaves open: where "in player order" starts, trigger and delayed-effect order with 3 or more players, attacks on two opponents' units, control, and "your opponent" on older cards. See [rules.md](rules.md#decisions). | CHOICE, TRIGGER, DERIVED, CARDS | All ruled 2026-12-11 (R9, R58–R62; RULES-1 deferred for Always Two). |
 | CARDS-4 | Does the sweep sort the lines that use `RelativePlayer.Self` into own and friendly now, or leave that to the Always Two project? | The Always Two project | Open. Recommended: leave it, because it can't be tested until teams exist. The "enemy" checks are rewritten now. |
 
 ## External gates and coordination
@@ -77,8 +77,8 @@ A **gate** blocks the work named. A **coordination point** doesn't block, but th
 
 | Item | Kind | Affects | State (2026-12-11) | Where to check |
 |---|---|---|---|---|
-| CR v9.0 checked against the plan | Gate | The decisions in TRIGGER and DERIVED; the v9.0 rules #3222 cites (11.4.2, 11.4.3, 7.1.4.a); Appendix C for the held projects | Done. The rules reference is on v9.0 in #3270 (open); the check is in `rules.md` | RULES; #3270 |
-| #3222's unconfirmed answers: where R9's "in player order" starts; its open questions 8 (trigger order), 9 (an attack on units of different opponents) and 10 ("your opponent") | Gate | CHOICE and TRIGGER (R9); TRIGGER-1 (question 8); DERIVED-1 (question 9); CARDS (question 10) | Tentative; asked as RULES-1, 2, 4 and 6. v9.0 made the rest of R9 official. #3222 confirmed R40 and R41 on 2026-12-09 | RULES; #3222's `rulings.md` and `open-questions.md` |
+| CR v9.0 checked against the plan | Gate | The decisions in TRIGGER and DERIVED; the v9.0 rules #3222 cites (11.4.2, 11.4.3, 7.1.4.a); Appendix C for the held projects | Done. The rules reference is on v9.0 (#3270, merged 2026-12-11); the check is in `rules.md` | RULES; #3270 |
+| #3222's unconfirmed answers: where R9's "in player order" starts; its open questions 8 (trigger order), 9 (an attack on units of different opponents) and 10 ("your opponent") | Gate | CHOICE and TRIGGER (R9); TRIGGER-1 (question 8); DERIVED-1 (question 9); CARDS (question 10) | Done. Ruled as RULES-1, 2, 4 and 6 on 2026-12-11 (R9, R58, R60, R62; "in player order" deferred for Always Two). v9.0 made the rest of R9 official. #3222 confirmed R40 and R41 on 2026-12-09 | RULES; #3222's `rulings.md` and `open-questions.md` |
 | #3222, the Twin Suns test research | Coordination | RULES (rulings), VOCAB and CHOICE (the meanings of "an opponent"), HARNESS-2 (engine notes), CARDS (per-set lists) | Merged. Its files are in `twin-suns/test-research/`, linked from the plan | #3222 |
 | V-39 | Gate | MODEL's second PR | Held by the maintainers | Maintainers only |
 | LKI step 3.2, the codemod, merged | Gate | CARDS' stage c | Not started | The LKI decisions document, on `ammayberry1/lki-refactor-3` |
@@ -154,4 +154,4 @@ Newest first.
 
 | Date | PR | Workstream | What it delivered |
 |---|---|---|---|
-| — | #3270 | RULES | The rules reference updated from CR v7.0 to v9.0, with the official Doubles overview. Set the date when it merges. |
+| 2026-12-11 | #3270 | RULES | The rules reference updated from CR v7.0 to v9.0, with the official Doubles overview. |

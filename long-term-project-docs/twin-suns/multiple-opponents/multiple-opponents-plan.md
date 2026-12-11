@@ -3,7 +3,8 @@
 **Status:** draft for kickoff, 2026-11-25. Revised the same day after an independent review, and its findings are applied.
 Revised again on 2026-12-01 to build on the Twin Suns test research (#3222), and to leave room for Always Two. Updated
 on 2026-12-09 with #3222's confirmed rulings and its tentative answers to this plan's open questions. On 2026-12-10
-RULES checked its rules against CR v9.0 ([rules.md](rules.md)), and its rules tables and Appendix C now cite v9.0.
+RULES checked its rules against CR v9.0 ([rules.md](rules.md)), and its rules tables and Appendix C now cite v9.0. On
+2026-12-11 the questions v9.0 leaves open were ruled (RULES-1 to RULES-6; R9, R58–R62).
 Nothing in it is built yet. Progress is tracked in [multiple-opponents-progress.md](multiple-opponents-progress.md), and each workstream
 gets its own document in this folder when it starts.
 
@@ -119,9 +120,9 @@ needs from this one.
 **Related work: the Twin Suns test research** (#3222, merged). It works from CR v9.0 and the official Doubles
 overview, and it covers both Twin Suns and Always Two:
 
-- judge rulings and deductions on what the rules leave open, R1–R57 (`rulings.md`). This plan cites them by ID;
+- judge rulings and deductions on what the rules leave open, R1–R57, and R58–R62 added by RULES (`rulings.md`). This plan cites them by ID;
 - the behaviors to test once at the engine level (`engine-test-notes.md`);
-- the questions still open (`open-questions.md`). Questions 8–10 were raised for this plan, and have tentative answers;
+- the questions still open (`open-questions.md`). Questions 8–10 were raised for this plan, and RULES has answered them (R58, R60, R62);
 - per-set lists of the multiplayer tests each card needs (`card-test-needs/`, generated from `card-notes.json`). There
   are Twin Suns tests for 545 cards (701 notes), and Always Two tests for more. Each note is tagged with the area it
   tests, and its README maps the tags to this plan's workstreams.
@@ -195,21 +196,19 @@ the held projects.
 | R30 | "Choose any number of players, opponents or bases" allows any subset, including none and all. An exact count ("choose 2 players") works for any number of legal players. The engine can't do either yet. | Deduced | CHOICE |
 | R7 | "The player to their right" is the player before them in turn order. | Deduced | MODEL |
 | R9 | When several players make choices that can't be made at the same time, the controller chooses the order they go in (for an event, the player who played it). Choices about hidden information are made at the same time. A card that states an order follows it: "in player order" is turn order from the player who played or controls the card, who goes first if they take part; otherwise the first opponent clockwise from them goes first. R9 doesn't set the order of triggers. | Official (CR 11.4.3, 7.1.4.A); "in player order": judge (RULES-1), Always Two deferred | CHOICE, TRIGGER |
-| R58 | With 3 or more players, the active player picks one player at a time to resolve all of their triggers (extending 7.6.10), and may wait to see each resolve before picking the next. Each player orders their own. | Judge (RULES-2) | TRIGGER |
+| R58 | With 3 or more players, the active player picks one player at a time to resolve all of their triggers (extending 7.6.10), and may wait to see each resolve before picking the next. Each player orders their own. | Supported by 7.6.10 ("one player at a time"); judge for 3 or more (RULES-2) | TRIGGER |
 | R59 | Delayed effects that resolve at the same time (7.7.4.E) follow the same rule as R58. | Judge (RULES-3) | TRIGGER |
 | R60 | A unit that attacks 2 units may attack units of different opponents. Each defender's controller is a defending player, and an effect on "the defending player" applies to each; each defender's excess Overwhelm damage goes to its controller's base. | Judge (RULES-4) | DERIVED, CARDS |
+| R61 | "Their opponent" in the control rules means any opponent: a player told to take control of a unit may take any eligible unit, whoever controls it now. The engine keeps only owner and current controller; who a card was taken from, if it ever matters, comes from the take-control event or last-known information. | Judge (RULES-5) | DERIVED |
+| R62 | "Your opponent" on 11 older cards reads as "an opponent", with R40's choice. All 11 are Bounty reminder text, so the Bounty rule (R41) decides who collects. | Judge (RULES-6) | CARDS |
 | R20, R25 | "You" in a granted ability is the controller of the card that has it. When your card lets you use another unit's ability, "you" in that ability is you. | Judge (R20); deduced (R25) | TRIGGER |
 | R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR 7.5.13 f–g), except the teammate case: judge | DERIVED |
 | R54 | After a card returns a unit to its owner's hand, "that player" is the owner, not the controller. | Judge | CARDS |
 | R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. In Always Two, teammates may look at each other's hands and resources at any time, though a card one is told to look at stays private to them. | Official for hands, resources and looks (the Doubles overview); deduced for reveals and discloses | VISIBILITY |
 
-**Not settled.** v9.0 doesn't answer these, so each waits on a ruling; [rules.md](rules.md#decisions) has the options
-and a recommendation for each. RULES-1 to RULES-4 are ruled (R9, R58–R60); these two remain.
-
-- **Control** (RULES-5). A player keeps control "until either that card leaves play or their opponent takes control of
-  it" (1.5.2.B, 8.27.1), still worded for two players. Presumably that means any opponent.
-- **Older card text** (RULES-6). "Your opponent" (11 cards) appears only in Bounty reminder text, so the Bounty rule decides who
-  it is (R41). Tentative reading (open question 10): "an opponent", with R40's choice.
+**Not settled.** Nothing this project needs. The questions v9.0 left open were ruled as RULES-1 to RULES-6 (R9,
+R58–R62); [rules.md](rules.md#decisions) has the options and each decision. The Always Two half of RULES-1 is left to
+the Always Two project (#3222's open question 7).
 
 ## Working agreements
 
@@ -304,9 +303,9 @@ project. That covers the files matched by the searches, plus the sites the revie
 
 **RULES: the rules baseline.** Size S, mostly reading. Workstream doc: [rules.md](rules.md).
 
-Status, 2026-12-10: the reference update (the item marked ✅ below) is #3270. The check against v9.0 is done and is in
-[rules.md](rules.md); this document's tables and Appendix C now follow it. RULES-1 to RULES-4 were ruled on 2026-12-11. Left: RULES-5 and RULES-6,
-then handing each answer to its workstream.
+Status, 2026-12-11: the reference update (the item marked ✅ below) is #3270, now merged. The check against v9.0 is done and is in
+[rules.md](rules.md); this document's tables and Appendix C now follow it. All six (RULES-1 to RULES-6) were ruled on
+2026-12-11, and each answer is in the workstream that waits on it. RULES closes when this work's review is done.
 
 - Start from #3222's `rulings.md`, which already works from CR v9.0 and the official Doubles overview. Reconcile the
   tables in this document with it.
@@ -327,7 +326,7 @@ then handing each answer to its workstream.
 - Ask for rulings on the open questions, and hand each answer to the workstream that needs it.
 - Some of #3222's answers this project relies on still need confirming:
   - R9: v9.0's 11.4.3 and 7.1.4.A make it official, and RULES-1 ruled on "in player order" (Always Two deferred);
-  - open questions 8 and 9 are now ruled (R58, R60); question 10 is still tentative (RULES-6).
+  - open questions 8, 9 and 10 are now ruled (R58, R60, R62).
 
   #3222 confirmed R40 and R41 on 2026-12-09. Both are official, apart from two judge rulings: choosing an opponent who
   doesn't meet the condition (R40), and the Always Two teammate case (R41).
@@ -732,7 +731,9 @@ for a third player.
   - Under rule 11.4, a defending unit that changes control mid-attack stays in the attack. Today any change of control
     removes it (`takeControl` → `Attack.unitChangedController`).
 - **Control.** Effects that give a card to "an opponent": about 11 call sites in card code, plus
-  `AttachUpgradeSystem`'s final controller. The recipient is chosen through CHOICE's step.
+  `AttachUpgradeSystem`'s final controller. The recipient is chosen through CHOICE's step. By R61 (RULES-5), any
+  opponent may take control of a card, whoever controls it now, so a card keeps only its owner and current controller.
+  Who it was taken from, if a card ever needs it, comes from the take-control event or last-known information.
 - **Checks on the "previous action".**
 - **Start from:**
   - [BountyAbility.ts](../../../server/game/abilities/keyword/BountyAbility.ts);
@@ -1063,7 +1064,7 @@ overview and judge rulings:
 - **Team assumptions that can't be tested yet.** Nothing in this project can run a game with teams, so the room left for
   Always Two can only be checked by review. MODEL-4 and VOCAB-1 should be reviewed against #3222's Always Two notes
   before they're decided.
-- **Rulings that aren't confirmed.** Control (RULES-5) and #3222's open question 10 (RULES-6) are still tentative ([rules.md](rules.md#decisions)). RULES gets them confirmed. If one changes, the workstreams that cite it update.
+- **Rulings that change.** All of RULES-1 to RULES-6 are ruled (R9, R58–R62; [rules.md](rules.md#decisions)). If a later CR or an official ruling changes one, the workstreams that cite it update.
 
 ## Glossary
 
