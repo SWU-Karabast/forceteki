@@ -38,18 +38,12 @@ export default class QiraIAloneSurvived extends LeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.sequential([
                 AbilityHelper.immediateEffects.heal((context) => {
                     const allUnits = context.player.getArenaUnits().concat(context.player.opponent.getArenaUnits());
-                    const healAmount = (card) => {
-                        const cardLki = cardStates.getLastKnownProperties(card);
-                        return (cardLki.canBeDamaged() ? cardLki.damage : undefined);
-                    };
+                    const healAmount = (card) => cardStates.getLastKnownProperties(card).asDamageable().damage;
                     return { amount: healAmount, target: allUnits };
                 }),
                 AbilityHelper.immediateEffects.damage((context) => {
                     const allUnits = context.player.getArenaUnits().concat(context.player.opponent.getArenaUnits());
-                    const damageAmount = (card) => {
-                        const cardLki = cardStates.getLastKnownProperties(card);
-                        return Math.floor((cardLki.canBeDamaged() ? cardLki.hp : undefined) / 2);
-                    };
+                    const damageAmount = (card) => Math.floor(cardStates.getLastKnownProperties(card).asDamageable().hp / 2);
                     return { amount: damageAmount, target: allUnits };
                 })
             ])

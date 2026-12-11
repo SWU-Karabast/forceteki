@@ -59,8 +59,18 @@ export class CurrentFromCard extends ViewFromCard
         return this.card.canBeExhausted();
     }
 
+    public asExhaustable(): ICurrentExhaustableProperties {
+        Contract.assertTrue(this.card.canBeExhausted(), notOfKind(this.ref, 'a card that can be exhausted', this.card.type));
+        return this;
+    }
+
     public canBeDamaged(): this is ICurrentDamageableProperties {
         return this.card.canBeDamaged();
+    }
+
+    public asDamageable(): ICurrentDamageableProperties {
+        Contract.assertTrue(this.card.canBeDamaged(), notOfKind(this.ref, 'a card that can be damaged', this.card.type));
+        return this;
     }
 
     public isEvent(): this is ICurrentEventProperties {

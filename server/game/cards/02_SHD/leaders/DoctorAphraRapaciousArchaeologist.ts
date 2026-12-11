@@ -30,10 +30,7 @@ export default class DoctorAphraRapaciousArchaeologist extends LeaderUnitCard {
             title: 'While there are 5 or more different costs among cards in your discard pile, this unit gets +3/+0',
             condition: (context) => new Set(
                 context.player.getCardsInZone(ZoneName.Discard).filter((card) => card.hasCost())
-                    .map((card) => {
-                        const cardLki = cardStates.getLastKnownProperties(card);
-                        return (cardLki.hasCost() ? cardLki.cost : undefined);
-                    })
+                    .map((card) => cardStates.getLastKnownProperties(card).asCosted().cost)
             ).size >= 5,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 3, hp: 0 })
         });

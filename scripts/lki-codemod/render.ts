@@ -18,10 +18,13 @@ export interface IReadHint {
     chain?: string;
 
     /**
-     * A guard check, written `(v.check() && …)` where only the truthiness or a comparison matters, and
-     * `(v.check() ? … : undefined)` everywhere else, so the result is today's `undefined` on a card without it.
+     * Whether {@link chain} asserts what a guard would check (`.asDamageable()`), where today's read gives `undefined`
+     * on a card without the member and the rewritten one fails. The report lists each for review.
      */
-    guard?: { check: GuardCheck; form: 'and' | 'conditional' };
+    asserted?: boolean;
+
+    /** A guard check, written `(v.check() && …)`, where only the truthiness of the read or a comparison matters. */
+    guard?: { check: GuardCheck };
 
     /** The comparison to wrap for the `and` form of `hasCost`, such as `card.cost <= 3`. */
     wrap?: IRange;
@@ -387,7 +390,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
                     return sentinel(member);
                 }
                 const check = `${v}${dot}${hint.guard.check}()`;
-                return sentinel(hint.guard.form === 'and' ? `(${check} && ${member})` : `(${check} ? ${member} : undefined)`);
+                return sentinel(`(${check} && ${member})`);
             }
         });
 

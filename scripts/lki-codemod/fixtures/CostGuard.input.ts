@@ -1,7 +1,7 @@
 // `cost` only compiles on a `Card` that a guard or its type has narrowed, and the guard carries over to the local.
 // An untyped receiver (`event.card`) might be a card with no cost, whose `cost` is `undefined` today: in a comparison
-// the rewrite is `hasCost() && …`, false where `undefined <= 3` is false, and anywhere else
-// `hasCost() ? cost : undefined`.
+// the rewrite is `hasCost() && …`, false where `undefined <= 3` is false, and where the value is used it asserts with
+// `asCosted()`, which the report lists for review.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import type { Card } from '../../core/card/Card';

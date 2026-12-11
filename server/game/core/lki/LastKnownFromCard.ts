@@ -47,8 +47,18 @@ export class LastKnownFromCard extends ViewFromCard
         return this.card.canBeExhausted();
     }
 
+    public asExhaustable(): ILastKnownExhaustableProperties {
+        Contract.assertTrue(this.card.canBeExhausted(), notOfKind(this.ref, 'a card that can be exhausted', this.card.type));
+        return this;
+    }
+
     public canBeDamaged(): this is ILastKnownDamageableProperties {
         return this.card.canBeDamaged();
+    }
+
+    public asDamageable(): ILastKnownDamageableProperties {
+        Contract.assertTrue(this.card.canBeDamaged(), notOfKind(this.ref, 'a card that can be damaged', this.card.type));
+        return this;
     }
 
     public isEvent(): this is ILastKnownEventProperties {

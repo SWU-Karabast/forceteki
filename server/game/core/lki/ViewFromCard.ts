@@ -11,7 +11,7 @@ import { Contract } from '../utils/Contract';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import type { CardRef } from './CardRef';
 import type { CardCopy, ICardKeyword, ICostCharacteristics } from './CardPropertiesInterfaces';
-import { namesAnyOf, namesSameCopy } from './ViewHelpers';
+import { namesAnyOf, namesSameCopy, notOfKind } from './ViewHelpers';
 
 /**
  * The reads both views backed by the live card share: {@link LastKnownFromCard}, the last-known view of
@@ -95,6 +95,11 @@ export abstract class ViewFromCard {
 
     public hasCost(): this is ICostCharacteristics {
         return this.card.hasCost();
+    }
+
+    public asCosted(): this & ICostCharacteristics {
+        Contract.assertTrue(this.card.hasCost(), notOfKind(this.ref, 'a card with a cost', this.card.type));
+        return this;
     }
 
     public get cost(): number {

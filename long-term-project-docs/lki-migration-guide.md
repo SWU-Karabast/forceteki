@@ -122,11 +122,19 @@ The other kind checks (`isNonLeaderUnit()`, `isLeaderUnit()`, `isTokenUnit()`, `
 
 ### Members a card may not have
 
-A read that is `undefined` today on a card without the member is guarded, so it stays `undefined`:
-`hasCost()` before `cost`, `canBeDamaged()` before `damage`, `hp` and `remainingHp`, `canBeExhausted()`
-before `exhausted`. Around a comparison such as `<=`, which is false with `undefined`, and where only the
-read's truth matters (a condition, what a selector answers), the guard is joined with `&&`; elsewhere it
-gives `undefined`.
+`cost` and `printedCost` exist only on a card with a cost, `damage`, `hp` and `remainingHp` only on a card
+that takes damage, and `exhausted` only on a card with a ready state. Today each of those reads is
+`undefined` on a card without the member.
+
+Around a comparison such as `<=`, which is false with `undefined`, and where only the read's truth matters
+(a condition, what a selector answers), the read is guarded and the guard joined with `&&`, so a card
+without the member still answers false: `hasCost()` before `cost`, `canBeDamaged()` before `damage`, `hp`
+and `remainingHp`, `canBeExhausted()` before `exhausted`.
+
+Where the value itself is used (an amount, an argument, a sum), it is asserted instead: `asCosted()`,
+`asDamageable()` or `asExhaustable()`, which fails on a card without the member. An `undefined` amount is
+a bug handed on, and every such read found so far is on a card that always has the member. The report
+lists each one, so that a reader can confirm it.
 
 ```ts
 // before
@@ -137,8 +145,7 @@ amount: context.event.card.cost,
     const baseLki = cardStates.getLastKnownProperties(p.base);
     return (baseLki.canBeDamaged() && baseLki.damage >= 15);
 })
-const cardLki = cardStates.getLastKnownProperties(context.event.card);
-… amount: (cardLki.hasCost() ? cardLki.cost : undefined),
+amount: cardStates.getLastKnownProperties(context.event.card).asCosted().cost,
 ```
 
 ### `isInPlay()` guarding in-play members becomes `wasInPlay()`
@@ -338,7 +345,9 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
 2. Add the sets to the list under [Where this applies](#where-this-applies), and to `SWEPT_SETS` in
    `scripts/lki-codemod/sweptSets.ts`. Look over the report's list of members of `Card` read on other
    untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell which of those are
-   cards, so it changes none of them.
+   cards, so it changes none of them. Look over its list of reads asserted where today's read is
+   `undefined` (see [Members a card may not have](#members-a-card-may-not-have)), and confirm that each
+   card always has the member.
 3. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
    for a parameter or a chain of properties from one, and for a card that may be missing only where every
    run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand

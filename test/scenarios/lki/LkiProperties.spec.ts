@@ -715,6 +715,97 @@ describe('Last known information properties', function () {
             });
         });
 
+        describe('Capability assertions', function () {
+            it('narrow each view to damage, the ready state or cost, and fail on a card that has none', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['rivals-fall'],
+                        groundArena: [{ card: 'wampa', damage: 1, exhausted: true }],
+                        base: { card: 'echo-base', damage: 5 }
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Typed explicitly, because the harness hands out the game untyped and the compiler is
+                // half of this test. Each directive fails the build if its line starts compiling.
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const wampaCard: Card = context.wampa;
+                const baseCard: Card = context.p1Base;
+                const rivalsFallCard: Card = context.rivalsFall;
+
+                // A unit has all three, on both views.
+                const wampaLki = cardStates.getLastKnownProperties(wampaCard);
+                expect(wampaLki.asDamageable().damage).toBe(1);
+                expect(wampaLki.asExhaustable().exhausted).toBeTrue();
+                expect(wampaLki.asCosted().cost).toBe(context.wampa.cost);
+                const wampaNow = cardStates.getCurrentProperties(wampaCard);
+                expect(wampaNow.asDamageable().remainingHp).toBe(4);
+                expect(wampaNow.asExhaustable().exhausted).toBeTrue();
+                expect(wampaNow.asCosted().printedCost).toBe(context.wampa.printedCost);
+
+                // A base takes damage, but has no cost and is never exhausted.
+                const baseLki = cardStates.getLastKnownProperties(baseCard);
+                // @ts-expect-error - damage needs canBeDamaged() or asDamageable() first
+                expect(baseLki.damage).toBe(5);
+                expect(baseLki.asDamageable().damage).toBe(5);
+                expect(() => baseLki.asCosted()).toThrowError(/to be a card with a cost/);
+                expect(() => baseLki.asExhaustable()).toThrowError(/to be a card that can be exhausted/);
+                const baseNow = cardStates.getCurrentProperties(baseCard);
+                expect(baseNow.asDamageable().damage).toBe(5);
+                expect(() => baseNow.asCosted()).toThrowError(/to be a card with a cost/);
+                expect(() => baseNow.asExhaustable()).toThrowError(/to be a card that can be exhausted/);
+
+                // An event has a cost, but never takes damage.
+                expect(cardStates.getLastKnownProperties(rivalsFallCard).asCosted().cost).toBe(6);
+                expect(() => cardStates.getLastKnownProperties(rivalsFallCard).asDamageable()).toThrowError(/to be a card that can be damaged/);
+                expect(() => cardStates.getCurrentProperties(rivalsFallCard).asDamageable()).toThrowError(/to be a card that can be damaged/);
+            });
+
+            it('read a record as the card left play, and fail on a record of a card that has none', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: [
+                            { card: 'helgait#dooku-was-a-visionary', exhausted: true, damage: 1, upgrades: ['shield'] },
+                            'wampa'
+                        ]
+                    },
+                    player2: {
+                        hasInitiative: true,
+                        hand: ['rivals-fall']
+                    }
+                });
+
+                const { context } = contextRef;
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const shieldRef = cardStates.getIdentity(context.helgait.upgrades[0]);
+
+                context.player2.clickCard(context.rivalsFall);
+                context.player2.clickCard(context.helgait);
+
+                // Helgait's When Defeated holds the action open, so its record and its Shield's are still there.
+                expect(context.player1).toHavePrompt('Distribute 6 Advantage tokens among targets');
+                expect(context.helgait).toBeInZone('discard');
+
+                // The record holds what the unit was: damaged and exhausted, which the card in the
+                // discard pile no longer is.
+                const helgait = cardStates.getLastKnownProperties(context.helgait);
+                expect(helgait.asDamageable().damage).toBe(1);
+                expect(helgait.asExhaustable().exhausted).toBeTrue();
+                expect(helgait.asCosted().cost).toBe(5);
+
+                // An upgrade never takes damage, so its record fails as the card would.
+                const shield = cardStates.getLastKnownProperties(shieldRef);
+                expect(() => shield.asDamageable()).toThrowError(/to be a card that can be damaged/);
+
+                context.player1.setDistributeTokenUpgradePromptState(new Map([
+                    [context.wampa, 6]
+                ]));
+            });
+        });
+
         describe('Questions about related cards', function () {
             it('ask a unit or a base about its upgrades, and an upgrade what it is attached to, by copy', async function () {
                 await contextRef.setupTestAsync({

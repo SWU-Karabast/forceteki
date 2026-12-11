@@ -2760,7 +2760,9 @@ re-measured. Together that is roughly **800** files, not all 2,000.
 - **Add the narrowing.** `card.isUnit() && card.damage` becomes a read on a properties object whose
   in-play members need the view's in-play guard first: `wasInPlay()` or `asInPlay()` on the
   last-known view, `isInPlay()` or `asInPlay()` on the current view (SC-17, D-37). The rewrite must not
-  turn a read that throws today into one that does not, or the reverse.
+  turn a read that throws today into one that does not, or the reverse. *Revised 2026-12-11:* with one
+  exception, a value read of a member some cards lack, asserted rather than guarded (under "Where the
+  live-only getter is not identical" below).
 - **Map each read by its form (D-37, D-38).** A presence read — `card.isInPlay()`, `card.zoneName`,
   `card.zone`, `card.isAttached()`, `card.isResource()`, and the attack members — goes to the current
   view, `getCurrentProperties(card)`, under its own name. Through a reference that view needs
@@ -2852,6 +2854,16 @@ normal and undo suites as its check. The codemod has to account for both, and it
   fails if forced through for a card with no cost. So `card.cost <= 3` on a receiver that might have no
   cost becomes `props.hasCost() && props.cost <= 3`, which answers as the direct read does. Until
   2026-11-19 the properties object returned `null` there, and `null <= 3` is true.
+  *Revised 2026-12-11:* the guarded form stays around a comparison and where only the read's truth
+  matters. Where the value itself is used (an amount, an argument, a sum), the codemod writes
+  `props.asCosted().cost`, which fails on a card with no cost, and likewise `asDamageable()` for
+  `damage`, `hp` and `remainingHp` and `asExhaustable()` for `exhausted`. Until then it wrote
+  `(props.hasCost() ? props.cost : undefined)`, which handed today's `undefined` on to the amount. This
+  is the one place the sweep turns a read that does not throw today into one that does, against the
+  rule under "Add the narrowing" above: an `undefined` amount is a bug passed further on (D-14 prefers
+  the throw), and all 18 such reads, 7 in SOR and SHD and 11 in the sets not yet swept (counted
+  2026-12-11), are on cards that always have the member. The codemod's report lists each one for the
+  sweep PR's review.
 - **Card-valued members are references.** `upgrades` and `capturedUnits` are `ICardReference[]`, and
   `parentCard` and `parentUnit` are `ICardReference`s, not `Card`s. Reading the related cards is not a
   one-line rewrite: code that goes on to use one needs the getter for it as well, and an expression

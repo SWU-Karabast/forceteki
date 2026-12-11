@@ -102,6 +102,11 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.record.cost != null;
     }
 
+    public asCosted(): this & ICostCharacteristics {
+        Contract.assertTrue(this.hasCost(), notOfKind(this.ref, 'a card with a cost', this.record.type));
+        return this;
+    }
+
     public get cost(): number {
         return this.group('cost', 'cost').cost;
     }
@@ -162,8 +167,18 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.record.checks.canBeExhausted;
     }
 
+    public asExhaustable(): ILastKnownExhaustableProperties {
+        Contract.assertTrue(this.record.checks.canBeExhausted, notOfKind(this.ref, 'a card that can be exhausted', this.record.type));
+        return this;
+    }
+
     public canBeDamaged(): this is ILastKnownDamageableProperties {
         return this.record.checks.canBeDamaged;
+    }
+
+    public asDamageable(): ILastKnownDamageableProperties {
+        Contract.assertTrue(this.record.checks.canBeDamaged, notOfKind(this.ref, 'a card that can be damaged', this.record.type));
+        return this;
     }
 
     public canBeInPlay(): boolean {

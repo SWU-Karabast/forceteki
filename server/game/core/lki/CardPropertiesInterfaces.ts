@@ -78,6 +78,9 @@ export interface ICardCharacteristics extends ICardCharacteristicValues, ICopyCo
      */
     hasCost(): this is ICostCharacteristics;
 
+    /** Narrows to a card with a cost, failing if this has none. */
+    asCosted(): this & ICostCharacteristics;
+
     hasSomeTrait(traits: Trait | readonly Trait[] | ReadonlySet<Trait>): boolean;
     hasEveryTrait(traits: readonly Trait[] | ReadonlySet<Trait>): boolean;
     hasSomeAspect(aspects: Aspect | readonly Aspect[] | ReadonlySet<Aspect>): boolean;
@@ -243,6 +246,10 @@ export interface IAttachmentQuestions {
  * - `asX()` (and `asInPlay()`): asserts and narrows, for when the ability requires that shape and
  *   anything else is a bug (D-14)
  *
+ * The same pairs reach what only some kinds of card hold: `canBeDamaged()` and `asDamageable()` for
+ * `damage`, `hp` and `remainingHp`, `canBeExhausted()` and `asExhaustable()` for `exhausted`, and
+ * `hasCost()` and `asCosted()` for `cost` and `printedCost`.
+ *
  * ```ts
  * // the ability only makes sense for a unit that was in play, so assert
  * const power = cardStates.getLastKnownProperties(ref).asUnit().asInPlay().power;
@@ -268,7 +275,14 @@ export interface ILastKnownCardProperties extends ICardCharacteristics {
 
     isBase(): this is ILastKnownBaseProperties;
     canBeExhausted(): this is ILastKnownExhaustableProperties;
+
+    /** Narrows to a card with a ready or exhausted state, failing if this does not describe one. */
+    asExhaustable(): ILastKnownExhaustableProperties;
+
     canBeDamaged(): this is ILastKnownDamageableProperties;
+
+    /** Narrows to a card that takes damage, failing if this does not describe one. */
+    asDamageable(): ILastKnownDamageableProperties;
 
     // ----- kind checks that narrow to the kind they imply, as the card's own do
 
@@ -413,7 +427,14 @@ export interface ICurrentCardProperties extends ICardCharacteristics, ICurrentRe
 
     isBase(): this is ICurrentBaseProperties;
     canBeExhausted(): this is ICurrentExhaustableProperties;
+
+    /** Narrows to a card with a ready or exhausted state, failing if this does not describe one. */
+    asExhaustable(): ICurrentExhaustableProperties;
+
     canBeDamaged(): this is ICurrentDamageableProperties;
+
+    /** Narrows to a card that takes damage, failing if this does not describe one. */
+    asDamageable(): ICurrentDamageableProperties;
 
     // ----- kind checks that narrow to the kind they imply, as the card's own do
 

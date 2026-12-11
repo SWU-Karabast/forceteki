@@ -17,10 +17,9 @@ export default class ForACauseIBelieveIn extends EventCard {
         registrar.setEventAbility({
             title: 'Reveal the top 4 cards of your deck',
             immediateEffect: AbilityHelper.immediateEffects.simultaneous((context) => {
-                const opponentBaseLki = cardStates.getLastKnownProperties(context.player.opponent.base);
                 const topCardsOfDeck = context.player.getTopCardsOfDeck(4);
                 const heroicCount = this.getHeroicCountFromCards(topCardsOfDeck, cardStates);
-                const opponentBaseRemainingHp = (opponentBaseLki.canBeDamaged() ? opponentBaseLki.remainingHp : undefined);
+                const opponentBaseRemainingHp = cardStates.getLastKnownProperties(context.player.opponent.base).asDamageable().remainingHp;
 
                 // Do a simple chat reveal if this will deal lethal damage
                 const revealEffect = (heroicCount >= opponentBaseRemainingHp)

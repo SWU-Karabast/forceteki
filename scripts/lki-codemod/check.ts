@@ -109,15 +109,28 @@ function innermostSpanAt(spans: Map<number, { start: number; end: number }>, pos
     return best;
 }
 
+/** The assertion that narrows a view to what each guard checks for. */
+const ASSERTION_FOR: Readonly<Record<GuardCheck, string>> = {
+    hasCost: '.asCosted()',
+    canBeExhausted: '.asExhaustable()',
+    canBeDamaged: '.asDamageable()'
+};
+
 /**
- * A guard that keeps today's answer where the card lacks the member. Inside a relational comparison the guard wraps
- * the comparison, `x.check() && x.member <= n`, which is false where today's `undefined <= n` is false.
+ * The narrowing for a member that only some kinds of card have, on a card the original code did not narrow, where
+ * today's read is `undefined` on a card without it. Where only its truth matters, a guard keeps that answer: inside a
+ * relational comparison it wraps the comparison, `x.check() && x.member <= n`, which is false where today's
+ * `undefined <= n` is false. Where its value is used, an assertion narrows instead (`x.asDamageable().damage`), since
+ * no use of the value wants that `undefined`; the report lists each one, because it fails where today's read did not.
  */
-function guardFor(read: IReadPlan, check: GuardCheck): IReadHint {
+function capabilityFor(read: IReadPlan, check: GuardCheck): IReadHint {
     if (read.comparison) {
-        return { guard: { check, form: 'and' }, wrap: read.comparison };
+        return { guard: { check }, wrap: read.comparison };
     }
-    return { guard: { check, form: read.booleanContext ? 'and' : 'conditional' } };
+    if (read.booleanContext) {
+        return { guard: { check } };
+    }
+    return { chain: ASSERTION_FOR[check], asserted: true };
 }
 
 /** The narrowing a rewritten read needs, from the member the compiler cannot find and the type it looked on. */
@@ -147,12 +160,12 @@ function repairFor(read: IReadPlan, member: string, type: string): IReadHint | n
         case 'damage':
         case 'hp':
         case 'remainingHp':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : guardFor(read, 'canBeDamaged');
+            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : capabilityFor(read, 'canBeDamaged');
         case 'isDefending':
         case 'activeAttack':
-            return asUnit !== null ? { chain: asUnit } : guardFor(read, 'canBeDamaged');
+            return asUnit !== null ? { chain: asUnit } : capabilityFor(read, 'canBeDamaged');
         case 'exhausted':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : guardFor(read, 'canBeExhausted');
+            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : capabilityFor(read, 'canBeExhausted');
 
         // a card with no cost reads `undefined` today
         case 'cost':
@@ -160,7 +173,7 @@ function repairFor(read: IReadPlan, member: string, type: string): IReadHint | n
             if (asUnit !== null || asUpgrade !== null) {
                 return { chain: asUnit ?? asUpgrade };
             }
-            return guardFor(read, 'hasCost');
+            return capabilityFor(read, 'hasCost');
 
         // card-valued: on `Card`, `parentCard` fails unless the card is attached and in play, which on the views means
         // an upgrade in play; a unit's `upgrades` and `capturedUnits` fail unless it is in play
@@ -394,7 +407,9 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
             }
             if (repair) {
                 state.hints.set(id, repair);
-                bump(state, repair.chain ? `narrowed with ${repair.chain}` : `guarded with ${repair.guard.check}() (${repair.guard.form})`);
+                bump(state, repair.asserted
+                    ? `asserted with ${repair.chain} where today's read is undefined`
+                    : (repair.chain ? `narrowed with ${repair.chain}` : `guarded with ${repair.guard.check}()`));
                 changed = true;
             } else {
                 exclude([id], `no narrowing for '${missing[1]}' on ${missing[2]}`);

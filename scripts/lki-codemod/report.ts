@@ -168,6 +168,7 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
     let locals = 0;
     let changedFiles = 0;
     const excludedRows: string[] = [];
+    const assertedRows: string[] = [];
 
     for (const state of states) {
         const result = state.result;
@@ -189,6 +190,13 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
             excludedRows.push(`| ${relative(state)}:${lineAt(state.original, read.access.start)} | \`${cell(read.receiverText)}.${read.member}\` | ` +
               `${cell(reason)} |`);
         }
+        for (const read of result.rewritten) {
+            const hint = state.hints.get(read.id);
+            if (hint?.asserted) {
+                assertedRows.push(`| ${relative(state)}:${lineAt(state.original, read.access.start)} | \`${cell(read.receiverText)}.${read.member}\` | ` +
+                  `\`${hint.chain}\` |`);
+            }
+        }
     }
 
     const lines = [
@@ -207,6 +215,16 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
         '| Where | Read | Why |',
         '|---|---|---|',
         ...excludedRows,
+        '',
+        '### Asserted where today\'s read is `undefined`',
+        '',
+        'Each read is of a member only some kinds of card have, on a card the original code did not narrow, and its value is ' +
+        'used. Today it reads `undefined` on a card without the member; rewritten, it fails there. Check that the card ' +
+        'always has it.',
+        '',
+        '| Where | Read | Assertion |',
+        '|---|---|---|',
+        ...assertedRows,
         '',
         ...(outcome.unresolved.length > 0
             ? ['### Unresolved errors', '', ...outcome.unresolved.map((error) => `- ${path.relative(root, error.file)}: ${error.message}`), '']
