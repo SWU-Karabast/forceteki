@@ -1069,7 +1069,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
          * @param {Player} controller The controller of this card
          * @returns True if this is allowed to attach to the targetCard; false otherwise
          */
-        public override canAttach(targetCard: Card, context: AbilityContext, controller: Player = this.controller): boolean {
+        protected override canAttachTo(targetCard: Card, context: AbilityContext, controller: Player): boolean {
             if (!targetCard.isUnit()) {
                 return false;
             }

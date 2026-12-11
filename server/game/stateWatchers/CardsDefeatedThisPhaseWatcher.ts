@@ -10,6 +10,8 @@ import type { UnwrapRef, UnwrapRefObject } from '../core/GameObjectBase';
 import type { IDefeatSource } from '../IDamageOrDefeatSource';
 import { registerState, type GameObjectId } from '../core/GameObjectUtils';
 import type { IStateWatcherLKIEntry } from '../core/stateWatcher/StateWatcher';
+import type { ICardReference } from '../core/lki/CardRef';
+import { currentCardOf } from '../core/lki/CardStateGetter';
 
 export interface DefeatedCardEntry {
     card: GameObjectId<IInPlayCard>;
@@ -71,8 +73,14 @@ export class CardsDefeatedThisPhaseWatcher extends StateWatcher<DefeatedCardEntr
             .map((entry) => ({ unit: entry.card as IUnitCard, inPlayId: entry.inPlayId }));
     }
 
-    /** Check if a specific copy of a unit was defeated this phase */
-    public wasDefeatedThisPhase(card: IUnitCard, inPlayId?: number): boolean {
+    /**
+     * Check if a specific copy of a unit was defeated this phase: the copy a reference names, or a card's
+     * current or most recent copy unless `inPlayId` names another
+     */
+    public wasDefeatedThisPhase(ref: ICardReference): boolean;
+    public wasDefeatedThisPhase(card: IUnitCard, inPlayId?: number): boolean;
+    public wasDefeatedThisPhase(cardOrRef: IUnitCard | ICardReference, inPlayId?: number): boolean {
+        const card = currentCardOf(cardOrRef);
         const inPlayIdToCheck = inPlayId ?? (card.isInPlay() ? card.inPlayId : card.mostRecentInPlayId);
 
         return this.getCurrentValue().some(

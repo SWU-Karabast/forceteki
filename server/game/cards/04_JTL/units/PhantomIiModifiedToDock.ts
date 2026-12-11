@@ -23,7 +23,7 @@ export default class PhantomIiModifiedToDock extends NonLeaderUnitCard {
         return 0;
     }
 
-    public override canAttach(targetCard: Card, _context: AbilityContext<this>, _controller: Player) {
+    protected override canAttachTo(targetCard: Card, _context: AbilityContext<this>, _controller: Player) {
         return targetCard.isUnit() && targetCard.title === 'The Ghost';
     }
 

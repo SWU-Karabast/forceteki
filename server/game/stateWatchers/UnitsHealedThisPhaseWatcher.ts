@@ -5,6 +5,8 @@ import type { Player } from '../core/Player';
 import type { IUnitCard } from '../core/card/propertyMixins/UnitProperties';
 import type { Game } from '../core/Game';
 import type { UnwrapRefObject } from '../core/GameObjectBase';
+import type { ICardReference } from '../core/lki/CardRef';
+import { currentCardOf } from '../core/lki/CardStateGetter';
 
 import { registerState, type GameObjectId } from '../core/GameObjectUtils';
 
@@ -36,8 +38,14 @@ export class UnitsHealedThisPhaseWatcher extends StateWatcher<HealedUnitEntry> {
         return stateValue.map((x) => ({ inPlayId: x.inPlayId, unit: this.game.getFromId(x.unit), controlledBy: this.game.getFromId(x.controlledBy) }));
     }
 
-    /** Check if a specific copy of a unit was healed this phase */
-    public wasHealedThisPhase(card: IUnitCard, inPlayId?: number): boolean {
+    /**
+     * Check if a specific copy of a unit was healed this phase: the copy a reference names, or a card's
+     * current or most recent copy unless `inPlayId` names another
+     */
+    public wasHealedThisPhase(ref: ICardReference): boolean;
+    public wasHealedThisPhase(card: IUnitCard, inPlayId?: number): boolean;
+    public wasHealedThisPhase(cardOrRef: IUnitCard | ICardReference, inPlayId?: number): boolean {
+        const card = currentCardOf(cardOrRef);
         const inPlayIdToCheck = inPlayId ?? (card.isInPlay() ? card.inPlayId : card.mostRecentInPlayId);
 
         return this.getCurrentValue().some(
