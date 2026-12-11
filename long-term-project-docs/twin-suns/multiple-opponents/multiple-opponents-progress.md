@@ -14,7 +14,7 @@ only status.
 **Last updated:** 2026-12-11. The plan is drafted, has been revised after an independent review, and has been aligned
 with the Twin Suns test research (#3222), leaving room for Always Two. On 2026-12-09 it took in #3222's confirmed
 rulings and its tentative answers to the plan's open questions. RULES started on 2026-12-10: the rules reference is on
-CR v9.0 (#3270), the plan has been checked against it, and all six of its questions were ruled on 2026-12-11. RULES is closing
+CR v9.0 (#3270), the plan has been checked against it, and all seven of its questions were ruled on 2026-12-11. RULES is closing
 (stage d).
 
 ## Milestones
@@ -68,7 +68,7 @@ document; this table holds only its state.
 | VISIBILITY-1 | Is hidden information hidden from everyone but the controller, or does each player know different things, including what the log names? | The client project | Open |
 | TRIGGER-2 | When an opponent can trigger an ability, which opponent does it belong to? | DERIVED, CARDS | Open |
 | DERIVED-1 | Can one attack target units of different opponents, and if so, what does "the defending player" mean when there are two? | The client project; CARDS | Rule decided (R60, RULES-4, 2026-12-11): yes, and each defender's controller is a defending player. Open: how `Attack` holds them. |
-| RULES-1 to RULES-6 | The questions v9.0 leaves open: where "in player order" starts, trigger and delayed-effect order with 3 or more players, attacks on two opponents' units, control, and "your opponent" on older cards. See [rules.md](rules.md#decisions). | CHOICE, TRIGGER, DERIVED, CARDS | All ruled 2026-12-11 (R9, R58–R62; RULES-1 deferred for Always Two). |
+| RULES-1 to RULES-7 | The questions v9.0 leaves open: where "in player order" starts, trigger and delayed-effect order with 3 or more players, attacks on two opponents' units, control, "your opponent" on older cards, and who makes open-information choices first. See [rules.md](rules.md#decisions). | CHOICE, TRIGGER, DERIVED, CARDS | All ruled 2026-12-11 (R9, R58–R62; RULES-1 deferred for Always Two). |
 | CARDS-4 | Does the sweep sort the lines that use `RelativePlayer.Self` into own and friendly now, or leave that to the Always Two project? | The Always Two project | Open. Recommended: leave it, because it can't be tested until teams exist. The "enemy" checks are rewritten now. |
 
 ## External gates and coordination
