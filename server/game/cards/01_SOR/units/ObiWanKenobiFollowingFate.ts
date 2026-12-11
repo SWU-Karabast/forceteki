@@ -19,7 +19,7 @@ export default class ObiWanKenobiFollowingFate extends NonLeaderUnitCard {
             targetResolver: {
                 controller: RelativePlayer.Self,
                 cardTypeFilter: WildcardCardType.Unit,
-                otherThan: (context) => context.source,
+                excludeSource: true,
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.giveExperience({ amount: 2 }),
                     AbilityHelper.immediateEffects.conditional({

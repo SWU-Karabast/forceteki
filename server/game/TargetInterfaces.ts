@@ -5,7 +5,6 @@ import type { Card } from './core/card/Card';
 import type { CardTypeFilter, GameStateChangeRequired, NamedAction, RelativePlayer, RelativePlayerFilter, TargetMode, WildcardCardType, WildcardZoneName, ZoneFilter } from './core/Constants';
 import type { PlayerTargetSystem } from './core/gameSystem/PlayerTargetSystem';
 import type { AggregateSystem } from './core/gameSystem/AggregateSystem';
-import type { ICardReference } from './core/lki/CardRef';
 
 // allow block comments without spaces so we can have compact jsdoc descriptions in this file
 /* eslint @stylistic/lines-around-comment: off */
@@ -160,11 +159,10 @@ interface ICardTargetResolverBase<TContext extends AbilityContext, TType extends
     zoneFilter?: TZone;
 
     /**
-     * A card the selector never offers, as a function of the ability's own context: `(context) => context.source`
-     * for "another unit". Compared by copy, as a view's `is()` compares, and checked before {@link cardCondition}.
-     * Returning `null` or `undefined` leaves every card in.
+     * Leaves out the ability's own card, `context.source`, as "another unit" asks; for an ability a card gains,
+     * the card that gained it. Checked before {@link cardCondition}.
      */
-    otherThan?: (context: TContext) => Card | ICardReference | null | undefined;
+    excludeSource?: boolean;
     cardCondition?: (card: Candidate<TType, TZone>, context?: TContext) => boolean;
 
     /** If zoneFilter includes ZoneName.Capture, use this to filter down to only the capture zones of specific units. Otherwise, all captured units in the arena will be targeted. */

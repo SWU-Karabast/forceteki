@@ -353,10 +353,10 @@ swept set's file, whether the change is to the codemod, to the engine or to the 
   should.
 - **A selector receives its candidate's current view** (D-38, decided 2026-12-10), in one PR across every
   set before the sweeps resume. The parameter is named `current…`
-  (`cardCondition: (currentCard) => currentCard.isUnit()`), is compared with `is()` and `isOneOf()`, or
-  with the selector's `otherThan: (context) => context.source`, never with `===`, and is handed on as
-  `currentCard.ref`. Its related cards are references, read through the getter or asked of the view
-  (`parentCardController`, `isAttachedTo()`, `isAttachedToBase()`, `hasUpgrade()`,
+  (`cardCondition: (currentCard) => currentCard.isUnit()`), is compared with `is()` and `isOneOf()`,
+  never with `===` (a selector that leaves out the ability's own card says `excludeSource: true`), and is
+  handed on as `currentCard.ref`. Its related cards are references, read through the getter or asked of
+  the view (`parentCardController`, `isAttachedTo()`, `isAttachedToBase()`, `hasUpgrade()`,
   `hasUpgradeWithTrait()`), and its abilities are asked of it too (`hasWhenDefeatedAbility()`,
   `hasWhenPlayedAbility()`, `hasAnyAbility()`). The codemod's `--switch` mode makes the change, and the
   lint rules `forceteki/lki-candidate-name` and `forceteki/no-lki-view-identity`, registered and off

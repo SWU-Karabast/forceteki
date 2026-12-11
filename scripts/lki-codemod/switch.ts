@@ -6,7 +6,7 @@
  *
  * - the parameter is named for the view (`card` becomes `currentCard`) and loses its annotation and casts;
  * - `card !== context.source`, as a target resolver's whole `cardCondition` or its first condition, becomes the
- *   resolver's `otherThan: (context) => context.source`;
+ *   resolver's `excludeSource: true`;
  * - `===` and `!==` become `is()`, and `includes`, `indexOf` and a `Set`'s `has` become `isOneOf()`;
  * - the renamed accessors become the view's members: `getPower()` becomes `power`;
  * - questions about the card it is attached to, or the cards attached to it, become the view's own (`isAttachedTo()`,
@@ -36,7 +36,7 @@ export enum SwitchRewrite {
     Renamed = 'named the candidate for the view (`currentCard`)',
     Annotation = 'dropped the candidate\'s annotation',
     Cast = 'dropped a cast of the candidate',
-    OtherThan = 'moved `x !== context.source` to the resolver\'s `otherThan`',
+    ExcludeSource = 'moved `x !== context.source` to the resolver\'s `excludeSource`',
     ContextParameter = 'dropped a context parameter left unused',
     Is = '`===` and `!==` to `is()`',
     IsOneOf = '`includes`, `indexOf` and `Set.has` to `isOneOf()`',
@@ -303,10 +303,10 @@ function readOfReference(project: Project, presence: boolean, member: string): '
     return has('ICurrentCardProperties') ? '.asSameCopy()' : null;
 }
 
-/** Whether a selector's props take `otherThan`: one of the types the object is given as has it. */
-function takesOtherThan(object: Node): boolean {
+/** Whether a selector's props take `excludeSource`: one of the types the object is given as has it. */
+function takesExcludeSource(object: Node): boolean {
     const type = Node.isObjectLiteralExpression(object) ? object.getContextualType() : undefined;
-    return !!type && typeParts(type).some((part) => !!part.getProperty('otherThan'));
+    return !!type && typeParts(type).some((part) => !!part.getProperty('excludeSource'));
 }
 
 /** Whether only the truth of an expression is used: under `!`, in `&&` or `||`, as a condition, or what a selector returns. */
@@ -546,7 +546,7 @@ class FileSwitch {
         }
 
         // whole expressions first: the references in them are not looked at again
-        this.otherThan(candidate);
+        this.excludeSource(candidate);
         this.abilityLists(candidate);
         for (const reference of references) {
             if (!within(reference, candidate.claimed)) {
@@ -570,15 +570,15 @@ class FileSwitch {
 
     /**
      * A target resolver's `cardCondition` that is `card !== context.source`, or starts with it: the resolver's
-     * `otherThan` asks that, with the ability's own context.
+     * `excludeSource` asks that.
      */
-    private otherThan(candidate: ICandidate): void {
+    private excludeSource(candidate: ICandidate): void {
         const { callback, property, parameter } = candidate;
         const object = property.getParent();
         const context = callback.getParameters()[1];
         const body = returnedExpression(callback);
-        if (property.getName() !== 'cardCondition' || !Node.isObjectLiteralExpression(object) || object.getProperty('otherThan') ||
-          !context || !Node.isIdentifier(context.getNameNode()) || !body || !takesOtherThan(object)) {
+        if (property.getName() !== 'cardCondition' || !Node.isObjectLiteralExpression(object) || object.getProperty('excludeSource') ||
+          !context || !Node.isIdentifier(context.getNameNode()) || !body || !takesExcludeSource(object)) {
             return;
         }
         const operands = conjuncts(body);
@@ -593,16 +593,15 @@ class FileSwitch {
             return;
         }
 
-        const contextName = context.getName();
-        const otherThan = `otherThan: (${contextName}) => ${contextName}.source`;
+        const excludeSource = 'excludeSource: true';
         if (operands.length === 1) {
-            this.uses.push({ ...range(property), build: () => otherThan });
+            this.uses.push({ ...range(property), build: () => excludeSource });
             candidate.claimed.push(range(property));
         } else {
             const text = this.sourceFile.getFullText();
             const start = property.getStart();
             const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
-            this.uses.push({ start, end: start, build: () => ((/^[ \t]*$/).test(indent) ? `${otherThan},\n${indent}` : `${otherThan}, `) });
+            this.uses.push({ start, end: start, build: () => ((/^[ \t]*$/).test(indent) ? `${excludeSource},\n${indent}` : `${excludeSource}, `) });
             this.uses.push({ start: operands[0].getStart(), end: operands[1].getStart(), build: () => '' });
             candidate.claimed.push(range(operands[0]));
             const stillUsed = referencesTo(context, callback).some((reference) => !within(reference, [range(operands[0])]));
@@ -611,7 +610,7 @@ class FileSwitch {
                 this.count(SwitchRewrite.ContextParameter);
             }
         }
-        this.count(SwitchRewrite.OtherThan);
+        this.count(SwitchRewrite.ExcludeSource);
     }
 
     /** The lists of the candidate's abilities, in the shapes card code tests them, as the view's questions. */

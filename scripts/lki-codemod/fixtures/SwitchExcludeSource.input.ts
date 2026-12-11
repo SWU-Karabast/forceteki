@@ -1,15 +1,15 @@
 // `x !== context.source`, as a selector's whole `cardCondition` or as its first condition, becomes the selector's
-// `otherThan` (a target resolver's, or a select cost's), written either way round. A context parameter it leaves
-// unused goes. Where the props take no `otherThan` (a constant ability's `matchTarget`), or the comparison is not the
-// first condition, it becomes `!is()`.
+// `excludeSource: true` (a target resolver's, or a select cost's), written either way round. A context parameter it
+// leaves unused goes. Where the props take no `excludeSource` (a constant ability's `matchTarget`), or the comparison
+// is not the first condition, it becomes `!is()`.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
 import { RelativePlayer, Trait, WildcardCardType } from '../../core/Constants';
 
-export default class SwitchOtherThan extends NonLeaderUnitCard {
+export default class SwitchExcludeSource extends NonLeaderUnitCard {
     protected override getImplementationId() {
-        return { id: 'fixture-switch-other-than', internalName: 'fixture-switch-other-than' };
+        return { id: 'fixture-switch-exclude-source', internalName: 'fixture-switch-exclude-source' };
     }
 
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {

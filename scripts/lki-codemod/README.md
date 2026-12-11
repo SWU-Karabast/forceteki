@@ -154,8 +154,7 @@ on its candidate:
 - the parameter is named for the view (`card` becomes `currentCard`; `_card` and a `current…` name stay) and loses
   its annotation and its casts;
 - `x !== context.source`, as a selector's whole `cardCondition` or its first condition, becomes the selector's
-  `otherThan: (context) => context.source` where its props take one, and the context parameter goes if nothing else
-  uses it;
+  `excludeSource: true` where its props take it, and the context parameter goes if nothing else uses it;
 - `===` and `!==` become `is()`, and `includes`, `indexOf` compared with -1 or 0 and a `Set`'s `has` become
   `isOneOf()` (a list reached through an optional chain as `list ?? []`, where only the answer's truth is used);
 - `getPower()` and the other renamed accessors become the view's members (`power`, …);

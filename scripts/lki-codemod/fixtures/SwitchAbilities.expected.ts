@@ -22,7 +22,7 @@ export default class SwitchAbilities extends NonLeaderUnitCard {
                 controller: RelativePlayer.Self,
                 cardTypeFilter: WildcardCardType.Unit,
                 zoneFilter: WildcardZoneName.AnyArena,
-                otherThan: (context) => context.source,
+                excludeSource: true,
                 cardCondition: (currentCard) => currentCard.hasWhenDefeatedAbility(),
                 immediateEffect: AbilityHelper.immediateEffects.useWhenDefeatedAbility()
             }
