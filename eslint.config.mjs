@@ -10,6 +10,8 @@ import noRawTokenText from './eslint-rules/no-raw-token-text.mjs';
 import stateRefArrayRequiresIStateArray from './eslint-rules/state-ref-array-requires-istatearray.mjs';
 import noEventGeneratedTokens from './eslint-rules/no-event-generated-tokens.mjs';
 import noLkiEngineAccess from './eslint-rules/no-lki-engine-access.mjs';
+import lkiCandidateName from './eslint-rules/lki-candidate-name.mjs';
+import noLkiViewIdentity from './eslint-rules/no-lki-view-identity.mjs';
 
 // One object for every block that uses it: flat config refuses a plugin redefined with a different object.
 const forcetekiPlugin = {
@@ -18,6 +20,8 @@ const forcetekiPlugin = {
         'state-ref-array-requires-istatearray': stateRefArrayRequiresIStateArray,
         'no-event-generated-tokens': noEventGeneratedTokens,
         'no-lki-engine-access': noLkiEngineAccess,
+        'lki-candidate-name': lkiCandidateName,
+        'no-lki-view-identity': noLkiViewIdentity,
     }
 };
 
@@ -293,6 +297,12 @@ export default tseslint.config(
         },
         rules: {
             'forceteki/no-lki-engine-access': 'error',
+
+            // LKI migration, temporary: off until the PR after the SOR and SHD sweep hands every selector callback
+            // its candidate's current view (D-38). That PR renames the candidates and turns both rules on; see
+            // "Coming next" in long-term-project-docs/lki-migration-guide.md.
+            'forceteki/lki-candidate-name': 'off',
+            'forceteki/no-lki-view-identity': 'off',
         }
     },
     {
