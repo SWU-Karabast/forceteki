@@ -342,12 +342,15 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
 
 1. `npm run lki-codemod -- --write --sets <set> <set>` rewrites the sets' card files and runs `eslint --fix`
    on them. `--check` does the same in memory and leaves the new text under `build/lki-codemod/preview/`.
-2. Add the sets to the list under [Where this applies](#where-this-applies), and to `SWEPT_SETS` in
-   `scripts/lki-codemod/sweptSets.ts`. Look over the report's list of members of `Card` read on other
-   untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell which of those are
-   cards, so it changes none of them. Look over its list of reads asserted where today's read is
-   `undefined` (see [Members a card may not have](#members-a-card-may-not-have)), and confirm that each
-   card always has the member.
+2. Add the sets to the list under [Where this applies](#where-this-applies), and to
+   `scripts/lki-codemod/sweptSets.json`, which turns on the lint rules for swept sets there. Then run
+   `npx eslint --fix` over the sets' card folders: `forceteki/prefer-exclude-source` moves a selector's
+   `card !== context.source` to `excludeSource: true` (step 1's `eslint --fix` reached only the files the
+   codemod changed, and ran before the sets were on the list). Look over the report's list of members of
+   `Card` read on other untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell
+   which of those are cards, so it changes none of them. Look over its list of reads asserted where
+   today's read is `undefined` (see [Members a card may not have](#members-a-card-may-not-have)), and
+   confirm that each card always has the member.
 3. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
    for a parameter or a chain of properties from one, and for a card that may be missing only where every
    run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand

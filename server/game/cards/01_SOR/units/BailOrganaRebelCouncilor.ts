@@ -17,7 +17,7 @@ export default class BailOrganaRebelCouncilor extends NonLeaderUnitCard {
             cost: AbilityHelper.costs.exhaustSelf(),
             targetResolver: {
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => card !== context.source,
+                excludeSource: true,
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             },
         });

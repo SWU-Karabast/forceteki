@@ -28,7 +28,8 @@ export default class GrandMoffTarkinOversectorGovernor extends LeaderUnitCard {
             title: `Give an experience token to another ${TextHelper.Trait.Imperial} unit`,
             optional: true,
             targetResolver: {
-                cardCondition: (card, context) => card.hasSomeTrait(Trait.Imperial) && card !== context.source,
+                excludeSource: true,
+                cardCondition: (card) => card.hasSomeTrait(Trait.Imperial),
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }
         });

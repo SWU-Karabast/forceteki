@@ -23,7 +23,8 @@ export default class XanaduBloodCadBanesReward extends NonLeaderUnitCard {
             targetResolver: {
                 controller: RelativePlayer.Self,
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (card, context) => card !== context.source && card.hasSomeTrait(Trait.Underworld),
+                excludeSource: true,
+                cardCondition: (card) => card.hasSomeTrait(Trait.Underworld),
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
             },
             ifYouDo: {

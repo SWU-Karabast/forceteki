@@ -8,8 +8,8 @@
  *   npm run lki-codemod -- --files <a> <b> …    limit to some card files (paths or file names)
  *   npm run lki-codemod -- --switch …           the switch of selector candidates to views (D-38) in place of the
  *                                               sweep, with the same options: build/lki-codemod/switch-report.md
- *   npm run lki-codemod -- --swept              `--check` over the swept sets (`sweptSets.ts`), failing and naming the
- *                                               files if it would change any (`npm run lki-codemod-swept`, run by CI)
+ *   npm run lki-codemod -- --swept              `--check` over the swept sets (`sweptSets.json`), failing and naming
+ *                                               the files if it would change any (`npm run lki-codemod-swept`, run by CI)
  *
  * `--check` and `--write` also leave the new text of each file they change under build/lki-codemod/preview/. A rerun
  * over files it has already swept changes nothing it did before, so a set can be swept again after the codemod is.
@@ -27,9 +27,17 @@ import { checkLoop } from './check';
 import { withDelayedEffectNote } from './notes';
 import { planFile } from './plan';
 import { writeReport, writeSwitchReport, writeTransformReport } from './report';
-import { SWEPT_SETS } from './sweptSets';
+import sweptSets from './sweptSets.json';
 import type { ISwitchResult } from './switch';
 import { checkSwitched, switchFile } from './switch';
+
+/**
+ * The card sets the sweep has rewritten (plan, step 3.2), as `--sets` takes them. `--swept`, which CI runs, fails when
+ * the codemod would change any of their files, so that a change to the codemod, the engine or a swept card cannot leave
+ * a swept set needing another sweep unnoticed. `eslint.config.mjs` reads the same list, to turn on the rules that apply
+ * only to swept sets. The PR that sweeps a set adds it to `sweptSets.json`.
+ */
+const SWEPT_SETS: readonly string[] = sweptSets;
 
 export const ROOT = path.resolve(__dirname, '..', '..');
 const OUT_DIR = path.join(ROOT, 'build', 'lki-codemod');

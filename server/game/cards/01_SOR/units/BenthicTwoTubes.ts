@@ -17,7 +17,8 @@ export default class BenthicTwoTubes extends NonLeaderUnitCard {
             title: `Give ${TextHelper.Raid(2)} to a friendly ${TextHelper.Aggression} unit`,
             targetResolver: {
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => card !== context.source && card.isUnit() && card.hasSomeAspect(Aspect.Aggression),
+                excludeSource: true,
+                cardCondition: (card) => card.isUnit() && card.hasSomeAspect(Aspect.Aggression),
                 immediateEffect: AbilityHelper.immediateEffects.forThisPhaseCardEffect({
                     effect: AbilityHelper.ongoingEffects.gainKeyword({ keyword: KeywordName.Raid, amount: 2 })
                 }),

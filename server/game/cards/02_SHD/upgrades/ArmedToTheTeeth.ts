@@ -18,7 +18,7 @@ export default class ArmedToTheTeeth extends UpgradeCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 zoneFilter: WildcardZoneName.AnyArena,
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => card !== context.source,
+                excludeSource: true,
                 immediateEffect: AbilityHelper.immediateEffects.forThisPhaseCardEffect({
                     effect: AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 0 })
                 })

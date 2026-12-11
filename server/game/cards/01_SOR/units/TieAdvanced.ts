@@ -17,7 +17,8 @@ export default class TieAdvanced extends NonLeaderUnitCard {
             title: `Give 2 Experience tokens to a friendly ${TextHelper.Trait.Imperial} unit`,
             targetResolver: {
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => card.hasSomeTrait(Trait.Imperial) && card !== context.source,
+                excludeSource: true,
+                cardCondition: (card) => card.hasSomeTrait(Trait.Imperial),
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience({ amount: 2 })
             }
         });

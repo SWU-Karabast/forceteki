@@ -43,7 +43,7 @@ export default class LukeSkywalkerFaithfulFriend extends LeaderUnitCard {
             title: 'Give a shield token to another unit',
             optional: true,
             targetResolver: {
-                cardCondition: (card, context) => card !== context.source,
+                excludeSource: true,
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }
         });

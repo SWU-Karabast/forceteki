@@ -35,7 +35,8 @@ export default class HeraSyndullaSpectreTwo extends LeaderUnitCard {
             optional: true,
             targetResolver: {
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (card, context) => card.unique && card !== context.source,
+                excludeSource: true,
+                cardCondition: (card) => card.unique,
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }
         });

@@ -30,7 +30,7 @@ export default class JabbasRancorPateesa extends NonLeaderUnitCard {
                     cardTypeFilter: WildcardCardType.Unit,
                     controller: RelativePlayer.Self,
                     zoneFilter: ZoneName.GroundArena,
-                    cardCondition: (card, context) => card !== context.source,
+                    excludeSource: true,
                     immediateEffect: AbilityHelper.immediateEffects.damage({ amount: 3 }),
                 },
                 theirGroundUnit: {

@@ -15,7 +15,8 @@ export default class OutlandTieVanguard extends NonLeaderUnitCard {
             title: 'Give an experience to another unit that costs 3 or less',
             optional: true,
             targetResolver: {
-                cardCondition: (card, context) => card.isUnit() && card.printedCost <= 3 && card !== context.source,
+                excludeSource: true,
+                cardCondition: (card) => card.isUnit() && card.printedCost <= 3,
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }
         });

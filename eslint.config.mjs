@@ -12,6 +12,8 @@ import noEventGeneratedTokens from './eslint-rules/no-event-generated-tokens.mjs
 import noLkiEngineAccess from './eslint-rules/no-lki-engine-access.mjs';
 import lkiCandidateName from './eslint-rules/lki-candidate-name.mjs';
 import noLkiViewIdentity from './eslint-rules/no-lki-view-identity.mjs';
+import preferExcludeSource from './eslint-rules/prefer-exclude-source.mjs';
+import { readFileSync } from 'node:fs';
 
 // One object for every block that uses it: flat config refuses a plugin redefined with a different object.
 const forcetekiPlugin = {
@@ -22,8 +24,12 @@ const forcetekiPlugin = {
         'no-lki-engine-access': noLkiEngineAccess,
         'lki-candidate-name': lkiCandidateName,
         'no-lki-view-identity': noLkiViewIdentity,
+        'prefer-exclude-source': preferExcludeSource,
     }
 };
+
+// The card sets the LKI sweep has rewritten, as the codemod's `--sets` takes them (`SOR` is the folder `01_SOR`).
+const lkiSweptSets = JSON.parse(readFileSync(new URL('./scripts/lki-codemod/sweptSets.json', import.meta.url), 'utf8'));
 
 export default tseslint.config(
     {
@@ -305,6 +311,18 @@ export default tseslint.config(
             'forceteki/no-lki-view-identity': 'off',
         }
     },
+    ...(lkiSweptSets.length === 0 ? [] : [{
+        // LKI migration, temporary: only in the sets the sweep has rewritten, until it has rewritten every set. The PR
+        // that sweeps a set adds it to scripts/lki-codemod/sweptSets.json, which turns these on there; see "Sweeping
+        // a set" in long-term-project-docs/lki-migration-guide.md.
+        files: lkiSweptSets.map((set) => `server/game/cards/*_${set}/**/*.ts`),
+        plugins: {
+            forceteki: forcetekiPlugin
+        },
+        rules: {
+            'forceteki/prefer-exclude-source': 'error',
+        }
+    }]),
     {
         // The production image installs only `dependencies` (npm ci --omit=dev), so anything server code imports
         // at runtime must be declared there, not only as a devDependency or reached through another package's

@@ -20,7 +20,8 @@ export default class MaulShadowCollectiveVisionary extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => card.hasSomeTrait(Trait.Underworld) && card !== context.source,
+                excludeSource: true,
+                cardCondition: (card) => card.hasSomeTrait(Trait.Underworld),
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     // don't bother triggering the ability if we're attacking a base
                     condition: (context) => context.event.attack.targetIsUnit(),

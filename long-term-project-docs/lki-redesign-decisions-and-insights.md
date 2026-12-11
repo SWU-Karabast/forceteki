@@ -2534,7 +2534,15 @@ This settles the direction above:
   comparisons of a selector's candidate with the ability's own card, and 26, in 21 cards, with another
   card, most often one chosen earlier in the same ability. Those stay in `cardCondition` as
   `!cardCurrent.is(…)`, which also covers the abilities that leave out several cards (Attack Pattern
-  Delta, Unlimited Power).
+  Delta, Unlimited Power). *Added 2026-12-11:* a lint rule, `forceteki/prefer-exclude-source`, on in the
+  swept sets, flags the comparison with the ability's own card in a `cardCondition` whose props take
+  `excludeSource` (as `card !== context.source` before the switch, `!cardCurrent.is(context.source)`
+  after it), wherever it stands among the conditions joined by `&&`, and its fix moves it to the flag. The
+  switch moves only one that is the whole condition or comes first, which changes no evaluation; the
+  rule's fix can skip, for the ability's own card, conditions written before it, which can only remove a
+  failure. It changed 23 selectors in SOR and SHD, and finds 80 in the other sets (counted 2026-12-11).
+  Which props take the flag is told by where they are written, since typed linting is off: tried on every
+  set, the fix compiled everywhere.
 - **Handed on as a reference.** The candidate handed to an engine query is `cardCurrent.ref`, and
   `card, card.inPlayId` becomes `card.ref`. The state watchers' queries (`wasDefeatedThisPhase`,
   `wasHealedThisPhase`, `cardDidAttack`, `unitHasDealtDamage`, `wasUnitDamagedThisPhase`) and
@@ -2742,9 +2750,11 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   HMW+IC27 (163). The codemod and the selector lint rule land first, in their own PR. Each sweep PR then
   runs the codemod over its sets (`--sets`). Until 2026-12-10 it also added them to `LKI_SWEPT_SETS` in
   `eslint.config.mjs`, which switched the rule on for them, and fixed by hand what the rule then flagged;
-  with candidates read directly, the rule is gone. When review asks for a change to the codemod, that PR also reruns it
-  over the sets already swept. A rerun finds only the direct reads still there, so it carries a change
-  that makes the codemod rewrite more. A change to how a read is rewritten has to regenerate a swept
+  with candidates read directly, the rule is gone. Since 2026-12-11 it adds them to
+  `scripts/lki-codemod/sweptSets.json`, which both the codemod's `--swept` and `eslint.config.mjs` read, and
+  runs `eslint --fix` over them for `forceteki/prefer-exclude-source`. When review asks for a change to the
+  codemod, that PR also reruns it over the sets already swept. A rerun finds only the direct reads still
+  there, so it carries a change that makes the codemod rewrite more. A change to how a read is rewritten has to regenerate a swept
   set from its source before the sweep and carry over everything since, that set's hand fixes
   included: main squash-merges them into one commit with the sweep.
 - **Coordinate a window** for each sweep PR with the in-flight card PRs in its sets, which will all

@@ -34,7 +34,8 @@ export default class GrandInquisitorHuntingTheJedi extends LeaderUnitCard {
             targetResolver: {
                 controller: RelativePlayer.Self,
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (card, context) => card !== context.source && card.isUnit() && card.getPower() <= 3,
+                excludeSource: true,
+                cardCondition: (card) => card.isUnit() && card.getPower() <= 3,
                 immediateEffect: AbilityHelper.immediateEffects.sequential([
                     AbilityHelper.immediateEffects.damage((context) => ({ target: context.target, amount: 1 })),
                     AbilityHelper.immediateEffects.ready((context) => ({ target: context.target })),
