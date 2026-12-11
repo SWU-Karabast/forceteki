@@ -339,7 +339,13 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    `scripts/lki-codemod/sweptSets.ts`. Look over the report's list of members of `Card` read on other
    untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell which of those are
    cards, so it changes none of them.
-3. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
+3. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
+   for a parameter or a chain of properties from one, and for a card that may be missing only where every
+   run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand
+   fix makes the others: a loop's variable gets its local at the top of the loop body (Darth Vader,
+   Commanding the First Legion), and where the reads follow a guard, the guard becomes an early return
+   with the local after it, so the getter still runs only where the card was read before (Tarfful).
+4. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
    `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, `npm run lki-codemod-swept`, and
    `npm run lki-audit`, whose section J lists any read where a view answered differently from the card.
 

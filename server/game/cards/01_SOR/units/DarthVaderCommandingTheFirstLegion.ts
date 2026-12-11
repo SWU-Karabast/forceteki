@@ -32,8 +32,9 @@ export default class DarthVaderCommandingTheFirstLegion extends NonLeaderUnitCar
     private costSum(cards: Card[], cardStates: ICardStateGetter): number {
         let costSum = 0;
         for (const card of cards) {
-            Contract.assertTrue(cardStates.getLastKnownProperties(card).isUnit());
-            costSum += cardStates.getLastKnownProperties(card).asUnit().cost;
+            const cardLki = cardStates.getLastKnownProperties(card);
+            Contract.assertTrue(cardLki.isUnit());
+            costSum += cardLki.cost;
         }
         return costSum;
     }

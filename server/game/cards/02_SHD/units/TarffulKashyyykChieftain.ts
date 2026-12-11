@@ -16,11 +16,13 @@ export default class TarffulKashyyykChieftain extends NonLeaderUnitCard {
         registrar.addTriggeredAbility({
             title: 'That unit deals that much damage to an enemy ground unit',
             when: {
-                onDamageDealt: (event, context) =>
-                    event.type === DamageType.Combat &&
-                    !event.willDefeat &&
-                    cardStates.getLastKnownProperties(event.card).hasSomeTrait(Trait.Wookiee) &&
-                    cardStates.getLastKnownProperties(event.card).controller === context.player
+                onDamageDealt: (event, context) => {
+                    if (event.type !== DamageType.Combat || event.willDefeat) {
+                        return false;
+                    }
+                    const cardLki = cardStates.getLastKnownProperties(event.card);
+                    return cardLki.hasSomeTrait(Trait.Wookiee) && cardLki.controller === context.player;
+                }
             },
             targetResolver: {
                 controller: RelativePlayer.Opponent,
