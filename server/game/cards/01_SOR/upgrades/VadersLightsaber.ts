@@ -23,8 +23,8 @@ export default class VadersLightsaber extends UpgradeCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => {
-                        const sourceLki = cardStates.getLastKnownProperties(context.source);
-                        return sourceLki.wasInPlay() && cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+                        const sourceCardLki = cardStates.getLastKnownProperties(context.source);
+                        return sourceCardLki.wasInPlay() && cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
                     },
                     onTrue: AbilityHelper.immediateEffects.damage({ amount: 4 }),
                 })

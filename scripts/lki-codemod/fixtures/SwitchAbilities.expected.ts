@@ -23,7 +23,7 @@ export default class SwitchAbilities extends NonLeaderUnitCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 zoneFilter: WildcardZoneName.AnyArena,
                 excludeSource: true,
-                cardCondition: (currentCard) => currentCard.hasWhenDefeatedAbility(),
+                cardCondition: (cardCurrent) => cardCurrent.hasWhenDefeatedAbility(),
                 immediateEffect: AbilityHelper.immediateEffects.useWhenDefeatedAbility()
             }
         });
@@ -32,7 +32,7 @@ export default class SwitchAbilities extends NonLeaderUnitCard {
             title: 'Exhaust a Spectre unit with a When Played ability',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard) => currentCard.hasSomeTrait(Trait.Spectre) && currentCard.hasWhenPlayedAbility(),
+                cardCondition: (cardCurrent) => cardCurrent.hasSomeTrait(Trait.Spectre) && cardCurrent.hasWhenPlayedAbility(),
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });
@@ -40,16 +40,16 @@ export default class SwitchAbilities extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: 'Friendly units with no abilities get +1/+1',
             targetController: RelativePlayer.Self,
-            matchTarget: (currentCard) =>
-                currentCard.isUnit() &&
-                !currentCard.hasAnyAbility(),
+            matchTarget: (cardCurrent) =>
+                cardCurrent.isUnit() &&
+                !cardCurrent.hasAnyAbility(),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 1 })
         });
 
         registrar.addConstantAbility({
             title: 'Friendly units with a When Defeated ability get +1/+0',
             targetController: RelativePlayer.Self,
-            matchTarget: (currentCard) => currentCard.hasWhenDefeatedAbility(),
+            matchTarget: (cardCurrent) => cardCurrent.hasWhenDefeatedAbility(),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
         });
 
@@ -57,7 +57,7 @@ export default class SwitchAbilities extends NonLeaderUnitCard {
             title: 'Give a Shield token to a unit with a When Defeated ability',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard) => currentCard.isUnit() && currentCard.hasWhenDefeatedAbility(),
+                cardCondition: (cardCurrent) => cardCurrent.isUnit() && cardCurrent.hasWhenDefeatedAbility(),
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }
         });

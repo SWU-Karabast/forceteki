@@ -18,12 +18,12 @@ export default class LukesLightsaber extends UpgradeCard {
         registrar.addWhenPlayedAbility({
             title: 'Heal all damage from Luke and give him a shield token',
             immediateEffect: AbilityHelper.immediateEffects.conditional((context) => {
-                const currentSource = cardStates.getCurrentProperties(context.source);
+                const sourceCardCurrent = cardStates.getCurrentProperties(context.source);
                 return {
-                    target: currentSource.isAttached() ? context.source.parentCard : null,
-                    condition: currentSource.isAttached() && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker',
+                    target: sourceCardCurrent.isAttached() ? context.source.parentCard : null,
+                    condition: sourceCardCurrent.isAttached() && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker',
                     onTrue: AbilityHelper.immediateEffects.simultaneous([
-                        AbilityHelper.immediateEffects.heal({ amount: currentSource.isAttached() ? cardStates.getLastKnownProperties(context.source.parentUnit).asUnit()
+                        AbilityHelper.immediateEffects.heal({ amount: sourceCardCurrent.isAttached() ? cardStates.getLastKnownProperties(context.source.parentUnit).asUnit()
                             .asInPlay().damage : 0 }),
                         AbilityHelper.immediateEffects.giveShield()]),
                 };

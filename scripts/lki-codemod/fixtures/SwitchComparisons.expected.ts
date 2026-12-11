@@ -23,7 +23,7 @@ export default class SwitchComparisons extends NonLeaderUnitCard {
                 },
                 second: {
                     cardTypeFilter: WildcardCardType.Unit,
-                    cardCondition: (currentCard, context) => !currentCard.is(context.targets.first),
+                    cardCondition: (cardCurrent, context) => !cardCurrent.is(context.targets.first),
                     immediateEffect: AbilityHelper.immediateEffects.exhaust()
                 }
             }
@@ -33,7 +33,7 @@ export default class SwitchComparisons extends NonLeaderUnitCard {
             title: 'Give an Experience token to a friendly Rebel unit other than this one',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard, context) => currentCard.isUnit() && !currentCard.is(this) && currentCard.isOneOf(context.player.getArenaUnits({ trait: Trait.Rebel })),
+                cardCondition: (cardCurrent, context) => cardCurrent.isUnit() && !cardCurrent.is(this) && cardCurrent.isOneOf(context.player.getArenaUnits({ trait: Trait.Rebel })),
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }
         });
@@ -42,7 +42,7 @@ export default class SwitchComparisons extends NonLeaderUnitCard {
             title: 'Deal 1 damage to a unit an opponent does not control',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard, context) => currentCard.isUnit() && !currentCard.isOneOf(context.player.opponent.getArenaUnits()),
+                cardCondition: (cardCurrent, context) => cardCurrent.isUnit() && !cardCurrent.isOneOf(context.player.opponent.getArenaUnits()),
                 immediateEffect: AbilityHelper.immediateEffects.damage({ amount: 1 })
             }
         });
@@ -53,8 +53,8 @@ export default class SwitchComparisons extends NonLeaderUnitCard {
                 mode: TargetMode.UpTo,
                 numCards: 2,
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard, context) => !currentCard.isOneOf(this.capturedCardsFromContext(context)) && !currentCard.isOneOf(this.chosenUnits(context) ?? []),
-                multiSelectCardCondition: (currentCard, selectedCards) => selectedCards.every((selectedCard) => currentCard.is(selectedCard) || selectedCard.title !== currentCard.title),
+                cardCondition: (cardCurrent, context) => !cardCurrent.isOneOf(this.capturedCardsFromContext(context)) && !cardCurrent.isOneOf(this.chosenUnits(context) ?? []),
+                multiSelectCardCondition: (cardCurrent, selectedCards) => selectedCards.every((selectedCard) => cardCurrent.is(selectedCard) || selectedCard.title !== cardCurrent.title),
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });

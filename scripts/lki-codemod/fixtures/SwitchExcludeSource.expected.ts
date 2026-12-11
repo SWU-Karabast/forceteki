@@ -27,7 +27,7 @@ export default class SwitchExcludeSource extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 excludeSource: true,
-                cardCondition: (currentCard) => currentCard.hasSomeTrait(Trait.Rebel),
+                cardCondition: (cardCurrent) => cardCurrent.hasSomeTrait(Trait.Rebel),
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }
         });
@@ -37,7 +37,7 @@ export default class SwitchExcludeSource extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 excludeSource: true,
-                cardCondition: (currentCard, context) => currentCard.controller === context.player,
+                cardCondition: (cardCurrent, context) => cardCurrent.controller === context.player,
                 immediateEffect: AbilityHelper.immediateEffects.ready()
             }
         });
@@ -51,7 +51,7 @@ export default class SwitchExcludeSource extends NonLeaderUnitCard {
             }),
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard, context) => currentCard.hasSomeTrait(Trait.Vehicle) && !currentCard.is(context.source),
+                cardCondition: (cardCurrent, context) => cardCurrent.hasSomeTrait(Trait.Vehicle) && !cardCurrent.is(context.source),
                 immediateEffect: AbilityHelper.immediateEffects.damage({ amount: 2 })
             }
         });
@@ -59,7 +59,7 @@ export default class SwitchExcludeSource extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: 'Other friendly Vehicle units get +1/+0',
             targetController: RelativePlayer.Self,
-            matchTarget: (currentCard, context) => !currentCard.is(context.source) && currentCard.hasSomeTrait(Trait.Vehicle),
+            matchTarget: (cardCurrent, context) => !cardCurrent.is(context.source) && cardCurrent.hasSomeTrait(Trait.Vehicle),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
         });
     }

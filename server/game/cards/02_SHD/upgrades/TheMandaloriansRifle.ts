@@ -27,8 +27,8 @@ export default class TheMandaloriansRifle extends UpgradeCard {
                 cardCondition: (card) => card.isUnit() && card.exhausted,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => {
-                        const sourceLki = cardStates.getLastKnownProperties(context.source);
-                        return sourceLki.wasInPlay() && cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title === 'The Mandalorian';
+                        const sourceCardLki = cardStates.getLastKnownProperties(context.source);
+                        return sourceCardLki.wasInPlay() && cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title === 'The Mandalorian';
                     },
                     onTrue: AbilityHelper.immediateEffects.capture((context) => ({
                         captor: context.source.parentUnit

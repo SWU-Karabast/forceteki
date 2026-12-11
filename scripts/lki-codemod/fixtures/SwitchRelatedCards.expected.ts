@@ -22,8 +22,8 @@ export default class SwitchRelatedCards extends UpgradeCard {
             title: 'Exhaust a Vehicle unit with no Pilot upgrade, other than the unit this upgrade is attached to',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard, context) => currentCard.isUnit() && currentCard.hasSomeTrait(Trait.Vehicle) &&
-                  !currentCard.hasUpgradeWithTrait(Trait.Pilot) && !currentCard.hasUpgrade(context.source),
+                cardCondition: (cardCurrent, context) => cardCurrent.isUnit() && cardCurrent.hasSomeTrait(Trait.Vehicle) &&
+                  !cardCurrent.hasUpgradeWithTrait(Trait.Pilot) && !cardCurrent.hasUpgrade(context.source),
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });
@@ -33,8 +33,8 @@ export default class SwitchRelatedCards extends UpgradeCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (currentCard, context) => currentCard.isUpgrade() && !currentCard.isAttachedToBase() && currentCard.parentCardController === context.player &&
-                  cardStates.getLastKnownProperties(currentCard.parentCard).unique,
+                cardCondition: (cardCurrent, context) => cardCurrent.isUpgrade() && !cardCurrent.isAttachedToBase() && cardCurrent.parentCardController === context.player &&
+                  cardStates.getLastKnownProperties(cardCurrent.parentCard).unique,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });
@@ -44,7 +44,7 @@ export default class SwitchRelatedCards extends UpgradeCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (currentCard) => currentCard.isUpgrade() && currentCard.parentCard != null && cardStates.getCurrentProperties(currentCard.parentCard).asSameCopy().zoneName === ZoneName.SpaceArena,
+                cardCondition: (cardCurrent) => cardCurrent.isUpgrade() && cardCurrent.parentCard != null && cardStates.getCurrentProperties(cardCurrent.parentCard).asSameCopy().zoneName === ZoneName.SpaceArena,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });
@@ -53,7 +53,7 @@ export default class SwitchRelatedCards extends UpgradeCard {
             title: 'Give a Shield token to a unit with an upgrade its opponent controls, or with 2 or more upgrades',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard) => currentCard.isUnit() && (currentCard.upgrades.some((upgrade) => cardStates.getLastKnownProperties(upgrade).controller !== currentCard.controller) || currentCard.upgrades.length >= 2),
+                cardCondition: (cardCurrent) => cardCurrent.isUnit() && (cardCurrent.upgrades.some((upgrade) => cardStates.getLastKnownProperties(upgrade).controller !== cardCurrent.controller) || cardCurrent.upgrades.length >= 2),
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }
         });
@@ -63,7 +63,7 @@ export default class SwitchRelatedCards extends UpgradeCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (currentCard) => currentCard.isUpgrade() && !currentCard.isAttachedToBase() && currentCard.parentCard.getPower() <= 3,
+                cardCondition: (cardCurrent) => cardCurrent.isUpgrade() && !cardCurrent.isAttachedToBase() && cardCurrent.parentCard.getPower() <= 3,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });

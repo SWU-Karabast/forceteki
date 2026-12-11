@@ -74,7 +74,7 @@ export interface IReadPlan {
     readonly viewName: string;
 
     /**
-     * A card-valued member read through the view (`currentCard.asInPlay().parentCard`): its value is a reference,
+     * A card-valued member read through the view (`cardCurrent.asInPlay().parentCard`): its value is a reference,
      * which the reads in {@link dependents} read through the getter in turn.
      */
     readonly cardValued: boolean;
@@ -214,7 +214,8 @@ const ALWAYS_PRESENT = /^\w+(?:\.source|(?:\.player)?(?:\.opponent)?\.base)?$/;
 
 /**
  * A local's base name from its receiver: the last name in the chain, with `opponent.base` kept apart from a
- * player's own. `event.card` is `card`, since `eventCard` would read as a card of the event type.
+ * player's own. `event.card` is `card`, since `eventCard` would read as a card of the event type, and
+ * `context.source`, the ability's own card, is `sourceCard`.
  */
 function baseNameOf(receiverText: string): string {
     const names = receiverText.split('.');
@@ -222,6 +223,9 @@ function baseNameOf(receiverText: string): string {
     const previous = names[names.length - 2];
     if (last === 'base' && previous === 'opponent') {
         return `${previous}${capitalize(last)}`;
+    }
+    if (last === 'source') {
+        return 'sourceCard';
     }
     return last;
 }
@@ -689,9 +693,9 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
     };
 }
 
-/** A local's name says its moment: `currentCard`, `sourceLki` … with a number only if the name is taken. */
+/** A local's name says its card, then its moment: `cardCurrent`, `sourceCardLki` … with a number only if the name is taken. */
 export function localName(view: ViewKind, base: string, isTaken: (name: string) => boolean): string {
-    const stem = view === ViewKind.Current ? `current${capitalize(base)}` : `${uncapitalize(base)}Lki`;
+    const stem = `${uncapitalize(base)}${view === ViewKind.Current ? 'Current' : 'Lki'}`;
     if (!isTaken(stem)) {
         return stem;
     }

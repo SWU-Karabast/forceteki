@@ -3,17 +3,17 @@
  *
  * A current view answers about a card as it is now; it is not the card. `===` between a view and a card is never
  * true, and between two views only when they are the same object, so a comparison written that way is wrong however
- * it reads. `currentCard.is(other)` asks whether a view, a reference or a card names the same copy of a card as
- * `currentCard`, and `currentCard.isOneOf(others)` asks it of a list or a set.
+ * it reads. `cardCurrent.is(other)` asks whether a view, a reference or a card names the same copy of a card as
+ * `cardCurrent`, and `cardCurrent.isOneOf(others)` asks it of a list or a set.
  *
- * In card code a name that starts with `current` and a capital letter holds a current view: a selector's candidate
- * (`lki-candidate-name`), or a local holding what `getCurrentProperties` returned (`currentSource`). Flags such a
+ * In card code a name that ends with `Current` (and a number, if any) holds a current view: a selector's candidate
+ * (`lki-candidate-name`), or a local holding what `getCurrentProperties` returned (`sourceCardCurrent`). Flags such a
  * name as an operand of `===`, `!==`, `==` or `!=`, or as the argument of `includes`, `indexOf`, `lastIndexOf` or
  * `has`. A comparison with a literal, `undefined` or an enum member (`PhaseName.Action`) is left alone, since a view
- * is never one of those. `currentCard.ref` is a reference, which is compared with `===`, and is not flagged.
+ * is never one of those. `cardCurrent.ref` is a reference, which is compared with `===`, and is not flagged.
  */
 
-const CURRENT_NAME = /^current[A-Z]/;
+const CURRENT_NAME = /^[a-z]\w*Current\d*$/;
 const EQUALITY = new Set(['===', '!==', '==', '!=']);
 const MEMBERSHIP = new Set(['includes', 'indexOf', 'lastIndexOf', 'has']);
 const TYPE_ONLY_WRAPPERS = new Set(['TSAsExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'TSSatisfiesExpression']);
@@ -58,7 +58,7 @@ export default {
     meta: {
         type: 'problem',
         docs: {
-            description: 'Compare a current view (`current…`) with `is()` or `isOneOf()`, not `===` or `includes` (D-38).'
+            description: 'Compare a current view (`…Current`) with `is()` or `isOneOf()`, not `===` or `includes` (D-38).'
         },
         messages: {
             equality: '`{{name}}` is a current view, not the card, so `{{operator}}` compares it as an object and is never true against a card. Use `{{negation}}{{name}}.is(…)` (D-38).',

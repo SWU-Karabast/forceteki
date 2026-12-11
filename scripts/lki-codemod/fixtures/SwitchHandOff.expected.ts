@@ -39,8 +39,8 @@ export default class SwitchHandOff extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 controller: RelativePlayer.Self,
-                cardCondition: (currentCard) => currentCard.isUnit() &&
-                  (this.attacksThisPhaseWatcher.cardDidAttack(currentCard.ref) || this.unitsHealedThisPhaseWatcher.wasHealedThisPhase(currentCard.ref)),
+                cardCondition: (cardCurrent) => cardCurrent.isUnit() &&
+                  (this.attacksThisPhaseWatcher.cardDidAttack(cardCurrent.ref) || this.unitsHealedThisPhaseWatcher.wasHealedThisPhase(cardCurrent.ref)),
                 immediateEffect: AbilityHelper.immediateEffects.ready()
             }
         });
@@ -55,7 +55,7 @@ export default class SwitchHandOff extends NonLeaderUnitCard {
                 unit: {
                     dependsOn: 'upgrade',
                     cardTypeFilter: WildcardCardType.Unit,
-                    cardCondition: (currentCard, context) => context.targets.upgrade.canAttach(currentCard.ref, context, context.player),
+                    cardCondition: (cardCurrent, context) => context.targets.upgrade.canAttach(cardCurrent.ref, context, context.player),
                     immediateEffect: AbilityHelper.immediateEffects.attachUpgrade((context) => ({
                         upgrade: context.targets.upgrade,
                         target: context.targets.unit
@@ -68,7 +68,7 @@ export default class SwitchHandOff extends NonLeaderUnitCard {
             title: 'Give an Experience token to a unit that costs 5 or more',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard) => this.isExpensive(currentCard),
+                cardCondition: (cardCurrent) => this.isExpensive(cardCurrent),
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }
         });
@@ -79,8 +79,8 @@ export default class SwitchHandOff extends NonLeaderUnitCard {
                 mode: TargetMode.UpTo,
                 numCards: 3,
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard, context) => !this.chosenBefore(context).includes(currentCard.ref),
-                multiSelectCardCondition: (currentCard, selectedCards) => this.isSameZone(currentCard, selectedCards) && this.costSum(selectedCards.concat(currentCard), cardStates) <= 6,
+                cardCondition: (cardCurrent, context) => !this.chosenBefore(context).includes(cardCurrent.ref),
+                multiSelectCardCondition: (cardCurrent, selectedCards) => this.isSameZone(cardCurrent, selectedCards) && this.costSum(selectedCards.concat(cardCurrent), cardStates) <= 6,
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });

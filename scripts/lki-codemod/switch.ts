@@ -4,7 +4,7 @@
  * sweep's rendering it writes text edits over the original (`applyEdits`), and what it cannot rewrite safely it lists
  * for a hand fix rather than guessing. In each selector callback (the nine in `cardMembers.ts`), on its candidate:
  *
- * - the parameter is named for the view (`card` becomes `currentCard`) and loses its annotation and casts;
+ * - the parameter is named for the view (`card` becomes `cardCurrent`) and loses its annotation and casts;
  * - `card !== context.source`, as a target resolver's whole `cardCondition` or its first condition, becomes the
  *   resolver's `excludeSource: true`;
  * - `===` and `!==` become `is()`, and `includes`, `indexOf` and a `Set`'s `has` become `isOneOf()`;
@@ -33,7 +33,7 @@ import { applyEdits, cardStatesParameterEdits, threadableMethods } from './rende
 
 /** What the switch rewrote, counted for the report. */
 export enum SwitchRewrite {
-    Renamed = 'named the candidate for the view (`currentCard`)',
+    Renamed = 'named the candidate for the view (`cardCurrent`)',
     Annotation = 'dropped the candidate\'s annotation',
     Cast = 'dropped a cast of the candidate',
     ExcludeSource = 'moved `x !== context.source` to the resolver\'s `excludeSource`',
@@ -555,12 +555,12 @@ class FileSwitch {
         }
     }
 
-    /** `current` and the name, as the lint rule for selector callbacks asks; `null` to keep it (`_card`, `currentCard`). */
+    /** The name and `Current`, as the lint rule for selector callbacks asks; `null` to keep it (`_card`, `cardCurrent`). */
     private newNameFor(name: string, callback: Callback): string | null {
-        if (name.startsWith('_') || (/^current(?:[A-Z0-9_]|$)/).test(name)) {
+        if (name.startsWith('_') || (/^[a-z]\w*Current\d*$/).test(name)) {
             return null;
         }
-        const newName = `current${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+        const newName = `${name}Current`;
         if (callback.getDescendantsOfKind(SyntaxKind.Identifier).some((identifier) => identifier.getText() === newName)) {
             this.note(callback, `\`${newName}\` is taken in the callback, so the candidate keeps the name \`${name}\`: rename it by hand`);
             return null;

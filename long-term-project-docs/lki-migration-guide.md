@@ -66,8 +66,8 @@ condition: (context) => context.source.zoneName === ZoneName.Discard,
 condition: (context) => cardStates.getCurrentProperties(context.source).zoneName === ZoneName.Discard,
 ```
 
-A view kept in a local is named for its card and its moment, as the codemod names it: `sourceLki` for the
-last-known view of `context.source`, `currentSource` for its current view.
+A view kept in a local is named for its card, then its moment, as the codemod names it: `sourceCardLki` for
+the last-known view of `context.source`, `sourceCardCurrent` for its current view.
 
 ### A selector's candidate, or a card taken from a zone: read directly
 
@@ -87,7 +87,7 @@ its reads go through the getter like any other card's:
 `cardStates.getLastKnownProperties(card.parentCard).controller`.
 
 Today the candidate is the live `Card`. One PR after the sweep of SOR and SHD hands every selector
-callback the candidate's current view instead, named `current…`, and rewrites every set to match (D-38
+callback the candidate's current view instead, named `…Current`, and rewrites every set to match (D-38
 in the plan, and [Coming next](#coming-next)).
 
 ### Renamed members
@@ -155,11 +155,11 @@ view's.
 amount: context.source.isInPlay() ? context.source.getPower() : 0
 condition: (context) => context.source.isAttached() && context.source.parentCard.title === 'Darth Vader',
 // after
-const sourceLki = cardStates.getLastKnownProperties(context.source);
-… amount: sourceLki.wasInPlay() ? sourceLki.asUnit().asInPlay().power : 0
+const sourceCardLki = cardStates.getLastKnownProperties(context.source);
+… amount: sourceCardLki.wasInPlay() ? sourceCardLki.asUnit().asInPlay().power : 0
 condition: (context) => {
-    const sourceLki = cardStates.getLastKnownProperties(context.source);
-    return sourceLki.wasInPlay() && cardStates.getLastKnownProperties(sourceLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+    const sourceCardLki = cardStates.getLastKnownProperties(context.source);
+    return sourceCardLki.wasInPlay() && cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
 },
 ```
 
@@ -208,8 +208,8 @@ so each read of one goes through the getter in turn. Read this way only where th
 condition: (context) => context.source.upgrades.filter((upgrade) => upgrade.hasSomeTrait(Trait.Lightsaber)).length >= 2,
 // after
 condition: (context) => {
-    const sourceLki = cardStates.getLastKnownProperties(context.source);
-    return sourceLki.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
+    const sourceCardLki = cardStates.getLastKnownProperties(context.source);
+    return sourceCardLki.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
 },
 ```
 
@@ -218,7 +218,7 @@ its element, `.filter(…).length`, a comparison with `null` or `undefined`, and
 used as a card instead, it stays on the live card: see
 [Card-valued members used as cards](#card-valued-members-used-as-cards).
 
-The view the member is read on is held in a local wherever the card can have one (`sourceLki`
+The view the member is read on is held in a local wherever the card can have one (`sourceCardLki`
 above), so that one getter call does not take another's as its argument.
 
 On a candidate, which is read directly, the member stays as it is, and the card it gives is read through
@@ -361,10 +361,10 @@ swept set's file, whether the change is to the codemod, to the engine or to the 
   D-37 says so. Each card moves with its own spec, and switches `event.card` to `event.cardRef` where it
   should.
 - **A selector receives its candidate's current view** (D-38, decided 2026-12-10), in one PR across every
-  set before the sweeps resume. The parameter is named `current…`
-  (`cardCondition: (currentCard) => currentCard.isUnit()`), is compared with `is()` and `isOneOf()`,
+  set before the sweeps resume. The parameter is named for its card and `Current`
+  (`cardCondition: (cardCurrent) => cardCurrent.isUnit()`), is compared with `is()` and `isOneOf()`,
   never with `===` (a selector that leaves out the ability's own card says `excludeSource: true`), and is
-  handed on as `currentCard.ref`. Its related cards are references, read through the getter or asked of
+  handed on as `cardCurrent.ref`. Its related cards are references, read through the getter or asked of
   the view (`parentCardController`, `isAttachedTo()`, `isAttachedToBase()`, `hasUpgrade()`,
   `hasUpgradeWithTrait()`), and its abilities are asked of it too (`hasWhenDefeatedAbility()`,
   `hasWhenPlayedAbility()`, `hasAnyAbility()`). The codemod's `--switch` mode makes the change, and the

@@ -39,8 +39,8 @@ export default class CardValuedReadThrough extends NonLeaderUnitCard {
             title: 'Deal 2 damage to each enemy base if this unit has 2 or more Lightsaber upgrades',
             immediateEffect: AbilityHelper.immediateEffects.conditional({
                 condition: (context) => {
-                    const sourceLki = cardStates.getLastKnownProperties(context.source);
-                    return sourceLki.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
+                    const sourceCardLki = cardStates.getLastKnownProperties(context.source);
+                    return sourceCardLki.asUnit().asInPlay().upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).hasSomeTrait(Trait.Lightsaber)).length >= 2;
                 },
                 onTrue: AbilityHelper.immediateEffects.damage((context) => ({ amount: 2, target: context.player.opponent.base }))
             })

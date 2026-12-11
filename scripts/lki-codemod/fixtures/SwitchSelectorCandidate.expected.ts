@@ -16,7 +16,7 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: 'Friendly units with 4 or more printed power get +1/+0',
             targetController: RelativePlayer.Self,
-            matchTarget: (currentCard) => currentCard.isUnit() && currentCard.printedPower >= 4,
+            matchTarget: (cardCurrent) => cardCurrent.isUnit() && cardCurrent.printedPower >= 4,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
         });
 
@@ -24,7 +24,7 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             title: 'Defeat a unit with 3 or less power',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentCard) => currentCard.power <= 3,
+                cardCondition: (cardCurrent) => cardCurrent.power <= 3,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });
@@ -33,7 +33,7 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             title: 'Give a Shield token to a friendly unit',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentUnit, context) => currentUnit.isOneOf(context.player.getArenaUnits()),
+                cardCondition: (unitCurrent, context) => unitCurrent.isOneOf(context.player.getArenaUnits()),
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }
         });
@@ -42,7 +42,7 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             title: 'Exhaust a unit with more HP than power',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentUnit) => currentUnit.isUnit() && currentUnit.hp > currentUnit.power,
+                cardCondition: (unitCurrent) => unitCurrent.isUnit() && unitCurrent.hp > unitCurrent.power,
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });

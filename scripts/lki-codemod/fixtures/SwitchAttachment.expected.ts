@@ -21,10 +21,10 @@ export default class SwitchAttachment extends LeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (currentCard, context) =>
-                    currentCard.isUpgrade() &&
-                    !currentCard.isAttachedToBase() &&
-                    currentCard.parentCardController === context.player,
+                cardCondition: (cardCurrent, context) =>
+                    cardCurrent.isUpgrade() &&
+                    !cardCurrent.isAttachedToBase() &&
+                    cardCurrent.parentCardController === context.player,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });
@@ -37,10 +37,10 @@ export default class SwitchAttachment extends LeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (currentCard, context) =>
-                    currentCard.isUpgrade() &&
-                    (currentCard.isAttachedToBase() ||
-                      (!currentCard.isAttachedTo(context.source) && !cardStates.getLastKnownProperties(currentCard.parentCard).hasSomeTrait(Trait.Vehicle))),
+                cardCondition: (cardCurrent, context) =>
+                    cardCurrent.isUpgrade() &&
+                    (cardCurrent.isAttachedToBase() ||
+                      (!cardCurrent.isAttachedTo(context.source) && !cardStates.getLastKnownProperties(cardCurrent.parentCard).hasSomeTrait(Trait.Vehicle))),
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });
@@ -51,7 +51,7 @@ export default class SwitchAttachment extends LeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (currentCard) => currentCard.isUpgrade() && cardStates.getCurrentProperties(currentCard.parentCard).asSameCopy().zoneName === ZoneName.GroundArena,
+                cardCondition: (cardCurrent) => cardCurrent.isUpgrade() && cardStates.getCurrentProperties(cardCurrent.parentCard).asSameCopy().zoneName === ZoneName.GroundArena,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });

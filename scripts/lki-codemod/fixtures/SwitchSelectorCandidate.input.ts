@@ -43,7 +43,7 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             title: 'Exhaust a unit with more HP than power',
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (currentUnit) => currentUnit.isUnit() && currentUnit.getHp() > currentUnit.getPower(),
+                cardCondition: (unitCurrent) => unitCurrent.isUnit() && unitCurrent.getHp() > unitCurrent.getPower(),
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });

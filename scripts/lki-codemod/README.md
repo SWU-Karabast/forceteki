@@ -69,11 +69,12 @@ Exceptions:
 - **A local per receiver,** when a function reads the same receiver twice or more, a read needs a guard (below), or a
   card-valued member is read through it (so that the getter for the member's value does not take another getter's
   call), and the receiver is a chain of properties from a parameter with no call and no card in between (`card`,
-  `context.source`, `context.player.base`): `const sourceLki = cardStates.getLastKnownProperties(context.source);`
+  `context.source`, `context.player.base`): `const sourceCardLki = cardStates.getLastKnownProperties(context.source);`
   at the top of the function, and every read of that receiver in the function goes through it. Guards then narrow the local as they
-  narrowed the card. The name says the moment: `current…` for the current view, and the receiver's name and `Lki` for
-  the last-known view (`baseLki`, and `cardLki` for `event.card`, since `eventCardLki` would read as an event card's),
-  numbered only where nested functions would otherwise reuse a name.
+  narrowed the card. The name is the receiver's, then the moment: `Lki` for the last-known view and `Current` for the
+  current view (`baseLki`, `baseCurrent`). `event.card` is `card` (`cardLki`), since `eventCardLki` would read as an
+  event card's, and `context.source` is `sourceCard` (`sourceCardLki`). A name is numbered only where nested
+  functions would otherwise reuse it.
 - **A receiver that may be missing** (anything but a parameter, its `.source` or a player's `.base`: `event.card`,
   `context.target`) gets that local only where the function dereferences it every time it runs (`isEvaluatedOnEveryPath`
   in `plan.ts`: outside any branch, short circuit, loop or nested function, and before any `return`), so the getter at
@@ -152,7 +153,7 @@ selector's filters make sound (`Candidate` in `server/game/TargetInterfaces.ts`)
 `--sets`, `--files`, `--check` and `--write` as the sweep does. In each of the nine selector callbacks (`switch.ts`),
 on its candidate:
 
-- the parameter is named for the view (`card` becomes `currentCard`; `_card` and a `current…` name stay) and loses
+- the parameter is named for the view (`card` becomes `cardCurrent`; `_card` and a `…Current` name stay) and loses
   its annotation and its casts;
 - `x !== context.source`, as a selector's whole `cardCondition` or its first condition, becomes the selector's
   `excludeSource: true` where its props take it, and the context parameter goes if nothing else uses it;
@@ -164,7 +165,7 @@ on its candidate:
   whether written on the card or through the getter as the sweep writes them; about its upgrades,
   `upgrades.includes(x)` becomes `hasUpgrade(x)` and `upgrades.some((upgrade) => upgrade.hasSomeTrait(Trait.X))`
   becomes `hasUpgradeWithTrait(Trait.X)`. Any other read of one of those cards, a reference on the view, goes
-  through the getter (`cardStates.getLastKnownProperties(currentCard.parentCard).title`), which brings `cardStates`
+  through the getter (`cardStates.getLastKnownProperties(cardCurrent.parentCard).title`), which brings `cardStates`
   into scope as the sweep does. A setup method whose `cardStates` the switch leaves unused loses it;
 - the lists of its abilities become the view's questions: `canRegisterTriggeredAbilities()` with
   `getWhenDefeatedAbilities().length > 0` becomes `hasWhenDefeatedAbility()`, with
