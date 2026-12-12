@@ -43,8 +43,7 @@ export default class MaximumFirePower extends EventCard {
                     cardCondition: (card) => card.hasSomeTrait(Trait.Imperial) && card !== thenContext.targets.firstImperial,
                     immediateEffect: AbilityHelper.immediateEffects.damage((damageContext) => ({
                         target: thenContext.targets.damageTarget,
-                        amount: cardStates.getLastKnownProperties(damageContext.target).asUnit()
-                            .asInPlay().power,
+                        amount: cardStates.getLastKnownProperties(damageContext.target).asUnit().asInPlay().power,
                         source: damageContext.target,
                     })),
                 }

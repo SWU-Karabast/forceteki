@@ -15,9 +15,7 @@ export default class SupercommandoSquad extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'Gain sentinel while upgraded',
-            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
-                .asInPlay()
-                .isUpgraded(),
+            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().isUpgraded(),
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Sentinel)
         });
     }

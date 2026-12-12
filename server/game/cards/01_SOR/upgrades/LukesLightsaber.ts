@@ -23,8 +23,7 @@ export default class LukesLightsaber extends UpgradeCard {
                     target: sourceCardCurrent.isAttached() ? context.source.parentCard : null,
                     condition: sourceCardCurrent.isAttached() && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker',
                     onTrue: AbilityHelper.immediateEffects.simultaneous([
-                        AbilityHelper.immediateEffects.heal({ amount: sourceCardCurrent.isAttached() ? cardStates.getLastKnownProperties(context.source.parentUnit).asUnit()
-                            .asInPlay().damage : 0 }),
+                        AbilityHelper.immediateEffects.heal({ amount: sourceCardCurrent.isAttached() ? cardStates.getLastKnownProperties(context.source.parentUnit).asUnit().asInPlay().damage : 0 }),
                         AbilityHelper.immediateEffects.giveShield()]),
                 };
             })

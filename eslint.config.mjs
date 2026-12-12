@@ -304,6 +304,11 @@ export default tseslint.config(
         rules: {
             'forceteki/no-lki-engine-access': 'error',
 
+            // A read through the getter narrows its view with calls, as in
+            // `cardStates.getLastKnownProperties(card).asUnit().asInPlay().isUpgraded()`, so card code keeps a chain
+            // of up to four calls on one line, where the default breaks it after two.
+            '@stylistic/newline-per-chained-call': ['error', { ignoreChainWithDepth: 4 }],
+
             // LKI migration, temporary: off until the PR after the SOR and SHD sweep hands every selector callback
             // its candidate's current view (D-38). That PR renames the candidates and turns both rules on; see
             // "Coming next" in long-term-project-docs/lki-migration-guide.md.

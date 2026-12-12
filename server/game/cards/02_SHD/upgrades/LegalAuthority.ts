@@ -21,8 +21,7 @@ export default class LegalAuthority extends UpgradeCard {
                 controller: RelativePlayer.Opponent,
                 cardCondition: (card, context) => {
                     const sourceCardLki = cardStates.getLastKnownProperties(context.source);
-                    return card.isUnit() && card.getPower() < cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentUnit).asUnit()
-                        .asInPlay().power;
+                    return card.isUnit() && card.getPower() < cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentUnit).asUnit().asInPlay().power;
                 },
                 immediateEffect: AbilityHelper.immediateEffects.capture((context) => ({
                     captor: context.source.parentUnit

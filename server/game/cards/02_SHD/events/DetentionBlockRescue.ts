@@ -19,8 +19,7 @@ export default class DetentionBlockRescue extends EventCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: (context) => cardStates.getLastKnownProperties((context.target as IUnitCard)).asUnit()
-                        .asInPlay().capturedUnits.length > 0,
+                    condition: (context) => cardStates.getLastKnownProperties((context.target as IUnitCard)).asUnit().asInPlay().capturedUnits.length > 0,
                     onTrue: AbilityHelper.immediateEffects.damage({ amount: 6 }),
                     onFalse: AbilityHelper.immediateEffects.damage({ amount: 3 })
                 })

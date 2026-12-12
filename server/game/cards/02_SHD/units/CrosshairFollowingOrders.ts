@@ -28,8 +28,7 @@ export default class CrosshairFollowingOrders extends NonLeaderUnitCard {
                 controller: RelativePlayer.Opponent,
                 zoneFilter: ZoneName.GroundArena,
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
-                    amount: cardStates.getLastKnownProperties(context.source).asUnit()
-                        .asInPlay().power,
+                    amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().power,
                     source: context.source,
                 }))
             }

@@ -15,8 +15,7 @@ export default class VigilantHonorGuards extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'Gain sentinel while undamaged',
-            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
-                .asInPlay().damage === 0,
+            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().damage === 0,
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Sentinel)
         });
     }

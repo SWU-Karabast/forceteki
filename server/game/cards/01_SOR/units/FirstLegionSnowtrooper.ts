@@ -18,8 +18,7 @@ export default class FirstLegionSnowtrooper extends NonLeaderUnitCard {
             title: `While attacking a damaged unit, this unit gets +2/+0 and gains ${TextHelper.Overwhelm}.`,
             condition: (context) => {
                 const sourceCardCurrent = cardStates.getCurrentProperties(context.source);
-                return sourceCardCurrent.asUnit().isAttacking() && sourceCardCurrent.asUnit().activeAttack?.targetIsUnit((card) => cardStates.getLastKnownProperties(card).asUnit()
-                    .asInPlay().damage > 0);
+                return sourceCardCurrent.asUnit().isAttacking() && sourceCardCurrent.asUnit().activeAttack?.targetIsUnit((card) => cardStates.getLastKnownProperties(card).asUnit().asInPlay().damage > 0);
             },
             ongoingEffect: [AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm), AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 0 })],
         });

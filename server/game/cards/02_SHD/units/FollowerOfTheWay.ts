@@ -14,9 +14,7 @@ export default class FollowerOfTheWay extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'While this unit is upgraded, it gets +1/+1',
-            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
-                .asInPlay()
-                .isUpgraded(),
+            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().isUpgraded(),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 1 })
         });
     }

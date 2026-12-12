@@ -16,8 +16,7 @@ export default class SynaraSanLoyalToKragan extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `When this unit is exhausted, it gains '${TextHelper.Bounty} - Deal 5 damage to a base'`,
-            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
-                .asInPlay().exhausted,
+            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().exhausted,
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword({
                 keyword: KeywordName.Bounty,
                 ability: {

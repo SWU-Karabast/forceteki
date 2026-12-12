@@ -19,8 +19,7 @@ export default class GentleGiant extends NonLeaderUnitCard {
             targetResolver: {
                 excludeSource: true,
                 cardTypeFilter: WildcardCardType.Unit,
-                immediateEffect: AbilityHelper.immediateEffects.heal((context) => ({ amount: cardStates.getLastKnownProperties(context.source).asUnit()
-                    .asInPlay().damage }))
+                immediateEffect: AbilityHelper.immediateEffects.heal((context) => ({ amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().damage }))
             }
         });
     }

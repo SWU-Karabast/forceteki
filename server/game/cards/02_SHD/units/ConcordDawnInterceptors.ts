@@ -14,8 +14,7 @@ export default class ConcordDawnInterceptors extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'This unit gets +2/+0 while defending',
-            condition: (context) => cardStates.getCurrentProperties(context.source).asUnit()
-                .isDefending(),
+            condition: (context) => cardStates.getCurrentProperties(context.source).asUnit().isDefending(),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 0 })
         });
     }

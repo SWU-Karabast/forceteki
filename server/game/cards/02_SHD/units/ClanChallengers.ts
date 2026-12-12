@@ -16,9 +16,7 @@ export default class ClanChallengers extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `While this unit is upgraded, it gains ${TextHelper.Overwhelm}`,
-            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
-                .asInPlay()
-                .isUpgraded(),
+            condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().isUpgraded(),
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm)
         });
     }

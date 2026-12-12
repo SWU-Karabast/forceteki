@@ -19,9 +19,7 @@ export default class KoskaReeves extends NonLeaderUnitCard {
             targetResolver: {
                 zoneFilter: ZoneName.GroundArena,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
-                    condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit()
-                        .asInPlay()
-                        .isUpgraded(),
+                    condition: (context) => cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().isUpgraded(),
                     onTrue: AbilityHelper.immediateEffects.damage({ amount: 2 }),
                 })
             },
