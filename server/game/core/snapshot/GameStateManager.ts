@@ -9,6 +9,17 @@ import { logger } from '../../../logger';
 import { AlertType, GameErrorSeverity } from '../Constants';
 import type { GameObjectId } from '../GameObjectUtils';
 
+/** What comes between the name of a game object's type and its number in the id the game gives it */
+const GameObjectIdNumberSeparator = '_';
+
+/**
+ * The number the game gave a game object when it made it, which the object's id ends with. The game numbers its objects in
+ * the order it makes them, and an object keeps its number for as long as it exists.
+ */
+export function getGameObjectNumber(gameObject: GameObjectBase): number {
+    return Number(gameObject.uuid.slice(gameObject.uuid.lastIndexOf(GameObjectIdNumberSeparator) + 1));
+}
+
 export interface IGameObjectRegistrar {
     register(gameObject: GameObjectBase | GameObjectBase[]): void;
     get<T extends GameObjectBase>(gameObjectId: GameObjectId<T>): T | null;
@@ -85,7 +96,7 @@ export class GameStateManager implements IGameObjectRegistrar {
             );
 
             const nextId = this._lastGameObjectId + 1;
-            go.uuid = go.getGameObjectName() + '_' + nextId;
+            go.uuid = go.getGameObjectName() + GameObjectIdNumberSeparator + nextId;
             this._lastGameObjectId = nextId;
 
             if (!this._disableRegistration) {

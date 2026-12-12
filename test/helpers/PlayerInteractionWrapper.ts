@@ -4,10 +4,13 @@ import { Card } from '../../server/game/core/card/Card.js';
 import TestSetupError from './TestSetupError.js';
 import Util from './Util.js';
 import { TrackedGameCardMetric, GameCardMetric } from '../../server/gameStatistics/GameStatisticsTracker.js';
+import type { PlotRevealStatus } from '../../server/game/core/Constants.js';
 import type { Game } from '../../server/game/core/Game.js';
 import type { InPlayCard } from '../../server/game/core/card/baseClasses/InPlayCard.js';
 import type { IStatefulPromptResults } from '../../server/game/core/gameSteps/PromptInterfaces.js';
 import { PromptType } from '../../server/game/core/gameSteps/PromptInterfaces.js';
+import { PlotRevealPromptTitle } from '../../server/game/abilities/keyword/PlotReveal.js';
+import { TextHelper } from '../../server/game/core/utils/TextHelper.js';
 import { nonEnumerable } from './decorators.js';
 
 /** The source card of a triggered ability, used to disambiguate abilities that share the same text. */
@@ -972,7 +975,8 @@ export class PlayerInteractionWrapper {
             );
         }
 
-        this.game.menuButton(this.player.id, card.uuid, currentPrompt.promptUuid, 'menuButton');
+        // no method, as the client sends none for a card clicked in a display prompt (so a captured chain records it as the client sends it)
+        this.game.menuButton(this.player.id, card.uuid, currentPrompt.promptUuid, undefined);
         this.game.continue();
 
         // this.checkUnserializableGameState();
@@ -1173,6 +1177,38 @@ export class PlayerInteractionWrapper {
 
         this.game.menuButton(this.player.id, doneButton.arg, doneButton.uuid, doneButton.method);
         this.game.continue();
+    }
+
+    /**
+     * Answers the prompt this player gets on deploying a leader while they have cards they can play using Plot: reveals
+     * `cards` (none if empty), so that only those can be played using Plot, and has the opponent close their view of them.
+     */
+    public revealPlotCards(cards: Card[]) {
+        if (this.player.currentPrompt().menuTitle !== PlotRevealPromptTitle) {
+            throw new TestSetupError(`${this.name} is not choosing cards to reveal for ${TextHelper.Plot}. Current prompt is:\n${Util.formatBothPlayerPrompts(this.testContext)}`);
+        }
+
+        for (const card of cards) {
+            this.clickCardInDisplayCardPrompt(card);
+        }
+
+        this.clickPrompt(cards.length > 0 ? 'Reveal' : 'Reveal None');
+
+        if (cards.length > 0) {
+            this.testContext.allPlayers.find((player) => player !== this).clickDone();
+        }
+    }
+
+    /**
+     * This player's resources as the participant `viewerId` is sent them (any id that is not a player's is a spectator):
+     * each card's name, which is missing when the card is hidden from that participant, and where it stands if it is
+     * revealed to be played using Plot.
+     */
+    public resourcesSentTo(viewerId: string): { name?: string; revealedForPlot?: PlotRevealStatus }[] {
+        const resources: { name?: string; revealedForPlot?: PlotRevealStatus }[] =
+            this.game.getState(viewerId).players[this.player.id].cardPiles.resources;
+
+        return resources.map(({ name, revealedForPlot }) => ({ name, revealedForPlot }));
     }
 
     /**

@@ -92,6 +92,7 @@ describe('Trade Route Taxation', function () {
 
             context.player1.clickCard(context.sabineWren);
             context.player1.clickPrompt('Deploy Sabine Wren');
+            context.player1.revealPlotCards([context.tradeRouteTaxation]);
             expect(context.player1).toHavePassAbilityPrompt('Play Trade Route Taxation using Plot');
             context.player1.clickPrompt('Trigger');
 

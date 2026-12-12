@@ -43,6 +43,7 @@ describe('Lurking Snub Fighter', function () {
 
             context.player1.clickCard(context.jangoFett);
             context.player1.clickPrompt('Deploy Jango Fett');
+            context.player1.revealPlotCards([context.lurkingSnubFighter]);
             expect(context.player1).toHavePassAbilityPrompt('Play Lurking Snub Fighter using Plot');
             context.player1.clickPrompt('Trigger');
 

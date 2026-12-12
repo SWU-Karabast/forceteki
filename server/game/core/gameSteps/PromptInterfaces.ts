@@ -297,4 +297,20 @@ export interface IDisplayCardsSelectProperties extends IDisplayCardPromptPropert
     selectedCardsButtonText?: string;
     showSelectionOrder?: boolean;
     displayTextByCardUuid?: Map<string, string>;
+
+    /**
+     * If true, the player confirms their choice with the done button even when `maxCards` is 1. Otherwise choosing
+     * the only card that can be chosen completes the prompt at once.
+     */
+    alwaysConfirmSelection?: boolean;
+
+    /** If set, adds a button with this text that chooses every card that can be chosen (up to `maxCards`) and completes the prompt */
+    selectAllButtonText?: string;
+
+    /**
+     * If set (with `canChooseFewer`), adds a button with this text that completes the prompt with no cards, whatever
+     * has been chosen. The done button then keeps its text and its place, and is disabled until a card is chosen, so
+     * no button changes or moves as the player chooses. Used in place of `noSelectedCardsButtonText`.
+     */
+    selectNoneButtonText?: string;
 }

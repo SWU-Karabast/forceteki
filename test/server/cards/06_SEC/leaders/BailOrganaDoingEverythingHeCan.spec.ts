@@ -293,6 +293,7 @@ describe('Bail Organa, Doing Everything He Can', function () {
                 context.player1.clickDone();
 
                 expect(context.bailOrgana.deployed).toBe(true);
+                context.player1.revealPlotCards([context.unveiledMight]);
                 expect(context.player1).toHavePassAbilityPrompt('Play Unveiled Might using Plot');
                 context.player1.clickPrompt('Trigger');
                 context.player1.clickCard(context.bailOrgana);
@@ -323,6 +324,7 @@ describe('Bail Organa, Doing Everything He Can', function () {
                 context.player1.clickDone();
 
                 expect(context.bailOrgana.deployed).toBe(true);
+                context.player1.revealPlotCards([context.unveiledMight, context.armorOfFortune]);
                 expect(context.player1).toHaveExactPromptButtons(['Play Unveiled Might using Plot', 'Play Armor of Fortune using Plot']);
                 context.player1.clickPrompt('Play Unveiled Might using Plot');
                 context.player1.clickCard(context.bailOrgana);

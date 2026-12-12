@@ -271,6 +271,7 @@ describe('Fully Armed And Operational', function() {
             // P1 deploys Thrawn to play Fully Armed And Operational via Plot
             context.player1.clickCard(context.grandAdmiralThrawn);
             context.player1.clickPrompt('Deploy Grand Admiral Thrawn');
+            context.player1.revealPlotCards([context.fullyArmedAndOperational]);
 
             expect(context.player1).toHavePassAbilityPrompt('Play Fully Armed And Operational using Plot');
             context.player1.clickPrompt('Trigger');

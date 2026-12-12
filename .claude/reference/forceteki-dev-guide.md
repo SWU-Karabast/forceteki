@@ -178,6 +178,11 @@ throws if both a `beforeEach` and the body call it).
 **Player actions:** `player.clickCard(card)`, `player.clickPrompt(text)`, `player.passAction()`,
 `player.setResourceCount(n)`.
 
+**Leader deploys and Plot:** a player who deploys a leader with Plot cards in their resources first chooses
+which of them to reveal, and only revealed cards can be played using Plot off that deploy. Follow such a
+deploy with `player.revealPlotCards([...])` (`[]` reveals none); it also clicks through the opponent's view
+of the revealed cards. A deploy with no card that can be played using Plot goes straight on, with no prompt.
+
 **Assertions:**
 - `expect(card).toBeInZone('discard')` — prefer over `card.zoneName`
 - `expect(player).toBeAbleToSelectExactly([...])` — exact selectable card set

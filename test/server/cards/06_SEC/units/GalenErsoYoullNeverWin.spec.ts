@@ -14,6 +14,7 @@ describe('Galen Erso - You\'ll Never Win', function() {
 
             context.player1.clickCard(context.lukeSkywalker);
             context.player1.clickPrompt('Deploy Luke Skywalker');
+            context.player1.revealPlotCards([context.galenErso]);
 
             expect(context.player1).toHavePassAbilityPrompt('Play Galen Erso using Plot');
             context.player1.clickPrompt('Trigger');
@@ -561,6 +562,7 @@ describe('Galen Erso - You\'ll Never Win', function() {
 
                 context.player1.clickCard(context.lukeSkywalker);
                 context.player1.clickPrompt('Deploy Luke Skywalker');
+                context.player1.revealPlotCards([context.dressellianCommandos]);
                 context.player1.clickPrompt('Trigger');
                 expect(context.dressellianCommandos).toBeInZone('groundArena');
             });
@@ -925,6 +927,7 @@ describe('Galen Erso - You\'ll Never Win', function() {
 
                 context.player1.clickCard(context.lukeSkywalker);
                 context.player1.clickPrompt('Deploy Luke Skywalker');
+                context.player1.revealPlotCards([context.unveiledMight]);
 
                 context.player1.clickPrompt('Trigger');
                 expect(context.player1).toBeAbleToSelectExactly([context.lukeSkywalker, context.galenErso]);
@@ -1199,6 +1202,7 @@ describe('Galen Erso - You\'ll Never Win', function() {
 
                 context.player1.clickCard(context.lukeSkywalker);
                 context.player1.clickPrompt('Deploy Luke Skywalker');
+                context.player1.revealPlotCards([context.toppleTheSummit]);
                 context.player1.clickPrompt('Trigger');
                 expect(context.lukeSkywalker.damage).toBe(0);
                 expect(context.galenErso.damage).toBe(0);

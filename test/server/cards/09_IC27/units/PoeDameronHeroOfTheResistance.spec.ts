@@ -98,6 +98,7 @@ describe('Poe Dameron, Hero of the Resistance', function () {
                 // Player 1 deploys Chewbacca and plays Kaydel Connix using Plot
                 context.player1.clickCard(context.chewbacca);
                 context.player1.clickPrompt('Deploy Chewbacca');
+                context.player1.revealPlotCards([context.kaydelConnix]);
                 expect(context.player1).toHavePassAbilityPrompt('Play Kaydel Connix using Plot');
                 context.player1.clickPrompt('Trigger');
 

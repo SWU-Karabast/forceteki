@@ -1134,6 +1134,21 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         }) ?? [];
     }
 
+    /**
+     * The resource zone is hidden from the opponent, except for a card revealed to be played using Plot: for as long
+     * as it stays revealed, every participant is shown it, with where it stands (a `PlotRevealStatus`) as
+     * `revealedForPlot`.
+     */
+    private getResourcesSummary(activePlayer: Player) {
+        const plotRevealStatuses = this.game.getPlotRevealStatuses();
+
+        return this.getCardsInZone(ZoneName.Resource).map((card) => (
+            plotRevealStatuses.has(card)
+                ? { ...card.getSummary(activePlayer, true), revealedForPlot: plotRevealStatuses.get(card) }
+                : card.getSummary(activePlayer)
+        ));
+    }
+
     public getSortedSummaryForCardList(list, activePlayer) {
         const cards = list.map((card) => card);
         cards.sort((a, b) => a.printedName.localeCompare(b.printedName));
@@ -1210,7 +1225,7 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
                 hand: this.getSummaryForZone(ZoneName.Hand, activePlayer),
                 outsideTheGame: this.getSummaryForZone(ZoneName.OutsideTheGame, activePlayer),
                 capturedZone: this.getSummaryForZone(ZoneName.Capture, activePlayer),
-                resources: this.getSummaryForZone(ZoneName.Resource, activePlayer),
+                resources: this.getResourcesSummary(activePlayer),
                 groundArena: this.getSummaryForZone(ZoneName.GroundArena, activePlayer),
                 spaceArena: this.getSummaryForZone(ZoneName.SpaceArena, activePlayer),
                 discard: this.getSummaryForZone(ZoneName.Discard, activePlayer),
