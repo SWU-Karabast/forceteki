@@ -363,8 +363,6 @@ describe('Last known information properties', function () {
                     expect(() => view.activeAttack).toThrowError(/getCurrentProperties/);
                     // @ts-expect-error - presence is only on the current view
                     expect(() => view.isSameCopy()).toThrowError(/getCurrentProperties/);
-                    // @ts-expect-error - presence is only on the current view
-                    expect(() => view.asSameCopy()).toThrowError(/getCurrentProperties/);
                 }
 
                 context.player1.setDistributeTokenUpgradePromptState(new Map([
@@ -412,7 +410,7 @@ describe('Last known information properties', function () {
                 ]));
             });
 
-            it('answers only whether a copy that no longer exists is in play, attached or a resource, until isSameCopy() confirms it', async function () {
+            it('answers presence for a copy that no longer exists as a copy that is nowhere, and everything else only after isSameCopy()', async function () {
                 await contextRef.setupTestAsync({
                     phase: 'action',
                     player1: {
@@ -442,35 +440,42 @@ describe('Last known information properties', function () {
                 expect(context.helgait).toBeInZone('groundArena');
                 expect(cardStates.getIdentity(context.helgait)).not.toBe(asDefeated);
 
-                // The defeated copy no longer exists, so it is not in play, whatever the new copy is
-                // doing (SWU 8.5.4)...
+                // The defeated copy no longer exists, so it is nowhere, whatever the new copy is doing
+                // (SWU 8.5.4): not in play, attached or a resource, in no zone, and in no attack. Presence
+                // needs no check first...
                 const defeatedNow = cardStates.getCurrentProperties(asDefeated);
                 expect(defeatedNow.isSameCopy()).toBeFalse();
                 expect(defeatedNow.isInPlay()).toBeFalse();
                 expect(defeatedNow.isAttached()).toBeFalse();
                 expect(defeatedNow.isResource()).toBeFalse();
+                expect(defeatedNow.zoneName).toBeNull();
+                expect(defeatedNow.zone).toBeNull();
+                expect(defeatedNow.isAttacking()).toBeFalse();
+                expect(defeatedNow.isDefending()).toBeFalse();
+                expect(defeatedNow.activeAttack).toBeNull();
 
-                // ...and has nothing else to answer about now. Without isSameCopy() first, a read does
-                // not compile (each directive fails the build if its line starts compiling), and fails
+                // ...and the copy has nothing else to answer about now. Without isSameCopy() first, a read
+                // does not compile (each directive fails the build if its line starts compiling), and fails
                 // if it is forced through, rather than answer about the new copy.
-                // @ts-expect-error - a reference's current view needs isSameCopy() first
-                expect(() => defeatedNow.zoneName).toThrowError(/isSameCopy\(\) first/);
                 // @ts-expect-error - a reference's current view needs isSameCopy() first
                 expect(() => defeatedNow.arena).toThrowError(/isSameCopy\(\) first/);
                 // @ts-expect-error - a reference's current view needs isSameCopy() first
                 expect(() => defeatedNow.asUnit()).toThrowError(/isSameCopy\(\) first/);
-                expect(() => defeatedNow.asSameCopy()).toThrowError(/no longer exists/);
+                // @ts-expect-error - a reference's current view needs isSameCopy() first
+                expect(() => defeatedNow.hasWhenPlayedAbility()).toThrowError(/isSameCopy\(\) first/);
 
                 // Card code gets its events untyped, so an event's `cardRef` reaches the getter as `any`.
-                // An untyped argument gets the view that asks first.
+                // An untyped argument gets the reference's view, which does not assume the copy exists.
                 const event: any = { cardRef: asDefeated };
+                expect(cardStates.getCurrentProperties(event.cardRef).zoneName).toBeNull();
                 // @ts-expect-error - a reference's current view needs isSameCopy() first
-                expect(() => cardStates.getCurrentProperties(event.cardRef).zoneName).toThrowError(/isSameCopy\(\) first/);
+                expect(() => cardStates.getCurrentProperties(event.cardRef).arena).toThrowError(/isSameCopy\(\) first/);
 
-                // The new copy's reference is the same copy, and reads everything.
-                const newCopyNow = cardStates.getCurrentProperties(cardStates.getIdentity(context.helgait)).asSameCopy();
+                // The new copy's reference is the same copy, which isSameCopy() narrows to the full view.
+                const newCopyNow = cardStates.getCurrentProperties(cardStates.getIdentity(context.helgait));
                 expect(newCopyNow.zoneName as string).toBe('groundArena');
                 expect(newCopyNow.isInPlay()).toBeTrue();
+                expect(newCopyNow.isSameCopy() && newCopyNow.asUnit().printedPower).toBe(6);
 
                 // The defeated copy's last-known view still reads from its record.
                 expect(cardStates.getLastKnownProperties(asDefeated).asUnit()
@@ -505,17 +510,26 @@ describe('Last known information properties', function () {
                 context.player1.moveCard(context.helgait, 'hand');
                 expect(cardStates.getIdentity(context.helgait)).not.toBe(inDiscard);
 
-                // The copy that went to the discard pile is gone.
+                // The copy that went to the discard pile is gone: it is nowhere.
                 const gone = cardStates.getCurrentProperties(inDiscard);
                 expect(gone.isSameCopy()).toBeFalse();
                 expect(gone.isInPlay()).toBeFalse();
-                expect(() => gone.zoneName).toThrowError(/isSameCopy\(\) first/);
+                expect(gone.zoneName).toBeNull();
 
-                // The card in hand is read as it is there, and fails where the card itself fails: it
-                // cannot be asked about attacks outside the arenas.
+                // The card in hand is read as it is there. Outside the arenas it is in no attack, which
+                // the view answers where the card itself fails.
                 const inHand = cardStates.getCurrentProperties(context.helgait).asUnit();
                 expect(inHand.zoneName as string).toBe('hand');
-                expect(() => inHand.isAttacking()).toThrowError();
+                expect(inHand.isAttacking()).toBeFalse();
+                expect(inHand.isDefending()).toBeFalse();
+                expect(inHand.activeAttack).toBeNull();
+                expect(() => context.helgait.isAttacking()).toThrowError();
+
+                // An upgrade is never in an attack, so it answers the same, where the card has no such member.
+                const upgradeNow = cardStates.getCurrentProperties(context.academyTraining);
+                expect(upgradeNow.isAttacking()).toBeFalse();
+                expect(upgradeNow.isDefending()).toBeFalse();
+                expect(upgradeNow.activeAttack).toBeNull();
 
                 context.player1.setDistributeTokenUpgradePromptState(new Map([
                     [context.wampa, 8]

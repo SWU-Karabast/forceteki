@@ -14,7 +14,7 @@ export default class IncineratorTrooper extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'While attacking, this unit deals combat damage before the defender.',
-            condition: (context) => cardStates.getCurrentProperties(context.source).asUnit().isAttacking(),
+            condition: (context) => cardStates.getCurrentProperties(context.source).isAttacking(),
             ongoingEffect: AbilityHelper.ongoingEffects.dealsCombatDamageFirst(),
         });
     }

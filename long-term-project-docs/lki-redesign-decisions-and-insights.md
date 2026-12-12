@@ -159,8 +159,9 @@ attack, and where it is. A card has two **views**, each answering about one mome
 view**, from `getLastKnownProperties` (`ILastKnownCardProperties`), holds characteristics as of the
 moment its reference represents, and has no presence members. The **current view**, from
 `getCurrentProperties`, holds the card as it is now, presence included: `ICurrentCardProperties` when
-asked about a `Card`, and through a reference `ICurrentRefProperties`, which needs `isSameCopy()` before
-anything but whether the copy is in play, attached or a resource. The in-play guard is `wasInPlay()` /
+asked about a `Card`, and through a reference `ICurrentRefProperties`, which answers presence, with a copy
+that no longer exists nowhere, and needs `isSameCopy()` before anything else. Until 2026-12-12 it answered
+only whether the copy was in play, attached or a resource. The in-play guard is `wasInPlay()` /
 `asInPlay()` on the last-known view and `isInPlay()` / `asInPlay()` on the current view. It was
 `isInPlay()` on the one view before step 3.1, `hasInPlayStats()` from 2026-11-16 to 2026-11-18, and the
 last-known view's asserting form was `asWasInPlay()` until 2026-11-19. `arena` is the location that is a
@@ -220,15 +221,22 @@ The current view (`ICurrentCardProperties`, from `getCurrentProperties`) holds t
 presence included. The call names the moment, so a reader can see which one each line reads.
 
 A reference can name a copy that no longer exists: the card has since re-entered play or moved into a
-hidden zone (SWU 8.5.4). So through a reference the current view is `ICurrentRefProperties`, which answers
-only whether the copy is in play, attached or a resource, until `isSameCopy()` or `asSameCopy()` narrows
-it to the full view, as the in-play guard narrows a unit to its stats. A `Card` is always its own current
-copy, so asked about one the getter returns the full view directly.
+hidden zone (SWU 8.5.4). That copy is gone, so it is nowhere. Through a reference the current view is
+`ICurrentRefProperties`, which answers presence (in play, attached, a resource, its zone, in an attack),
+with a former copy in none of them, and narrows to the full view with `isSameCopy()`, as the in-play guard
+narrows a unit to its stats. Characteristics, kind checks and abilities need that narrowing, because the
+copy they would describe no longer exists. A `Card` is always its own current copy, so asked about one the
+getter returns the full view directly.
 
 ```ts
 const now = cardStates.getCurrentProperties(context.event.cardRef);
-if (now.isSameCopy() && now.zoneName === ZoneName.Discard) { … }
+if (now.zoneName === ZoneName.Discard) { … }      // a former copy is in no zone
+if (now.isSameCopy() && now.hasWhenPlayedAbility()) { … }
 ```
+
+*Revised 2026-12-12:* the reference's view answered only whether the copy was in play, attached or a
+resource, and `isSameCopy()` or `asSameCopy()` narrowed it before any other presence read. Presence now
+needs no narrowing, and `asSameCopy()` is gone.
 
 **And three backings** (D-25, D-26). Each class is named for its view first and its backing second:
 
@@ -238,7 +246,8 @@ if (now.isSameCopy() && now.zoneName === ZoneName.Discard) { … }
   characteristics are its current ones, read from the live card.
 - `CurrentFromCard` — the current view of a card's current copy, always the live card.
 - `CurrentOfFormerCopy` — the current view through a reference to a copy that no longer exists. It
-  answers that the copy is not in play, attached or a resource, and refuses everything else.
+  answers presence as nowhere (not in play, attached, a resource or in an attack, and in no zone), and
+  refuses everything else.
 
 The two card-backed classes share every read through their abstract base, `ViewFromCard`, and add only
 what their view needs: the in-play guard, the narrowing types, and for the current view, presence. Each
@@ -277,7 +286,8 @@ represents: the instant of departure if the card left play during the action, an
 holds what SWU 8.11.1 lists: attributes, controller, modifiers, damage, exhausted status, upgrades, and
 for an upgrade the card it was attached to. The location that is a characteristic is `arena`, the arena
 the card was in. Presence is only on the current view: `isInPlay()`, `zoneName`, `zone`, whether the
-card is attached, a resource, attacking or defending, and `isSameCopy()`. A question about now therefore
+card is attached, a resource, attacking or defending, its `activeAttack`, and `isSameCopy()`. A copy that
+no longer exists answers it as nowhere (2026-12-12). A question about now therefore
 cannot be asked of the last-known view: it does not compile. A selector's candidate always reads the present (D-38), and a
 still-current identity whose record was flushed reads the present instead of throwing (D-39).
 
@@ -340,7 +350,7 @@ still waiting for an answer has the status **Open**.
 | D-34 | Is the automatic identity fizzle built — D-6's "fizzles when the identity no longer matches", and the `deref` in `checkEventCondition` from D-28? | **No.** A log-only audit across the full suite (9,633 specs) compared each card-targeted event's target identity when the event was created with its identity when its condition is checked. It fired **23** times, and every hit is an event that is *meant* to resolve after its subject has moved on: 20 `onCardReadied` events from `ResourceCardSystem` (put a card into play as a resource, then ready it — Superlaser Technician, and a Clone of it) and 3 `onBountyCollected` events from Spare the Target (collect a bounty on a unit it has just returned to hand). A blanket fizzle would break all of them. The seam was also wrong: seven systems override `checkEventCondition`, so the universal place is `GameSystem.updateEvent`. If a check is wanted later it should ship in shadow mode first, with an explicit way for an event to declare that it follows its subject (SC-21). Today's real protection is `Attack`'s own guard and the engine dropping delayed effects when their target leaves play, which has one known hole — `WhileSourceInPlay` effects, a confirmed bug for Maul (SC-18, register §B.1). | Decided |
 | D-35 | How does a card opt in to last known information, and what does a card that has not opted in get? | **`Card.usesLkiRegistry`** (public, default `false`) selects the getter passed to the card's setup: `game.cardStates.forCard(card)` returns the registry-backed getter for an opted-in card and a **live-only** getter for every other. The live-only getter reads the card as it is now — it never consults records, tombstones or identity, so a reference to an earlier identity reads the card instead of throwing. That is what lets every card's reads be rewritten through the getter before the card is migrated, with no change in behavior. `getIdentity` works for every card either way, because identity does not depend on the timeline. When one card runs another's setup (Clone, copied triggered abilities) the getter follows the card whose *code* is running, not the card receiving the abilities. The flag is transitional and is removed in phase 4. | Decided |
 | D-36 | How much of the `Card` surface must the properties object cover before the sweep (phase 3), and how is it built? | **Every member card code reads, apart from engine machinery, written by hand, under `Card`'s names.** The interface had 19 members where card code reads about 76 (§3.20), and a read can be rewritten through the getter only if its member exists. The five questions of [step 3.1](#31--widen-the-properties-surface), answered: (1) **Coverage:** every member in §3.20's categories except engine machinery, so the sweep can rewrite every read. (2) **The recorded side:** every *characteristic* the interface exposes is recorded at departure, so a card that opts in never meets a field that was not recorded. Presence members are never recorded: they are only on the current view, which reads the live card (D-37). Register §G.2 lists the characteristics read on departed cards. (3) **Names:** `Card`'s (`isUnit`, `isUpgrade`, `isNonLeaderUnit`, `isBase` …), so most rewrites only swap the receiver; `isUnitCard` and `asUnitCard` become `isUnit` and `asUnit`. D-37 adds: the in-play guard is `wasInPlay()` / `asInPlay()` on the last-known view (the asserting form was `asWasInPlay()` until 2026-11-19) and `isInPlay()` / `asInPlay()` on the current view, where `isInPlay()` means what it means on `Card`; and `arena` is new. The last-known family is named for its moment: `ILastKnownCardProperties`, `ILastKnownUnitProperties` and so on (`ICardProperties`, `IUnitProperties` until 2026-11-19). (4) **Built by hand:** under D-37 every member is one of three kinds — a characteristic on both views, a presence member on the current view only, or excluded — which a mapped type would have to restate member by member, and hand-writing keeps mutators and engine machinery out by construction (D-28). The spike step 3.1 proposed was not run; this requirement settled it. (5) **Kinds:** on the current view, `isInPlay()` means for every kind what it means on `Card`, and on the last-known view `wasInPlay()` asks the same about the represented moment. Card, unit and upgrade come first, with `parentCard`, `parentUnit` and `parentCardController` recorded for upgrades; other kinds follow when a read needs them. | Decided 2026-11-05. Built 2026-11-16 (step 3.1), with bases as a kind as well |
-| D-37 | Which reads default to last known information, and which to the present? | **Characteristics default to last known information; presence reads the present. Each is read from its own view, and each view answers about one moment.** Card implementers are not expected to know when last known information applies, so the default has to be right nearly everywhere and the exceptions few and named. The **last-known view** (`getLastKnownProperties`, `ILastKnownCardProperties`) is the default. It holds characteristics only — what SWU 8.11.1 lists: attributes, controller, modifiers, damage, exhausted status, upgrades, and for an upgrade the card it was attached to (the Gar Saxon ruling) — as of the moment its reference represents. The **current view** (`getCurrentProperties`, `ICurrentCardProperties`) holds the card as it is now: the same characteristics, and presence — `isInPlay()`, `zoneName`, `zone`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()`, `activeAttack`. Through a reference it is `ICurrentRefProperties` until `isSameCopy()` confirms the copy still exists (2026-11-19). Presence is not on the last-known view, so a question about now does not compile there, and the call names the moment each read answers about. The last known location is a characteristic of its own, `arena`. D-27's guard is `wasInPlay()` on the last-known view; `isInPlay()` keeps `Card`'s meaning on the current view. Measured by the behavior-delta audit (register §G.2): every one of the 30 presence reads of a departed card wanted the present, and the five characteristic answers that change are each correct or without effect. Two exceptions need an explicit present read (register §F.1). Supersedes D-31, and restores the split in [D-3 in detail](#d-3-in-detail). See [below](#d-37-to-d-39-in-detail--the-default-measured). | Decided 2026-11-05, revised 2026-11-18: the first form kept one view and had its presence members read now, which left a reader unable to tell from a call which moment a member answered about. Built 2026-11-16 (step 3.1); the revision built 2026-11-18 |
+| D-37 | Which reads default to last known information, and which to the present? | **Characteristics default to last known information; presence reads the present. Each is read from its own view, and each view answers about one moment.** Card implementers are not expected to know when last known information applies, so the default has to be right nearly everywhere and the exceptions few and named. The **last-known view** (`getLastKnownProperties`, `ILastKnownCardProperties`) is the default. It holds characteristics only — what SWU 8.11.1 lists: attributes, controller, modifiers, damage, exhausted status, upgrades, and for an upgrade the card it was attached to (the Gar Saxon ruling) — as of the moment its reference represents. The **current view** (`getCurrentProperties`, `ICurrentCardProperties`) holds the card as it is now: the same characteristics, and presence — `isInPlay()`, `zoneName`, `zone`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()`, `activeAttack`. Through a reference it is `ICurrentRefProperties` until `isSameCopy()` confirms the copy still exists (2026-11-19); that view answers presence, with a copy that no longer exists nowhere (2026-12-12). Presence is not on the last-known view, so a question about now does not compile there, and the call names the moment each read answers about. The last known location is a characteristic of its own, `arena`. D-27's guard is `wasInPlay()` on the last-known view; `isInPlay()` keeps `Card`'s meaning on the current view. Measured by the behavior-delta audit (register §G.2): every one of the 30 presence reads of a departed card wanted the present, and the five characteristic answers that change are each correct or without effect. Two exceptions need an explicit present read (register §F.1). Supersedes D-31, and restores the split in [D-3 in detail](#d-3-in-detail). See [below](#d-37-to-d-39-in-detail--the-default-measured). | Decided 2026-11-05, revised 2026-11-18: the first form kept one view and had its presence members read now, which left a reader unable to tell from a call which moment a member answered about. Built 2026-11-16 (step 3.1); the revision built 2026-11-18 |
 | D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. **How the candidate reaches it (decided 2026-12-10): as the card's current view, named `…Current`.** The engine hands a selector callback the candidate's current view, `cardCondition: (cardCurrent) => cardCurrent.isUnit() && cardCurrent.cost <= 2`. The view is compared by copy (`is()`, `isOneOf()`; a selector leaves out the ability's own card with `excludeSelf: true`), is handed on as `.ref`, reaches the cards related to it as references or through questions it answers itself (`parentCardController`, `isAttachedTo()`, `hasUpgrade()`), and narrows by the selector's own filters. Card code's own zone filter (F2) takes its cards from the zone and reads them directly, as the live `Card`, which answers about the present. Until one PR after the sweep of SOR and SHD switches every set at once, the candidate is the live `Card` too, read directly. | Decided 2026-11-05; mechanism decided 2026-12-10 (design B), the candidate named `currentCard` until 2026-12-11 and `cardCurrent` since. The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. Option (b), `getCurrentProperties(card)` in every selector callback, required by a lint rule, was decided on 2026-12-03 and reverted on 2026-12-10 with its rule; the candidate was then read directly as a `Card` while review settled (a). The engine marking reads during selection was rejected because the same call would quietly answer about a different moment inside a selector. The review's (c) changed 26 answers in the suite, none for the better. See [step 3.1](#31--widen-the-properties-surface), "The decision" |
 | D-39 | What does a read of a tombstoned identity return? | **The card as it is now. Tombstones are dropped.** A tombstone cannot tell a reference held past its action, the bug D-21 targets, from a card someone has picked up again from the zone it went to, because interning makes the two the same reference. The audit found 55 legitimate reads in 41 card files that the throw would have broken: discard-pile selectors, triggers on a card played back from the discard pile, a leader reading itself after its unit side was defeated. Reading the present is today's behavior, so nothing regresses. What D-21 guarded becomes guidance (requirement 11, SC-20). The orphan throw stays (D-14, case ④). Supersedes D-21. | Decided 2026-11-05. Built 2026-11-16 (step 3.1) |
 | D-20 | When are footprints flushed? | **At the action boundary.** LKI is only meaningful between a trigger and its resolution, and no ability resolution spans an action boundary — so after it, any LKI read through a reference is definitionally a bug. Retention would mask those bugs. | Decided |
@@ -2706,7 +2716,10 @@ leave F1 as it is (see [D-37 in detail](#d-37-to-d-39-in-detail--the-default-mea
   card is always its own current copy. The overload for a reference is declared first, so an untyped
   argument, which is what an event's `cardRef` is in card code, gets the view that asks first. That
   costs `.asSameCopy()` on about 28 presence reads in card code whose receiver is untyped
-  (`context.target`, `event.card`), counted on 2026-11-19.
+  (`context.target`, `event.card`), counted on 2026-11-19. *Revised 2026-12-12:* `ICurrentRefProperties`
+  now holds every presence member (`zoneName`, `zone`, the attack members as well), and a
+  `CurrentOfFormerCopy` answers them as nowhere: a copy that no longer exists is in no zone and no attack.
+  `asSameCopy()` is removed, so those reads need nothing. Everything else still needs `isSameCopy()`.
 - **F5: names that say the moment, and one owner for the views.** The last-known family is
   `ILastKnownCardProperties`, `ILastKnownUnitProperties` and so on, to match `ICurrent…`. `LkiRegistry`
   only stores references and records (`getIdentity`, `recordFor`, the record lifecycle). Each getter
@@ -2808,7 +2821,10 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   counted on 2026-11-19). On the live-only getter `isSameCopy()` is always true, so this changes no
   answer. Every other read goes to the last-known view. *Revised 2026-12-07 (the review of the first
   sweep):* a callback's parameter typed `any` whose every use is a rewritten read is annotated `Card`
-  instead, which picks the card's overload and needs no `.asSameCopy()`.
+  instead, which picks the card's overload and needs no `.asSameCopy()`. *Revised 2026-12-12:* the view
+  of a reference holds every presence member, with a copy that no longer exists answering as nowhere, so
+  the codemod emits neither `.asSameCopy()` (now removed) nor the `Card` annotation. A presence read
+  through a reference stays as it is; a read of anything else from that view needs `isSameCopy()` first.
   An existing `isInPlay()` that only guards in-play stats on the same receiver goes to the view those
   stats are read from: `wasInPlay()` when they go to the last-known view. *Revised 2026-12-07:* the same
   holds for the card-valued in-play members (an upgrade's `parentCard`), and for `isAttached()` on a
@@ -2884,6 +2900,9 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   card, in 7 files. In all but Jedi Trials, a read of their value is presence (`zone`, `zoneName`,
   `isAttacking()`, `activeAttack`), which the view of a reference does not have before `asSameCopy()`.
   In Jedi Trials (`parentCard.upgrades.length`), the inner read does not type-check on the parent's view.
+  *Revised 2026-12-12:* the view of a reference now answers presence, so those reads go through it, and
+  Jedi Trials' is the only one the codemod sends back to the live card (on the dry run, card-valued reads
+  left live went from 7 to 1).
 
 The register's sites are not skipped. They must not have `usesLkiRegistry` set without individual
 review, but under D-35 a swept read in a card that has not opted in reads live state exactly as before.
@@ -3048,7 +3067,7 @@ export default class MyCard extends NonLeaderUnitCard {
 |---|---|---|
 | Getter the card's setup receives | `LiveOnlyCardStateGetter` | the registry-backed `CardStateGetter` |
 | `getLastKnownProperties(ref)` | the last-known view, **live**; records and identity are ignored, so it cannot throw on a stale reference | the last-known view; consults records; throws for an orphaned reference |
-| `getCurrentProperties(ref)` | the current view, **live**, of the card as it is now, whichever identity the reference names; `isSameCopy()` is always true | the current view, **live**, records ignored (D-38); through a reference to a copy that no longer exists, a `CurrentOfFormerCopy`: not in play, attached or a resource, `isSameCopy()` false, everything else refused (D-37) |
+| `getCurrentProperties(ref)` | the current view, **live**, of the card as it is now, whichever identity the reference names; `isSameCopy()` is always true | the current view, **live**, records ignored (D-38); through a reference to a copy that no longer exists, a `CurrentOfFormerCopy`: presence answered as nowhere (not in play, attached, a resource or in an attack, in no zone), `isSameCopy()` false, everything else refused (D-37) |
 | `getIdentity(card)` | works | works |
 | Behavior | identical to reading the card directly, apart from the known differences listed under phase 3 | new LKI semantics |
 | `event.lastKnownInformation` | still available for legacy use | unused |

@@ -13,8 +13,8 @@
  * - questions about the card it is attached to, or the cards attached to it, become the view's own (`isAttachedTo()`,
  *   `isAttachedToBase()`, `parentCardController`, `hasUpgrade()`, `hasUpgradeWithTrait()`), and any other read of
  *   one of those cards, a reference on the view, goes through `cardStates.getLastKnownProperties(…)` where the view it
- *   gives has the member without a guard (a presence read through `getCurrentProperties(…)`, after `asSameCopy()`
- *   where the reference's view lacks it);
+ *   gives has the member without a guard (a presence read through `getCurrentProperties(…)`, whose view of a
+ *   reference has presence);
  * - the lists of its abilities become `hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()` and `!hasAnyAbility()`;
  * - handed to a call that takes a reference (a watcher's query, `canAttach`), it is handed its `ref`, which is also
  *   what `cardStates.getIdentity(card)` gives.
@@ -316,22 +316,14 @@ function isSetType(type: Type): boolean {
 }
 
 /**
- * How a read of `member` goes through the getter's view of a reference, which is what a view gives for a related card:
- * `''` as it is, `.asSameCopy()` first for a member only the card's full current view has (the reference's overload of
- * `getCurrentProperties` gives a view with only `isInPlay()`, `isAttached()` and `isResource()`, and a reference read
- * off a current view names the card's current copy), or `null` where no view of any card has it without a guard.
+ * Whether a read of `member` goes through the getter's view of a reference without a guard, which is what a view gives
+ * for a related card: a characteristic on the last-known view, and presence on the reference's current view. Anything
+ * else the current view has needs `isSameCopy()` first.
  */
-function readOfReference(project: Project, presence: boolean, member: string): '' | '.asSameCopy()' | null {
+function readsThroughReference(project: Project, presence: boolean, member: string): boolean {
     const views = project.getSourceFile(VIEWS_FILE);
-    const has = (view: string) => !views || !!views.getInterface(view)?.getType()
+    return !views || !!views.getInterface(presence ? 'ICurrentRefProperties' : 'ILastKnownCardProperties')?.getType()
         .getProperty(member);
-    if (!presence) {
-        return has('ILastKnownCardProperties') ? '' : null;
-    }
-    if (has('ICurrentRefProperties')) {
-        return '';
-    }
-    return has('ICurrentCardProperties') ? '.asSameCopy()' : null;
 }
 
 /** The callbacks that props taking `excludeSelf` check it before; `takesExcludeSelf` confirms the props do. */
@@ -1072,8 +1064,7 @@ class FileSwitch {
             this.note(read, `reads \`${member}\` with optional chaining on \`${oneLine(card.getText(), 40)}\`, a reference on the view`);
             return;
         }
-        const via = readOfReference(this.sourceFile.getProject(), !!known.presence, known.viewName);
-        if (via === null) {
+        if (!readsThroughReference(this.sourceFile.getProject(), !!known.presence, known.viewName)) {
             this.note(read, `reads \`${member}\` on \`${oneLine(card.getText(), 40)}\`, a reference on the view, and the getter's view has \`${known.viewName}\` only after a guard: switch it by hand`);
             return;
         }
@@ -1085,21 +1076,20 @@ class FileSwitch {
         const call = callOf(read);
         const getter = known.presence ? 'getCurrentProperties' : 'getLastKnownProperties';
         const target = call && !known.calledOnView ? call : read;
-        this.uses.push({ ...range(target), build: (renderRange) => `cardStates.${getter}(${render(card)(renderRange)})${via}.${known.viewName}` });
+        this.uses.push({ ...range(target), build: (renderRange) => `cardStates.${getter}(${render(card)(renderRange)}).${known.viewName}` });
         this.count(SwitchRewrite.ReadThrough);
     }
 
     /**
      * A read through `cardStates.getCurrentProperties(x)`, as the sweep writes one, where `x` is a card the view gives
-     * as a reference: a member that the reference's view lacks is read after `.asSameCopy()`.
+     * as a reference: it stays as it is where the reference's view has the member, which it does for presence.
      */
     private currentReadOfReference(getterCall: CallExpression): void {
         const callee = getterCall.getExpression();
         const read = getterCall.getParent();
         if (Node.isPropertyAccessExpression(callee) && callee.getName() === 'getCurrentProperties' && Node.isPropertyAccessExpression(read) &&
-          read.getExpression() === getterCall && readOfReference(this.sourceFile.getProject(), true, read.getName()) === '.asSameCopy()') {
-            this.uses.push({ start: getterCall.getEnd(), end: getterCall.getEnd(), build: () => '.asSameCopy()' });
-            this.count(SwitchRewrite.ReadThrough);
+          read.getExpression() === getterCall && !readsThroughReference(this.sourceFile.getProject(), true, read.getName())) {
+            this.note(read, `reads \`${read.getName()}\` through \`${oneLine(getterCall.getText(), 60)}\`, a reference on the view, whose view has it only after isSameCopy(): switch it by hand`);
         }
     }
 

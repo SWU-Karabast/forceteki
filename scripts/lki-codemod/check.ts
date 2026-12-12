@@ -29,9 +29,6 @@ export interface IFileState {
     /** Card-valued reads left on the live card because the view could not give their value there. */
     readonly cardValuedReverted: Set<number>;
 
-    /** Reads whose view is narrowed with `.asSameCopy()`: an untyped receiver got the reference's overload. */
-    readonly sameCopy: Set<number>;
-
     /** Reads whose narrowing has been redone once, after a guard before them was kept on the live card. */
     readonly redone: Set<number>;
     readonly repairs: Record<string, number>;
@@ -372,24 +369,17 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
             }
         }
 
-        // A read of a card-valued read's value, which is a reference, cannot have the current view's characteristics
-        // without `.asSameCopy()`, and that fails once the card it names has moved on: leave the card-valued read live.
+        // A reference's current view has presence only; anything else needs `isSameCopy()` first, which is a branch the
+        // rewrite cannot add. A read of a card-valued read's value, which is a reference: leave the card-valued read live.
         const owners = id !== null ? (ownersOf.get(id) ?? []).filter((owner) => !state.cardValuedReverted.has(owner)) : [];
         if (owners.length > 0 && missing && (/RefProperties/).test(missing[2])) {
             owners.forEach(revert);
             continue;
         }
 
-        // An untyped receiver got the reference's overload: narrow its view to the same copy, which a card always is.
-        // On the view rather than on the read, so that a guard can narrow the local after it.
+        // An untyped receiver, which gets the reference's overload: leave the read on the live card, for a hand fix.
         if (id !== null && missing && (/RefProperties/).test(missing[2])) {
-            if (state.sameCopy.has(id)) {
-                exclude([id], `no narrowing for '${missing[1]}' on ${missing[2]}`);
-            } else {
-                state.sameCopy.add(id);
-                bump(state, 'narrowed the view with .asSameCopy()');
-                changed = true;
-            }
+            exclude([id], `'${missing[1]}' is on a reference's current view only after isSameCopy()`);
             continue;
         }
 
@@ -430,7 +420,7 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
 function render(state: IFileState, sentinels: boolean): IRenderResult {
     return renderFile(state.original, state.plan, {
         hints: state.hints, excludedGroups: state.excludedGroups, excludedReads: state.excludedReads, keptUses: state.keptUses,
-        cardValuedReverted: state.cardValuedReverted, sameCopy: state.sameCopy, sentinels
+        cardValuedReverted: state.cardValuedReverted, sentinels
     });
 }
 

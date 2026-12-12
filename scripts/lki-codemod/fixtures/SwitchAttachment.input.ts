@@ -1,8 +1,8 @@
 // Questions about the card an upgrade candidate is attached to, as the sweep writes them (through the getter), become
 // the view's own: `isAttachedToBase()`, `isAttachedTo()` and `parentCardController`. Any other read of that card
-// stays on the getter, and is given the view's reference; the current view of a reference reads a presence member
-// after `asSameCopy()`. A setup method whose `cardStates` the switch leaves unused loses it, as the sweep would have
-// left it; one still reading through it keeps it.
+// stays on the getter, and is given the view's reference, whose current view has the presence members. A setup
+// method whose `cardStates` the switch leaves unused loses it, as the sweep would have left it; one still reading
+// through it keeps it.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { ILeaderUnitAbilityRegistrar, ILeaderUnitLeaderSideAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { LeaderUnitCard } from '../../core/card/LeaderUnitCard';

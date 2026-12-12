@@ -26,7 +26,7 @@ export default class BobaFettDisintegrator extends NonLeaderUnitCard {
         registrar.addOnAttackAbility({
             title: 'If this unit is attacking an exhausted unit that didn\'t enter play this round, deal 3 damage to the defender.',
             immediateEffect: AbilityHelper.immediateEffects.conditional((attackContext) => {
-                const sourceCardCurrent = cardStates.getCurrentProperties(attackContext.source).asUnit();
+                const sourceCardCurrent = cardStates.getCurrentProperties(attackContext.source);
                 return {
                     // check if target card was played this turn and if it is a unit and exhausted
                     condition: () => this.checkBobaCondition(sourceCardCurrent.activeAttack?.getSingleTarget(), cardStates),

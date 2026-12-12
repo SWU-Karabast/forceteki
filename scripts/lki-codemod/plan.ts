@@ -6,7 +6,7 @@
 
 import * as path from 'path';
 import { Node, SyntaxKind } from 'ts-morph';
-import type { ClassDeclaration, MethodDeclaration, ParameterDeclaration, SourceFile } from 'ts-morph';
+import type { ClassDeclaration, MethodDeclaration, SourceFile } from 'ts-morph';
 import type { FunctionLike, ICardRead, IFileAnalysis, ReceiverKind } from './analysis';
 import { isCardType } from './analysis';
 import { cardMembers, selectorCallbacks, ViewKind } from './cardMembers';
@@ -39,20 +39,6 @@ export interface ILocalOwner extends IRange {
      * be missing gets no local, and its reads are written inline where they are.
      */
     readonly dereferenced: boolean;
-}
-
-/** A parameter typed `any`, explicitly or by its context (`(card) => …` over an untyped array), that a read is on. */
-export interface IUntypedParameter {
-    readonly name: IRange;
-
-    /** The `any` annotation, if it has one. */
-    readonly type: IRange | null;
-
-    /** Whether the parameter is in parentheses already: an arrow's single parameter can be written without. */
-    readonly parenthesized: boolean;
-
-    /** Each use of it in its function: typing it `Card` is safe once every one is the receiver of a rewritten read. */
-    readonly references: readonly IRange[];
 }
 
 /** Where a note goes: before the statement or property that holds the read it is about. */
@@ -95,9 +81,6 @@ export interface IReadPlan {
      * so it becomes that view's `wasInPlay()` (plan, step 3.2). Decided when rendering, from the reads rewritten.
      */
     readonly inPlayGuard: boolean;
-
-    /** The `any` parameter the read is on, keyed as in {@link IFilePlan.untypedParameters}. */
-    readonly untypedParameter: string | null;
 
     /** Whether the member is a method on the view. A renamed accessor (`getPower()`) is called on the card only. */
     readonly calledOnView: boolean;
@@ -167,14 +150,6 @@ export interface IFilePlan {
     readonly importInsertAt: number;
     readonly hasCardStateGetterImport: boolean;
     readonly cardStateGetterModule: string;
-
-    /** The `any` parameters reads are on, by the parameter's start. */
-    readonly untypedParameters: ReadonlyMap<string, IUntypedParameter>;
-
-    /** Whether the file imports `Card`, where it would import it from, and whether the name is free to import. */
-    readonly hasCardImport: boolean;
-    readonly cardModule: string;
-    readonly cardNameFree: boolean;
 
     /** Identifiers already used in the file, so new locals do not collide with them. */
     readonly usedNames: ReadonlySet<string>;
@@ -358,45 +333,6 @@ function localOwnerOf(read: ICardRead): { owner: FunctionLike; base: string; may
     }
     const text = receiver.getText();
     return { owner, base: baseNameOf(text), mayBeMissing: !ALWAYS_PRESENT.test(text) };
-}
-
-/**
- * The parameter a read is on, when the parameter is typed `any` (by an annotation or by its context) and a `Card`
- * annotation could take its place: a plain parameter of a callback, not a method's, whose callers the codemod does
- * not see.
- */
-function untypedParameterOf(read: ICardRead): ParameterDeclaration | null {
-    const receiver = read.node.getExpression();
-    if (read.receiverTyping !== 'untyped' || !Node.isIdentifier(receiver)) {
-        return null;
-    }
-    const declaration = receiver.getSymbol()?.getDeclarations()[0];
-    if (!declaration || !Node.isParameterDeclaration(declaration) || declaration.isRestParameter() || declaration.hasInitializer() ||
-      declaration.hasQuestionToken() || !Node.isIdentifier(declaration.getNameNode())) {
-        return null;
-    }
-    const fn = declaration.getParent();
-    const typeNode = declaration.getTypeNode();
-    if ((!Node.isArrowFunction(fn) && !Node.isFunctionExpression(fn)) || (typeNode && typeNode.getKind() !== SyntaxKind.AnyKeyword)) {
-        return null;
-    }
-    return declaration;
-}
-
-function describeUntypedParameter(declaration: ParameterDeclaration): IUntypedParameter {
-    const fn = declaration.getParent() as FunctionLike;
-    const nameNode = declaration.getNameNode();
-    const typeNode = declaration.getTypeNode();
-    const references = fn.getDescendantsOfKind(SyntaxKind.Identifier)
-        .filter((identifier) => identifier !== nameNode && identifier.getText() === nameNode.getText() &&
-          identifier.getSymbol()?.getDeclarations()[0] === declaration)
-        .map(range);
-    return {
-        name: range(nameNode),
-        type: typeNode ? range(typeNode) : null,
-        parenthesized: !!fn.getFirstChildByKind(SyntaxKind.OpenParenToken),
-        references
-    };
 }
 
 function optionalOf(read: ICardRead): 'self' | 'elsewhere' | null {
@@ -606,7 +542,6 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         }
         return dereferenced.get(key);
     };
-    const untypedParameters = new Map<string, IUntypedParameter>();
 
     const reads: IReadPlan[] = [];
     const sources: ICardRead[] = [];
@@ -626,11 +561,6 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             : null;
         const local = localOwnerOf(read);
         const method = read.node.getFirstAncestor((ancestor) => Node.isMethodDeclaration(ancestor) && ancestor.getParent() === cardClass) as MethodDeclaration | undefined;
-        const untypedParameter = untypedParameterOf(read);
-        const parameterKey = untypedParameter ? `${untypedParameter.getStart()}` : null;
-        if (untypedParameter && !untypedParameters.has(parameterKey)) {
-            untypedParameters.set(parameterKey, describeUntypedParameter(untypedParameter));
-        }
 
         reads.push({
             id: reads.length,
@@ -640,7 +570,6 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             dependents: [],
             noteAnchor: noteAnchorOf(read.node),
             inPlayGuard: read.member === 'isInPlay' || (read.member === 'isAttached' && read.receiverKind === 'upgrade'),
-            untypedParameter: parameterKey,
             calledOnView: known?.calledOnView ?? false,
             view: read.view,
             access: range(read.node),
@@ -692,7 +621,6 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
     const importsName = (module: string, name: string) => imports.some((declaration) => declaration.getModuleSpecifierValue().endsWith(module) &&
       declaration.getNamedImports().some((named) => named.getName() === name && !named.getAliasNode()));
     const usedNames = new Set(sourceFile.getDescendantsOfKind(SyntaxKind.Identifier).map((identifier) => identifier.getText()));
-    const hasCardImport = importsName('core/card/Card', 'Card');
     return {
         path: sourceFile.getFilePath(),
         reads,
@@ -700,10 +628,6 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         importInsertAt: imports.length > 0 ? imports[imports.length - 1].getEnd() : 0,
         hasCardStateGetterImport: importsName('lki/CardStateGetter', 'ICardStateGetter'),
         cardStateGetterModule: moduleFor(sourceFile, 'game/core/lki/CardStateGetter'),
-        untypedParameters,
-        hasCardImport,
-        cardModule: moduleFor(sourceFile, 'game/core/card/Card'),
-        cardNameFree: hasCardImport || !usedNames.has('Card'),
         usedNames
     };
 }

@@ -57,7 +57,8 @@ contextTitle: (context) => `${cardStates.getLastKnownProperties(context.source).
 ### Where a card is: the current view
 
 `zoneName`, `zone`, `isInPlay()`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()` and
-`activeAttack` are only on `getCurrentProperties`, and answer about now.
+`activeAttack` are only on `getCurrentProperties`, and answer about now. The attack members need no kind
+check first: a card that is neither a unit in an arena nor a base is in no attack.
 
 ```ts
 // before
@@ -265,22 +266,32 @@ cardCondition: (card, context) => card.isShield() && card.parentCard.controller 
 cardCondition: (card, context) => card.isShield() && cardStates.getLastKnownProperties(card.parentCard).controller === context.player,
 ```
 
-### An untyped receiver: a `Card` annotation, or `.asSameCopy()`
+### A reference, or an untyped receiver: presence needs no check
 
 `event.card`, `context.target` and a parameter typed `any` are untyped, so the compiler picks the
-reference's overload of `getCurrentProperties`, which only answers `isInPlay()`, `isAttached()` and
-`isResource()`. (`getLastKnownProperties` has one signature, which gives the full view.) A callback's
-parameter whose every use is a read through the getter is annotated `Card` instead, which picks the
-card's overload. Elsewhere `.asSameCopy()` gives the full current view. A card is always its own copy, so
-neither changes an answer.
+reference's overload of `getCurrentProperties`, as it will for every card once events and contexts carry
+references (phase 4). That view has presence: `isInPlay()`, `isAttached()`, `isResource()`, `zoneName`,
+`zone` and the attack members. The reference may name a copy that no longer exists, because the card has
+since re-entered play or moved into a hidden zone (SWU 8.5.4). That copy answers as a copy that is
+nowhere: not in play, attached or a resource, a `null` zone, and in no attack. An ability that holds it
+has lost track of the card, so these are the answers the rules give it.
 
 ```ts
 // before
-ongoingEffect: AbilityHelper.ongoingEffects.modifyStats((unit: any) => ({ power: unit.zoneName === ZoneName.GroundArena ? 1 : 0, hp: 0 })),
 playType: context.target.zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
 // after
-ongoingEffect: AbilityHelper.ongoingEffects.modifyStats((unit: Card) => ({ power: cardStates.getCurrentProperties(unit).zoneName === ZoneName.GroundArena ? 1 : 0, hp: 0 })),
-playType: cardStates.getCurrentProperties(context.target).asSameCopy().zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
+playType: cardStates.getCurrentProperties(context.target).zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
+```
+
+A comparison of a former copy's zone is false, and a negated one (`zoneName !== ZoneName.Discard`) is true,
+as `!isInPlay()` is. Its `zoneName` is `null`, so hand it on only where `null` is accepted.
+
+Anything else on the current view needs `isSameCopy()` first, which narrows to the full current view. A
+characteristic comes from the last-known view anyway.
+
+```ts
+const cardNow = cardStates.getCurrentProperties(context.event.cardRef);
+if (cardNow.isSameCopy() && cardNow.hasWhenPlayedAbility()) { … }
 ```
 
 ### Values that differ
@@ -291,6 +302,8 @@ playType: cardStates.getCurrentProperties(context.target).asSameCopy().zoneName 
   `getNumericKeywordTotal()` answer as on `Card`.
 - `traits` and `aspects` are read-only. The checks that take them (`hasSomeTrait()` and the rest) accept
   read-only sets and arrays.
+- `isAttacking()`, `isDefending()` and `activeAttack` answer `false` and `null` for a card in no attack,
+  including a unit outside the arenas, where the card's own throw.
 
 ## What the codemod leaves on the live card, for now
 

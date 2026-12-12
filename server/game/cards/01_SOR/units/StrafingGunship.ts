@@ -22,11 +22,11 @@ export default class StrafingGunship extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: 'While this unit is attacking a ground unit, the defender gets –2/–0.',
             condition: (context) => {
-                const sourceCardCurrent = cardStates.getCurrentProperties(context.source).asUnit();
+                const sourceCardCurrent = cardStates.getCurrentProperties(context.source);
                 return sourceCardCurrent.isAttacking() && sourceCardCurrent.activeAttack?.targetIsUnit((card) => cardStates.getCurrentProperties(card).zoneName === ZoneName.GroundArena);
             },
             targetController: RelativePlayer.Opponent,
-            matchTarget: (card, context) => card === cardStates.getCurrentProperties(context.source).asUnit().activeAttack?.getSingleTarget(),
+            matchTarget: (card, context) => card === cardStates.getCurrentProperties(context.source).activeAttack?.getSingleTarget(),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: -2, hp: 0 })
         });
     }

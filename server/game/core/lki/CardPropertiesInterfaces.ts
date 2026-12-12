@@ -376,13 +376,18 @@ export interface ILastKnownUpgradeInPlayProperties extends ILastKnownUpgradeProp
  * The current view through a reference, which may name a copy of the card that no longer exists: the
  * card has since re-entered play or moved into a hidden zone, which makes it a new copy (SWU 8.5.4).
  *
- * Holds only what can be said about a copy that may be gone: whether it is in play, attached or a
- * resource, each of which a former copy answers with no. Everything else, where it is included, needs
- * {@link isSameCopy} or {@link asSameCopy} first, as a unit's stats need its in-play guard:
+ * Holds presence: whether the copy is in play, attached or a resource, where it is, and whether it is
+ * in an attack. A copy that no longer exists answers each of these as a copy that is nowhere: not in
+ * play, attached or a resource, in no zone, and in no attack. An ability that holds that copy has lost
+ * track of the card, so these are the answers the rules give it, and a presence read needs no check.
+ *
+ * Everything else needs {@link isSameCopy} first, which narrows to the full current view. A
+ * characteristic is usually read from the last-known view instead:
  *
  * ```ts
  * const now = cardStates.getCurrentProperties(context.event.cardRef);
- * if (now.isSameCopy() && now.zoneName === ZoneName.Discard) { … }
+ * if (now.zoneName === ZoneName.Discard) { … }               // false for a copy that no longer exists
+ * if (now.isSameCopy() && now.hasWhenPlayedAbility()) { … }  // the full view, for the same copy only
  * ```
  *
  * Asked about a `Card` rather than a reference, the getter returns the full
@@ -399,8 +404,7 @@ export interface ICurrentRefProperties extends ICopyComparison {
      */
     isSameCopy(): this is ICurrentCardProperties;
 
-    /** Narrows to the full current view, failing if the card has since become a new copy. */
-    asSameCopy(): ICurrentCardProperties;
+    // ----- presence, which a copy that no longer exists answers as a copy that is nowhere
 
     /**
      * Whether the copy is in play now, as `Card.isInPlay()` answers it: in an arena, or attached to a
@@ -414,14 +418,39 @@ export interface ICurrentRefProperties extends ICopyComparison {
 
     /** Whether the copy is in its controller's resource zone now. A copy that no longer exists is not. */
     isResource(): boolean;
+
+    /** The zone the copy is in now, or `null` for a copy that no longer exists, which is in none. */
+    readonly zoneName: ZoneName | null;
+
+    /** The zone the copy is in now, or `null` for a copy that no longer exists. */
+    readonly zone: Zone | null;
+
+    /**
+     * Whether the copy is attacking now. Every card answers, where `Card` fails outside the arenas: a
+     * card that is not a unit in an arena is not attacking, and neither is a copy that no longer exists.
+     */
+    isAttacking(): boolean;
+
+    /**
+     * Whether the copy is defending in an attack now, which only a unit in an arena or a base can be.
+     * Every other card, and a copy that no longer exists, answers false.
+     */
+    isDefending(): boolean;
+
+    /**
+     * The attack the copy is part of now, as attacker or defender, or `null`: always for a card that is
+     * neither a unit in an arena nor a base, and for a copy that no longer exists.
+     */
+    readonly activeAttack: Attack | null;
 }
 
 /**
  * The current view of a card: the card as it is now, never last known information. See
  * {@link ILastKnownCardProperties} for the two views and when to use each.
  *
- * Every member answers as the card does, including where the card fails: reading an attack member of
- * a unit outside the arenas fails here, as on `Card`.
+ * Its members answer as the card's do, including where the card's fail: an in-play stat of a unit out
+ * of play fails here, as on `Card`. The attack members are the exception: they answer for every card,
+ * and a card outside the zones where attacks happen, where `Card`'s fail, is in no attack (D-37).
  *
  * Use it for presence, for a card found in a zone (a selector's candidate, D-38), and for the few
  * rulings that ask about a characteristic as it is now (register §F.1).
@@ -468,13 +497,10 @@ export interface ICurrentCardProperties extends ICardCharacteristics, ICurrentRe
     isAdvantage(): this is ICurrentUpgradeProperties;
     isWeakness(): this is ICurrentUpgradeProperties;
 
-    // ----- presence
+    // ----- presence, the rest of which is on the reference's view
 
-    /** The zone the card is in now. */
+    /** The zone the card is in now: a card's current copy is always in one. */
     readonly zoneName: ZoneName;
-
-    /** The zone the card is in now. */
-    readonly zone: Zone | null;
 
     // ----- abilities, which effects can grant and take away, so only the current view answers about them
 
@@ -521,14 +547,7 @@ export interface ICurrentEventProperties extends ICurrentCardProperties, ICostCh
 export interface ICurrentExhaustableProperties extends ICurrentCardProperties, IExhaustableCharacteristics {}
 
 /** A card that takes damage, on the current view. */
-export interface ICurrentDamageableProperties extends ICurrentCardProperties, IDamageableCharacteristics {
-
-    /** Whether the card is defending in an attack now. Fails for a card outside the arenas and base zone, as on `Card`. */
-    isDefending(): boolean;
-
-    /** The attack the card is part of now, if any. Fails as {@link isDefending} does. */
-    readonly activeAttack: Attack | null;
-}
+export interface ICurrentDamageableProperties extends ICurrentCardProperties, IDamageableCharacteristics {}
 
 /** A base, on the current view. */
 export interface ICurrentBaseProperties extends ICurrentDamageableProperties, IBaseCharacteristics, IUpgradeQuestions {}
@@ -544,15 +563,6 @@ export interface ICurrentUnitProperties extends ICurrentCardProperties, IUnitCha
 
     /** Narrows to a unit in play now, failing if it is not. */
     asInPlay(): ICurrentUnitInPlayProperties;
-
-    /** Whether the unit is attacking now. Fails for a unit outside the arenas, as on `Card`. */
-    isAttacking(): boolean;
-
-    /** Whether the unit is defending now. Fails for a unit outside the arenas, as on `Card`. */
-    isDefending(): boolean;
-
-    /** The attack the unit is part of now, if any. Fails as {@link isDefending} does. */
-    readonly activeAttack: Attack | null;
 }
 
 /** A unit in play now, on the current view. */

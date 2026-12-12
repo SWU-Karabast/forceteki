@@ -89,7 +89,7 @@ Exceptions:
 - **Inline** for every other receiver (a call, or a chain through a card): `cardStates.getLastKnownProperties(event.card).title`.
 - **Narrowing the compiler asks for** is added from the type checker's errors, in forms that keep today's
   behavior, including where today's read throws (plan, step 3.2: "the rewrite must not turn a read that throws
-  today into one that does not, or the reverse"), with the two exceptions below:
+  today into one that does not, or the reverse"), with the three exceptions below:
   - `asUnit()`, `asUpgrade()`, `asInPlay()` where today's read throws on any other card (a missing method, or the
     zone gate);
   - `x.hasCost() && x.cost <= n` around a comparison, and `(x.hasCost() && x.cost)` where only its truth matters (a
@@ -102,20 +102,23 @@ Exceptions:
     always has the member (D-14). The report lists each one for review, under "Asserted where today's read is
     `undefined`";
   - the same forms with `canBeExhausted()` and `asExhaustable()` for `exhausted`, and `canBeDamaged()` and
-    `asDamageable()` for `damage`, `hp`, `remainingHp` and the attack members. These two checks ask about the view's
-    moment, not only the kind as `Card`'s do, so the guard answers false for a unit out of play, where today's read
-    throws. This is the second exception;
-  - for an untyped receiver, which gets the reference's overload of `getCurrentProperties`: a `Card` annotation on a
-    callback's parameter whose every use is a rewritten read (`(unit: any) =>` becomes `(unit: Card) =>`), and
-    otherwise `asSameCopy()` on the view, on the local's declaration or after the inline call. A card is always the
-    same copy, so neither changes an answer.
+    `asDamageable()` for `damage`, `hp` and `remainingHp`. These two checks ask about the view's moment, not only the
+    kind as `Card`'s do, so the guard answers false for a unit out of play, where today's read throws. This is the
+    second exception;
+  - none for the attack members (`isAttacking()`, `isDefending()`, `activeAttack`), which the current view answers
+    for every card: a card that is neither a unit in an arena nor a base is in no attack. This is the third
+    exception: today's read throws on a unit outside the arenas, and `isAttacking()` on a card that is not a unit;
+  - none for an untyped receiver, which gets the reference's overload of `getCurrentProperties`: that view has
+    presence, which is all the codemod reads through the current view. A read of anything else there would need
+    `isSameCopy()` first, a branch the rewrite does not add, so it would stay on the live card and the report would
+    list it (the full dry run finds none).
 - **A guard kept on the live card:** a kind check (`context.source.isUpgrade()`, `card.isUnit()`, …) that a later live
   access needs, because it narrows the card for a card-valued member used as a card, for passing the card on, or
   for a member the views do not have, stays as it is, and the receiver's other reads are rewritten. A note above
   it, marked `LKI migration, temporary:`, names the use it narrows for (`notes.ts`). A rerun finds the marker and
   does not write it twice.
-- **A card-valued read the view cannot give** (its narrowing does not compile, or a read of its value needs the
-  current view's members, which a reference has only after `asSameCopy()`) goes back to the live card on its own;
+- **A card-valued read the view cannot give** (its narrowing does not compile, or a read of its value needs a member
+  of the current view that a reference's view has only after `isSameCopy()`) goes back to the live card on its own;
   the receiver's other reads are still rewritten.
 - **`cardStates` in scope:** the codemod adds the `cardStates: ICardStateGetter` parameter to `setupCardAbilities`,
   `setupLeaderSideAbilities` and `setupLeaderUnitSideAbilities` where it is missing, and to a helper method that

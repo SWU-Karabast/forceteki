@@ -24,7 +24,7 @@ export default class GideonsLightCruiserDarkTroopersStation extends NonLeaderUni
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => context.player.controlsLeaderUnitOrUpgradeWithTitle('Moff Gideon'),
                     onTrue: AbilityHelper.immediateEffects.playCard((context) => ({
-                        playType: cardStates.getCurrentProperties(context.target).asSameCopy().zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
+                        playType: cardStates.getCurrentProperties(context.target).zoneName === ZoneName.Hand ? PlayType.PlayFromHand : PlayType.PlayFromOutOfPlay,
                         playAsType: WildcardCardType.Unit,
                         adjustCost: { costAdjustType: CostAdjustType.Free }
                     })),

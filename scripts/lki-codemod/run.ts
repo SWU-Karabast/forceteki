@@ -129,7 +129,6 @@ export function buildStates(analyses: IFileAnalysis[]): IFileState[] {
             excludedReads: new Set<number>(),
             keptUses: new Map<number, Set<string>>(),
             cardValuedReverted: new Set<number>(),
-            sameCopy: new Set<number>(),
             redone: new Set<number>(),
             repairs: {},
             result: null

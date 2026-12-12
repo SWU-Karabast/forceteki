@@ -948,3 +948,43 @@ landed on `main` since `445792e61`.
   `validate-specs` and `capture-states -- --check` pass.
 - **The audit:** 9,446 game specs, 0 failures. The getter check is unchanged at 237 sites and 0
   disagreements. Option (c) is unchanged: 127 sites checked, 26 differ. `--self-check` passes.
+
+**2026-12-12 — branch `ammayberry1/lki-sweep-sor-shd`, presence through a reference.**
+
+- **Why.** Through a reference, the current view answered only `isInPlay()`, `isAttached()` and
+  `isResource()` before `isSameCopy()`. Card code gets its events and `context.target` untyped, so a
+  zone or attack read of one reached the reference's view, and the sweep asserted the copy still existed
+  with `.asSameCopy()` (31 reads on the full dry run) or annotated a callback's parameter `Card`. A copy
+  that no longer exists is an object the ability has lost track of (SWU 8.5.4), so it is in no zone and
+  no attack: presence has an answer for it. A maintainer approved the change and three decisions with
+  it: the attack members answer for every card, `asSameCopy()` is removed, and the change lands on this
+  branch (PR #3247).
+- **Built:**
+  - `ICurrentRefProperties` holds every presence member: `isInPlay()`, `isAttached()`, `isResource()`,
+    `zoneName`, `zone`, `isAttacking()`, `isDefending()` and `activeAttack`. `CurrentOfFormerCopy` answers
+    them as nowhere (false, or null) and still refuses everything else, which needs `isSameCopy()`.
+  - `asSameCopy()` is removed, from the views and from the presence list the audit reads.
+  - On the full current view, the attack members answer for every card: false or null for a card that is
+    neither a unit in an arena nor a base, where `Card`'s fail. So `getCurrentProperties(context.source)`
+    needs no `.asUnit()` before one.
+  - The `Card` overload of `getCurrentProperties` is marked `LKI migration, temporary:`. It goes with the
+    other card overloads once events and contexts carry references (phase 4, D-28) and selectors hand card
+    code views (the switch, D-38).
+  - The codemod emits neither `.asSameCopy()` nor the `Card` annotation. The switch lists a read of a
+    member the reference's view lacks for a hand fix. Three fixtures changed (UntypedParameter,
+    SwitchAttachment, SwitchRelatedCards).
+  - SOR and SHD regenerated: 13 `.asUnit()` before an attack member removed in 11 files, and Gideon's
+    Light Cruiser reads `zoneName` without `.asSameCopy()`. `lki-codemod-swept` passes.
+  - The full dry run: `.asSameCopy()` 31 → 0, `.asUnit()` 39 → 6, card-valued reads left live 7 → 1
+    (Jedi Trials), reads rewritten 624 → 630, files changed 414 as before, exclusions unchanged.
+- **Specs** in [LkiProperties.spec.ts](../test/scenarios/lki/LkiProperties.spec.ts):
+  - the former-copy spec reads every presence member as nowhere, with no check first, and keeps
+    `@ts-expect-error` checks for `arena`, `asUnit()` and `hasWhenPlayedAbility()` before `isSameCopy()`,
+    and for `arena` through an untyped `event.cardRef`;
+  - the hidden-zone spec reads a former copy's `zoneName` as null, and the attack members of a unit in
+    hand and of an upgrade as false and null, where the unit's own `isAttacking()` throws;
+  - the check that the last-known view has no `asSameCopy()` went with the method.
+- **Gates:** `npm run test-parallel` 10,999 specs (68 pending) and the undo suite on the same build
+  (`jasmine-undo-parallel`) 9,410 (74 pending), 0 failures. `tsc`, `eslint --quiet`, `validate-cards`,
+  `validate-specs`, `capture-states -- --check`, the codemod's fixtures (34 of 34, stable) and
+  `lki-codemod-swept` pass.

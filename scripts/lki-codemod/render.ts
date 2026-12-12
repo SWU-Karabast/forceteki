@@ -45,13 +45,6 @@ export interface IRenderOptions {
     /** Card-valued reads left on the live card because the view could not give their value. */
     readonly cardValuedReverted: ReadonlySet<number>;
 
-    /**
-     * Reads on an untyped receiver, which gets the reference's overload of `getCurrentProperties`. A parameter of a
-     * callback whose every use is such a read is typed `Card` instead; otherwise the view is narrowed with
-     * `.asSameCopy()`, on the local or on the view itself. A card is always the same copy, so neither changes an answer.
-     */
-    readonly sameCopy: ReadonlySet<number>;
-
     /** Wrap each rewritten read in `/*@R<id>*\/ … /*@/R<id>*\/`, so type errors can be traced back to it. */
     readonly sentinels: boolean;
 }
@@ -308,25 +301,6 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
 
     const edits: IEdit[] = [];
 
-    // ----- the `any` parameters typed `Card`, where every use is a rewritten read and one needs the full current view
-    const rewrittenReceivers = new Set(reads.map((read) => `${read.receiver.start}:${read.receiver.end}`));
-    const typedAsCard = new Set<string>();
-    for (const [key, parameter] of plan.untypedParameters) {
-        const needsFullView = reads.some((read) => read.untypedParameter === key && options.sameCopy.has(read.id));
-        if (needsFullView && plan.cardNameFree && parameter.references.every((use) => rewrittenReceivers.has(`${use.start}:${use.end}`))) {
-            typedAsCard.add(key);
-            const { name, type } = parameter;
-            if (type) {
-                edits.push({ start: type.start, end: type.end, build: () => 'Card' });
-            } else if (parameter.parenthesized) {
-                edits.push({ start: name.end, end: name.end, build: () => ': Card' });
-            } else {
-                edits.push({ start: name.start, end: name.end, build: (renderRange) => `(${renderRange(name.start, name.end)}: Card)` });
-            }
-        }
-    }
-    const sameCopyOf = (read: IReadPlan) => options.sameCopy.has(read.id) && !typedAsCard.has(read.untypedParameter ?? '');
-
     // ----- locals: one per owner, view and receiver with two or more reads, a guard or a card-valued read
     const groups = new Map<string, IReadPlan[]>();
     for (const read of reads) {
@@ -365,8 +339,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         members.forEach((member) => localOf.set(member.id, name));
         const ownerKey = `${owner.start}`;
         const entry = declarationsByOwner.get(ownerKey) ?? { owner, lines: [] };
-        const sameCopy = members.some(sameCopyOf) ? '.asSameCopy()' : '';
-        const getterCall = `cardStates.${GETTER[first.view]}(${first.getterArgumentText})${sameCopy}`;
+        const getterCall = `cardStates.${GETTER[first.view]}(${first.getterArgumentText})`;
         entry.lines.push(mayBeMissing
             ? `const ${name} = ${first.receiverText} ? ${getterCall} : undefined;`
             : `const ${name} = ${getterCall};`);
@@ -377,9 +350,8 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     for (const read of reads) {
         const hint = options.hints.get(read.id) ?? {};
         const local = localOf.get(read.id);
-        const sameCopy = sameCopyOf(read) ? '.asSameCopy()' : '';
         const view = (renderRange: (s: number, e: number) => string) =>
-            local ?? `cardStates.${GETTER[read.view]}(${renderRange(read.getterArgument.start, read.getterArgument.end)})${sameCopy}`;
+            local ?? `cardStates.${GETTER[read.view]}(${renderRange(read.getterArgument.start, read.getterArgument.end)})`;
 
         // a renamed accessor (`getPower()` → `power`) replaces the whole call; a method keeps its arguments
         const target: IRange = !read.calledOnView && read.call ? read.call : (hint.guard && read.call ? read.call : read.access);
@@ -434,9 +406,6 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     edits.push(...parameterEdits);
 
     const imports: string[] = [];
-    if (typedAsCard.size > 0 && !plan.hasCardImport) {
-        imports.push(`import type { Card } from '${plan.cardModule}';`);
-    }
     if (givenParameter.size > 0 && !plan.hasCardStateGetterImport) {
         imports.push(`import type { ICardStateGetter } from '${plan.cardStateGetterModule}';`);
     }

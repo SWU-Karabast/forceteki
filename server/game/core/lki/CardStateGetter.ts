@@ -63,12 +63,13 @@ export interface ICardStateGetter {
      * known information.
      *
      * The copy may no longer exist: the card has since re-entered play or moved into a hidden zone, which
-     * makes it a new copy (SWU 8.5.4). So the view answers only whether the copy is in play, attached or a
-     * resource until {@link ICurrentRefProperties.isSameCopy} or `asSameCopy()` narrows it to the full
-     * current view, as the in-play guard narrows a unit to its stats.
+     * makes it a new copy (SWU 8.5.4). So the view answers presence (whether the copy is in play, attached
+     * or a resource, where it is, and whether it is in an attack), which a copy that no longer exists
+     * answers as a copy that is nowhere. Everything else needs {@link ICurrentRefProperties.isSameCopy}
+     * first, which narrows to the full current view.
      *
      * Declared before the `Card` overload so that an untyped argument (an `any` event's `cardRef`) gets
-     * this, the view that asks first.
+     * this view, which does not assume that the copy still exists.
      */
     getCurrentProperties(ref: ICardReference): ICurrentRefProperties;
 
@@ -77,11 +78,13 @@ export interface ICardStateGetter {
 
     /**
      * Returns the current view of the card: the card as it is right now, never last known information.
+     * Ignores records entirely. A card is always its own current copy, so this is the full view without
+     * asking.
      *
-     * The only view with presence: whether the card is in play now, where it is, and whether it is
-     * attached, a resource, attacking or defending. Also the view for a card a selector is choosing
-     * from, which was found in a zone and is asked about as it is there (D-38). Ignores records
-     * entirely. A card is always its own current copy, so this is the full view without asking.
+     * LKI migration, temporary: a live {@link Card} is accepted while events, contexts and selectors still
+     * hand card code card objects. Once events and contexts carry references (phase 4, D-28) and selectors
+     * hand their candidates over as views (the switch, D-38), this overload goes away with the other card
+     * overloads.
      */
     getCurrentProperties(card: Card): ICurrentCardProperties;
 

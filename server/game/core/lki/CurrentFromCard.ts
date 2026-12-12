@@ -1,5 +1,6 @@
 import type { ZoneName } from '../Constants';
 import type { Attack } from '../attack/Attack';
+import type { ICardWithDamageProperty } from '../card/propertyMixins/Damage';
 import type { Zone } from '../../Interfaces';
 import { Contract } from '../utils/Contract';
 import type {
@@ -17,9 +18,8 @@ import { notOfKind } from './ViewHelpers';
 import { ViewFromCard } from './ViewFromCard';
 
 /**
- * The current view of a card's current copy: the card as it is now, never a record (D-37, D-38). The
- * only view with presence: where the card is, and whether it is in play, attached, a resource or in an
- * attack.
+ * The current view of a card's current copy: the card as it is now, never a record (D-37, D-38). Reads
+ * presence from the card: where it is, and whether it is in play, attached, a resource or in an attack.
  *
  * A reference to a copy that no longer exists gets {@link CurrentOfFormerCopy} instead.
  */
@@ -27,10 +27,6 @@ export class CurrentFromCard extends ViewFromCard
     implements ICurrentUnitInPlayProperties, ICurrentUpgradeInPlayProperties, ICurrentBaseProperties {
     public isSameCopy(): this is ICurrentCardProperties {
         return true;
-    }
-
-    public asSameCopy(): ICurrentCardProperties {
-        return this;
     }
 
     public isUnit(): this is ICurrentUnitProperties {
@@ -155,25 +151,29 @@ export class CurrentFromCard extends ViewFromCard
         return this.card.isResource();
     }
 
-    // The attack members fail as on `Card` outside the zones where attacks happen.
+    // The attack members answer for every card, where `Card`'s fail outside the zones where attacks happen: a card
+    // there, or of a kind that is never in an attack, is in no attack (D-37).
 
     public isAttacking(): boolean {
-        return this.unitCard('isAttacking').isAttacking();
+        const card = this.card;
+        return card.isUnit() && card.isActiveAttackEnabledForZone() && card.isAttacking();
     }
 
     public isDefending(): boolean {
-        const card = this.card;
-        Contract.assertTrue(card.canBeDamaged(), () => `'isDefending' does not apply to ${this.ref}, which cannot be damaged`);
-        return card.isDefending();
+        return this.cardWithAttackState()?.isDefending() ?? false;
     }
 
     public get activeAttack(): Attack | null {
-        const card = this.card;
-        Contract.assertTrue(card.canBeDamaged(), () => `'activeAttack' does not apply to ${this.ref}, which cannot be damaged`);
-        return card.activeAttack;
+        return this.cardWithAttackState()?.activeAttack ?? null;
     }
 
     protected override get inPlayGuardName(): string {
         return 'isInPlay()';
+    }
+
+    /** The card, if where it is now gives it an attack state: a unit in an arena, or a base. */
+    private cardWithAttackState(): ICardWithDamageProperty | null {
+        const card = this.card;
+        return card.canBeDamaged() && card.isActiveAttackEnabledForZone() ? card : null;
     }
 }

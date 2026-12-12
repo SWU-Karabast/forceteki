@@ -1,7 +1,6 @@
 // A callback's untyped parameter, here the unit an ongoing effect is calculated for, gets the reference's overload of
-// `getCurrentProperties`, which has no zone. Where every use of it is a read that the codemod rewrites, it is typed
-// `Card`, which gives the card's full current view; where it is also used another way, it stays untyped and its view
-// is narrowed with `.asSameCopy()`.
+// `getCurrentProperties`, whose view has the presence members, the zone among them. So its reads need no narrowing,
+// and the parameter keeps its type, whether or not it is also used another way.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';

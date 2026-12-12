@@ -18,7 +18,7 @@ export default class JangoFettRenownedBountyHunter extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: `While attacking a unit with ${TextHelper.Bounty}, this unit gets +3/+0 and gains ${TextHelper.Overwhelm}.`,
             condition: (context) => {
-                const sourceCardCurrent = cardStates.getCurrentProperties(context.source).asUnit();
+                const sourceCardCurrent = cardStates.getCurrentProperties(context.source);
                 return sourceCardCurrent.isAttacking() && sourceCardCurrent.activeAttack?.targetIsUnit((card) => cardStates.getLastKnownProperties(card).hasSomeKeyword(KeywordName.Bounty));
             },
             ongoingEffect: [AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm), AbilityHelper.ongoingEffects.modifyStats({ power: 3, hp: 0 })],

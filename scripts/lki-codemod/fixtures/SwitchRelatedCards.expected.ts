@@ -3,8 +3,8 @@
 // Reads of the cards attached to a candidate, or of the card it is attached to, written on those cards, as in a set
 // the sweep has not reached. On the view they are references: the questions the view answers become its own
 // (`hasUpgradeWithTrait()`, `hasUpgrade()`, `isAttachedToBase()`, `parentCardController`), and any other read goes
-// through the getter, which brings `cardStates` into scope: the current view's after `asSameCopy()`, as the getter
-// gives a reference's. A comparison with `null` stays. A read that the getter's view has only after a guard is listed
+// through the getter, which brings `cardStates` into scope: a presence read through the current view, which a
+// reference's view answers. A comparison with `null` stays. A read that the getter's view has only after a guard is listed
 // for a hand fix.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
@@ -44,7 +44,7 @@ export default class SwitchRelatedCards extends UpgradeCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Upgrade,
                 controller: WildcardRelativePlayer.Any,
-                cardCondition: (cardCurrent) => cardCurrent.isUpgrade() && cardCurrent.parentCard != null && cardStates.getCurrentProperties(cardCurrent.parentCard).asSameCopy().zoneName === ZoneName.SpaceArena,
+                cardCondition: (cardCurrent) => cardCurrent.isUpgrade() && cardCurrent.parentCard != null && cardStates.getCurrentProperties(cardCurrent.parentCard).zoneName === ZoneName.SpaceArena,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             }
         });

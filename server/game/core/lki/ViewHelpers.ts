@@ -76,7 +76,6 @@ export const presenceMembers: Readonly<Record<PresenceMember, MemberKind>> = Obj
     isAttacking: 'method',
     isDefending: 'method',
     isSameCopy: 'method',
-    asSameCopy: 'method',
     hasWhenDefeatedAbility: 'method',
     hasWhenPlayedAbility: 'method',
     hasAnyAbility: 'method'
