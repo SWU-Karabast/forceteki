@@ -1,9 +1,12 @@
 # Multiple opponents: plan
 
 **Status:** draft for kickoff, 2026-11-25. Revised the same day after an independent review, and its findings are applied.
-Revised again on 2026-12-01 to build on the Twin Suns test research (#3222), and to leave room for Always Two. Nothing in
-it is built yet. Progress is tracked in [multiple-opponents-progress.md](multiple-opponents-progress.md), and
-each workstream gets its own document in this folder when it starts.
+Revised again on 2026-12-01 to build on the Twin Suns test research (#3222), and to leave room for Always Two. Updated
+on 2026-12-09 with #3222's confirmed rulings and its tentative answers to this plan's open questions. On 2026-12-10
+RULES checked its rules against CR v9.0 ([rules.md](rules.md)), and its rules tables and Appendix C now cite v9.0. On
+2026-12-11 the questions v9.0 leaves open were ruled (RULES-1 to RULES-7; R9, R58–R62).
+Nothing in it is built yet. Progress is tracked in [multiple-opponents-progress.md](multiple-opponents-progress.md), and each workstream
+gets its own document in this folder when it starts.
 
 This project moves the engine from "the opponent" to "opponents". Every place that assumes a player has exactly one
 opponent should either work with several opponents or fail loudly.
@@ -114,16 +117,19 @@ needs from this one.
   - **Nothing for multiple opponents.** None of this work covers VOCAB, CHOICE, VISIBILITY, TRIGGER or DERIVED. The
     TS26 cards were implemented for 1v1: 14 of their 78 files read `.opponent`.
 
-**Related work: the Twin Suns test research** (#3222, in review). It works from CR v9.0 and the official Doubles
+**Related work: the Twin Suns test research** (#3222, merged). It works from CR v9.0 and the official Doubles
 overview, and it covers both Twin Suns and Always Two:
 
-- judge rulings and deductions on what the rules leave open, R1–R57 (`rulings.md`). This plan cites them by ID;
+- judge rulings and deductions on what the rules leave open, R1–R57, and R58–R62 added by RULES (`rulings.md`). This plan cites them by ID;
 - the behaviors to test once at the engine level (`engine-test-notes.md`);
-- the questions still open (`open-questions.md`);
+- the questions still open (`open-questions.md`). Questions 8–10 were raised for this plan, and RULES has answered them (R58, R60, R62);
 - per-set lists of the multiplayer tests each card needs (`card-test-needs/`, generated from `card-notes.json`). There
-  are Twin Suns tests for 545 cards (701 notes), and Always Two tests for more.
+  are Twin Suns tests for 545 cards (701 notes), and Always Two tests for more. Each note is tagged with the area it
+  tests, and its README maps the tags to this plan's workstreams.
 
-Its files get linked from here once it merges.
+Its files are in [`long-term-project-docs/twin-suns/test-research/`](../test-research/): [rulings.md](../test-research/rulings.md),
+[engine-test-notes.md](../test-research/engine-test-notes.md), [open-questions.md](../test-research/open-questions.md)
+and [card-test-needs/](../test-research/card-test-needs/).
 
 **How much code assumes a single opponent**, measured at `4f5ac59b9`:
 
@@ -141,33 +147,38 @@ The [tracker](multiple-opponents-progress.md#burn-down) measures these numbers a
 
 ## Rules this project relies on
 
-These come from the repo's copy of the rules, CR **v7.0**:
+These come from CR **v9.0** (10/9/26), checked by RULES on 2026-12-10 ([rules.md](rules.md) has each rule and what
+changed since v7.0). The repo's copy is in `.claude/reference/swu-rules/`:
 
-- §11 in [09-special-rules.md](../../../.claude/reference/swu-rules/09-special-rules.md);
+- §11–12 in [09-special-rules.md](../../../.claude/reference/swu-rules/09-special-rules.md);
 - 1.18 in [01-overview.md](../../../.claude/reference/swu-rules/01-overview.md);
+- 6.3 in [04-combat.md](../../../.claude/reference/swu-rules/04-combat.md);
 - Bounty in [05-keywords.md](../../../.claude/reference/swu-rules/05-keywords.md);
-- the [clarifications](../../../.claude/reference/swu-rules/clarifications/).
+- the official Doubles overview in [10-doubles-overview.md](../../../.claude/reference/swu-rules/10-doubles-overview.md);
+- the [clarifications](../../../.claude/reference/swu-rules/clarifications/), which still quote some v7.0 numbers.
 
-The live CR is v9.0, and RULES checks every row against it before a decision relies on it. The Twin Suns test research
-(#3222) already works from v9.0. Where the rules are silent, the second table below lists its rulings and deductions that
-this project relies on. [Appendix C](#appendix-c-rules-for-the-held-projects) keeps the rules notes for the held
-projects.
+Where the rules are silent, the second table below lists the rulings and deductions from the Twin Suns test research
+(#3222) that this project relies on. [Appendix C](#appendix-c-rules-for-the-held-projects) keeps the rules notes for
+the held projects.
 
 **Settled by the rules:**
 
 | Topic | Rule | What the engine must do |
 |---|---|---|
-| "An opponent", "opponents" | 11.4 | "An opponent" is any one other player, so one has to be picked. "Opponents" and "each opponent" mean all the other players. In Always Two, only the other team's players are opponents (R2, R35). |
-| Turn order | 11.2 | Players take turns clockwise from the first active player. This project needs only the rotation. Each player has their own part of each arena; that is a layout question, so the shared arena zones stay. |
-| End of the action phase | 11.2 | The phase ends when every player has passed consecutively. |
-| Sentinel | 11.4 | Sentinel protects only its controller's units and base, and only from attackers in the same arena. The engine already does this. In Always Two, a Sentinel protects its whole team; that belongs to the Always Two project. |
-| Defender changes control | 11.4 | If the defending unit goes to a player other than the attacker, the attack continues, with the new controller as the defending player. Today the engine drops a defender whenever it changes control, which is right only with two players. |
-| Who defeated a unit | 1.18 | In this order: the controller of the unit whose damage defeated it; the controller of the ability that defeated it; nobody, if it happened in the regroup phase or when a lasting effect expired; the last player whose ability or effect changed its remaining HP; otherwise the active player. Bounty depends on this. |
-| Bounty | 7.5.13 e–f | The opponent who defeated or captured the unit collects. A player who defeats or captures their own unit chooses an opponent to collect. By a ruling, the player whose unit dealt the lethal damage comes before the player whose ability did (1.18a). |
-| Effects on several players | 7.1.4 | If an ability affects several players and they can be affected at the same time, they are. Otherwise the controlling player chooses the order. It is worded for two players, but probably extends to more. |
+| "An opponent", "opponents" | 11.4.2 | "An opponent" is any one other player, so one has to be picked; for an ability that affects only one opponent, the player who played or controls the card chooses which. "Opponents" and "each opponent" mean all the other players. In Always Two, only the other team's players are opponents (R2, R35). |
+| Turn order | 11.2.1–11.2.3 | Players take turns clockwise from the first active player, and mulligans go clockwise from the active player. This project needs only the rotation. Each player has their own part of each arena; that is a layout question, so the shared arena zones stay. |
+| End of the action phase | 11.2.4, 1.15.5.B | The phase ends when every player has passed consecutively. A player who takes the initiative is "considered to have passed" (1.15.5.B), so it counts as a pass. |
+| Sentinel | 11.4.4 | Sentinel protects only its controller's units and base, and only from attackers in the same arena. The engine already does this. In Always Two, a Sentinel protects its whole team; that belongs to the Always Two project. |
+| Attack target | 6.3.1 | A unit attacks "an enemy unit or an opponent's base", and the opponent who controls what is attacked is the defending player. A unit that attacks 2 units may attack units of different opponents; each defender's controller is then a defending player, and an effect on "the defending player" applies to each (R60). |
+| Defender changes control | 8.27.3, 11.4.5 | If the defending unit goes to a player other than the attacker, the attack continues, with the new controller as the defending player. Today the engine drops a defender whenever it changes control, which is right only with two players (8.27.3). |
+| Who defeated a unit | 1.18.1 | In this order: the controller of the unit whose damage defeated it; the controller of the ability that defeated it; nobody, if it happened in the regroup phase or when a lasting effect expired; the last player whose ability or effect changed its remaining HP; otherwise the active player. Bounty depends on this. |
+| Bounty | 7.5.13.F–G | The opponent who defeated or captured the unit collects. A player who defeats or captures their own unit chooses an opponent to collect. Who defeated the unit follows 1.18.1, where the controller of the unit whose damage defeated it (1.18.1.A) comes before the controller of the ability that did (1.18.1.B). |
+| Effects on several players | 7.1.4, 7.1.4.A, 11.4.3 | If an ability affects several players and they can be affected at the same time, they are. Otherwise the controller of the card chooses the order. Choices about hidden information are made independently and resolved at the same time; choices about open information are made in sequence and resolved at the same time. |
+| Elimination | 11.3 | An eliminated player's own cards are removed from play; cards others own in their play area go to their owners' discard piles. Neither counts as defeated or discarded, so nothing triggers. Their waiting triggers are ignored. Their base can't be healed and abilities can't affect them. Lasting and delayed effects they created earlier in that round remain (11.3.3), and an initiative counter they held returns to the centre. Belongs to the game-flow project; MODEL needs "can't be affected". |
 
 **Rulings and deductions this project relies on**, from #3222's `rulings.md` and `engine-test-notes.md`:
 
+- **Official:** stated in the CR or the Doubles overview.
 - **Judge:** a judge ruling.
 - **Deduced:** a reading that follows from the official text but isn't stated.
 - **To confirm:** not yet confirmed by an official source.
@@ -175,7 +186,7 @@ projects.
 | ID | What it says | Status | Used by |
 |---|---|---|---|
 | R1, R45 | "An opponent" in a static condition or a constant ability involves no choice. It holds while any one opponent meets it. | Deduced (R1); judge (R45) | VOCAB, CARDS |
-| R40 | In an effect that resolves (When Played, On Attack, an event), the controller chooses which opponent a condition about "an opponent" is checked against. They may choose one for whom it isn't met. | Judge; believed, not officially confirmed | VOCAB, CHOICE, CARDS |
+| R40 | In any ability that isn't constant (a trigger such as When Played or On Attack, an action ability, an event), the controller chooses which opponent a condition about "an opponent" is checked against. They may choose one for whom it isn't met. | Official (CR 11.4.2, the Doubles overview), except choosing one for whom it isn't met: judge | VOCAB, CHOICE, CARDS |
 | R55 | "An opponent" repeated in separate sentences is a separate choice each time, and may be a different player. | Judge | VOCAB, CARDS |
 | R18 | "If [condition] an opponent, [effect on] that opponent": the controller chooses an opponent for whom the condition holds, and the effect applies to that opponent. | Deduced | VOCAB, CARDS |
 | R17 | A comparison or total over "enemy units" pools every opponent's units. It isn't worked out per opponent. | Deduced | VOCAB, CARDS |
@@ -184,24 +195,20 @@ projects.
 | R29 | Several "enemy" cards may come from any mix of opponents, unless the card names one player. "Its controller" means each card's own controller. | Deduced | CHOICE |
 | R30 | "Choose any number of players, opponents or bases" allows any subset, including none and all. An exact count ("choose 2 players") works for any number of legal players. The engine can't do either yet. | Deduced | CHOICE |
 | R7 | "The player to their right" is the player before them in turn order. | Deduced | MODEL |
-| R9 | When each player makes a choice in turn, the order is clockwise, starting with the player who played the card. "In player order" starts at the active player's left. | Deduced; to confirm | CHOICE, TRIGGER |
+| R9 | An ability that affects several players resolves simultaneously if it can; otherwise the controller chooses the order each player is affected in (for an event, the player who played it). Choices about hidden information are made in secret, then resolve together. Choices about open information are made one at a time, each player seeing the earlier ones, then resolve together; the controller chooses who chooses first, unless the card states an order. "In player order" is turn order from the player who played or controls the card, who goes first if they take part; otherwise the first opponent clockwise from them goes first. R9 doesn't set the order of triggers. | Official (CR 7.1.4, 7.1.4.A, 11.4.3); who makes open-information choices first: judge (RULES-7); seeing earlier choices: deduced; "in player order": judge (RULES-1), Always Two deferred | CHOICE, TRIGGER |
+| R58 | With 3 or more players, the active player picks one player at a time to resolve all of their triggers (extending 7.6.10), and may wait to see each resolve before picking the next. Each player orders their own. | Supported by 7.6.10 ("one player at a time"); judge for 3 or more (RULES-2) | TRIGGER |
+| R59 | Delayed effects that resolve at the same time (7.7.4.E) follow the same rule as R58. | Judge (RULES-3) | TRIGGER |
+| R60 | A unit that attacks 2 units may attack units of different opponents. Each defender's controller is a defending player, and an effect on "the defending player" applies to each; each defender's excess Overwhelm damage goes to its controller's base. | Judge (RULES-4) | DERIVED, CARDS |
+| R61 | "Their opponent" in the control rules means any other player: a player told to take control of a unit may take any eligible unit, whoever controls it now, and keeps it until it leaves play or another player takes control of it. An endpoint in the effect ("At the start of the regroup phase, its owner takes control of it") resolves as written, even after a later change of control. The engine keeps only owner and current controller; who a card was taken from, if it ever matters, comes from the take-control event or last-known information. | Judge (RULES-5); the endpoint after a later change of control: deduced | DERIVED, CARDS |
+| R62 | "Your opponent" on 11 older cards reads as "an opponent", with R40's choice. All 11 are Bounty reminder text, so the Bounty rule (R41) decides who collects. | Judge (RULES-6) | CARDS |
 | R20, R25 | "You" in a granted ability is the controller of the card that has it. When your card lets you use another unit's ability, "you" in that ability is you. | Judge (R20); deduced (R25) | TRIGGER |
-| R41 | A Bounty is collected by an opponent of the unit's controller. If the controller defeats their own unit, the defeating player chooses which opponent collects it. | Judge; believed, not officially confirmed | DERIVED |
+| R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR 7.5.13.F–G), except the teammate case: judge | DERIVED |
 | R54 | After a card returns a unit to its owner's hand, "that player" is the owner, not the controller. | Judge | CARDS |
-| R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. | Deduced | VISIBILITY |
+| R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. In Always Two, teammates may look at each other's hands and resources at any time, though a card one is told to look at stays private to them. | Official for hands, resources and looks (the Doubles overview); deduced for reveals and discloses | VISIBILITY |
 
-**Not settled.** RULES checks v9.0, or asks for a ruling.
-
-- **Trigger order with 3 or more players.** 7.6.10 is worded for two, and #3222 doesn't cover it. 7.6.9 (one player's
-  order) and 7.6.11 (nested abilities) are its neighbours.
-- **R9 against 7.1.4.** 7.1.4 says the controlling player chooses the order in which several players are affected. R9 has
-  each player choosing in turn, clockwise from the player who played the card. How do the two fit together?
-- **Attack targets.** The attack rule (6.3.1) says "an enemy unit in the same arena or the opponent's base". #3222 reads
-  attack targeting as per opponent: the attacker chooses one opponent's unit or base, and its controller is the defending
-  player. Can one attack target units belonging to different opponents?
-- **Control.** A player keeps control "until the card leaves play or the opponent takes control" (1.5.2). Presumably that
-  means any opponent.
-- **Older card text.** "Your opponent" (11 cards) presumably means "an opponent", with R40's choice.
+**Not settled.** Nothing this project needs. The questions v9.0 left open were ruled as RULES-1 to RULES-7 (R9,
+R58–R62); [rules.md](rules.md#decisions) has the options and each decision. The Always Two half of RULES-1 is left to
+the Always Two project (#3222's open question 7).
 
 ## Working agreements
 
@@ -294,27 +301,36 @@ project. That covers the files matched by the searches, plus the sites the revie
 
 ### Phase 0: kickoff
 
-**RULES: the rules baseline.** Size S, mostly reading.
+**RULES: the rules baseline.** Size S, mostly reading. Workstream doc: [rules.md](rules.md).
+
+Status, 2026-12-11: the reference update (the item marked ✅ below) is #3270, now merged. The check against v9.0 is done and is in
+[rules.md](rules.md); this document's tables and Appendix C now follow it. All seven (RULES-1 to RULES-7) were ruled on
+2026-12-11, and each answer is in the workstream that waits on it. RULES closes when this work's review is done.
 
 - Start from #3222's `rulings.md`, which already works from CR v9.0 and the official Doubles overview. Reconcile the
   tables in this document with it.
 - Check CR v9.0 (swudb.com/rules, which needs a browser to read) against the tables in this document. Check these rules:
-  - §11–12;
+  - §11–12, including 11.4.2 and 11.4.3, which #3222 cites for R40 and R9;
   - the rules worded for two players:
     - §5 (setup, the phases, the end of the game);
     - 1.5.2 (control);
-    - 1.7 and 4.7.4 (hidden information);
+    - 1.17 and 4.7.4 (hidden information);
     - 1.18 (responsibility for defeats);
     - 6.3.1 (attack targets);
-    - 7.1.4, and 7.6.9–7.6.11;
+    - 7.1.4 (and 7.1.4.A, which #3222 cites for choices made at the same time), and 7.6.9–7.6.11;
+    - 7.7.4.E (the order of delayed effects), found by the check;
     - Bounty (7.5.13).
 - It is one reading for all the Twin Suns projects. Answers that belong to held projects go in
   [Appendix C](#appendix-c-rules-for-the-held-projects) until those projects start.
-- Update `.claude/reference/swu-rules/` to v9.0, and add the official Doubles overview.
-- Ask for rulings on the open questions, and hand each answer to the workstream that needs it.
-- Some of #3222's rulings this project relies on still need confirming:
-  - R9 is marked "to confirm";
-  - R40 and R41 are believed, but not officially confirmed.
+- ✅ Update `.claude/reference/swu-rules/` to v9.0, and add the official Doubles overview (#3270).
+- ✅ Ask for rulings on the open questions (RULES-1 to RULES-7), and hand each answer to the workstream that needs it.
+- ✅ Confirm the answers from #3222 that this project relies on:
+  - R9: v9.0's 11.4.3 and 7.1.4.A make it official, RULES-1 ruled on "in player order" (Always Two deferred), and
+    RULES-7 on who makes open-information choices first;
+  - open questions 8, 9 and 10 are now ruled (R58, R60, R62).
+
+  #3222 confirmed R40 and R41 on 2026-12-09. Both are official, apart from two judge rulings: choosing an opponent who
+  doesn't meet the condition (R40), and the Always Two teammate case (R41).
 
 ### Phase 1: foundation (critical path)
 
@@ -652,8 +668,9 @@ for a third player.
 - **What #3222 adds.**
   - A reveal is seen by every player, but a look is private to the player who looks (R3 and the engine notes). That
     points VISIBILITY-1 towards each player knowing different things.
-  - #3222 also notes that in Always Two a teammate's hand is visible. The model should therefore be able to show a zone
-    to its owner's team, even though only the Always Two project uses that.
+  - In Always Two, teammates may look at each other's hands and resources at any time (R3, from the Doubles overview),
+    though a card one of them is told to look at stays private to them. The model should therefore be able to show a
+    player's hand and resources to their team, even though only the Always Two project uses that.
 - **Decision:**
   - **VISIBILITY-1:** Is hidden information hidden from everyone but the controller, or does each player know different
     things (for example, after looking at another player's hand)? That includes what the log may name, and to whom.
@@ -669,7 +686,14 @@ for a third player.
   - `TriggeredAbility` builds one context per player and keeps those that pass `controllerMeetsRequirements`. Under "any
     opponent", every opponent would get a context.
   - `PlayerOrCardAbility.controller` and `CardAbilityStep`'s sub-step player both map "opponent" to `.opponent` too.
-- **The order of an effect that affects several players** (7.1.4).
+- **The order of an effect that affects several players** (7.1.4, R9).
+  - When the players can't be affected at the same time, the controller chooses the order they go in. For an event,
+    that's the player who played it. A card that states its own order follows it.
+  - Choices about hidden information, such as each player choosing a card from their own hand, are made at the same
+    time, so no player sees another's choice before making their own.
+  - Choices about open information, such as each player choosing a unit of theirs to defeat (Merciless Contest), are
+    made one at a time, each player seeing the earlier ones, then resolve together. The controller chooses who goes
+    first, unless the card states an order (RULES-7). Today the engine always has the opponent choose first.
 - **LKI.** `controllerMeetsRequirements` also reads the event's last-known controller, which LKI changes. See the LKI
   section.
 - **Start from:**
@@ -678,7 +702,10 @@ for a third player.
   - [PlayerOrCardAbility.ts](../../../server/game/core/ability/PlayerOrCardAbility.ts) (`controller`);
   - [CardAbilityStep.ts](../../../server/game/core/ability/CardAbilityStep.ts).
 - **Decisions:**
-  - **TRIGGER-1:** How does the active player order the triggers of 3 or more players? This one waits on RULES.
+  - **TRIGGER-1:** How does the active player order the triggers of 3 or more players, and delayed effects that happen at
+    the same time (7.7.4.E, worded like 7.6.10)? The rule for triggers is ruled (R58, RULES-2): the active player picks
+    which player resolves all of their triggers next, one player at a time, seeing each resolve first. Delayed effects
+    follow the same rule (R59, RULES-3). What's left for TRIGGER is how the engine prompts for it.
   - **TRIGGER-2:** When an opponent can trigger an ability, which opponent does it belong to: the player an event points
     to, a chosen one, or each in turn? This is the single owner of that question. Cards and DERIVED use the answer.
     #3222's rulings settle the related question of who "you" is:
@@ -693,17 +720,27 @@ for a third player.
     - `FrameworkDefeatCardSystem` implements 1.18's later steps;
     - `UnitProperties` records the last player to change a unit's HP, through `ability.controller`, which itself reads
       `.opponent` for opponents' abilities.
-  - A player who defeats their own unit chooses an opponent, through CHOICE (R41). In Always Two the same applies when a
-    teammate defeats the unit, and only the other team's players can collect.
+  - A player who defeats or captures their own unit chooses which opponent collects, through CHOICE (R41). In Always
+    Two, a teammate who defeats or captures the unit chooses which enemy collects (R41's judge ruling).
   - DERIVED also cites the Clone Deserter and Snoke ruling, in which a third player collects a bounty
     ([dev-team-sets-123.md](../../../.claude/reference/swu-rules/clarifications/dev-team-sets-123.md)).
 - **The defending player.**
   - `Attack` stores one defending player, `targets[0].controller`, and Overwhelm damage goes to that player's base (a
-    TSTODO in `AttackFlow` marks this). That depends on DERIVED-1.
+    TSTODO in `AttackFlow` marks this).
+  - R60 (RULES-4) rules that an attack's defenders can belong to different opponents. Each defender's controller is a
+    defending player, and each defender's excess Overwhelm damage goes to its controller's base. An effect on "the
+    defending player" applies to each of them. 24 cards say "the defending player", and some can apply to such an
+    attack: Fallen Lightsaber and Condemn give the attacker an On Attack ability, and Fearless Attack and Masterstroke
+    count the defending player's units (both players' units, under R60).
   - Under rule 11.4, a defending unit that changes control mid-attack stays in the attack. Today any change of control
     removes it (`takeControl` → `Attack.unitChangedController`).
 - **Control.** Effects that give a card to "an opponent": about 11 call sites in card code, plus
-  `AttachUpgradeSystem`'s final controller. The recipient is chosen through CHOICE's step.
+  `AttachUpgradeSystem`'s final controller. The recipient is chosen through CHOICE's step. By R61 (RULES-5), another
+  player (in Always Two, possibly a teammate) may take control of a card, whoever controls it now, so a card keeps
+  only its owner and current controller.
+  Who it was taken from, if a card ever needs it, comes from the take-control event or last-known information.
+  Ten cards end their control effect with a delayed effect that hands the card back ("At the start of the regroup
+  phase, its owner takes control of it"); it resolves as written even if control has changed again since (R61).
 - **Checks on the "previous action".**
 - **Start from:**
   - [BountyAbility.ts](../../../server/game/abilities/keyword/BountyAbility.ts);
@@ -712,9 +749,15 @@ for a third player.
   - [Attack.ts](../../../server/game/core/attack/Attack.ts) and [AttackFlow.ts](../../../server/game/core/attack/AttackFlow.ts);
   - [AttachUpgradeSystem.ts](../../../server/game/gameSystems/AttachUpgradeSystem.ts).
 - **Decisions:**
-  - **DERIVED-1:** Can one attack target units of different opponents? This waits on RULES. #3222 reads attack targeting
-    as per opponent, with the controller of the chosen defender as the defending player. It doesn't cover an attack on
-    several units at once.
+  - **DERIVED-1:** Can one attack target units of different opponents, and if so, what does "the defending player" mean
+    when there are two? The rule is ruled (R60, RULES-4): yes, and each defender's controller is a defending player.
+    What's left for DERIVED is how `Attack` holds more than one defending player, and how card code reads it. Three
+    cases R60 doesn't settle, found by RULES' independent review, need answers when DERIVED reaches them:
+    - **Sentinel:** if one opponent has a Sentinel in the arena and another doesn't, may the two defenders be that
+      Sentinel and the other opponent's non-Sentinel unit (6.3.2.B, 11.4.4)?
+    - **Condemn:** when each defending player may disclose, does each disclosure apply the effect, or only one?
+    - **A defender changing control mid-attack (11.4.5):** if it goes to the other defender's controller, or to the
+      attacker, which players are defending players then?
   - **DERIVED-2:** How are these players expressed in VOCAB's terms?
 
 ### Phase 3: card sweep
@@ -725,14 +768,16 @@ against what LKI step 3.2's codemod produced.
 
 - **Scope.** 300 `.opponent` lines in 232 files, and 333 `RelativePlayer.Opponent` lines in 287 files.
 - **What each card means comes from its text.**
-  - About 220 cards mention an opponent: "an opponent" 110 times, "each opponent" 21, "your opponent" 11.
+  - About 220 cards mention an opponent: "an opponent" 110 times, "each opponent" 21, "your opponent" 11. The 11 are
+    all Bounty reminder text, so the Bounty rule decides who collects.
   - 31 refer back to "that player" (21) or "that opponent" (10).
   - About 460 cards say "enemy".
 - **The checklist is #3222's per-set lists.**
   - 545 cards have Twin Suns notes (701 lines), each written as an "Ensure …" test statement.
-  - 47 of those lines are about elimination, so they belong to the game-flow project.
+  - Each line is tagged with the area it tests. 90 lines carry a held project's tag (elimination 49, the Twin Suns
+    format 33, game flow 10; some carry two), and 55 of them carry no other tag, so they belong to those projects.
   - The Always Two notes belong to the Always Two project.
-  - Once #3222 groups its lists by first printing, they match the set folders this sweep is split by.
+  - The lists are grouped by first printing, so they match the set folders this sweep is split by.
 - **Patterns,** each mapped onto VOCAB's terms using #3222's rulings:
   - "Each enemy X", written as `context.player.opponent.getArenaUnits()`, is a mechanical change.
   - Conditions about "an opponent":
@@ -815,7 +860,7 @@ VOCAB's design runs alongside all three, and its implementation starts once HARN
 | VISIBILITY | MODEL's second PR, HARNESS, VOCAB's API | CHOICE |
 | TRIGGER | VOCAB's API, HARNESS, MODEL's second PR, RULES (7.6.10) | DERIVED; LKI (`controllerMeetsRequirements`) |
 | DERIVED | VOCAB's API, CHOICE's "choose an opponent" step, TRIGGER-2 decided, RULES (DERIVED-1) | TRIGGER; LKI phase 2, which comes later |
-| CARDS | VOCAB, CHOICE, DERIVED, TRIGGER-2 decided, HARNESS, RULES ("your opponent"), and **LKI step 3.2 merged** | LKI step 3.4 and phase 4; #3222's per-set lists |
+| CARDS | VOCAB, CHOICE, DERIVED, TRIGGER-2 decided, HARNESS, and **LKI step 3.2 merged** | LKI step 3.4 and phase 4; #3222's per-set lists |
 
 **How many developers can work at once.**
 
@@ -991,8 +1036,9 @@ fails loudly in a game with 3 or more players, and each project removes its own.
 **Always Two (2v2).** A later format, played in teams of two. #3222 lists what it needs, mostly from the official Doubles
 overview and judge rulings:
 
-- **Teams.** Assigning players to teams and seats. Teams sit across from each other, so teammates are adjacent (R8, to
-  confirm). Seating within a team isn't defined (#3222's open question 7).
+- **Teams.** Assigning players to teams and seats. Teams sit across from each other, so teammates are adjacent (R8, a
+  judge ruling, since the Doubles overview doesn't cover seating). Seating within a team isn't defined (#3222's open
+  question 7).
 - **What "friendly" covers.**
   - Most "friendly" effects include the teammate's cards: units, resources and Credit tokens (R21, R23, R24, R46).
   - The exceptions are playing the teammate's cards, attacking with their units, paying with their resources, Exploit
@@ -1007,15 +1053,17 @@ overview and judge rulings:
     player (R10, R28).
   - Winning or losing through a card applies to the whole team (R50).
   - Pilots can attach to a teammate's Vehicle (R36, R52).
-- **Open questions.** #3222's open questions 1–5 and 7.
+- **Open questions.** #3222's open questions 1–5 and 7. Question 7 (seats within a team) also decides "in player order"
+  in Always Two, which RULES-1 left to this project, leaning towards following the seating.
 - **What it needs from this project:**
   - teams in the model (MODEL-4);
   - the own, friendly and enemy terms (VOCAB-1);
-  - a visibility model that can show a zone to its owner's team (VISIBILITY-1).
+  - a visibility model that can show a player's hand and resources to their team (VISIBILITY-1).
 
 ## Risks
 
-- **The rules copy is v7.0; the live CR is v9.0.** RULES goes first, and decisions cite the version they rely on.
+- **The CR changes again.** The rules copy is now v9.0 (#3270), and decisions cite the version they rely on. A new CR
+  version means re-checking the table in [rules.md](rules.md), and the rules still worded for two players may change.
 - **CARDS waits on LKI step 3.2.** If 3.2 slips, the engine work carries on, and CARDS gets its catalogue and codemod
   design ready.
 - **Merge conflicts in the hot files.** One owner at a time, in a set order, and small PRs.
@@ -1029,9 +1077,7 @@ overview and judge rulings:
 - **Team assumptions that can't be tested yet.** Nothing in this project can run a game with teams, so the room left for
   Always Two can only be checked by review. MODEL-4 and VOCAB-1 should be reviewed against #3222's Always Two notes
   before they're decided.
-- **Rulings that aren't confirmed.** Some of #3222's rulings this project relies on are believed but not officially
-  confirmed (R40, R41), or marked "to confirm" (R9). RULES gets them confirmed. If one changes, the workstreams that cite
-  it update.
+- **Rulings that change.** All of RULES-1 to RULES-7 are ruled (R9, R58–R62; [rules.md](rules.md#decisions)). If a later CR or an official ruling changes one, the workstreams that cite it update.
 
 ## Glossary
 
@@ -1127,38 +1173,39 @@ Dated entries: what changed, and what was learned.
 
 ## Appendix C: rules for the held projects
 
-These notes come from the same reading of CR v7.0, and are kept here until each held project starts. RULES checks them
-against v9.0 too.
-
-#3222 works from v9.0, whose numbering differs. For example, it cites 11.7.1 for the end of the game, where this
-appendix has 12.7. RULES moves the numbers to v9.0. #3222's rulings also answer some of the questions below, as marked.
+These notes are kept here until each held project starts. They were first written from CR v7.0, and RULES checked them
+against v9.0 on 2026-12-10. Sections 11 and 12 kept their numbers in v9.0, so the citations below still hold. #3222's
+rulings also answer some of the questions below, as marked.
 
 **Settled by the rules:**
 
 | Topic | Rule | Held project | What the rules say |
 |---|---|---|---|
-| Setup | 5.2.c, 5.2.e, 11.2 | Game flow | A first player is chosen at random, and decides who starts with the initiative, which can be any player. Mulligans go clockwise. |
-| Elimination | 11.3 | Game flow | A player whose base has no HP left is eliminated and takes no more actions. All cards they own are removed from play; they are not defeated, and nothing triggers. Units held captive by their units go back to their owners. Their lasting and delayed effects stay active, and the remaining players resolve them. If they held the initiative, it goes back to the centre, available. |
-| Twin Suns end of game | 12.7 | Game flow | Once a player is eliminated, the game ends at the end of the current phase; phase-ending effects still resolve. The player with the most HP on their base wins, and tied players share the win. A player who eliminates another heals 5 damage from their own base, after the eliminated player's cards are removed (ruling). Eliminating yourself earns nothing. |
+| Setup | 5.2.1.C, 5.2.1.E, 11.2.1 | Game flow | A first player is chosen at random, and decides who starts with the initiative, which can be any player. Mulligans go clockwise, starting with the active player (the player with the initiative). |
+| Elimination | 11.3.1–11.3.4 | Game flow | A player whose base has no HP left is eliminated and takes no more actions. All cards they own are removed from play, and cards other players own in their play area go to their owners' discard piles; neither counts as defeated or discarded, and nothing triggers. Their triggered abilities still waiting to resolve are ignored. Units captured by their units go back to their owners' control (11.3.1.A). They can't come back, their base can't be healed, and abilities can't affect them. Lasting and delayed effects they created earlier in the round they were eliminated stay active, and the remaining players resolve them as completely as possible (11.3.3). If they held the initiative, it goes back to the centre, available, and another player can take it. |
+| Twin Suns end of game | 12.6.2, 12.7 | Game flow | Once a player is eliminated, the game ends at the end of the current phase; phase-ending effects still resolve. The player with the most HP on their base wins, and tied players share the win. A player who eliminates another heals 5 damage from their own base, after elimination resolves (12.6.2). Eliminating yourself earns nothing. |
 | Twin Suns setup | 12.4 | Twin Suns format | Both leaders start below the base. The Blast and Plan counters go in the centre once the initiative has been given. **Built for `fauxSuns`.** |
-| Twin Suns counters | 12.5 | Twin Suns format | "Take an available counter" replaces "take the initiative", once per round. Blast deals 1 damage to each opponent's base. Plan draws 1 card, then puts 1 card from hand on the bottom of the deck. A player may hold several counters. Blast and Plan return at the start of the regroup phase. **Built for `fauxSuns`.** Blast still damages only the opponent's base (TSTODO), and the counters are reset at the end of the action phase, which has the same effect. |
-| Twin Suns passing | 12.6 | Twin Suns format | A player can't pass while a counter is available, and must pass after taking one. In a 4-player game, once all three counters are taken, the last player may pass to end the phase. **Built for `fauxSuns`.** Pass stays disabled until `min(3, number of players)` counters are claimed, which covers the 4-player rule, and claiming sets the claimer's `passedActionPhase`. |
+| Twin Suns counters | 12.5 | Twin Suns format | "Take an available counter" replaces "take the initiative", once per round; a player who has taken one still resolves abilities triggered on their cards. Blast deals 1 damage to each opponent's base. Plan draws 1 card, then puts 1 card from hand on the bottom of the deck. A player may hold several counters. Blast and Plan return at the start of the regroup phase. **Built for `fauxSuns`.** Blast still damages only the opponent's base (TSTODO), and the counters are reset at the end of the action phase, which has the same effect. |
+| Twin Suns passing | 12.6.1 | Twin Suns format | A player can't pass while a counter is available, and must pass after taking one. In a 4-player game, once all three counters are taken, the last player may pass to end the phase. **Built for `fauxSuns`.** Pass stays disabled until `min(3, number of players)` counters are claimed, which covers the 4-player rule, and claiming sets the claimer's `passedActionPhase`. |
 
-**Not settled in v7.0, for the game-flow project:**
+**Not settled in v9.0, for the game-flow project:**
 
-- **Setup and regroup order.**
-  - Who starts the mulligans? MODEL's turn order makes it clockwise from the player with the initiative, provisionally.
-  - The regroup resource step starts "with the active player". Does it then go clockwise?
-- **An eliminated player's remaining effects.** Who makes the choices in them?
-- **Cards an eliminated player controls but doesn't own.** Answered by R42, a judge ruling:
-  - they go to their owner's discard pile, without being defeated or leaving play;
-  - so nothing triggers, except that effects lasting "until it leaves play" end.
-
-  What happens to upgrades on the removed units is still open.
+- **Regroup order.** The regroup resource step starts "with the active player" (5.5.1.C). Does it then go clockwise? (Who starts
+  the mulligans is settled: 11.2.1, the active player, then clockwise.)
+- **An eliminated player's remaining effects.** Who makes the choices in them? And 11.3.3 keeps only the effects they
+  created "earlier in the round they were eliminated": what happens to effects from an earlier round that would still
+  last, such as "for the rest of the game" or "while this unit is in play"?
+- **Conceding.** 5.6.4 says a player who concedes loses the game immediately. With more players, is a player who
+  concedes eliminated under 11.3, with the same effects (cards removed, no heal for anyone under 12.6.2)?
+- **Cards an eliminated player controls but doesn't own.** 11.3.1 now says they go to their owners' discard piles,
+  without being defeated or discarded, so nothing triggers. R42 (judge) adds that effects lasting "until it leaves play"
+  end. What happens to upgrades on the removed units is still open.
 - **An effect without "then" that eliminates a player partway through.** Does the rest still resolve? This is #3222's
   open question 6. Operation Cinder, which does say "then", is ruled.
 - **Eliminating a player.**
-  - Who eliminates a player when the damage has several sources?
+  - Who eliminates a player when the damage has several sources? 12.6.2's example names "the last player to damage the
+    eliminated player's base"; it is an example, so cases such as damage from several players at once stay open.
   - How does the healing work when several players are eliminated at once?
-- **The initiative counter.** Can it be taken again in the same round, once it is back in the centre?
+- **The initiative counter.** 11.3.4 says a different player can take it once it is back in the centre. Can that happen
+  in the same round, by a player who hasn't taken a counter yet? (Presumably yes, under 12.5.3.)
 - **`fauxSuns`.** Does the 1v1 format use 12.7's end-of-phase rule?

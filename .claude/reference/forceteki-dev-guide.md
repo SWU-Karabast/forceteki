@@ -37,6 +37,7 @@ Property mixins (`WithUnitProperties`, `WithCost`, `WithDamage`, etc.) compose b
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class CardName extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -46,7 +47,7 @@ export default class CardName extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({ ... });
         registrar.addConstantAbility({ ... });
         registrar.addActionAbility({ ... });
@@ -55,7 +56,33 @@ export default class CardName extends NonLeaderUnitCard {
 ```
 
 **Do not import `AbilityHelper`** — it is injected as the second parameter to `setupCardAbilities`.
-Importing it directly will cause issues.
+Importing it directly will cause issues. The third, `cardStates`, is only needed by a card that reads a card.
+
+### Reading a card
+
+Card code reads a card's members through the card state getter, `cardStates`, rather than on the `Card`
+(the LKI migration; the codemod is rewriting existing cards to this, two sets at a time):
+
+| Read | Write |
+|---|---|
+| a characteristic: title, traits, aspects, cost, power, damage, controller, … | `cardStates.getLastKnownProperties(card).title` |
+| where a card is: `zoneName`, `zone`, `isInPlay()`, `isAttached()`, `isResource()`, the attack members | `cardStates.getCurrentProperties(card).zoneName` |
+| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …) or a card a zone helper's `condition` is given, every read | `cardStates.getCurrentProperties(card)` |
+
+- `getPower()`, `getHp()`, `getPrintedPower()`, `getPrintedHp()` and `getType()` are `power`, `hp`,
+  `printedPower`, `printedHp` and `type` on the views.
+- A unit's members need `asUnit()` (or an `isUnit()` check on a local holding the view), and in-play
+  members (`power`, `hp`, `damage`, `exhausted`, `upgrades`, an upgrade's `parentCard`) need `asInPlay()`.
+- `parentCard`, `upgrades` and the other card-valued members are references on the views: read each
+  through the getter in turn (`cardStates.getLastKnownProperties(view.parentCard).title`). To hand the
+  card to a system, take the member from the `Card` itself.
+- The card stays a `Card`: compare it and pass it to systems and helpers as it is. A helper that reads a
+  card takes `cardStates` as a parameter.
+- The lint rule `forceteki/lki-read-candidates-now` enforces the candidate reads in the swept sets.
+
+Every case, before and after, is in `long-term-project-docs/lki-migration-guide.md`. Comments marked
+`LKI migration, temporary:` flag what the codemod leaves on the live card for now; do not copy those
+patterns into new code.
 
 **Base class selection:**
 
@@ -74,8 +101,8 @@ Importing it directly will cause issues.
 
 ### Leaders
 
-Leaders override `setupLeaderSideAbilities(registrar, AbilityHelper)` for the horizontal leader side
-and `setupLeaderUnitSideAbilities(registrar, AbilityHelper)` for the deployed unit side (both required).
+Leaders override `setupLeaderSideAbilities(registrar, AbilityHelper, cardStates)` for the horizontal leader side
+and `setupLeaderUnitSideAbilities(registrar, AbilityHelper, cardStates)` for the deployed unit side (both required).
 **Shared ability props between both sides must be built from a method call, not a class field** — the
 props object is mutated during setup, so a shared field object causes bugs.
 

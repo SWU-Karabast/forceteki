@@ -1,6 +1,15 @@
-import { RematchMode } from '../../../../server/game/core/Constants';
+import { PhaseName, PlayerOptionSetting, RematchMode, SnapshotType } from '../../../../server/game/core/Constants';
+import { SnapshotManager } from '../../../../server/game/core/snapshot/SnapshotManager';
+import { Lobby } from '../../../../server/gamenode/Lobby';
 import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
-import { CommandRejectionReason, GameCommand, LobbyCommand, LobbySettingKeys, spectatorCommands } from '../../../../server/gamenode/SocketCommands';
+import {
+    CommandRejectionReason,
+    GameCommand,
+    LobbyCommand,
+    LobbySettingKeys,
+    maxChatMessageLength,
+    spectatorCommands
+} from '../../../../server/gamenode/SocketCommands';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -67,6 +76,21 @@ async function publicLobbyAsync(harness: ServerTestHarness): Promise<IPlayers> {
     return await harness.createLobbyWithGuestAsync();
 }
 
+/** A private lobby before its first game, both players with a deck, and only the owner ready. */
+async function decksChosenAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+    expect((await players.guest.changeDeckAsync(players.owner.lobbyId, harness.decklists.validDecklist())).status).toBe(200);
+    await players.owner.setReadyStatusAsync(true);
+    return players;
+}
+
+/** {@link decksChosenAsync}, with the guest ready too, so that the owner could start the game. */
+async function bothReadyAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await decksChosenAsync(harness);
+    await players.guest.setReadyStatusAsync(true);
+    return players;
+}
+
 /** A private best-of-one lobby whose game is running. */
 async function runningGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
     return await harness.startLiveGameAsync({}, {}, { isPrivate: true });
@@ -79,12 +103,33 @@ async function endedGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
     return players;
 }
 
+/** {@link endedGameAsync}, after which the owner has asked for a rematch of this kind. */
+function rematchAskedForAsync(mode: RematchMode): (harness: ServerTestHarness) => Promise<IPlayers> {
+    return async (harness) => {
+        const players = await endedGameAsync(harness);
+        await players.owner.requestRematchAsync(mode);
+        return players;
+    };
+}
+
+/** `rollbackToSnapshot`, during a game, with `settings` the game cannot use; the opponent is sent nothing. */
+function unusableRollback(sent: string, settings: (sender: TestClient) => unknown): IRefusedCommand {
+    return {
+        sent: `rollbackToSnapshot ${sent}`,
+        command: GameCommand.RollbackToSnapshot,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.RollbackToSnapshot, settings(sender)),
+        read: ({ guest }) => guest.receivedEvents().length,
+    };
+}
+
 /**
  * The set-ups before any game. A refused lobby command sends no lobby state, so in these the other player then makes a
  * change of their own (their ready status), which sends everyone the lobby state again: what a spec reads next is then
  * the server's state, not the last one it happened to send. During or after a game the specs read what they are sent.
  */
-const beforeAnyGame = new Set([privateLobbyAsync, bestOfThreeLobbyAsync, publicLobbyAsync]);
+const beforeAnyGame = new Set([privateLobbyAsync, bestOfThreeLobbyAsync, publicLobbyAsync, decksChosenAsync, bothReadyAsync]);
 
 const refusedCommands: IRefusedCommand[] = [
     {
@@ -101,6 +146,14 @@ const refusedCommands: IRefusedCommand[] = [
         reason: CommandRejectionReason.InvalidArguments,
         setUpAsync: privateLobbyAsync,
         sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.SendChatMessage, 42),
+        read: ({ owner, guest }) => guest.lobbyChatFrom(owner),
+    },
+    {
+        sent: `sendChatMessage longer than ${maxChatMessageLength} characters`,
+        command: LobbyCommand.SendChatMessage,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.sendChatMessageAsync('a'.repeat(maxChatMessageLength + 1)),
         read: ({ owner, guest }) => guest.lobbyChatFrom(owner),
     },
     {
@@ -135,6 +188,14 @@ const refusedCommands: IRefusedCommand[] = [
         sender: ({ guest }) => guest,
         sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.RequestUndo, !sender.lobbyState.settings.requestUndo),
         read: ({ owner }) => owner.lobbyState.settings,
+    },
+    {
+        sent: 'updateSetting while a game is in progress',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.AllowSpectators, !sender.lobbyState.settings.allowSpectators),
+        read: ({ guest }) => guest.lobbyState.settings,
     },
     {
         sent: 'updateSetting turning spectators off in a public lobby',
@@ -194,6 +255,88 @@ const refusedCommands: IRefusedCommand[] = [
         read: ({ guest }) => guest.lobbyState.rematchRequest,
     },
     {
+        sent: 'requestRematch while a game is being played',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Regular),
+        read: ({ guest }) => guest.lobbyState.rematchRequest,
+    },
+    {
+        sent: 'rematch while a game is being played',
+        command: LobbyCommand.Rematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.rematchAsync(),
+        read: ({ guest }) => guest.lobbyState.gameOngoing,
+    },
+    {
+        sent: 'rematch after a game, when no rematch has been asked for',
+        command: LobbyCommand.Rematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedGameAsync,
+        sendAsync: (sender) => sender.rematchAsync(),
+        read: ({ guest }) => guest.lobbyState.gameOngoing,
+    },
+    {
+        sent: 'rematch from the player who asked for the rematch',
+        command: LobbyCommand.Rematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: rematchAskedForAsync(RematchMode.Regular),
+        sendAsync: (sender) => sender.rematchAsync(),
+        read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.lobbyState.gameOngoing],
+    },
+    {
+        sent: 'startGameAsync from the player who does not own the lobby',
+        command: LobbyCommand.StartGameAsync,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: bothReadyAsync,
+        sender: ({ guest }) => guest,
+        sendAsync: (sender) => sender.startGameAsync(),
+        read: ({ owner }) => owner.lobbyState.gameOngoing,
+    },
+    {
+        sent: 'startGameAsync before both players are ready',
+        command: LobbyCommand.StartGameAsync,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: decksChosenAsync,
+        sendAsync: (sender) => sender.startGameAsync(),
+        read: ({ guest }) => guest.lobbyState.gameOngoing,
+    },
+    {
+        sent: 'startGameAsync while a game is being played',
+        command: LobbyCommand.StartGameAsync,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.startGameAsync(),
+        read: ({ guest }) => guest.gameState.id,
+    },
+    {
+        sent: 'startGameAsync after a game, when no rematch has been asked for',
+        command: LobbyCommand.StartGameAsync,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedGameAsync,
+        sendAsync: (sender) => sender.startGameAsync(),
+        read: ({ guest }) => guest.gameState.id,
+    },
+    {
+        sent: 'startGameAsync after a game, when the rematch asked for is not a quick rematch',
+        command: LobbyCommand.StartGameAsync,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: rematchAskedForAsync(RematchMode.Regular),
+        sender: ({ guest }) => guest,
+        sendAsync: (sender) => sender.startGameAsync(),
+        read: ({ owner }) => [owner.gameState.id, owner.lobbyState.rematchRequest],
+    },
+    {
+        sent: 'startGameAsync from the player who asked for a quick rematch',
+        command: LobbyCommand.StartGameAsync,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: rematchAskedForAsync(RematchMode.Reset),
+        sendAsync: (sender) => sender.startGameAsync(),
+        read: ({ guest }) => [guest.gameState.id, guest.lobbyState.rematchRequest],
+    },
+    {
         sent: 'submitReport naming a kind of report that does not exist',
         command: LobbyCommand.SubmitReport,
         reason: CommandRejectionReason.InvalidArguments,
@@ -226,6 +369,40 @@ const refusedCommands: IRefusedCommand[] = [
         sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.Chat, { text: 'hello' }),
         read: ({ owner, guest }) => guest.gameChatFrom(owner),
     },
+    unusableRollback('with settings that are not an object', () => SnapshotType.Quick),
+    unusableRollback('naming a snapshot type that does not exist', (sender) => ({ type: 'turn', playerId: sender.id })),
+    unusableRollback('for a quick undo naming no player', () => ({ type: SnapshotType.Quick })),
+    unusableRollback('naming a phase that does not exist', () => ({ type: SnapshotType.Phase, phaseName: 'combat' })),
+    unusableRollback(
+        'further back than the game keeps',
+        () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: -SnapshotManager.SnapshotLimits.get(SnapshotType.Phase) })
+    ),
+    unusableRollback('with an offset that is not a whole number', () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: -0.5 })),
+    unusableRollback('with an offset ahead of the present', () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: 1 })),
+    {
+        sent: 'toggleOptionSetting naming an option the game does not have',
+        command: GameCommand.ToggleOptionSetting,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.ToggleOptionSetting, 'sortHandByName', true),
+        read: ({ guest }) => guest.receivedEvents().length,
+    },
+    {
+        sent: 'toggleOptionSetting with a value that is not a boolean',
+        command: GameCommand.ToggleOptionSetting,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.ToggleOptionSetting, PlayerOptionSetting.AutoSingleTarget, 'yes'),
+        read: ({ guest }) => guest.receivedEvents().length,
+    },
+    {
+        sent: `chat longer than ${maxChatMessageLength} characters`,
+        command: GameCommand.Chat,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameChatAsync('a'.repeat(maxChatMessageLength + 1)),
+        read: ({ owner, guest }) => guest.gameChatFrom(owner),
+    },
 ];
 
 /** Every lobby command as a player's client sends it, so that one sent from a spectator would take effect if let through. */
@@ -250,8 +427,9 @@ const sendLikeAPlayer: Record<LobbyCommand, (client: TestClient) => Promise<void
  * What the server does with a command it cannot use: the sender is sent the `commandRejected` event naming the command
  * (cut to 64 characters) and why, the refusal is logged as a warning and never as an error, and nothing else changes; nobody
  * else is sent anything. The protocol-surface area's rows P5 (a spectator's other commands), P6 (a command the channel does
- * not know), P7 (arguments a command cannot use, or a sender who may not send it), P12 and P15. The engine's own checks on a
- * prompt's arguments are not this area's, and one game command's are held (V-40).
+ * not know), P7 (arguments a command cannot use, or a sender who may not send it), P12, P14 (the most a chat message may
+ * hold, and how many commands a participant may send) and P15. The engine's own checks on a prompt's arguments are not
+ * this area's.
  */
 describe('Command rejections', function () {
     serverIntegration(function (contextRef) {
@@ -375,6 +553,141 @@ describe('Command rejections', function () {
             });
         });
 
+        describe('a request for game log entries again, sent too often', function () {
+            const { perWindow, windowMs } = Lobby.GameMessageResendLimit;
+
+            /** Asks for the first entry of the game log again, `count` times. */
+            async function askAgainAsync(client: TestClient, count: number): Promise<void> {
+                for (let i = 0; i < count; i++) {
+                    await client.retransmitGameMessagesAsync(0, 1);
+                }
+            }
+
+            it('is answered up to the limit, refused past it until the window has passed, and answered again after', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+                await askAgainAsync(owner, perWindow);
+                const log = watchServerLog();
+
+                await owner.retransmitGameMessagesAsync(0, 1);
+                const answeredWithinWindow = owner.receivedEvents('retransmitResponse').length;
+                await guest.retransmitGameMessagesAsync(0, 1);
+                await harness.clock.advanceAsync(windowMs);
+                await owner.retransmitGameMessagesAsync(0, 1);
+
+                expectRefused(owner, log, [{ command: LobbyCommand.RetransmitGameMessages, reason: CommandRejectionReason.RateLimited }]);
+                expect(answeredWithinWindow).toBe(perWindow);
+                expect(owner.receivedEvents('retransmitResponse').length).withContext('after the window')
+                    .toBe(perWindow + 1);
+                expect(guest.rejections).withContext('each client has a limit of its own')
+                    .toEqual([]);
+                expect(guest.receivedEvents('retransmitResponse').length).toBe(1);
+            });
+
+            it('limits a spectator the same way', async function () {
+                const { harness } = contextRef;
+                const { lobbyId } = await harness.startLiveGameAsync();
+                const spectator = harness.createClient({ authenticated: true });
+                expect((await spectator.spectateGameAsync(lobbyId)).status).toBe(200);
+                await spectator.connectAsync({ spectator: true });
+                await askAgainAsync(spectator, perWindow);
+                const log = watchServerLog();
+
+                await spectator.retransmitGameMessagesAsync(0, 1);
+
+                expectRefused(spectator, log, [{ command: LobbyCommand.RetransmitGameMessages, reason: CommandRejectionReason.RateLimited }]);
+                expect(spectator.receivedEvents('retransmitResponse').length).toBe(perWindow);
+            });
+        });
+
+        describe('commands of any kind, sent too often', function () {
+            const { perWindow, windowMs } = Lobby.CommandLimit;
+            const overLimit = (command: string): ICommandRejection => ({ command, reason: CommandRejectionReason.RateLimited });
+
+            /** Sends `count` commands, each of which only turns the sender's typing indicator on or off. */
+            async function sendTypingAsync(client: TestClient, count: number): Promise<void> {
+                for (let i = 0; i < count; i++) {
+                    await client.typingStateAsync(i % 2 === 0);
+                }
+            }
+
+            /** How many times the server has logged refusing a command as over the limit. */
+            function overLimitWarnings(log: IServerLogWatch): number {
+                return log.warnings.calls.allArgs()
+                    .filter(([message]) => typeof message === 'string' && message.includes(`(${CommandRejectionReason.RateLimited})`))
+                    .length;
+            }
+
+            it('are taken up to the limit, then refused until the window has passed, with one notice and one warning for however many are refused', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await privateLobbyAsync(harness);
+                await sendTypingAsync(owner, perWindow);
+                const log = watchServerLog();
+
+                await owner.sendChatMessageAsync('one too many');
+                await owner.sendChatMessageAsync('and another');
+                // the guest's commands are counted apart from the owner's; this one also sends everyone the lobby state
+                await guest.sendChatMessageAsync('mine is taken');
+                const ownerChatWithinWindow = guest.lobbyChatFrom(owner);
+                await harness.clock.advanceAsync(windowMs);
+                await owner.sendChatMessageAsync('after the window');
+
+                expectRefused(owner, log, [overLimit(LobbyCommand.SendChatMessage)]);
+                expect(overLimitWarnings(log)).toBe(1);
+                expect(ownerChatWithinWindow).toEqual([]);
+                expect(guest.lobbyChatFrom(owner)).toEqual(['after the window']);
+                expect(owner.lobbyChatFrom(guest)).toEqual(['mine is taken']);
+                expect(guest.rejections).toEqual([]);
+            });
+
+            it('counts every command alike, on either channel, even one refused for another reason', async function () {
+                const { owner, guest } = await privateLobbyAsync(contextRef.harness);
+                for (let i = 0; i < perWindow; i++) {
+                    if (i % 2 === 0) {
+                        await owner.sendLobbyMessageAsync('notALobbyCommand');
+                    } else {
+                        // refused, as the lobby has no game yet
+                        await owner.concedeAsync();
+                    }
+                }
+                const refusedBefore = owner.rejections.length;
+
+                await owner.sendChatMessageAsync('one too many');
+                await guest.setReadyStatusAsync(true);
+
+                expect(owner.rejections.slice(refusedBefore)).toEqual([overLimit(LobbyCommand.SendChatMessage)]);
+                expect(guest.lobbyChatFrom(owner)).toEqual([]);
+            });
+
+            it('tells the sender again when they go over the limit again, once one of their commands has been taken', async function () {
+                const { harness } = contextRef;
+                const { owner } = await privateLobbyAsync(harness);
+
+                await sendTypingAsync(owner, perWindow + 1);
+                await harness.clock.advanceAsync(windowMs);
+                await sendTypingAsync(owner, perWindow + 1);
+
+                expect(owner.rejections).toEqual([overLimit(LobbyCommand.TypingState), overLimit(LobbyCommand.TypingState)]);
+            });
+
+            it('limits a spectator the same way', async function () {
+                const { harness } = contextRef;
+                const { lobbyId } = await harness.startLiveGameAsync();
+                const spectator = harness.createClient({ authenticated: true });
+                expect((await spectator.spectateGameAsync(lobbyId)).status).toBe(200);
+                await spectator.connectAsync({ spectator: true });
+                for (let i = 0; i < perWindow; i++) {
+                    await spectator.sendLobbyMessageAsync('notASpectatorCommand');
+                }
+                const refusedBefore = spectator.rejections.length;
+
+                await spectator.retransmitGameMessagesAsync(0, 1);
+
+                expect(spectator.rejections.slice(refusedBefore)).toEqual([overLimit(LobbyCommand.RetransmitGameMessages)]);
+                expect(spectator.receivedEvents('retransmitResponse')).toEqual([]);
+            });
+        });
+
         describe('a command for a game, sent while the lobby has none', function () {
             it('is refused, changing nothing: a game command, or a request for the game log', async function () {
                 const { owner, guest } = await contextRef.harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
@@ -417,6 +730,28 @@ describe('Command rejections', function () {
                     expect(refused.read(players)).toEqual(before);
                 });
             }
+        });
+
+        describe('a chat message as long as one may be', function () {
+            const longest = 'a'.repeat(maxChatMessageLength);
+
+            it('is delivered in the lobby', async function () {
+                const { owner, guest } = await privateLobbyAsync(contextRef.harness);
+
+                await owner.sendChatMessageAsync(longest);
+
+                expect(owner.rejections).toEqual([]);
+                expect(guest.lobbyChatFrom(owner)).toEqual([longest]);
+            });
+
+            it('is delivered in a game', async function () {
+                const { owner, guest } = await runningGameAsync(contextRef.harness);
+
+                await owner.sendGameChatAsync(longest);
+
+                expect(owner.rejections).toEqual([]);
+                expect(guest.gameChatFrom(owner)).toEqual([longest]);
+            });
         });
     });
 });

@@ -26,10 +26,6 @@ function stopped(mainTimeRemainingSeconds = mainTimeMs / 1000): IActionTimerView
  */
 describe('Action timer', function () {
     serverIntegration(function (contextRef) {
-        function chatOf(viewer: TestClient): string[] {
-            return viewer.gameChat.map((entry) => entry.text);
-        }
-
         describe('starting and stopping', function () {
             it('starts the turn time of the player the first prompt waits on, and leaves the other player\'s timer stopped', async function () {
                 const { harness } = contextRef;
@@ -206,13 +202,13 @@ describe('Action timer', function () {
 
                 await harness.clock.advanceToDeadlineAsync(mainTimeMs - warningSeconds * 1000, {
                     justBefore: () => {
-                        expect(chatOf(waiting)).not.toContain(warning);
+                        expect(waiting.gameChatLines).not.toContain(warning);
                     },
                     atDeadline: () => {
                         for (const viewer of [active, waiting]) {
                             expect(viewer.timerOf(active)).withContext(`as ${viewer.username} sees it`)
                                 .toEqual({ turnTimeRemainingSeconds: null, mainTimeRemainingSeconds: 30, timeRemainingStatus: PlayerTimeRemainingStatus.Warning, isRunning: true });
-                            expect(chatOf(viewer)).toContain(warning);
+                            expect(viewer.gameChatLines).toContain(warning);
                         }
                     },
                 });
@@ -227,12 +223,12 @@ describe('Action timer', function () {
                 await harness.clock.advanceToDeadlineAsync((warningSeconds - dangerSeconds) * 1000, {
                     justBefore: () => {
                         expect(waiting.timerOf(active).timeRemainingStatus).toBe(PlayerTimeRemainingStatus.Warning);
-                        expect(chatOf(waiting)).not.toContain(danger);
+                        expect(waiting.gameChatLines).not.toContain(danger);
                     },
                     atDeadline: () => {
                         expect(waiting.timerOf(active))
                             .toEqual({ turnTimeRemainingSeconds: null, mainTimeRemainingSeconds: 10, timeRemainingStatus: PlayerTimeRemainingStatus.Danger, isRunning: true });
-                        expect(chatOf(waiting)).toContain(danger);
+                        expect(waiting.gameChatLines).toContain(danger);
                     },
                 });
             });
@@ -267,7 +263,7 @@ describe('Action timer', function () {
                         for (const viewer of [active, waiting]) {
                             expect(viewer.gameState.winners).withContext(`as ${viewer.username} sees it`)
                                 .toEqual([waiting.username]);
-                            expect(chatOf(viewer)).toEqual(jasmine.arrayContaining([
+                            expect(viewer.gameChatLines).toEqual(jasmine.arrayContaining([
                                 `Game ended due to ${active.username} timing out.`,
                                 `${waiting.username} has won the game`,
                             ]));
@@ -296,7 +292,7 @@ describe('Action timer', function () {
                     },
                     atDeadline: () => {
                         expect(other.gameState.winners).toEqual([other.username]);
-                        expect(chatOf(other)).toContain(`Game ended due to ${chooser.username} timing out.`);
+                        expect(other.gameChatLines).toContain(`Game ended due to ${chooser.username} timing out.`);
                         expect(other.timerOf(other)).withContext('the other player, who spent none of their time')
                             .toEqual(stopped());
                     },
@@ -347,7 +343,7 @@ describe('Action timer', function () {
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs - drawMarginMs);
 
                     expect(other.gameState.winners).toEqual(jasmine.arrayWithExactContents([chooser.username, other.username]));
-                    expect(chatOf(other)).toEqual(jasmine.arrayContaining([
+                    expect(other.gameChatLines).toEqual(jasmine.arrayContaining([
                         `Game ended due to ${chooser.username} timing out.`,
                         'The game ends in a draw',
                     ]));
@@ -359,7 +355,7 @@ describe('Action timer', function () {
 
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs - drawMarginMs - 1);
 
-                    expect(chatOf(other)).toContain(`Game ended due to ${chooser.username} timing out.`);
+                    expect(other.gameChatLines).toContain(`Game ended due to ${chooser.username} timing out.`);
                     expect(other.gameState.winners).toEqual([other.username]);
                     expect(other.timerOf(other).isRunning).withContext('the opponent\'s timer stops')
                         .toBeFalse();
@@ -372,7 +368,7 @@ describe('Action timer', function () {
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
 
                     expect(other.gameState.winners).toEqual(jasmine.arrayWithExactContents([chooser.username, other.username]));
-                    expect(chatOf(other).filter((text) => text.includes('timing out')).length).withContext('one timeout ends the game')
+                    expect(other.gameChatLines.filter((text) => text.includes('timing out')).length).withContext('one timeout ends the game')
                         .toBe(1);
                     expect(other.timerOf(chooser)).toEqual(stopped(0));
                     expect(other.timerOf(other)).toEqual(stopped(0));

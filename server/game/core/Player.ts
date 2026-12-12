@@ -50,6 +50,7 @@ import { NoopActionTimer } from './actionTimer/NoopActionTimer';
 import type { IByoyomiTimer } from './actionTimer/IByoyomiTimer';
 import { PlayerTimeRemainingStatus } from './actionTimer/IActionTimer';
 import type { IGameStatisticsTrackable } from '../../gameStatistics/GameStatisticsTracker';
+import type { IAvailableSnapshotsState } from './snapshot/SnapshotInterfaces';
 import { QuickUndoAvailableState } from './snapshot/SnapshotInterfaces';
 import type { User } from '../../utils/user/User';
 import { DefeatCreditTokensCostAdjuster } from './cost/DefeatCreditTokensCostAdjuster';
@@ -1283,13 +1284,19 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         return this.baseZone.credits.map((credit) => credit.getSummary(activePlayer));
     }
 
-    private buildAvailableSnapshotsState(isActionPhaseActivePlayer = false) {
+    private buildAvailableSnapshotsState(isActionPhaseActivePlayer = false): IAvailableSnapshotsState | null {
         if (!this.game.isUndoEnabled) {
             return null;
         }
 
         if (this.game.isUndoBlockedByGameEnd) {
-            return { quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable };
+            return {
+                quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable,
+                phaseSnapshotsAvailable: {
+                    action: QuickUndoAvailableState.NoSnapshotAvailable,
+                    regroup: QuickUndoAvailableState.NoSnapshotAvailable,
+                },
+            };
         }
 
         let availableActionSnapshots = this.countAvailableActionSnapshots();
@@ -1306,6 +1313,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             actionPhaseSnapshots: this.game.countAvailablePhaseSnapshots(PhaseName.Action),
             regroupPhaseSnapshots: this.game.countAvailablePhaseSnapshots(PhaseName.Regroup),
             quickSnapshotAvailable: this.game.hasAvailableQuickSnapshot(this.id),
+            phaseSnapshotsAvailable: {
+                action: this.game.availablePhaseUndo(this.id, PhaseName.Action),
+                regroup: this.game.availablePhaseUndo(this.id, PhaseName.Regroup),
+            },
         };
     }
 

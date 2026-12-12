@@ -61,7 +61,7 @@ describe('Timed games', function () {
 
                     await harness.clock.advanceAsync(mainTimeMs);
                     expect(active.gameState.winners).toEqual([active.username]);
-                    expect(active.gameChat.map((entry) => entry.text).some((text) => text.includes('timing out'))).toBeFalse();
+                    expect(active.gameChatLines.some((text) => text.includes('timing out'))).toBeFalse();
                 });
 
                 it('stops both timers when the game ends, and starts neither while the players play on', async function () {
@@ -84,7 +84,7 @@ describe('Timed games', function () {
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
                     expect(active.receivedEvents('gamestate').length).withContext('nothing sent by a timer')
                         .toBe(statesWhilePlayingOn);
-                    expect(active.gameChat.map((entry) => entry.text).some((text) => text.includes('main time remaining'))).toBeFalse();
+                    expect(active.gameChatLines.some((text) => text.includes('main time remaining'))).toBeFalse();
                 });
 
                 it('keeps the game over and both timers stopped when an undo request is allowed after the requesting player has left', async function () {
@@ -109,7 +109,7 @@ describe('Timed games', function () {
                     expect(waiting.timerOf(active)).toEqual(notTimed);
                     expect(waiting.timerOf(waiting)).toEqual(notTimed);
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
-                    expect(waiting.gameChat.map((entry) => entry.text).some((text) => text.includes('main time remaining'))).toBeFalse();
+                    expect(waiting.gameChatLines.some((text) => text.includes('main time remaining'))).toBeFalse();
                 });
 
                 it('keeps the game over and both timers stopped when the player deciding on an undo request runs out of time, then allows it', async function () {
@@ -132,7 +132,7 @@ describe('Timed games', function () {
 
                     expect(waiting.gameState.winners).withContext('the game stays over')
                         .toEqual([active.username]);
-                    expect(waiting.gameChat.map((entry) => entry.text).some((text) => text.includes('can no longer be allowed'))).toBeTrue();
+                    expect(waiting.gameChatLines.some((text) => text.includes('can no longer be allowed'))).toBeTrue();
                     expect(waiting.timerOf(active).isRunning).toBeFalse();
                     expect(waiting.timerOf(waiting).isRunning).toBeFalse();
                     const statesAfterAllowing = waiting.receivedEvents('gamestate').length;

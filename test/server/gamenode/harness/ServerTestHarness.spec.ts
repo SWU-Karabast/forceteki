@@ -1,5 +1,7 @@
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
+import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { Lobby } from '../../../../server/gamenode/Lobby';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -235,6 +237,32 @@ describe('ServerTestHarness', function () {
                 expect(owner.gameState.winners).toEqual([owner.username]);
                 expect(guest.gameState.winners).toEqual([owner.username]);
             });
+
+            it('starts the game of a lobby that a spec has set up itself', async function () {
+                const { harness } = contextRef;
+                const lobby = await harness.createLobbyWithGuestAsync();
+                expect(lobby.owner.gameState).toBeUndefined();
+
+                await harness.startLobbyGameAsync(lobby);
+
+                expect(lobby.owner.gameState).toBeDefined();
+                expect(lobby.guest.gameState).toBeDefined();
+            });
+
+            it('matches two clients in a quick lobby without starting its game, which the countdown then starts', async function () {
+                const { harness } = contextRef;
+                const { first, second, lobbyId } = await harness.matchQuickLobbyAsync();
+
+                expect(first.lobbyId).toBe(lobbyId);
+                expect(second.lobbyId).toBe(lobbyId);
+                expect(first.gameState).toBeUndefined();
+                expect(second.gameState).toBeUndefined();
+
+                await harness.clock.advanceAsync(Lobby.QuickLobbyCountdownMs);
+
+                expect(first.gameState).toBeDefined();
+                expect(second.gameState).toBeDefined();
+            });
         });
     });
 
@@ -253,6 +281,18 @@ describe('ServerTestHarness', function () {
                 expect(active.hand.length).withContext('six drawn, two resourced')
                     .toBe(4);
                 expect(waiting.hand.length).toBe(4);
+            });
+
+            it('gives the initiative to the player asked for, even when the other won the flip', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync();
+                const { other } = initiativeChooserOf(owner, guest);
+
+                const { active, waiting } = await harness.playThroughSetupAsync(owner, guest, other);
+
+                expect(active).toBe(other);
+                expect(active.prompt.promptType).toBe(PromptType.ActionWindow);
+                expect(waiting.prompt.buttons).toEqual([]);
             });
 
             it('plays a quick-match game through setup as well', async function () {
@@ -296,10 +336,24 @@ describe('ServerTestHarness', function () {
                 expect(player1.hand.map((card) => card.name)).toEqual(['Battlefield Marine']);
                 expect(player2.hand.map((card) => card.name)).toEqual(['AT-ST']);
                 expect(player2.cardNamed('Wampa', player1).uuid).toBeDefined();
+                expect(player2.unitsInPlayOf(player1)).toEqual(['Wampa']);
+                expect(player1.unitsInPlayOf()).withContext('their own, by default')
+                    .toEqual(['Wampa']);
                 expect(player1.prompt.promptType).toBe(PromptType.ActionWindow);
                 expect(player2.prompt.buttons).toEqual([]);
                 expect(player2.timerOf(player1).isRunning).withContext('untimed, as a test game')
                     .toBeFalse();
+                expect(player1.availableUndo?.quickSnapshotAvailable).withContext('free undo by default, with nothing to undo yet')
+                    .toBe(QuickUndoAvailableState.NoSnapshotAvailable);
+            });
+
+            it('refuses a board whose setup gives the undo mode, which a spec gives as an option', async function () {
+                await expectAsync(contextRef.harness.startScriptedGameAsync({
+                    phase: 'action',
+                    enableConfirmationToUndo: true,
+                    player1: { hand: ['battlefield-marine'] },
+                    player2: { hand: ['atst'] },
+                })).toBeRejectedWithError(/options\.undoMode/);
             });
 
             it('times a scripted game when asked, from a fresh turn at the board\'s first action, pushing what the timer does', async function () {
@@ -351,7 +405,7 @@ describe('ServerTestHarness', function () {
                 await guest.concedeAsync();
 
                 expect(guest.gameChatFrom(owner)).toEqual(['good luck']);
-                expect(owner.gameChat.map((entry) => entry.text)).toContain(`${guest.username} concedes the game`);
+                expect(owner.gameChatLines).toContain(`${guest.username} concedes the game`);
             });
         });
     });

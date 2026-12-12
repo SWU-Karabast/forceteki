@@ -38,7 +38,11 @@
     "validate-cards": "ts-node scripts/validateCards.ts",
     "validate-specs": "ts-node scripts/validateSpecs.ts",
     "capture-states": "node scripts/captureStates.js",
-    "lki-audit": "node scripts/lki-audit/run.js"
+    "card-images": "ts-node --transpile-only server/scripts/cardImages/cli.ts",
+    "test-card-images-s3": "cross-env NODE_ENV=test node scripts/build-test.js --fast-build && cross-env NODE_ENV=test node --enable-source-maps node_modules/jasmine/bin/jasmine --config=./jasmine-card-images-s3.json --random=false",
+    "lki-audit": "node scripts/lki-audit/run.js",
+    "lki-codemod": "ts-node --transpile-only scripts/lki-codemod/run.ts",
+    "lki-codemod-test": "ts-node --transpile-only scripts/lki-codemod/test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.758.0",
@@ -59,6 +63,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-sts": "^3.1000.0",
     "@eslint/js": "^9.8.0",
     "@stylistic/eslint-plugin": "^2.9.0",
     "@types/eslint__js": "^8.42.3",
@@ -81,8 +86,10 @@
     "globals": "^15.9.0",
     "jasmine": "^5.1.0",
     "mkdirp": "^3.0.1",
+    "sharp": "0.35.6",
     "socket.io-client": "^4.8.4",
     "supertest": "^7.3.0",
+    "ts-morph": "23.0.0",
     "ts-node": "^10.9.2",
     "ts-to-zod": "^5.1.0",
     "typescript": "^5.5.4",

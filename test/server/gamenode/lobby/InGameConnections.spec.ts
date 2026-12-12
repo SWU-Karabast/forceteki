@@ -34,7 +34,7 @@ describe('In-game connections', function () {
 
                 expect(winnersBefore).toEqual([]);
                 expect(owner.gameState.winners).toEqual([owner.username]);
-                expect(owner.gameChat.map((entry) => entry.text)).toContain(`${guest.username} has left the game`);
+                expect(owner.gameChatLines).toContain(`${guest.username} has left the game`);
             });
 
             it('moves a player to a second tab, disconnecting the first, and sends the game there', async function () {

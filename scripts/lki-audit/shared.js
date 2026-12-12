@@ -40,6 +40,29 @@ function receiverOf(text, property, column) {
     return match ? match[1] : '?';
 }
 
+const VIEW_CALL = /^cardStates\.get(?:LastKnown|Current)Properties\((.+)\)$/;
+
+/**
+ * The card a read through a view was about, from the view's receiver: `context.source` for
+ * `cardStates.getLastKnownProperties(context.source).asUnit()`, or for a local the codemod declared as
+ * `const lastKnownSource = cardStates.getLastKnownProperties(context.source);` (`fileText` is the file's
+ * source). Any other receiver is returned as it is.
+ */
+function cardReceiverOf(receiver, fileText) {
+    const bare = receiver.replace(/(?:\??\.as\w+\(\))+$/, '');
+    const call = VIEW_CALL.exec(bare);
+    if (call) {
+        return call[1];
+    }
+    if ((/^[\w$]+$/).test(bare)) {
+        const declared = new RegExp(`\\bconst ${bare.replace(/\$/g, '\\$')} = (?:[^;?]+ \\? )?cardStates\\.get(?:LastKnown|Current)Properties\\(([^;]+?)\\)(?:\\.as\\w+\\(\\))*(?: : undefined)?;`).exec(fileText);
+        if (declared) {
+            return declared[1];
+        }
+    }
+    return receiver;
+}
+
 /**
  * Where a receiver comes from: a context's source or target, an event's card, a plain identifier (a
  * callback parameter or a local), or something else (a helper call, a watcher entry, a relation).
@@ -60,4 +83,4 @@ function receiverKind(receiver) {
     return 'other';
 }
 
-module.exports = { PRESENCE, IDENTITY, receiverOf, receiverKind };
+module.exports = { PRESENCE, IDENTITY, receiverOf, cardReceiverOf, receiverKind };

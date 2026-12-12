@@ -4,7 +4,7 @@ import type { IDecklistInternal } from '../../../server/utils/deck/DeckInterface
 import { DeckValidator } from '../../../server/utils/deck/DeckValidator';
 import type { UnitTestCardDataGetter } from '../../../server/utils/cardData/UnitTestCardDataGetter';
 import { formatRules, isReleased, nonRotatingSets, rotationBlocks } from '../../../server/utils/deck/SwuSetData';
-import { buildCardEntry, buildValidationTestDeck, getDeckFiller, getFirstBase, getFirstCardInSet, getFirstLeader, getLegalSetCodes, TEST_FUTURE_SET_CODE, TEST_PREVIEW_SET_CODE } from './DeckValidatorTestUtils';
+import { buildCardEntry, buildValidationTestDeck, getDeckFiller, getFirstBase, getFirstCardInSet, getFirstLeader, getLegalSetCodes, getReprintedCardEntries, TEST_FUTURE_SET_CODE, TEST_PREVIEW_SET_CODE } from './DeckValidatorTestUtils';
 
 // Representative sets for the format-legality probes, derived from the set data so they don't need manual
 // upkeep as sets release and rotate. Uppercased to match `card.setId.set`. Any probe may be undefined (e.g.
@@ -89,6 +89,21 @@ export function registerCommonDeckRuleTests(getContext: () => ICommonTestContext
         return buildValidationTestDeck(ctx.cardDataGetter, ctx.leader, ctx.base, [multiCard, ...filler.slice(1)], secondLeaderOverride(ctx));
     }
 
+    /** Builds a minimum-size deck with `deckCount` copies of one card in the main deck and `sideboardCount` more in the sideboard. */
+    function deckWithCopiesInSideboard(ctx: ICommonTestContext, deckCount: number, sideboardCount: number): IDecklistInternal {
+        const deck = deckWithCardCount(ctx, deckCount);
+        return { ...deck, sideboard: [{ ...deck.deck[0], count: sideboardCount }] };
+    }
+
+    /** Builds a deck of at least the minimum size with `firstCount` copies of one card under one printing and `secondCount` under another. */
+    function deckWithCopiesUnderTwoPrintings(ctx: ICommonTestContext, firstCount: number, secondCount: number): IDecklistInternal {
+        const [first, second] = getReprintedCardEntries(ctx.cardDataGetter, config.legalSets);
+        const filler = getDeckFiller(ctx.cardDataGetter, minDeckSize, config.legalSets)
+            .filter((entry) => entry.internalName !== first.internalName);
+        const copies = [{ ...first, count: firstCount }, { ...second, count: secondCount }];
+        return buildValidationTestDeck(ctx.cardDataGetter, ctx.leader, ctx.base, [...copies, ...filler], secondLeaderOverride(ctx));
+    }
+
     /** Builds a minimum-size main deck plus a sideboard of `sideboardSize` cards. */
     function deckWithSideboard(ctx: ICommonTestContext, sideboardSize: number): IDecklistInternal {
         const all = getDeckFiller(ctx.cardDataGetter, minDeckSize + sideboardSize, config.legalSets);
@@ -159,6 +174,36 @@ export function registerCommonDeckRuleTests(getContext: () => ICommonTestContext
                 const failures = ctx.validator.validateInternalDeck(deckWithCardCount(ctx, maxCardCopies + 1), props());
                 expect(failures[DeckValidationFailureReason.TooManyCopiesOfCard]).toBeDefined();
             });
+
+            it(`should count a card's copies in the sideboard toward the limit of ${maxCardCopies}`, function () {
+                const ctx = getContext();
+                const failures = ctx.validator.validateInternalDeck(deckWithCopiesInSideboard(ctx, maxCardCopies, 1), props());
+                expect(failures[DeckValidationFailureReason.TooManyCopiesOfCard]).toEqual([
+                    jasmine.objectContaining({ maxCopies: maxCardCopies, actualCopies: maxCardCopies + 1 }),
+                ]);
+            });
+
+            it(`should count a card's copies under each of its printings toward the limit of ${maxCardCopies}`, function () {
+                const ctx = getContext();
+                const failures = ctx.validator.validateInternalDeck(deckWithCopiesUnderTwoPrintings(ctx, maxCardCopies, 1), props());
+                expect(failures[DeckValidationFailureReason.TooManyCopiesOfCard]).toEqual([
+                    jasmine.objectContaining({ maxCopies: maxCardCopies, actualCopies: maxCardCopies + 1 }),
+                ]);
+            });
+
+            if (maxCardCopies > 1) {
+                it(`should allow ${maxCardCopies} copies of a card split between the deck and the sideboard`, function () {
+                    const ctx = getContext();
+                    const failures = ctx.validator.validateInternalDeck(deckWithCopiesInSideboard(ctx, maxCardCopies - 1, 1), props());
+                    expect(failures).toEqual({});
+                });
+
+                it(`should allow ${maxCardCopies} copies of a card split between two of its printings`, function () {
+                    const ctx = getContext();
+                    const failures = ctx.validator.validateInternalDeck(deckWithCopiesUnderTwoPrintings(ctx, maxCardCopies - 1, 1), props());
+                    expect(failures).toEqual({});
+                });
+            }
         } else {
             it('should allow more than 3 copies of a card (no copy limit)', function () {
                 const ctx = getContext();

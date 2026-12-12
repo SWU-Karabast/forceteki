@@ -60,5 +60,32 @@ describe('Sith Holocron', function () {
             expect(context.player2).toBeActivePlayer();
             expect(context.p2Base.damage).toBe(3); // 2+1
         });
+
+        it('Sith Holocron\'s ability should not apply the +2/+0 effect when the attacker deals the damage to itself and is defeated', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: [{ card: 'karis#we-dont-like-strangers', damage: 3, upgrades: ['sith-holocron'] }],
+                },
+                player2: {
+                    groundArena: ['specforce-soldier'],
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.karis);
+            context.player1.clickCard(context.p2Base);
+
+            expect(context.player1).toBeAbleToSelectExactly([context.karis]);
+            expect(context.player1).toHavePassAbilityButton();
+
+            // Karis is defeated by her own damage, so there is no attack left to give +2/+0 to
+            context.player1.clickCard(context.karis);
+
+            expect(context.karis).toBeInZone('discard');
+            expect(context.p2Base.damage).toBe(0);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });

@@ -88,6 +88,9 @@ interface IRollbackResultFailure extends IRollbackResultBase {
 }
 
 export interface ICanRollBackResult {
+
+    /** The snapshot the rollback would go back to, or `null` when there is none: nothing to undo */
+    snapshot: ISnapshotProperties | null;
     requiresConfirmation: boolean;
     isSameTimepoint?: boolean;
 }
@@ -152,10 +155,52 @@ export interface IGameState {
     movedCards: GameObjectId<Card>[];
 }
 
+/**
+ * What an undo would do if the player asked for it now, for each undo button the client shows (the quick undo, and each
+ * phase of "Advanced Undo"): a client enables a button only on `FreeUndoAvailable` or `RequestUndoAvailable`.
+ */
 export enum QuickUndoAvailableState {
     NoSnapshotAvailable = 'noSnapshotAvailable',
     UndoRequestsBlocked = 'undoRequestsBlocked',
     FreeUndoAvailable = 'freeUndoAvailable',
     RequestUndoAvailable = 'requestUndoAvailable',
     WaitingForConfirmation = 'waitingForConfirmation',
+}
+
+/** What became of an undo a player asked for (`Game.rollbackToSnapshot`). */
+export enum UndoOutcome {
+
+    /** Rolled back at once. */
+    RolledBack = 'rolledBack',
+
+    /** The opponent was asked to allow it. */
+    Requested = 'requested',
+
+    /** Not allowed, and nothing changed: undo off, the game over, a request already open, nothing to undo, or the player's requests blocked. */
+    Refused = 'refused',
+
+    /** Allowed, but the rollback failed: the game restored what it could and reported the error. */
+    Failed = 'failed',
+}
+
+/**
+ * What a player is shown of the undo they can make, in their game state as `availableSnapshots` (`null` when undo is off).
+ * Once a game has ended in a way that cannot be undone, only `quickSnapshotAvailable` and `phaseSnapshotsAvailable` are
+ * sent, each saying there is nothing to undo.
+ */
+export interface IAvailableSnapshotsState {
+    quickSnapshotAvailable: QuickUndoAvailableState;
+
+    /** What an undo to the start of the latest action or regroup phase ("Advanced Undo") would do now. */
+    phaseSnapshotsAvailable: IPhaseUndoAvailableStates;
+    startOfCurrentAction?: boolean;
+    actionSnapshots?: number;
+    actionPhaseSnapshots?: number;
+    regroupPhaseSnapshots?: number;
+}
+
+/** {@link IAvailableSnapshotsState.phaseSnapshotsAvailable}: one state per phase "Advanced Undo" offers. */
+export interface IPhaseUndoAvailableStates {
+    action: QuickUndoAvailableState;
+    regroup: QuickUndoAvailableState;
 }
