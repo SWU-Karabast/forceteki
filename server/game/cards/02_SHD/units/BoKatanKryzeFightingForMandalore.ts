@@ -20,10 +20,7 @@ export default class BoKatanKryzeFightingForMandalore extends NonLeaderUnitCard 
             // simultaneous condition check of base damage
             immediateEffect: AbilityHelper.immediateEffects.draw((context) => ({
                 amount: context.game.getPlayers()
-                    .filter((p) => {
-                        const baseLki = cardStates.getLastKnownProperties(p.base);
-                        return (baseLki.canBeDamaged() && baseLki.damage >= 15);
-                    })
+                    .filter((p) => cardStates.getLastKnownProperties(p.base).damage >= 15)
                     .length
             }))
         });

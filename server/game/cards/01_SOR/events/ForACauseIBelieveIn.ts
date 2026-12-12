@@ -19,7 +19,7 @@ export default class ForACauseIBelieveIn extends EventCard {
             immediateEffect: AbilityHelper.immediateEffects.simultaneous((context) => {
                 const topCardsOfDeck = context.player.getTopCardsOfDeck(4);
                 const heroicCount = this.getHeroicCountFromCards(topCardsOfDeck, cardStates);
-                const opponentBaseRemainingHp = cardStates.getLastKnownProperties(context.player.opponent.base).asDamageable().remainingHp;
+                const opponentBaseRemainingHp = cardStates.getLastKnownProperties(context.player.opponent.base).remainingHp;
 
                 // Do a simple chat reveal if this will deal lethal damage
                 const revealEffect = (heroicCount >= opponentBaseRemainingHp)

@@ -757,6 +757,18 @@ describe('Last known information properties', function () {
                 expect(() => baseNow.asCosted()).toThrowError(/to be a card with a cost/);
                 expect(() => baseNow.asExhaustable()).toThrowError(/to be a card that can be exhausted/);
 
+                // A card typed as a base (the harness types `p1Base` so, as `Player.base` is) gets a base's view
+                // from either getter, so it needs no narrowing.
+                expect(cardStates.getLastKnownProperties(context.p1Base).damage).toBe(5);
+                expect(cardStates.getCurrentProperties(context.p1Base).remainingHp).toBe(context.p1Base.getHp() - 5);
+                expect(cardStates.getLastKnownProperties(context.p1Base).isUpgraded()).toBeFalse();
+
+                // An untyped one, such as an event's card (card code gets its events untyped), gets the general
+                // view, as a `Card` does.
+                const event: any = { card: context.p1Base };
+                // @ts-expect-error - the general view's damage needs canBeDamaged() or asDamageable() first
+                expect(cardStates.getLastKnownProperties(event.card).damage).toBe(5);
+
                 // An event has a cost, but never takes damage.
                 expect(cardStates.getLastKnownProperties(rivalsFallCard).asCosted().cost).toBe(6);
                 expect(() => cardStates.getLastKnownProperties(rivalsFallCard).asDamageable()).toThrowError(/to be a card that can be damaged/);

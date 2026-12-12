@@ -1,7 +1,14 @@
 import type { Card } from '../card/Card';
+import type { IBaseCard } from '../card/BaseCard';
 import type { ICardReference } from './CardRef';
 import { CardRef } from './CardRef';
-import type { ICurrentCardProperties, ICurrentRefProperties, ILastKnownCardProperties } from './CardPropertiesInterfaces';
+import type {
+    ICurrentBaseProperties,
+    ICurrentCardProperties,
+    ICurrentRefProperties,
+    ILastKnownBaseProperties,
+    ILastKnownCardProperties
+} from './CardPropertiesInterfaces';
 import { CurrentFromCard } from './CurrentFromCard';
 import { CurrentOfFormerCopy } from './CurrentOfFormerCopy';
 import { LastKnownFromCard } from './LastKnownFromCard';
@@ -34,9 +41,21 @@ export interface ICardStateGetter {
      * attacking or defending, is asked of {@link getCurrentProperties} (D-37).
      *
      * A live {@link Card} is accepted transitionally, while events and contexts still carry card
-     * objects rather than references. Once they carry references this overload goes away and the
+     * objects rather than references. Once they carry references the card overloads go away and the
      * parameter narrows to {@link ICardReference}.
+     *
+     * The reference overload comes first, so that an untyped argument (an `any` event's card) gets the
+     * general view.
      */
+    getLastKnownProperties(ref: ICardReference): ILastKnownCardProperties;
+
+    /** As above, for a base, which is never anything else: its view has a base's members without narrowing. */
+    getLastKnownProperties(base: IBaseCard): ILastKnownBaseProperties;
+
+    // LKI migration, temporary: goes away with the other card overloads. Merged into the reference overload, as the
+    // lint rule suggests, it would sit either before the base overload, which a base would then never reach, or after
+    // it, where an untyped argument would reach the base overload first.
+    // eslint-disable-next-line @typescript-eslint/unified-signatures
     getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties;
 
     /**
@@ -52,6 +71,9 @@ export interface ICardStateGetter {
      * this, the view that asks first.
      */
     getCurrentProperties(ref: ICardReference): ICurrentRefProperties;
+
+    /** As below, for a base, which is never anything else: its view has a base's members without narrowing. */
+    getCurrentProperties(base: IBaseCard): ICurrentBaseProperties;
 
     /**
      * Returns the current view of the card: the card as it is right now, never last known information.
@@ -151,12 +173,17 @@ export function currentCardOf<TCard extends Card>(cardOrRef: TCard | ICardRefere
 export class LiveOnlyCardStateGetter implements ICardStateGetter {
     public constructor(private readonly getRegistry: () => LkiRegistry) {}
 
+    public getLastKnownProperties(ref: ICardReference): ILastKnownCardProperties;
+    public getLastKnownProperties(base: IBaseCard): ILastKnownBaseProperties;
+    // eslint-disable-next-line @typescript-eslint/unified-signatures -- LKI migration, temporary: see ICardStateGetter
+    public getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties;
     public getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties {
         const ref = this.currentIdentityOf(refOrCard);
         return new LastKnownFromCard(ref, ref.getCardForEngine());
     }
 
     public getCurrentProperties(ref: ICardReference): ICurrentRefProperties;
+    public getCurrentProperties(base: IBaseCard): ICurrentBaseProperties;
     public getCurrentProperties(card: Card): ICurrentCardProperties;
     public getCurrentProperties(refOrCard: ICardReference | Card): ICurrentCardProperties {
         // Always the full view, so `isSameCopy()` answers true, as reading the card would.
@@ -199,6 +226,10 @@ export class CardStateGetter implements ICardStateInternal {
      * The record if the identity left play during the current action, otherwise the card as it is now
      * (D-37).
      */
+    public getLastKnownProperties(ref: ICardReference): ILastKnownCardProperties;
+    public getLastKnownProperties(base: IBaseCard): ILastKnownBaseProperties;
+    // eslint-disable-next-line @typescript-eslint/unified-signatures -- LKI migration, temporary: see ICardStateGetter
+    public getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties;
     public getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties {
         const registry = this.getRegistry();
         const ref = toRef(registry, refOrCard);
@@ -218,6 +249,7 @@ export class CardStateGetter implements ICardStateInternal {
     }
 
     public getCurrentProperties(ref: ICardReference): ICurrentRefProperties;
+    public getCurrentProperties(base: IBaseCard): ICurrentBaseProperties;
     public getCurrentProperties(card: Card): ICurrentCardProperties;
     public getCurrentProperties(refOrCard: ICardReference | Card): ICurrentRefProperties {
         const ref = toRef(this.getRegistry(), refOrCard);

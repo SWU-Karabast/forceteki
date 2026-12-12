@@ -19,9 +19,8 @@ export default class YoureMyOnlyHope extends EventCard {
             title: 'Look at the top card of your deck',
             immediateEffect: AbilityHelper.immediateEffects.lookAtAndChooseOption(
                 (context) => {
-                    const baseLki = cardStates.getLastKnownProperties(context.player.base);
                     const topCardOfDeck = context.player.getTopCardOfDeck();
-                    const canPlayForFree = (baseLki.canBeDamaged() && baseLki.remainingHp <= 5);
+                    const canPlayForFree = cardStates.getLastKnownProperties(context.player.base).remainingHp <= 5;
                     const leaveOnTopButton = {
                         text: 'Leave on top',
                         arg: 'leave',

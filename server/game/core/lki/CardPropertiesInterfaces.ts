@@ -250,7 +250,8 @@ export interface IAttachmentQuestions {
  * `hp` and `remainingHp`, `canBeExhausted()` and `asExhaustable()` for `exhausted`, and `hasCost()` and
  * `asCosted()` for `cost` and `printedCost`. The first two ask about the view's moment, not only the
  * kind as `Card`'s do: a unit takes damage only in play, and has a ready state only in play or as a
- * resource.
+ * resource. A card typed as a base gets a base's view from the getter, which holds a base's members
+ * without either.
  *
  * ```ts
  * // the ability only makes sense for a unit that was in play, so assert

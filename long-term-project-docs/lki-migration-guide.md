@@ -124,7 +124,9 @@ The other kind checks (`isNonLeaderUnit()`, `isLeaderUnit()`, `isTokenUnit()`, `
 
 `cost` and `printedCost` exist only on a card with a cost, `damage`, `hp` and `remainingHp` only on a card
 that takes damage, and `exhausted` only on a card with a ready state. Today each of those reads is
-`undefined` on a card of a kind without the member: a base has no cost, an event takes no damage.
+`undefined` on a card of a kind without the member: a base has no cost, an event takes no damage. A card
+typed as a base (`context.player.base`, a player's `base`) is never anything else, so both getters give
+it a base's view, whose `damage`, `hp` and `remainingHp` need neither form below.
 
 Around a comparison such as `<=`, which is false with `undefined`, and where only the read's truth matters
 (a condition, what a selector answers), the read is guarded and the guard joined with `&&`, so a card of
@@ -141,14 +143,16 @@ lists each one, so that a reader can confirm it.
 
 ```ts
 // before
-.filter((p) => p.base.damage >= 15)
+onCardPlayed: (event, context) => event.card.cost <= 3 && event.player === context.player
 amount: context.event.card.cost,
+.filter((p) => p.base.damage >= 15)
 // after
-.filter((p) => {
-    const baseLki = cardStates.getLastKnownProperties(p.base);
-    return (baseLki.canBeDamaged() && baseLki.damage >= 15);
-})
+onCardPlayed: (event, context) => {
+    const cardLki = cardStates.getLastKnownProperties(event.card);
+    return (cardLki.hasCost() && cardLki.cost <= 3) && event.player === context.player;
+}
 amount: cardStates.getLastKnownProperties(context.event.card).asCosted().cost,
+.filter((p) => cardStates.getLastKnownProperties(p.base).damage >= 15)
 ```
 
 ### `isInPlay()` guarding in-play members becomes `wasInPlay()`

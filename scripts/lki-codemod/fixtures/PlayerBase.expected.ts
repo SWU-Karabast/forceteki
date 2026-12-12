@@ -1,5 +1,6 @@
-// A player's base is always there, so its local is made without a check. Its type says it is a base, which has no
-// assertion of its own on the views, so `damage` is reached with `canBeDamaged()`.
+// A player's base is always there, so its local is made at the top of the function without a check, though both its
+// reads sit behind a short circuit. Its type says it is a base, whose views have a base's members, so `damage` needs
+// no narrowing.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
@@ -12,11 +13,11 @@ export default class PlayerBase extends NonLeaderUnitCard {
 
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addOnAttackAbility({
-            title: 'If your base has 5 or more damage on it, heal 2 damage from it',
+            title: 'If you have the initiative and your base has 5 to 9 damage on it, heal 2 damage from it',
             immediateEffect: AbilityHelper.immediateEffects.conditional({
                 condition: (context) => {
                     const baseLki = cardStates.getLastKnownProperties(context.player.base);
-                    return (baseLki.canBeDamaged() && baseLki.damage >= 5);
+                    return context.player.hasInitiative() && baseLki.damage >= 5 && baseLki.damage < 10;
                 },
                 onTrue: AbilityHelper.immediateEffects.heal((context) => ({ amount: 2, target: context.player.base }))
             })

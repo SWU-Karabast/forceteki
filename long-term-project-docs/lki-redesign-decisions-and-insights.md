@@ -2790,7 +2790,12 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   ask about the kind only. So the codemod's guard (`(cardLki.canBeDamaged() && cardLki.damage
   >= 15)`) answers false for a unit out of play, where today's read throws. Until then the guard asked
   about the kind, the read after it still threw for a unit out of play, and the guard did not say which
-  cards it let through.
+  cards it let through. *Added later on 2026-12-11:* a card typed as a base (`context.player.base`, a
+  player's `base`) gets a base's view from either getter, through an overload for `IBaseCard`, so its
+  `damage`, `hp` and `remainingHp` need neither the guard nor the assertion: a base is never anything
+  else, and always takes damage. Four SOR and SHD reads lost theirs (For A Cause I Believe In, You're
+  My Only Hope, Guerilla Attack Pod, Bo-Katan Kryze Fighting for Mandalore). The reference overload
+  stays first, so an untyped argument still gets the general view.
 - **Map each read by its form (D-37, D-38).** A presence read — `card.isInPlay()`, `card.zoneName`,
   `card.zone`, `card.isAttached()`, `card.isResource()`, and the attack members — goes to the current
   view, `getCurrentProperties(card)`, under its own name. Through a reference that view needs
