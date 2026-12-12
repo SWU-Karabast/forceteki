@@ -100,7 +100,27 @@ const lobbyCommands: Record<LobbyCommand, CommandEntry> = {
             expect(owner.lobbyState.users).toContain(jasmine.objectContaining({ id: guest.id, ready: true }));
         },
     },
-    [LobbyCommand.StartGameAsync]: { coveredBy: 'ServerTestHarness (startLiveGameAsync fails unless the game starts)' },
+    [LobbyCommand.StartGameAsync]: {
+        // the owner's, once both players are ready, is every `startLiveGameAsync`'s, which fails unless the game starts
+        does: 'from the opponent of a player who asked for a quick rematch, starts the next game at once, as both players see it',
+        runAsync: async (harness) => {
+            const { owner, guest } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+            await guest.concedeAsync();
+            const endedGameId = owner.gameState.id;
+            await guest.requestRematchAsync(RematchMode.Reset);
+
+            await owner.startGameAsync();
+
+            for (const client of [owner, guest]) {
+                expect(client.gameState.id).withContext(client.id)
+                    .not.toBe(endedGameId);
+                expect(client.gameState.winners).withContext(client.id)
+                    .toEqual([]);
+                expect(client.lobbyState.rematchRequest).withContext(client.id)
+                    .toBeNull();
+            }
+        },
+    },
     [LobbyCommand.SubmitReport]: { coveredBy: 'LobbyReports' },
     [LobbyCommand.TypingState]: { coveredBy: 'ChatPermissions' },
     [LobbyCommand.UpdateDeck]: {

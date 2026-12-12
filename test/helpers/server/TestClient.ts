@@ -55,6 +55,12 @@ export interface IConnectOptions {
 
     /** Joins via a lobby link, matching `query.lobby` in the real client - omit to connect without one. */
     lobbyId?: string;
+
+    /**
+     * Presents this `lobby` field in the handshake query exactly as given, in place of the one the real client builds from
+     * `lobbyId`; null leaves the field out. For a malformed handshake.
+     */
+    lobby?: string | null;
     spectator?: boolean;
 
     /** Presents this token in the handshake instead of the client's own. For a bad-credential scenario. */
@@ -338,12 +344,13 @@ export class TestClient {
     public async attemptConnectAsync(options: IConnectOptions = {}): Promise<IConnectResult> {
         const token = options.token ?? this.authToken;
         const handshakeUser = options.user ?? (this.isAuthenticated ? undefined : this.userPayload());
+        const lobbyField = options.lobby !== undefined ? options.lobby : JSON.stringify({ lobbyId: options.lobbyId ?? null });
 
         const fakeSocket = new FakeIoSocket({
             auth: token ? { token } : {},
             query: {
                 ...(handshakeUser ? { user: typeof handshakeUser === 'string' ? handshakeUser : JSON.stringify(handshakeUser) } : {}),
-                lobby: JSON.stringify({ lobbyId: options.lobbyId ?? null }),
+                ...(lobbyField !== null ? { lobby: lobbyField } : {}),
                 spectator: options.spectator ? 'true' : 'false',
             },
         });

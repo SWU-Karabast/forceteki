@@ -50,6 +50,14 @@ export const spectatorCommands: ReadonlyMap<string, string> = new Map<LobbyComma
     [LobbyCommand.RetransmitGameMessages, 'retransmitGameMessagesToSpectator'],
 ]);
 
+/** The most characters a chat message may have, in a lobby (`sendChatMessage`) or in a game (`chat`). */
+export const maxChatMessageLength = 1000;
+
+/** Whether `message` is one a player may send to a chat: a string of at most {@link maxChatMessageLength} characters. */
+export function isChatMessage(message: unknown): message is string {
+    return typeof message === 'string' && message.length <= maxChatMessageLength;
+}
+
 /** The event a client is sent when the server refuses one of its commands. It carries an {@link ICommandRejection}. */
 export const commandRejectedEvent = 'commandRejected';
 
