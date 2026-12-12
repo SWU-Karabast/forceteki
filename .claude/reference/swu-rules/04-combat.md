@@ -94,14 +94,15 @@ Determine how much damage will be dealt by and to the attacker and the defending
 - a. If attacking a base: attacker deals damage equal to its current power to the base. If attacking a unit: both units simultaneously deal damage equal to their current power to each other.
 - b. If the attacker is no longer in play: no combat damage is dealt. Proceed directly to the next step.
 - c. If the defending unit is no longer in play: no combat damage is dealt unless the attacker has **Overwhelm**.
-- d. **Overwhelm**: If attacking a unit, the attacker deals enough damage to defeat the defending unit, and all excess damage to the defending player's base. If the defending unit wouldn't be defeated (e.g., by an ability or a Shield token), there is no excess damage and no base damage.
+
+(6.3.4 has no sub-rule d in the official PDF. swudb.com repeats the Overwhelm rule there; the rule is 6.3.5.D.)
 
 ### 6.3.5 End Attack
 Attacking and defending units deal combat damage. "When Attack Ends" abilities trigger. Abilities active during the attack expire.
 - a. If a unit has no remaining HP after combat damage, it is defeated immediately.
 - b. If the attacker is defeated by combat damage, its "When Attack Ends" abilities still trigger.
 - c. If an ability lets a unit deal combat damage before another unit, the second unit must survive the dealt damage before dealing back. If the second unit has **Grit**, it receives bonus power from damage just dealt to it. If multiple abilities let a unit deal combat damage before or after another unit, its controller decides which to use.
-- d. **Overwhelm** (as 6.3.4d): excess damage goes to the defending player's base; none if the defending unit wouldn't be defeated.
+- d. **Overwhelm**: If attacking a unit, the attacker deals enough damage to defeat the defending unit, and all excess damage to the defending player's base. If the defending unit wouldn't be defeated (e.g., by an ability or a Shield token), there is no excess damage and no base damage.
 - e. After all combat damage is dealt, resolve "When Defeated" abilities and other triggered abilities, including "When Attack Ends" abilities. Abilities that were active for the attack are no longer active while resolving these. See 7.6.
 
 ---

@@ -167,14 +167,14 @@ the held projects.
 |---|---|---|
 | "An opponent", "opponents" | 11.4.2 | "An opponent" is any one other player, so one has to be picked; for an ability that affects only one opponent, the player who played or controls the card chooses which. "Opponents" and "each opponent" mean all the other players. In Always Two, only the other team's players are opponents (R2, R35). |
 | Turn order | 11.2.1–11.2.3 | Players take turns clockwise from the first active player, and mulligans go clockwise from the active player. This project needs only the rotation. Each player has their own part of each arena; that is a layout question, so the shared arena zones stay. |
-| End of the action phase | 11.2.4 (1.15.5.C, 1.15.6.D) | The phase ends when every player has passed consecutively. As with two players, taking the initiative counts as a pass. |
+| End of the action phase | 11.2.4, 1.15.5.B | The phase ends when every player has passed consecutively. A player who takes the initiative is "considered to have passed" (1.15.5.B), so it counts as a pass. |
 | Sentinel | 11.4.4 | Sentinel protects only its controller's units and base, and only from attackers in the same arena. The engine already does this. In Always Two, a Sentinel protects its whole team; that belongs to the Always Two project. |
 | Attack target | 6.3.1 | A unit attacks "an enemy unit or an opponent's base", and the opponent who controls what is attacked is the defending player. A unit that attacks 2 units may attack units of different opponents; each defender's controller is then a defending player, and an effect on "the defending player" applies to each (R60). |
 | Defender changes control | 8.27.3, 11.4.5 | If the defending unit goes to a player other than the attacker, the attack continues, with the new controller as the defending player. Today the engine drops a defender whenever it changes control, which is right only with two players (8.27.3). |
 | Who defeated a unit | 1.18.1 | In this order: the controller of the unit whose damage defeated it; the controller of the ability that defeated it; nobody, if it happened in the regroup phase or when a lasting effect expired; the last player whose ability or effect changed its remaining HP; otherwise the active player. Bounty depends on this. |
 | Bounty | 7.5.13.F–G | The opponent who defeated or captured the unit collects. A player who defeats or captures their own unit chooses an opponent to collect. Who defeated the unit follows 1.18.1, where the controller of the unit whose damage defeated it (1.18.1.A) comes before the controller of the ability that did (1.18.1.B). |
 | Effects on several players | 7.1.4, 7.1.4.A, 11.4.3 | If an ability affects several players and they can be affected at the same time, they are. Otherwise the controller of the card chooses the order. Choices about hidden information are made independently and resolved at the same time; choices about open information are made in sequence and resolved at the same time. |
-| Elimination | 11.3 | An eliminated player's own cards are removed from play; cards others own in their play area go to their owners' discard piles. Neither counts as defeated or discarded, so nothing triggers. Their waiting triggers are ignored. Their base can't be healed and abilities can't affect them. Their lasting and delayed effects remain, and an initiative counter they held returns to the centre. Belongs to the game-flow project; MODEL needs "can't be affected". |
+| Elimination | 11.3 | An eliminated player's own cards are removed from play; cards others own in their play area go to their owners' discard piles. Neither counts as defeated or discarded, so nothing triggers. Their waiting triggers are ignored. Their base can't be healed and abilities can't affect them. Lasting and delayed effects they created earlier in that round remain (11.3.3), and an initiative counter they held returns to the centre. Belongs to the game-flow project; MODEL needs "can't be affected". |
 
 **Rulings and deductions this project relies on**, from #3222's `rulings.md` and `engine-test-notes.md`:
 
@@ -195,11 +195,11 @@ the held projects.
 | R29 | Several "enemy" cards may come from any mix of opponents, unless the card names one player. "Its controller" means each card's own controller. | Deduced | CHOICE |
 | R30 | "Choose any number of players, opponents or bases" allows any subset, including none and all. An exact count ("choose 2 players") works for any number of legal players. The engine can't do either yet. | Deduced | CHOICE |
 | R7 | "The player to their right" is the player before them in turn order. | Deduced | MODEL |
-| R9 | An ability that affects several players resolves simultaneously if it can; otherwise the controller chooses the order each player is affected in (for an event, the player who played it). Choices about hidden information are made in secret, then resolve together. Choices about open information are made one at a time, each player seeing the earlier ones, then resolve together; the controller chooses who chooses first, unless the card states an order. "In player order" is turn order from the player who played or controls the card, who goes first if they take part; otherwise the first opponent clockwise from them goes first. R9 doesn't set the order of triggers. | Official (CR 7.1.4, 7.1.4.A, 11.4.3); who makes open-information choices first: judge (RULES-7); "in player order": judge (RULES-1), Always Two deferred | CHOICE, TRIGGER |
+| R9 | An ability that affects several players resolves simultaneously if it can; otherwise the controller chooses the order each player is affected in (for an event, the player who played it). Choices about hidden information are made in secret, then resolve together. Choices about open information are made one at a time, each player seeing the earlier ones, then resolve together; the controller chooses who chooses first, unless the card states an order. "In player order" is turn order from the player who played or controls the card, who goes first if they take part; otherwise the first opponent clockwise from them goes first. R9 doesn't set the order of triggers. | Official (CR 7.1.4, 7.1.4.A, 11.4.3); who makes open-information choices first: judge (RULES-7); seeing earlier choices: deduced; "in player order": judge (RULES-1), Always Two deferred | CHOICE, TRIGGER |
 | R58 | With 3 or more players, the active player picks one player at a time to resolve all of their triggers (extending 7.6.10), and may wait to see each resolve before picking the next. Each player orders their own. | Supported by 7.6.10 ("one player at a time"); judge for 3 or more (RULES-2) | TRIGGER |
 | R59 | Delayed effects that resolve at the same time (7.7.4.E) follow the same rule as R58. | Judge (RULES-3) | TRIGGER |
 | R60 | A unit that attacks 2 units may attack units of different opponents. Each defender's controller is a defending player, and an effect on "the defending player" applies to each; each defender's excess Overwhelm damage goes to its controller's base. | Judge (RULES-4) | DERIVED, CARDS |
-| R61 | "Their opponent" in the control rules means any opponent: a player told to take control of a unit may take any eligible unit, whoever controls it now. The engine keeps only owner and current controller; who a card was taken from, if it ever matters, comes from the take-control event or last-known information. | Judge (RULES-5) | DERIVED |
+| R61 | "Their opponent" in the control rules means any other player: a player told to take control of a unit may take any eligible unit, whoever controls it now, and keeps it until it leaves play or another player takes control of it. An endpoint in the effect ("At the start of the regroup phase, its owner takes control of it") resolves as written, even after a later change of control. The engine keeps only owner and current controller; who a card was taken from, if it ever matters, comes from the take-control event or last-known information. | Judge (RULES-5); the endpoint after a later change of control: deduced | DERIVED, CARDS |
 | R62 | "Your opponent" on 11 older cards reads as "an opponent", with R40's choice. All 11 are Bounty reminder text, so the Bounty rule (R41) decides who collects. | Judge (RULES-6) | CARDS |
 | R20, R25 | "You" in a granted ability is the controller of the card that has it. When your card lets you use another unit's ability, "you" in that ability is you. | Judge (R20); deduced (R25) | TRIGGER |
 | R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR 7.5.13.F–G), except the teammate case: judge | DERIVED |
@@ -323,9 +323,10 @@ Status, 2026-12-11: the reference update (the item marked ✅ below) is #3270, n
 - It is one reading for all the Twin Suns projects. Answers that belong to held projects go in
   [Appendix C](#appendix-c-rules-for-the-held-projects) until those projects start.
 - ✅ Update `.claude/reference/swu-rules/` to v9.0, and add the official Doubles overview (#3270).
-- Ask for rulings on the open questions, and hand each answer to the workstream that needs it.
-- Some of #3222's answers this project relies on still need confirming:
-  - R9: v9.0's 11.4.3 and 7.1.4.A make it official, and RULES-1 ruled on "in player order" (Always Two deferred);
+- ✅ Ask for rulings on the open questions (RULES-1 to RULES-7), and hand each answer to the workstream that needs it.
+- ✅ Confirm the answers from #3222 that this project relies on:
+  - R9: v9.0's 11.4.3 and 7.1.4.A make it official, RULES-1 ruled on "in player order" (Always Two deferred), and
+    RULES-7 on who makes open-information choices first;
   - open questions 8, 9 and 10 are now ruled (R58, R60, R62).
 
   #3222 confirmed R40 and R41 on 2026-12-09. Both are official, apart from two judge rulings: choosing an opponent who
@@ -734,9 +735,12 @@ for a third player.
   - Under rule 11.4, a defending unit that changes control mid-attack stays in the attack. Today any change of control
     removes it (`takeControl` → `Attack.unitChangedController`).
 - **Control.** Effects that give a card to "an opponent": about 11 call sites in card code, plus
-  `AttachUpgradeSystem`'s final controller. The recipient is chosen through CHOICE's step. By R61 (RULES-5), any
-  opponent may take control of a card, whoever controls it now, so a card keeps only its owner and current controller.
+  `AttachUpgradeSystem`'s final controller. The recipient is chosen through CHOICE's step. By R61 (RULES-5), another
+  player (in Always Two, possibly a teammate) may take control of a card, whoever controls it now, so a card keeps
+  only its owner and current controller.
   Who it was taken from, if a card ever needs it, comes from the take-control event or last-known information.
+  Ten cards end their control effect with a delayed effect that hands the card back ("At the start of the regroup
+  phase, its owner takes control of it"); it resolves as written even if control has changed again since (R61).
 - **Checks on the "previous action".**
 - **Start from:**
   - [BountyAbility.ts](../../../server/game/abilities/keyword/BountyAbility.ts);
@@ -747,7 +751,13 @@ for a third player.
 - **Decisions:**
   - **DERIVED-1:** Can one attack target units of different opponents, and if so, what does "the defending player" mean
     when there are two? The rule is ruled (R60, RULES-4): yes, and each defender's controller is a defending player.
-    What's left for DERIVED is how `Attack` holds more than one defending player, and how card code reads it.
+    What's left for DERIVED is how `Attack` holds more than one defending player, and how card code reads it. Three
+    cases R60 doesn't settle, found by RULES' independent review, need answers when DERIVED reaches them:
+    - **Sentinel:** if one opponent has a Sentinel in the arena and another doesn't, may the two defenders be that
+      Sentinel and the other opponent's non-Sentinel unit (6.3.2.B, 11.4.4)?
+    - **Condemn:** when each defending player may disclose, does each disclosure apply the effect, or only one?
+    - **A defender changing control mid-attack (11.4.5):** if it goes to the other defender's controller, or to the
+      attacker, which players are defending players then?
   - **DERIVED-2:** How are these players expressed in VOCAB's terms?
 
 ### Phase 3: card sweep
@@ -1172,7 +1182,7 @@ rulings also answer some of the questions below, as marked.
 | Topic | Rule | Held project | What the rules say |
 |---|---|---|---|
 | Setup | 5.2.1.C, 5.2.1.E, 11.2.1 | Game flow | A first player is chosen at random, and decides who starts with the initiative, which can be any player. Mulligans go clockwise, starting with the active player (the player with the initiative). |
-| Elimination | 11.3.1–11.3.4 | Game flow | A player whose base has no HP left is eliminated and takes no more actions. All cards they own are removed from play, and cards other players own in their play area go to their owners' discard piles; neither counts as defeated or discarded, and nothing triggers. Their triggered abilities still waiting to resolve are ignored. Units captured by their units go back to their owners' control (11.3.1.A). They can't come back, their base can't be healed, and abilities can't affect them. Their lasting and delayed effects stay active, and the remaining players resolve them. If they held the initiative, it goes back to the centre, available, and another player can take it. |
+| Elimination | 11.3.1–11.3.4 | Game flow | A player whose base has no HP left is eliminated and takes no more actions. All cards they own are removed from play, and cards other players own in their play area go to their owners' discard piles; neither counts as defeated or discarded, and nothing triggers. Their triggered abilities still waiting to resolve are ignored. Units captured by their units go back to their owners' control (11.3.1.A). They can't come back, their base can't be healed, and abilities can't affect them. Lasting and delayed effects they created earlier in the round they were eliminated stay active, and the remaining players resolve them as completely as possible (11.3.3). If they held the initiative, it goes back to the centre, available, and another player can take it. |
 | Twin Suns end of game | 12.6.2, 12.7 | Game flow | Once a player is eliminated, the game ends at the end of the current phase; phase-ending effects still resolve. The player with the most HP on their base wins, and tied players share the win. A player who eliminates another heals 5 damage from their own base, after elimination resolves (12.6.2). Eliminating yourself earns nothing. |
 | Twin Suns setup | 12.4 | Twin Suns format | Both leaders start below the base. The Blast and Plan counters go in the centre once the initiative has been given. **Built for `fauxSuns`.** |
 | Twin Suns counters | 12.5 | Twin Suns format | "Take an available counter" replaces "take the initiative", once per round; a player who has taken one still resolves abilities triggered on their cards. Blast deals 1 damage to each opponent's base. Plan draws 1 card, then puts 1 card from hand on the bottom of the deck. A player may hold several counters. Blast and Plan return at the start of the regroup phase. **Built for `fauxSuns`.** Blast still damages only the opponent's base (TSTODO), and the counters are reset at the end of the action phase, which has the same effect. |
@@ -1182,7 +1192,11 @@ rulings also answer some of the questions below, as marked.
 
 - **Regroup order.** The regroup resource step starts "with the active player" (5.5.1.C). Does it then go clockwise? (Who starts
   the mulligans is settled: 11.2.1, the active player, then clockwise.)
-- **An eliminated player's remaining effects.** Who makes the choices in them?
+- **An eliminated player's remaining effects.** Who makes the choices in them? And 11.3.3 keeps only the effects they
+  created "earlier in the round they were eliminated": what happens to effects from an earlier round that would still
+  last, such as "for the rest of the game" or "while this unit is in play"?
+- **Conceding.** 5.6.4 says a player who concedes loses the game immediately. With more players, is a player who
+  concedes eliminated under 11.3, with the same effects (cards removed, no heal for anyone under 12.6.2)?
 - **Cards an eliminated player controls but doesn't own.** 11.3.1 now says they go to their owners' discard piles,
   without being defeated or discarded, so nothing triggers. R42 (judge) adds that effects lasting "until it leaves play"
   end. What happens to upgrades on the removed units is still open.
