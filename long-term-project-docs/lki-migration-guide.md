@@ -124,12 +124,14 @@ The other kind checks (`isNonLeaderUnit()`, `isLeaderUnit()`, `isTokenUnit()`, `
 
 `cost` and `printedCost` exist only on a card with a cost, `damage`, `hp` and `remainingHp` only on a card
 that takes damage, and `exhausted` only on a card with a ready state. Today each of those reads is
-`undefined` on a card without the member.
+`undefined` on a card of a kind without the member: a base has no cost, an event takes no damage.
 
 Around a comparison such as `<=`, which is false with `undefined`, and where only the read's truth matters
-(a condition, what a selector answers), the read is guarded and the guard joined with `&&`, so a card
-without the member still answers false: `hasCost()` before `cost`, `canBeDamaged()` before `damage`, `hp`
-and `remainingHp`, `canBeExhausted()` before `exhausted`.
+(a condition, what a selector answers), the read is guarded and the guard joined with `&&`, so a card of
+such a kind still answers false: `hasCost()` before `cost`, `canBeDamaged()` before `damage`, `hp` and
+`remainingHp`, `canBeExhausted()` before `exhausted`. The guard asks about the kind only. A unit has damage
+and HP only in play at the view's moment, and a ready state only in play or as a resource, so the read
+still fails for a unit elsewhere, as reading the card does.
 
 Where the value itself is used (an amount, an argument, a sum), it is asserted instead: `asCosted()`,
 `asDamageable()` or `asExhaustable()`, which fails on a card without the member. An `undefined` amount is

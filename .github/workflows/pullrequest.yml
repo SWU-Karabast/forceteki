@@ -66,7 +66,7 @@ jobs:
 
   # The LKI codemod's own tests (scripts/lki-codemod): its fixtures, transformed and type-checked against the real
   # engine, then transformed again to show a rerun changes nothing, since swept sets are swept again when it changes.
-  # Then the sets already swept (scripts/lki-codemod/sweptSets.ts), which the codemod must leave as they are.
+  # Then the sets already swept (scripts/lki-codemod/sweptSets.json), which the codemod must leave as they are.
   lki-codemod:
     if: github.event_name == 'merge_group' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest

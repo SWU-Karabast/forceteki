@@ -168,7 +168,7 @@ on its candidate:
 - `x !== context.source`, as a selector's whole `cardCondition` or its first condition, becomes the selector's
   `excludeSource: true` where its props take it, and the context parameter goes if nothing else uses it (one later
   among the conditions becomes `!cardCurrent.is(context.source)`, which `forceteki/prefer-exclude-source` moves to
-  `excludeSource` when the sweep reaches its set, since its fix can skip conditions written before it);
+  `excludeSource` when the sweep reaches its set);
 - `===` and `!==` become `is()`, and `includes`, `indexOf` compared with -1 or 0 and a `Set`'s `has` become
   `isOneOf()` (a list reached through an optional chain as `list ?? []`, where only the answer's truth is used);
 - `getPower()` and the other renamed accessors become the view's members (`power`, …);

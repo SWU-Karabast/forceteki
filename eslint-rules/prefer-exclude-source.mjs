@@ -8,16 +8,17 @@
  * `!cardCurrent.is(context.source)`, where it is the whole of `cardCondition` or one of the conditions joined by `&&`
  * that make it, `context` being the callback's second parameter. A block body counts when its last statement is its
  * only `return`. The fix moves the comparison to `excludeSource: true`, and drops the context parameter if nothing
- * else uses it. For the ability's own card the conditions written before the comparison are then no longer evaluated,
- * which can only remove a failure, never add one.
+ * else uses it. The resolver checks `excludeSource` first, so for the ability's own card what ran before the
+ * comparison no longer runs: the resolver's checks of a dependent cost or target, and the conditions written before
+ * it. That can only remove a failure, or a side effect of those checks such as a random draw, never add one.
  *
  * Which props take `excludeSource` is told without types, by where the object is written: as `targetResolver`, as an
  * entry of `targetResolvers`, as the props of `selectCard`, or as the props of a cost that selects a card (the first
  * argument of `costs.defeat`, `costs.discardCardFromOwnHand` and `costs.returnToHandFromPlay`, the second of
  * `costs.dealDamage`). A props factory, `(context) => ({ … })`, stands where its object would. The codemod's switch
- * makes the same change with the type checker, but only where the comparison is the whole condition or comes first,
- * where it changes no evaluation (`excludeSource` and `takesExcludeSource` in `scripts/lki-codemod/switch.ts`). Keep
- * the comparisons and props the two recognize in step.
+ * makes the same change with the type checker, but only where the comparison is the whole condition or comes first
+ * (`excludeSource` and `takesExcludeSource` in `scripts/lki-codemod/switch.ts`). Keep the comparisons and props the
+ * two recognize in step.
  *
  * LKI migration, temporary: on only in the sets the sweep has rewritten (`scripts/lki-codemod/sweptSets.json`); see
  * "Sweeping a set" in long-term-project-docs/lki-migration-guide.md.

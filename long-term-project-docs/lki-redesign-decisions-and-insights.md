@@ -2538,9 +2538,11 @@ This settles the direction above:
   swept sets, flags the comparison with the ability's own card in a `cardCondition` whose props take
   `excludeSource` (as `card !== context.source` before the switch, `!cardCurrent.is(context.source)`
   after it), wherever it stands among the conditions joined by `&&`, and its fix moves it to the flag. The
-  switch moves only one that is the whole condition or comes first, which changes no evaluation; the
-  rule's fix can skip, for the ability's own card, conditions written before it, which can only remove a
-  failure. It changed 23 selectors in SOR and SHD, and finds 80 in the other sets (counted 2026-12-11).
+  switch moves only one that is the whole condition or comes first. The resolver checks the flag first,
+  so either move stops, for the ability's own card, what ran before the comparison: the resolver's checks
+  of a dependent cost or target, and with the rule the conditions written before it. That can only remove
+  a failure, or a side effect of those checks such as a random draw. It changed 23 selectors in SOR and
+  SHD, and finds 80 in the other sets (counted 2026-12-11).
   Which props take the flag is told by where they are written, since typed linting is off: tried on every
   set, the fix compiled everywhere.
 - **Handed on as a reference.** The candidate handed to an engine query is `cardCurrent.ref`, and
