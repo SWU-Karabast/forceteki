@@ -617,6 +617,9 @@ describe('Last known information properties', function () {
                 // Typed explicitly, because the harness hands out the game untyped and the compiler is
                 // half of this test.
                 const cardStates: ICardStateGetter = context.game.cardStates;
+                // LKI migration, temporary: a live Card names its current copy, and the getter takes one, until
+                // events, contexts and selectors hand card code references and views (phase 4 and the switch). The
+                // checks that hand one in go with them; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
                 const wampaCard: Card = context.wampa;
 
                 const now = cardStates.getCurrentProperties(wampaCard);
@@ -900,6 +903,9 @@ describe('Last known information properties', function () {
                 // Typed explicitly, because the harness hands out the game untyped and the compiler is
                 // half of this test.
                 const cardStates: ICardStateGetter = context.game.cardStates;
+                // LKI migration, temporary: a live Card names its current copy, and the getter takes one, until
+                // events, contexts and selectors hand card code references and views (phase 4 and the switch). The
+                // checks that hand one in go with them; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
                 const wampaCard: Card = context.wampa;
                 const trainingCard: Card = context.academyTraining;
                 const landingPadCard: Card = context.landingPad;

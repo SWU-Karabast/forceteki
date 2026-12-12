@@ -36,6 +36,8 @@ export default class GarSaxonViceroyofMandalore extends LeaderUnitCard {
                     },
                     targetResolver: {
                         zoneFilter: ZoneName.Discard,
+                        // LKI migration, temporary: `context.event?.lastKnownInformation?.upgrades` reads the legacy last-known information, which the getter replaces.
+                        // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
                         cardCondition: (card, context) => context.event?.lastKnownInformation?.upgrades.includes(card),
                         immediateEffect: AbilityHelper.immediateEffects.returnToHand()
                     }

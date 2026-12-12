@@ -16,6 +16,8 @@ export default class GideonHaskRuthlessLoyalist extends NonLeaderUnitCard {
         registrar.addTriggeredAbility({
             title: 'Give an Experience token to a friendly unit',
             when: {
+                // LKI migration, temporary: `event.lastKnownInformation.type` and `event.lastKnownInformation.controller` read the legacy last-known information, which the getter replaces.
+                // Phase 4 reads them through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
                 onCardDefeated: (event, context) => EnumHelpers.isUnit(event.lastKnownInformation.type) && event.lastKnownInformation.controller !== context.player
             },
             targetResolver: {

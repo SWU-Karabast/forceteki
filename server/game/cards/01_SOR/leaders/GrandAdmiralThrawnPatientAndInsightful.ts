@@ -33,6 +33,8 @@ export default class GrandAdmiralThrawnPatientAndInsightful extends LeaderUnitCa
             ifYouDo: (ifYouDoContext) => ({
                 title: 'Exhaust a unit that costs the same as or less than the revealed card',
                 targetResolver: {
+                    // LKI migration, temporary: `ifYouDoContext.events[0].card[0].cost` stays on the live card: the codemod cannot tell that `ifYouDoContext.events[0].card[0]` is a card.
+                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card) => card.isUnit() && card.cost <= ifYouDoContext.events[0].card[0].cost,
                     immediateEffect: AbilityHelper.immediateEffects.exhaust()
                 }
@@ -61,6 +63,8 @@ export default class GrandAdmiralThrawnPatientAndInsightful extends LeaderUnitCa
             ifYouDo: (ifYouDoContext) => ({
                 title: 'Exhaust a unit that costs the same as or less than the revealed card',
                 targetResolver: {
+                    // LKI migration, temporary: `ifYouDoContext.events[0].card[0].cost` stays on the live card: the codemod cannot tell that `ifYouDoContext.events[0].card[0]` is a card.
+                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card) => card.isUnit() && card.cost <= ifYouDoContext.events[0].card[0].cost,
                     immediateEffect: AbilityHelper.immediateEffects.exhaust()
                 }

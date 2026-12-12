@@ -17,6 +17,8 @@ export default class KraganGorrWarbirdCaptain extends NonLeaderUnitCard {
                 onAttackDeclared: (event, context) => event.attack.getAllTargets().includes(context.player.base),
             },
             targetResolver: {
+                // LKI migration, temporary: `context.event.attackerLastKnownInformation.arena` reads the legacy last-known information, which the getter replaces.
+                // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
                 cardCondition: (card, context) =>
                     card.controller === context.player &&
                     card.zoneName === context.event.attackerLastKnownInformation.arena,

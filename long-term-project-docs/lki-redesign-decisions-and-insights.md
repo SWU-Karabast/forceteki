@@ -2855,7 +2855,12 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   leaves: optional chaining it cannot keep, a rewrite that does not compile, a method `cardStates`
   cannot reach. The note quotes the read and says why it stays. Members of `Card` read on other untyped
   receivers (`context.targets.friendlyUnit.damage`), which may or may not be cards, are listed in the
-  report for each sweep PR's review and left as they are.
+  report for each sweep PR's review and left as they are. *Revised 2026-12-12 (an audit of what the SOR
+  and SHD sweep left in an interim form):* the sweep writes a note by hand, in the codemod's form, above
+  each of those that is a card, and above what the codemod leaves without one: card-valued members used
+  as cards, members the views do not have (`canAttach()`, `getBountyKeywords()`), reads of the legacy
+  struct and in-play ids compared by hand. SOR and SHD got 67 such notes in 56 files, and Detention
+  Block Rescue one on a cast the getter does not need. The guide's "Sweeping a set" has it as step 3.
 - **Add the selector lint rule** with the codemod (D-38): in the nine kinds of selector callback and
   in card code's own zone filters, a read of the candidate must go through `getCurrentProperties`. It is
   switched on for each set as the sweep reaches it, because before the sweep every callback reads its

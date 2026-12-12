@@ -26,6 +26,8 @@ export default class StrikeTrue extends EventCard {
                     zoneFilter: WildcardZoneName.AnyArena,
                     cardTypeFilter: WildcardCardType.Unit,
                     immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
+                        // LKI migration, temporary: `context.targets.friendlyUnit.getPower()` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+                        // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                         amount: context.targets.friendlyUnit.getPower(),
                         source: context.targets.friendlyUnit
                     })),

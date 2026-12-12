@@ -23,6 +23,8 @@ export default class TakeCaptive extends EventCard {
                 captureUnit: {
                     dependsOn: 'friendlyUnit',
                     controller: RelativePlayer.Opponent,
+                    // LKI migration, temporary: `context.targets['friendlyUnit'].zoneName` stays on the live card: the codemod cannot tell that `context.targets['friendlyUnit']` is a card.
+                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card, context) => card.zoneName === context.targets['friendlyUnit'].zoneName,
                     immediateEffect: AbilityHelper.immediateEffects.capture((context) => ({ captor: context.targets['friendlyUnit'] }))
                 }

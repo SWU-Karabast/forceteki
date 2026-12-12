@@ -24,6 +24,8 @@ export default class RoseTicoDedicatedToTheCause extends NonLeaderUnitCard {
             ifYouDo: (ifYouDoContext) => ({
                 title: 'Give 2 Experience tokens to that unit',
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience({
+                    // LKI migration, temporary: `ifYouDoContext.events[0].lastKnownInformation.parentCard` reads the legacy last-known information, which the getter replaces.
+                    // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
                     target: ifYouDoContext.events[0].lastKnownInformation.parentCard,
                     amount: 2
                 })

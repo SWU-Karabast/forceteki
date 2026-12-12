@@ -21,6 +21,8 @@ export default class Bamboozle extends EventCard {
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.exhaust(),
                     AbilityHelper.immediateEffects.returnToHand((context) => ({
+                        // LKI migration, temporary: `context.target.upgrades` stays on the live card: it is handed to a system, which takes cards.
+                        // Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                         target: context.target.upgrades
                     }))
                 ])

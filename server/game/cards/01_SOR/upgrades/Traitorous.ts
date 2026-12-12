@@ -15,6 +15,8 @@ export default class Traitorous extends UpgradeCard {
         registrar.addTriggeredAbility({
             title: 'Take control of attached unit',
             when: {
+                // LKI migration, temporary: `event.parentCard.isNonLeaderUnit()` and `event.parentCard.cost` stay on the live card: the codemod cannot tell that `event.parentCard` is a card.
+                // Phase 4 moves them onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 onUpgradeAttached: (event, context) => event.upgradeCard === context.source &&
                   event.parentCard.isNonLeaderUnit() &&
                   event.parentCard.cost <= 3,
@@ -32,6 +34,8 @@ export default class Traitorous extends UpgradeCard {
             },
             immediateEffect: AbilityHelper.immediateEffects.takeControlOfUnit((context) => ({
                 target: context.event.parentCard,
+                // LKI migration, temporary: `context.event.parentCard.owner` stays on the live card: the codemod cannot tell that `context.event.parentCard` is a card.
+                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 newController: context.event.parentCard.owner,
                 excludeLeaderUnit: false
             }))

@@ -17,6 +17,8 @@ export default class AgentKallusSeekingTheRebels extends NonLeaderUnitCard {
             title: 'Draw a card',
             optional: true,
             when: {
+                // LKI migration, temporary: `event.lastKnownInformation.type` reads the legacy last-known information, which the getter replaces.
+                // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
                 onCardDefeated: (event, context) =>
                     EnumHelpers.isUnit(event.lastKnownInformation.type) &&
                     cardStates.getLastKnownProperties(event.card).unique &&

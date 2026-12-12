@@ -34,6 +34,8 @@ export default class Command extends EventCard {
                         zoneFilter: WildcardZoneName.AnyArena,
                         name: 'friendlyUnit',
                         immediateEffect: AbilityHelper.immediateEffects.selectCard({
+                            // LKI migration, temporary: `context.targets.friendlyUnit?.getPower()` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+                            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                             activePromptTitle: (context) => `Deal ${context.targets.friendlyUnit?.getPower()} damage to a non-unique enemy unit`,
                             controller: RelativePlayer.Opponent,
                             cardTypeFilter: WildcardCardType.Unit,
@@ -41,6 +43,8 @@ export default class Command extends EventCard {
                             cardCondition: (card) => !card.unique,
                             name: 'enemyUnit',
                             immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
+                                // LKI migration, temporary: `context.targets.friendlyUnit?.getPower()` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+                                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                                 amount: context.targets.friendlyUnit?.getPower(),
                                 target: context.targets.enemyUnit
                             }))

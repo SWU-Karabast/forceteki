@@ -147,7 +147,10 @@ another.
   (`card.parentCard?.title`).
 
 The report also lists, without changing them, the members of `Card` read on an `any` receiver outside the fixed set
-(`context.targets.friendlyUnit.damage`). Some of those are cards and some are not, which only a reader can tell.
+(`context.targets.friendlyUnit.damage`). Some of those are cards and some are not, which only a reader can tell. The
+sweep writes a note by hand above each that is a card, in the form of the codemod's, and does the same for what the
+codemod leaves without one: card-valued members used as cards, members the views do not have, reads of the legacy
+last-known information and in-play ids compared by hand (the migration guide's "Sweeping a set", step 3).
 And it lists the reads it asserted with `asCosted()`, `asDamageable()` or `asExhaustable()` where today's read is
 `undefined` on a card without the member (above), so that a reader can confirm the card always has it.
 

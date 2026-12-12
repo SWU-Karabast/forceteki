@@ -482,6 +482,10 @@ export interface IAttachCardContext<TSource extends IInPlayCard> {
 
     /**
      * The card being targeted for attachment
+     *
+     * LKI migration, temporary: the card itself, read directly as a selector's candidate is. The switch to views
+     * (D-38) makes it the current view of a unit in play or a base, keeping its name; see "Coming next" in
+     * long-term-project-docs/lki-migration-guide.md.
      */
     attachTarget: Card;
 }

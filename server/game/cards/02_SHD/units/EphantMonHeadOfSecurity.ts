@@ -32,6 +32,8 @@ export default class EphantMonHeadOfSecurity extends NonLeaderUnitCard {
                     dependsOn: 'enemyUnit',
                     controller: RelativePlayer.Self,
                     cardTypeFilter: WildcardCardType.Unit,
+                    // LKI migration, temporary: `context.targets.enemyUnit.zoneName` stays on the live card: the codemod cannot tell that `context.targets.enemyUnit` is a card.
+                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card, context) => card.zoneName === context.targets.enemyUnit.zoneName,
                     immediateEffect: AbilityHelper.immediateEffects.capture((context) => ({
                         target: context.targets.enemyUnit,

@@ -17,6 +17,8 @@ export default class FrozenInCarbonite extends UpgradeCard {
         registrar.addWhenPlayedAbility({
             title: 'Exhaust attached unit',
             immediateEffect: AbilityHelper.immediateEffects.exhaust((context) => ({
+                // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
+                // Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                 target: context.source.parentCard
             }))
         });

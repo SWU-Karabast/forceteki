@@ -203,7 +203,7 @@ onDamageDealt: (event, context) => event.type === DamageType.Combat &&
     cardStates.getLastKnownProperties(event.card).controller === context.player
 ```
 
-A hand fix then reads the card once (step 3 of [Sweeping a set](#sweeping-a-set)): the condition before the
+A hand fix then reads the card once (step 4 of [Sweeping a set](#sweeping-a-set)): the condition before the
 reads becomes an early return, and the local comes after it, so the getter still runs only where today's
 read ran.
 
@@ -333,9 +333,18 @@ view, and the check moves onto the view.
 `target: context.source.parentCard`, `card === context.source.parentCard`: systems take cards, and a
 reference never equals a card, so these stay on the live card (the plan's F7). So does every card-valued
 member read on the same card in the same function. A read of the card such a member gives goes through the
-getter like any other: `cardStates.getLastKnownProperties(context.source.parentCard).title`.
+getter like any other: `cardStates.getLastKnownProperties(context.source.parentCard).title`. The codemod
+writes no note here, so the sweep writes one by hand (step 3 under [Sweeping a set](#sweeping-a-set)):
 
-**Goes when** systems accept references (phase 2's design). A former copy is then not a legal target.
+```ts
+// LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
+// Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+target: context.source.parentCard
+```
+
+**Goes when** systems accept references (phase 2's design), for a member handed to a system; a former copy
+is then not a legal target. A member compared with a card goes when what it is compared with is a reference
+or a view as well (phase 4 and the switch).
 
 ### Files the codemod skips
 
@@ -373,8 +382,54 @@ reads are of the candidate, which is read directly.) The reasons:
 The codemod's report (`npm run lki-codemod -- --check`, then `build/lki-codemod/report.md`, "Reads left as
 they are") lists each one with its reason.
 
+Two more kinds of read stay on the live card, and the sweep writes their notes by hand, in the same form
+(step 3 under [Sweeping a set](#sweeping-a-set)):
+
+- **A receiver the codemod cannot type**: a card it does not know is one, such as
+  `context.targets.friendlyUnit`, `ifYouDoContext.events[0].card`, `event.parentCard`, an attack's target,
+  or the card an ongoing effect hands its callback. The report lists these reads ("Card members read on
+  other untyped receivers") among others that are not of cards (`event.type`), which get no note.
+
+  ```ts
+  // LKI migration, temporary: `context.targets.friendlyUnit.damage` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+  // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+  amount: context.targets.friendlyUnit.damage + 1,
+  ```
+
+- **A member the views do not have**: `canAttach()`, `getBountyKeywords()`. Phase 4 gives each a member or
+  a getter call, as for the ability queries under [Coming next](#coming-next).
+
 **Goes when** phase 4 migrates the card by hand: a test for the missing card before the read, a type the
-view can follow, or a getter reached another way.
+view can follow, a getter reached another way, or a member or getter call for what the views leave out.
+
+### The legacy last-known information
+
+`event.lastKnownInformation`, and an attack event's `attackerLastKnownInformation`, are the struct the getter
+replaces. The codemod leaves their reads as they are, and the sweep writes a note above each by hand:
+
+```ts
+// LKI migration, temporary: `event.lastKnownInformation.type` reads the legacy last-known information, which the getter replaces.
+// Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+onCardDefeated: (event, context) => EnumHelpers.isUnit(event.lastKnownInformation.type) && …
+```
+
+**Goes when** phase 4 migrates the card (its step 2): the read goes to
+`cardStates.getLastKnownProperties(…)`, of the event's `cardRef` where the event has one, and
+`lastKnownInformation.arena` becomes `arena`.
+
+### In-play ids compared by hand
+
+`cardPlay.card !== context.source || cardPlay.inPlayId !== context.source.inPlayId` tells two copies of a
+card apart by hand, through `inPlayId` or `mostRecentInPlayId`, which the views do not have. The sweep writes
+a note above each by hand:
+
+```ts
+// LKI migration, temporary: `context.source.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
+// Phase 4 compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+```
+
+**Goes when** phase 4 migrates the card: a state watcher's entries hold references, and the pair of
+comparisons becomes one comparison of references (register §E).
 
 ## Sweeping a set
 
@@ -389,10 +444,17 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    attack's `attackerCondition` to `excludeSelf: true` (step 1's `eslint --fix` reached only the files the
    codemod changed, and ran before the sets were on the list). Look over the report's list of members of
    `Card` read on other untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell
-   which of those are cards, so it changes none of them. Look over its list of reads asserted where
-   today's read is `undefined` (see [Members a card may not have](#members-a-card-may-not-have)), and
-   confirm that each card always has the member.
-3. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
+   which of those are cards, so it changes none of them, and step 3 notes those that are. Look over its
+   list of reads asserted where today's read is `undefined` (see
+   [Members a card may not have](#members-a-card-may-not-have)), and confirm that each card always has the
+   member.
+3. Write the notes the codemod does not, in its form: above each read of a card on a receiver it cannot
+   type, each member the views do not have (both under
+   [Other reads left on the live card](#other-reads-left-on-the-live-card)), each card-valued member used
+   as a card, each read of [the legacy last-known information](#the-legacy-last-known-information) and
+   each [in-play id compared by hand](#in-play-ids-compared-by-hand). Put each above the property or
+   statement the read is in, after any comment already there, as the codemod puts its own.
+4. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
    for a parameter or a chain of properties from one, and for a card that may be missing only where every
    run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand
    fix makes the others: a loop's variable gets its local at the top of the loop body, and where the reads
@@ -400,7 +462,7 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    where the card was read before (Tarfful, and Tobias Beckett and Pre Vizsla with a candidate's check as
    the guard). Where every read of a local starts with the same assertion (`asUnit()`) and one of them runs
    every time the function does, the assertion moves into the local's declaration (Strafing Gunship).
-4. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
+5. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
    `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, `npm run lki-codemod-swept`, and
    `npm run lki-audit`, whose section J lists any read where a view answered differently from the card.
 
@@ -430,6 +492,9 @@ swept set's file, whether the change is to the codemod, to the engine or to the 
   `forceteki/lki-candidate-name` and `forceteki/no-lki-view-identity`, registered and off until then, go
   on with it.
 - **Systems accept references**, and card-valued members used as cards go through the view.
+- **The state watchers key by identity** (phase 4). Their queries take a card or a reference to its current
+  copy (`currentCardOf`), and fail for an earlier copy, because they key by card and in-play id. Keyed by
+  identity, they answer about an earlier copy too.
 - **Ability queries** (`getConstantAbilities()` and the like) get a member or a getter call. The current
   view answers the three questions the selectors ask (`hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()`,
   `hasAnyAbility()`); the last-known view leaves abilities out.

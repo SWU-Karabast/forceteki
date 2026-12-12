@@ -33,6 +33,9 @@ export default class EvidenceOfTheCrime extends EventCard {
                     dependsOn: 'upgrade',
                     activePromptTitle: 'Choose a unit to attach the upgrade to',
                     controller: WildcardRelativePlayer.Any,
+                    // LKI migration, temporary: `context.targets.upgrade.isUpgrade()` stays on the live card: the codemod cannot tell that `context.targets.upgrade` is a card.
+                    // `context.targets.upgrade.canAttach()` stays on the live card: the views do not have it.
+                    // Phase 4 migrates them by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card, context) => context.targets.upgrade.isUpgrade() && context.targets.upgrade.canAttach(card, context, context.player),
                     immediateEffect: AbilityHelper.immediateEffects.attachUpgrade((context) => ({
                         newController: RelativePlayer.Self,

@@ -32,6 +32,8 @@ export default class FifthBrotherFearHunter extends NonLeaderUnitCard {
 
         registrar.addConstantAbility({
             title: `This unit gains ${TextHelper.Raid(1)} for each damage on him`,
+            // LKI migration, temporary: `target.damage` stays on the live card: the codemod cannot tell that `target` is a card.
+            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(
                 (target) => ({ keyword: KeywordName.Raid, amount: target.damage })
             )

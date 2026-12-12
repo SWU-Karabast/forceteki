@@ -25,6 +25,8 @@ export default class LookTheOtherWay extends EventCard {
                     dependsOn: 'targetUnit',
                     unlessEffect: {
                         effect: (context) => AbilityHelper.immediateEffects.payResources({
+                            // LKI migration, temporary: `context.targets.targetUnit.controller` stays on the live card: the codemod cannot tell that `context.targets.targetUnit` is a card.
+                            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                             target: context.targets.targetUnit.controller,
                             amount: 2
                         }),
@@ -36,6 +38,8 @@ export default class LookTheOtherWay extends EventCard {
                         }),
                         promptButtonText: NamedAction.Exhaust
                     },
+                    // LKI migration, temporary: `context.targets.targetUnit.controller` and `context.targets.targetUnit.title` stay on the live card: the codemod cannot tell that `context.targets.targetUnit` is a card.
+                    // Phase 4 moves them onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     choosingPlayer: (context) => EnumHelpers.asRelativePlayer(context.player, context.targets.targetUnit.controller),
                     activePromptTitle: (context) => `[Exhaust] ${context.targets.targetUnit.title} or [Pay] ${TextHelper.resource(2)}`,
                     highlightCards: (context) => context.targets.targetUnit,

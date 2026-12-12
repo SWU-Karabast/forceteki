@@ -20,8 +20,10 @@ export interface ICardView {
  * Something that names one copy of a card, for the members that compare copies (`is`, `isAttachedTo`,
  * …): a reference, a view, which names the copy it describes, or a card, which names its current copy.
  *
- * A live {@link Card} is accepted transitionally, while contexts and events still carry card objects
- * rather than references, as the card state getter accepts one.
+ * LKI migration, temporary: a live {@link Card} is accepted while contexts and events still carry card
+ * objects rather than references, as the card state getter accepts one. It goes with the getter's card
+ * overloads, once events and contexts carry references (phase 4, D-28) and selectors hand their candidates
+ * over as views (the switch, D-38); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
  */
 export type CardCopy = ICardReference | ICardView | Card;
 

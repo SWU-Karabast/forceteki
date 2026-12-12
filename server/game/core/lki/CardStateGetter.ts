@@ -144,8 +144,10 @@ export function viewOf(card: Card): ICurrentCardProperties {
  * The card an engine query is asked about, for the queries that take a card or a reference to one: the
  * state watchers' and `canAttach`. They answer about the card as it is now, and the watchers key what they
  * track by card and in-play id, which name no earlier copy, so a reference must name the card's current
- * copy and one to an earlier copy fails. LKI phase 4 keys the watchers by identity, which lets them answer
- * about an earlier copy too.
+ * copy and one to an earlier copy fails.
+ *
+ * LKI migration, temporary: phase 4 keys the watchers by identity, which lets them answer about an earlier
+ * copy too; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
  *
  * The caller names the kind of card it expects, which a reference does not carry.
  */
@@ -171,7 +173,8 @@ export function currentCardOf<TCard extends Card>(cardOrRef: TCard | ICardRefere
  * failing. That is what allows every card's reads to be rewritten to go through the getter ahead of
  * the card being migrated (LKI migration, phase 3).
  *
- * Transitional: removed together with `Card.usesLkiRegistry` once every card has opted in.
+ * LKI migration, temporary: removed together with `Card.usesLkiRegistry` once every card has opted in
+ * (phase 4); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
  */
 export class LiveOnlyCardStateGetter implements ICardStateGetter {
     public constructor(private readonly getRegistry: () => LkiRegistry) {}

@@ -49,6 +49,8 @@ describe('Engine queries that take a reference', function () {
                 // in-play id, so it has no answer about the defeated copy any more, and a reference to it fails.
                 context.player2.moveCard(context.wampa, 'groundArena');
                 expect(defeats.wasDefeatedThisPhase(cardStates.getIdentity(context.wampa))).toBeFalse();
+                // LKI migration, temporary: phase 4 keys the watchers by identity, and this then expects an answer
+                // about the defeated copy; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
                 expect(() => defeats.wasDefeatedThisPhase(defeated)).toThrowError(/earlier copy/);
             });
 
@@ -87,6 +89,8 @@ describe('Engine queries that take a reference', function () {
                 context.player1.moveCard(context.wampa, 'discard');
                 context.player1.moveCard(context.wampa, 'groundArena');
                 expect(attacks.cardDidAttack(cardStates.getIdentity(context.wampa))).toBeFalse();
+                // LKI migration, temporary: phase 4 keys the watchers by identity, and these then expect an answer
+                // about the copy that left play; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
                 expect(() => attacks.cardDidAttack(wampa)).toThrowError(/earlier copy/);
                 expect(() => damage.unitHasDealtDamage(wampa)).toThrowError(/earlier copy/);
             });

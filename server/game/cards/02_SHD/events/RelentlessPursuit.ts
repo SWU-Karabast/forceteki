@@ -21,6 +21,8 @@ export default class RelentlessPursuit extends EventCard {
                     cardTypeFilter: WildcardCardType.Unit,
                     zoneFilter: WildcardZoneName.AnyArena,
                     immediateEffect: AbilityHelper.immediateEffects.conditional({
+                        // LKI migration, temporary: `context.targets.friendlyUnit.hasSomeTrait()` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+                        // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                         condition: (context) => context.targets.friendlyUnit.hasSomeTrait(Trait.BountyHunter),
                         onTrue: AbilityHelper.immediateEffects.giveShield(),
                         onFalse: AbilityHelper.immediateEffects.noAction({ hasLegalTarget: true }),
@@ -30,6 +32,8 @@ export default class RelentlessPursuit extends EventCard {
                     dependsOn: 'friendlyUnit',
                     controller: RelativePlayer.Opponent,
                     zoneFilter: WildcardZoneName.AnyArena,
+                    // LKI migration, temporary: `context.targets.friendlyUnit.cost` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card, context) => card.isNonLeaderUnit() && card.cost <= context.targets.friendlyUnit.cost,
                     immediateEffect: AbilityHelper.immediateEffects.capture((context) => ({
                         captor: context.targets.friendlyUnit

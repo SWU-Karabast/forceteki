@@ -23,6 +23,8 @@ export default class LothalInsurgent extends NonLeaderUnitCard {
             title: 'The opponent draws a discard and discards a random card',
             immediateEffect: AbilityHelper.immediateEffects.conditional({
                 // this card going into play a previous time this phase then being re-played with e.g. Waylay counts as a separately played card
+                // LKI migration, temporary: `context.source.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
+                // Phase 4 compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
                 condition: (context) => this.cardsPlayedThisWatcher.someCardPlayed(
                     (cardPlay) =>
                         cardPlay.playedBy === context.player &&

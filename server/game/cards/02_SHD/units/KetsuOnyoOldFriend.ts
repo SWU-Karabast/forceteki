@@ -16,6 +16,8 @@ export default class KetsuOnyoOldFriend extends NonLeaderUnitCard {
             title: 'Defeat an upgrade that costs 2 or less.',
             optional: true,
             when: {
+                // LKI migration, temporary: `target.isBase()` stays on the live card: the codemod cannot tell that `target`, a target of the attack, is a card.
+                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 onDamageDealt: (event, context) =>
                     // TODO: refactor damage enum types to account for the fact that overwhelm is combat damage
                     event.damageSource?.attack?.attacker === context.source &&
