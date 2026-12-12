@@ -162,7 +162,7 @@ interface ICardTargetResolverBase<TContext extends AbilityContext, TType extends
      * Leaves out the ability's own card, `context.source`, as "another unit" asks; for an ability a card gains,
      * the card that gained it. Checked before {@link cardCondition}.
      */
-    excludeSource?: boolean;
+    excludeSelf?: boolean;
     cardCondition?: (card: Candidate<TType, TZone>, context?: TContext) => boolean;
 
     /** If zoneFilter includes ZoneName.Capture, use this to filter down to only the capture zones of specific units. Otherwise, all captured units in the arena will be targeted. */

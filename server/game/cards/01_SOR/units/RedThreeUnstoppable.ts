@@ -15,7 +15,7 @@ export default class RedThreeUnstoppable extends NonLeaderUnitCard {
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
         registrar.addConstantAbility({
             title: `Each other friendly ${TextHelper.Heroism} unit gains ${TextHelper.Raid(1)}`,
-            excludeSource: true,
+            excludeSelf: true,
             matchTarget: (card) => card.isUnit() && card.hasSomeAspect(Aspect.Heroism),
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword({ keyword: KeywordName.Raid, amount: 1 })
         });

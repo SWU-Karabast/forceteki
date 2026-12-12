@@ -296,7 +296,7 @@ export interface IConstantAbilityProps<
      * Leaves out the ability's own card, `context.source`, as "other friendly units" asks; for an ability a card
      * gains, the card that gained it. Checked before {@link matchTarget}.
      */
-    excludeSource?: boolean;
+    excludeSelf?: boolean;
 
     /** A handler to determine if a specific card is impacted by the ability effect */
     matchTarget?: (card: Candidate<TType, TZone>, context?: AbilityContext<TSource>) => boolean;

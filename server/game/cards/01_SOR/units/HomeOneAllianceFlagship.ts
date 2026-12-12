@@ -29,7 +29,7 @@ export default class HomeOneAllianceFlagship extends NonLeaderUnitCard {
 
         registrar.addConstantAbility({
             title: `Each other friendly unit gains ${TextHelper.Restore(1)}.`,
-            excludeSource: true,
+            excludeSelf: true,
             matchTarget: (card, context) => card.isUnit() && card.controller === context.player,
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword({ keyword: KeywordName.Restore, amount: 1 })
         });

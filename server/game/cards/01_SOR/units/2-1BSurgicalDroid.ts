@@ -16,7 +16,7 @@ export default class _21BSurgicalDroid extends NonLeaderUnitCard {
             title: 'Heal 2 damage from another unit',
             optional: true,
             targetResolver: {
-                excludeSource: true,
+                excludeSelf: true,
                 cardTypeFilter: WildcardCardType.Unit,
                 immediateEffect: AbilityHelper.immediateEffects.heal({ amount: 2 })
             }

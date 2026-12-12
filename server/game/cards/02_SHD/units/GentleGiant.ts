@@ -17,7 +17,7 @@ export default class GentleGiant extends NonLeaderUnitCard {
             title: 'Heal damage from another unit equal to the damage on this unit',
             optional: true,
             targetResolver: {
-                excludeSource: true,
+                excludeSelf: true,
                 cardTypeFilter: WildcardCardType.Unit,
                 immediateEffect: AbilityHelper.immediateEffects.heal((context) => ({ amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().damage }))
             }

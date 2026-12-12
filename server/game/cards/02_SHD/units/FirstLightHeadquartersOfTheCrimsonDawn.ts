@@ -30,7 +30,7 @@ export default class FirstLightHeadquartersOfTheCrimsonDawn extends NonLeaderUni
             title: `Each other friendly non-leader unit gains ${TextHelper.Grit}`,
             targetController: RelativePlayer.Self,
             targetCardTypeFilter: WildcardCardType.NonLeaderUnit,
-            excludeSource: true,
+            excludeSelf: true,
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Grit)
         });
     }

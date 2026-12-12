@@ -68,7 +68,7 @@ export class CardTargetResolver extends TargetResolver<ICardTargetsResolver<Abil
 
     private checkCardCondition(card: Card, context: AbilityContext, properties: ICardTargetResolver<AbilityContext>) {
         try {
-            if (properties.excludeSource && card === context.source) {
+            if (properties.excludeSelf && card === context.source) {
                 return false;
             }
 
@@ -362,7 +362,7 @@ export class CardTargetResolver extends TargetResolver<ICardTargetsResolver<Abil
     private isChoosingFromHidden(legalTargets: Card[], context: AbilityContext): boolean {
         const choosingPlayer = typeof this.properties.choosingPlayer === 'function' ? this.properties.choosingPlayer(context) : this.properties.choosingPlayer;
         const zones = new Set<ZoneName>(legalTargets.map((card) => card.zoneName));
-        return (!!this.properties.cardTypeFilter || !!this.properties.cardCondition || !!this.properties.excludeSource) &&
+        return (!!this.properties.cardTypeFilter || !!this.properties.cardCondition || !!this.properties.excludeSelf) &&
           (
               (zones.size === 0 && !!this.properties.zoneFilter && CardTargetResolver.allZonesAreHidden(this.properties.zoneFilter, choosingPlayer)) ||
               CardTargetResolver.allZonesAreHidden([...zones], choosingPlayer)

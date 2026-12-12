@@ -29,7 +29,7 @@ export class SupportAbility extends TriggeredAbilityBase {
                     // after the attack is initiated.
                     const keywords = context.source.keywords.filter((instance) => instance.name !== KeywordName.Support);
                     return {
-                        excludeSource: true,
+                        excludeSelf: true,
                         attackerLastingEffects: {
                             effect: [
                                 context.game.abilityHelper.ongoingEffects

@@ -151,9 +151,9 @@ And it lists the reads it asserted with `asCosted()`, `asDamageable()` or `asExh
 ## Swept sets stay swept
 
 `sweptSets.json` lists the sets the sweep has rewritten; the PR that sweeps a set adds it there. `eslint.config.mjs`
-reads the same list, and turns on `forceteki/prefer-exclude-source` in those sets: a selector's `cardCondition`, a
+reads the same list, and turns on `forceteki/prefer-exclude-self` in those sets: a selector's `cardCondition`, a
 constant ability's `matchTarget` or an attack's `attackerCondition` that compares its candidate with the ability's own
-card (`card !== context.source`, among any of the conditions joined by `&&`) says `excludeSource: true` instead, which
+card (`card !== context.source`, among any of the conditions joined by `&&`) says `excludeSelf: true` instead, which
 the rule's fix writes.
 `npm run lki-codemod-swept` (`--swept`) runs the codemod over exactly those sets, in memory as `--check` does, and
 fails, naming the files, if it would change any. CI runs it in the `lki-codemod` job, so a change that the codemod would
@@ -174,9 +174,9 @@ on its candidate:
 - the parameter is named for the view (`card` becomes `cardCurrent`; `_card` and a `…Current` name stay) and loses
   its annotation and its casts;
 - `x !== context.source`, as the whole or the first condition of a selector's `cardCondition`, a constant ability's
-  `matchTarget` or an attack's `attackerCondition`, becomes `excludeSource: true` where its props take it, and the
+  `matchTarget` or an attack's `attackerCondition`, becomes `excludeSelf: true` where its props take it, and the
   context parameter goes if nothing else uses it (one later among the conditions becomes
-  `!cardCurrent.is(context.source)`, which `forceteki/prefer-exclude-source` moves to `excludeSource` when the sweep
+  `!cardCurrent.is(context.source)`, which `forceteki/prefer-exclude-self` moves to `excludeSelf` when the sweep
   reaches its set);
 - `===` and `!==` become `is()`, and `includes`, `indexOf` compared with -1 or 0 and a `Set`'s `has` become
   `isOneOf()` (a list reached through an optional chain as `list ?? []`, where only the answer's truth is used);
@@ -201,7 +201,7 @@ on its candidate:
 An upgrade's attach condition is asked about a card too, `context.attachTarget` in `setAttachCondition`, which becomes
 the current view of a unit in play or a base (`IAttachCardContext` in `server/game/Interfaces.ts`). The switch makes
 the same changes there, but for the first two: the context's property keeps its name, and an attach condition takes
-no `excludeSource`.
+no `excludeSelf`.
 
 What it cannot rewrite safely it lists for a hand fix in `build/lki-codemod/switch-report.md` rather than guessing:
 the candidate handed to anything else (a helper that takes a card, one that takes it untyped and so would compile with

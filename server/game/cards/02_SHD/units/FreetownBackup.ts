@@ -18,7 +18,7 @@ export default class FreetownBackup extends NonLeaderUnitCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 zoneFilter: WildcardZoneName.AnyArena,
                 controller: RelativePlayer.Self,
-                excludeSource: true,
+                excludeSelf: true,
                 immediateEffect: AbilityHelper.immediateEffects.forThisPhaseCardEffect({
                     effect: AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 2 })
                 })

@@ -17,7 +17,7 @@ export default class SlaversFreighter extends NonLeaderUnitCard {
             optional: true,
             targetResolver: {
                 zoneFilter: WildcardZoneName.AnyArena,
-                excludeSource: true,
+                excludeSelf: true,
                 cardCondition: (card, context) => {
                     const opponentUpgradeCount = context.player.opponent.getArenaUnits().reduce(
                         (total, unit) => total + unit.upgrades.length,

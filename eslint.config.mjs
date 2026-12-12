@@ -12,7 +12,7 @@ import noEventGeneratedTokens from './eslint-rules/no-event-generated-tokens.mjs
 import noLkiEngineAccess from './eslint-rules/no-lki-engine-access.mjs';
 import lkiCandidateName from './eslint-rules/lki-candidate-name.mjs';
 import noLkiViewIdentity from './eslint-rules/no-lki-view-identity.mjs';
-import preferExcludeSource from './eslint-rules/prefer-exclude-source.mjs';
+import preferExcludeSelf from './eslint-rules/prefer-exclude-self.mjs';
 import { readFileSync } from 'node:fs';
 
 // One object for every block that uses it: flat config refuses a plugin redefined with a different object.
@@ -24,7 +24,7 @@ const forcetekiPlugin = {
         'no-lki-engine-access': noLkiEngineAccess,
         'lki-candidate-name': lkiCandidateName,
         'no-lki-view-identity': noLkiViewIdentity,
-        'prefer-exclude-source': preferExcludeSource,
+        'prefer-exclude-self': preferExcludeSelf,
     }
 };
 
@@ -330,7 +330,7 @@ export default tseslint.config(
             forceteki: forcetekiPlugin
         },
         rules: {
-            'forceteki/prefer-exclude-source': 'error',
+            'forceteki/prefer-exclude-self': 'error',
         }
     }]),
     {

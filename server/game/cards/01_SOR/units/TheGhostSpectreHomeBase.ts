@@ -21,7 +21,7 @@ export default class TheGhostSpectreHomeBase extends NonLeaderUnitCard {
             },
             optional: true,
             targetResolver: {
-                excludeSource: true,
+                excludeSelf: true,
                 cardCondition: (card) => card.hasSomeTrait(Trait.Spectre),
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }

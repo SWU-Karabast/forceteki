@@ -370,9 +370,9 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    on them. `--check` does the same in memory and leaves the new text under `build/lki-codemod/preview/`.
 2. Add the sets to the list under [Where this applies](#where-this-applies), and to
    `scripts/lki-codemod/sweptSets.json`, which turns on the lint rules for swept sets there. Then run
-   `npx eslint --fix` over the sets' card folders: `forceteki/prefer-exclude-source` moves
+   `npx eslint --fix` over the sets' card folders: `forceteki/prefer-exclude-self` moves
    `card !== context.source` in a selector's `cardCondition`, a constant ability's `matchTarget` or an
-   attack's `attackerCondition` to `excludeSource: true` (step 1's `eslint --fix` reached only the files the
+   attack's `attackerCondition` to `excludeSelf: true` (step 1's `eslint --fix` reached only the files the
    codemod changed, and ran before the sets were on the list). Look over the report's list of members of
    `Card` read on other untyped receivers (`context.targets.friendlyUnit.damage`): the codemod cannot tell
    which of those are cards, so it changes none of them. Look over its list of reads asserted where
@@ -405,7 +405,7 @@ swept set's file, whether the change is to the codemod, to the engine or to the 
   set before the sweeps resume. The parameter is named for its card and `Current`
   (`cardCondition: (cardCurrent) => cardCurrent.isUnit()`), is compared with `is()` and `isOneOf()`,
   never with `===`, and is handed on as `cardCurrent.ref`. A target resolver, a select cost, `selectCard`,
-  a constant ability or an attack that leaves out the ability's own card says `excludeSource: true`, which
+  a constant ability or an attack that leaves out the ability's own card says `excludeSelf: true`, which
   is checked before `cardCondition`, `matchTarget` or `attackerCondition`. A zone helper's `otherThan: card`
   stays as it is, since it leaves out any card it is given, not only the ability's own. Its related cards
   are references, read through the getter or asked of the view (`parentCardController`, `isAttachedTo()`,

@@ -18,7 +18,7 @@ export default class MandalorianWarrior extends NonLeaderUnitCard {
             optional: true,
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
-                excludeSource: true,
+                excludeSelf: true,
                 cardCondition: (card) => card.hasSomeTrait(Trait.Mandalorian),
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }

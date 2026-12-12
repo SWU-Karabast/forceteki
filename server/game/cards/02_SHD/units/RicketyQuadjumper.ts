@@ -22,7 +22,7 @@ export default class RicketyQuadjumper extends NonLeaderUnitCard {
                 title: 'Give an Experience token to another unit',
                 ifYouDoCondition: () => !ifYouDoContext.events[0].cards[0].isUnit(),
                 targetResolver: {
-                    excludeSource: true,
+                    excludeSelf: true,
                     immediateEffect: AbilityHelper.immediateEffects.giveExperience(),
                 }
             })

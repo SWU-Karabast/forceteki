@@ -48,7 +48,7 @@ export default class JabbaTheHuttHisHighExaltedness extends LeaderUnitCard {
                     zoneFilter: WildcardZoneName.AnyArena,
                     controller: RelativePlayer.Self,
                     cardTypeFilter: WildcardCardType.Unit,
-                    excludeSource: true
+                    excludeSelf: true
                 },
                 captureUnit: {
                     dependsOn: 'friendlyUnit',

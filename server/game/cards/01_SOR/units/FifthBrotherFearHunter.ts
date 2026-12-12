@@ -24,7 +24,7 @@ export default class FifthBrotherFearHunter extends NonLeaderUnitCard {
                 AbilityHelper.immediateEffects.selectCard({
                     cardTypeFilter: WildcardCardType.Unit,
                     zoneFilter: ZoneName.GroundArena,
-                    excludeSource: true,
+                    excludeSelf: true,
                     immediateEffect: AbilityHelper.immediateEffects.damage({ amount: 1 }),
                 })
             ])

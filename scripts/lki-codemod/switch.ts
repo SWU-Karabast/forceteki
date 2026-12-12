@@ -5,9 +5,9 @@
  * for a hand fix rather than guessing. In each selector callback (the nine in `cardMembers.ts`), on its candidate:
  *
  * - the parameter is named for the view (`card` becomes `cardCurrent`) and loses its annotation and casts;
- * - `card !== context.source`, as the whole or the first condition of a callback whose props take `excludeSource`
+ * - `card !== context.source`, as the whole or the first condition of a callback whose props take `excludeSelf`
  *   (a target resolver's `cardCondition`, a constant ability's `matchTarget`, an attack's `attackerCondition`),
- *   becomes `excludeSource: true`;
+ *   becomes `excludeSelf: true`;
  * - `===` and `!==` become `is()`, and `includes`, `indexOf` and a `Set`'s `has` become `isOneOf()`;
  * - the renamed accessors become the view's members: `getPower()` becomes `power`;
  * - questions about the card it is attached to, or the cards attached to it, become the view's own (`isAttachedTo()`,
@@ -20,7 +20,7 @@
  *   what `cardStates.getIdentity(card)` gives.
  *
  * An upgrade's attach condition is asked about a card too, `context.attachTarget`, and gets the same rewrites but the
- * first two: a property keeps its name, and the condition takes no `excludeSource`.
+ * first two: a property keeps its name, and the condition takes no `excludeSelf`.
  */
 
 import * as path from 'path';
@@ -40,7 +40,7 @@ export enum SwitchRewrite {
     Renamed = 'named the candidate for the view (`cardCurrent`)',
     Annotation = 'dropped the candidate\'s annotation',
     Cast = 'dropped a cast of the candidate',
-    ExcludeSource = 'moved `x !== context.source` to `excludeSource`',
+    ExcludeSelf = 'moved `x !== context.source` to `excludeSelf`',
     ContextParameter = 'dropped a context parameter left unused',
     Is = '`===` and `!==` to `is()`',
     IsOneOf = '`includes`, `indexOf` and `Set.has` to `isOneOf()`',
@@ -334,13 +334,13 @@ function readOfReference(project: Project, presence: boolean, member: string): '
     return has('ICurrentCardProperties') ? '.asSameCopy()' : null;
 }
 
-/** The callbacks that props taking `excludeSource` check it before; `takesExcludeSource` confirms the props do. */
-const EXCLUDE_SOURCE_CALLBACKS: ReadonlySet<string> = new Set(['cardCondition', 'matchTarget', 'attackerCondition']);
+/** The callbacks that props taking `excludeSelf` check it before; `takesExcludeSelf` confirms the props do. */
+const EXCLUDE_SELF_CALLBACKS: ReadonlySet<string> = new Set(['cardCondition', 'matchTarget', 'attackerCondition']);
 
-/** Whether a selector's props take `excludeSource`: one of the types the object is given as has it. */
-function takesExcludeSource(object: Node): boolean {
+/** Whether a selector's props take `excludeSelf`: one of the types the object is given as has it. */
+function takesExcludeSelf(object: Node): boolean {
     const type = Node.isObjectLiteralExpression(object) ? object.getContextualType() : undefined;
-    return !!type && typeParts(type).some((part) => !!part.getProperty('excludeSource'));
+    return !!type && typeParts(type).some((part) => !!part.getProperty('excludeSelf'));
 }
 
 /** Whether only the truth of an expression is used: under `!`, in `&&` or `||`, as a condition, or what a selector returns. */
@@ -620,7 +620,7 @@ class FileSwitch {
         }
 
         // whole expressions first: the references in them are not looked at again
-        this.excludeSource(candidate);
+        this.excludeSelf(candidate);
         this.abilityLists(candidate);
         for (const reference of candidate.references) {
             if (!within(reference, candidate.claimed)) {
@@ -643,11 +643,11 @@ class FileSwitch {
     }
 
     /**
-     * A callback whose props take `excludeSource` (a target resolver's `cardCondition`, a constant ability's
+     * A callback whose props take `excludeSelf` (a target resolver's `cardCondition`, a constant ability's
      * `matchTarget`, an attack's `attackerCondition`) that is `card !== context.source`, or starts with it:
-     * `excludeSource` asks that.
+     * `excludeSelf` asks that.
      */
-    private excludeSource(candidate: ICandidate): void {
+    private excludeSelf(candidate: ICandidate): void {
         const { callback, property, parameter } = candidate;
         if (!property || !parameter) {
             return;
@@ -655,8 +655,8 @@ class FileSwitch {
         const object = property.getParent();
         const context = callback.getParameters()[1];
         const body = returnedExpression(callback);
-        if (!EXCLUDE_SOURCE_CALLBACKS.has(property.getName()) || !Node.isObjectLiteralExpression(object) || object.getProperty('excludeSource') ||
-          !context || !Node.isIdentifier(context.getNameNode()) || !body || !takesExcludeSource(object)) {
+        if (!EXCLUDE_SELF_CALLBACKS.has(property.getName()) || !Node.isObjectLiteralExpression(object) || object.getProperty('excludeSelf') ||
+          !context || !Node.isIdentifier(context.getNameNode()) || !body || !takesExcludeSelf(object)) {
             return;
         }
         const operands = conjuncts(body);
@@ -671,15 +671,15 @@ class FileSwitch {
             return;
         }
 
-        const excludeSource = 'excludeSource: true';
+        const excludeSelf = 'excludeSelf: true';
         if (operands.length === 1) {
-            this.uses.push({ ...range(property), build: () => excludeSource });
+            this.uses.push({ ...range(property), build: () => excludeSelf });
             candidate.claimed.push(range(property));
         } else {
             const text = this.sourceFile.getFullText();
             const start = property.getStart();
             const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
-            this.uses.push({ start, end: start, build: () => ((/^[ \t]*$/).test(indent) ? `${excludeSource},\n${indent}` : `${excludeSource}, `) });
+            this.uses.push({ start, end: start, build: () => ((/^[ \t]*$/).test(indent) ? `${excludeSelf},\n${indent}` : `${excludeSelf}, `) });
             this.uses.push({ start: operands[0].getStart(), end: operands[1].getStart(), build: () => '' });
             candidate.claimed.push(range(operands[0]));
             const stillUsed = referencesTo(context, callback).some((reference) => !within(reference, [range(operands[0])]));
@@ -688,7 +688,7 @@ class FileSwitch {
                 this.count(SwitchRewrite.ContextParameter);
             }
         }
-        this.count(SwitchRewrite.ExcludeSource);
+        this.count(SwitchRewrite.ExcludeSelf);
     }
 
     /** The lists of the candidate's abilities, in the shapes card code tests them, as the view's questions. */

@@ -99,7 +99,7 @@ export class ConstantAbility extends GameObjectBase implements IConstantAbility 
         if (props.condition) {
             result.condition = props.condition;
         }
-        const matchTarget = props.excludeSource ? ConstantAbility.excludingSource(props.matchTarget) : props.matchTarget;
+        const matchTarget = props.excludeSelf ? ConstantAbility.excludingSelf(props.matchTarget) : props.matchTarget;
         if (matchTarget) {
             result.matchTarget = matchTarget;
         }
@@ -126,10 +126,10 @@ export class ConstantAbility extends GameObjectBase implements IConstantAbility 
     }
 
     /**
-     * `matchTarget` with `excludeSource` checked first. The effect hands it the ability's context, whose source is
+     * `matchTarget` with `excludeSelf` checked first. The effect hands it the ability's context, whose source is
      * the ability's own card (for an ability a card gains, the card that gained it).
      */
-    private static excludingSource(matchTarget?: (card: Card, context: AbilityContext) => boolean): (card: Card, context: AbilityContext) => boolean {
+    private static excludingSelf(matchTarget?: (card: Card, context: AbilityContext) => boolean): (card: Card, context: AbilityContext) => boolean {
         return (card, context) => card !== context.source && (!matchTarget || matchTarget(card, context));
     }
 

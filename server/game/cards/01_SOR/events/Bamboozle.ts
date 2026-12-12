@@ -30,7 +30,7 @@ export default class Bamboozle extends EventCard {
         registrar.addAlternatePlayCost({
             title: `Play Bamboozle by discarding a ${TextHelper.Cunning} card`,
             cost: AbilityHelper.costs.discardCardFromOwnHand({
-                excludeSource: true,
+                excludeSelf: true,
                 cardCondition: (card) => card.hasSomeAspect(Aspect.Cunning)
             })
         });
