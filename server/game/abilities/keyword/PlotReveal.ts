@@ -82,8 +82,9 @@ function queueRevealPrompt(
         maxCards: plotCards.length,
         canChooseFewer: true,
         alwaysConfirmSelection: true,
+        // Reveal stays where it is, disabled until a card is chosen, so no button moves as the player chooses
         selectedCardsButtonText: 'Reveal',
-        noSelectedCardsButtonText: 'Reveal None',
+        selectNoneButtonText: 'Reveal None',
         selectAllButtonText: 'Reveal All',
         selectedCardsHandler: (revealedCards) => {
             removeTriggers(plotTriggers.filter((trigger) => !revealedCards.includes(trigger.source)));

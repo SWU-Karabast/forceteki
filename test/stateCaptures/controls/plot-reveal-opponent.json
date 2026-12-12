@@ -553,7 +553,7 @@
               "buttons": [
                 {
                   "text": "Reveal None",
-                  "arg": "done",
+                  "arg": "selectNone",
                   "command": "menuButton",
                   "uuid": "uuid-1"
                 },
@@ -561,6 +561,13 @@
                   "text": "Reveal All",
                   "arg": "selectAll",
                   "disabled": false,
+                  "command": "menuButton",
+                  "uuid": "uuid-1"
+                },
+                {
+                  "text": "Reveal",
+                  "arg": "done",
+                  "disabled": true,
                   "command": "menuButton",
                   "uuid": "uuid-1"
                 }

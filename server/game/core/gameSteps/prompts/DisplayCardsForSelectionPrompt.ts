@@ -8,6 +8,7 @@ import { DisplayCardSelectionState, type IDisplayCardsSelectProperties, SelectCa
 import { DisplayCardPrompt } from './DisplayCardPrompt';
 
 const SelectAllButtonArg = 'selectAll';
+const SelectNoneButtonArg = 'selectNone';
 
 export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCardsSelectProperties> {
     private readonly alwaysConfirmSelection: boolean;
@@ -18,6 +19,7 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
     private readonly multiSelectCardCondition: (card: Card, currentlySelectedCards: Card[]) => boolean;
     private readonly noSelectedCardsButtonText: string;
     private readonly selectAllButton?: IButton;
+    private readonly selectNoneButton?: IButton;
     private readonly selectedCardsButtonText: string;
     private readonly selectedCardsHandler: (cards: Card[]) => void;
     private readonly showSelectionOrder: boolean;
@@ -56,7 +58,15 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
             (card) => card.selectionState === DisplayCardSelectionState.Selectable
         ).length;
 
-        if (this.canChooseFewer) {
+        if (properties.selectNoneButtonText) {
+            Contract.assertTrue(this.canChooseFewer, 'A prompt with a select-none button must allow choosing fewer than maxCards');
+            this.selectNoneButton = { text: properties.selectNoneButtonText, arg: SelectNoneButtonArg };
+        }
+
+        if (this.selectNoneButton) {
+            // choosing no cards has a button of its own, so this one only confirms cards that are chosen
+            this.doneButton = { text: this.selectedCardsButtonText, arg: 'done', disabled: true };
+        } else if (this.canChooseFewer) {
             this.doneButton = { text: this.noSelectedCardsButtonText, arg: 'done' };
         } else if (this.maxCards > 1 || this.alwaysConfirmSelection) {
             this.doneButton = { text: this.selectedCardsButtonText, arg: 'done', disabled: true };
@@ -87,8 +97,9 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
     }
 
     public override activePromptDisplayCardInternal() {
+        // the buttons that complete the prompt on their own come first, then the one that confirms the cards chosen
         return {
-            buttons: [this.doneButton, this.selectAllButton].filter((button) => button != null)
+            buttons: [this.selectNoneButton, this.selectAllButton, this.doneButton].filter((button) => button != null)
         };
     }
 
@@ -108,6 +119,16 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
     public override menuCommand(_player: Player, arg: string, _uuid: string): boolean {
         if (arg === 'done') {
             this.selectedCardsHandler(this.selectedCards);
+            this.complete();
+            return true;
+        }
+
+        if (arg === SelectNoneButtonArg) {
+            if (!this.selectNoneButton) {
+                return false;
+            }
+
+            this.selectedCardsHandler([]);
             this.complete();
             return true;
         }
@@ -200,7 +221,9 @@ export class DisplayCardsForSelectionPrompt extends DisplayCardPrompt<IDisplayCa
 
         // update done button state
         if (this.doneButton) {
-            if (this.selectedCards.length < this.maxCards) {
+            if (this.selectNoneButton) {
+                this.doneButton.disabled = this.selectedCards.length === 0;
+            } else if (this.selectedCards.length < this.maxCards) {
                 if (this.canChooseFewer) {
                     this.doneButton.disabled = false;
                     this.doneButton.text = this.selectedCards.length === 0 ? this.noSelectedCardsButtonText : this.selectedCardsButtonText;

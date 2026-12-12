@@ -470,7 +470,8 @@ describe('Plot keyword', function() {
                 expect(context.player1).toHavePrompt('Reveal Cards for Plot');
                 expect(context.player1).toHavePrompt(revealPrompt);
                 expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.dogmaticShockSquad, context.sneakingSuspicion]);
-                expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All']);
+                expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All', 'Reveal']);
+                expect(context.player1).toHaveDisabledPromptButton('Reveal');
                 expect(context.player2).toHavePrompt('Waiting for opponent to use Plot');
 
                 context.player1.clickCardInDisplayCardPrompt(context.dogmaticShockSquad);
@@ -478,7 +479,8 @@ describe('Plot keyword', function() {
                     selected: [context.dogmaticShockSquad],
                     selectable: [context.sneakingSuspicion]
                 });
-                expect(context.player1).toHaveExactPromptButtons(['Reveal', 'Reveal All']);
+                expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All', 'Reveal']);
+                expect(context.player1).toHaveEnabledPromptButton('Reveal');
                 context.player1.clickPrompt('Reveal');
 
                 expect(context.player2).toHavePrompt('Cards Revealed for Plot');
@@ -551,6 +553,32 @@ describe('Plot keyword', function() {
                 expect(context.player2).toBeActivePlayer();
             });
 
+            it('and can reveal none of them after choosing some', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'cal-kestis#i-cant-keep-hiding',
+                        resources: ['sneaking-suspicion', 'dogmatic-shock-squad', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa'],
+                        deck: ['pyke-sentinel']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.calKestis);
+                context.player1.clickPrompt('Deploy Cal Kestis');
+                context.player1.clickCardInDisplayCardPrompt(context.sneakingSuspicion);
+                context.player1.clickPrompt('Reveal None');
+
+                expect(context.getChatLogs(1)[0]).not.toContain('reveals');
+                expect(context.player1.resourcesSentTo(context.player2.id).filter((card) => card.revealedForPlot)).toEqual([]);
+                expect(context.sneakingSuspicion).toBeInZone('resource');
+                expect(context.dogmaticShockSquad).toBeInZone('resource');
+                expect(context.pykeSentinel).toBeInZone('deck');
+                expect(context.player1.exhaustedResourceCount).toBe(0);
+                expect(context.player2).toBeActivePlayer();
+            });
+
             it('and confirms the choice even when there is only one card to choose', async function () {
                 await contextRef.setupTestAsync({
                     phase: 'action',
@@ -566,15 +594,16 @@ describe('Plot keyword', function() {
                 context.player1.clickCard(context.calKestis);
                 context.player1.clickPrompt('Deploy Cal Kestis');
                 expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.sneakingSuspicion]);
-                expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All']);
+                expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All', 'Reveal']);
+                expect(context.player1).toHaveDisabledPromptButton('Reveal');
 
                 context.player1.clickCardInDisplayCardPrompt(context.sneakingSuspicion);
                 expect(context.player1).toHaveExactDisplayPromptCards({ selected: [context.sneakingSuspicion] });
-                expect(context.player1).toHaveExactPromptButtons(['Reveal', 'Reveal All']);
+                expect(context.player1).toHaveEnabledPromptButton('Reveal');
 
                 context.player1.clickCardInDisplayCardPrompt(context.sneakingSuspicion);
                 expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.sneakingSuspicion]);
-                expect(context.player1).toHaveExactPromptButtons(['Reveal None', 'Reveal All']);
+                expect(context.player1).toHaveDisabledPromptButton('Reveal');
 
                 context.player1.clickCardInDisplayCardPrompt(context.sneakingSuspicion);
                 context.player1.clickPrompt('Reveal');

@@ -23,11 +23,11 @@ describe('Control captures: Plot reveal', function() {
 
             const chain = captureChain(context.game, 'plot-reveal');
 
-            // nothing is chosen yet, so the done button reads Reveal None
+            // nothing is chosen yet, so Reveal is disabled (Reveal None and Reveal All are not)
             chain.step('player1');
             context.player1.clickCardInDisplayCardPrompt(context.sneakingSuspicion);
 
-            // once a card is chosen, it reads Reveal
+            // once a card is chosen, Reveal is enabled
             chain.step('player1');
             context.player1.clickPrompt('Reveal');
 
@@ -37,6 +37,24 @@ describe('Control captures: Plot reveal', function() {
 
             context.player2.clickDone();
             context.player1.clickPass();
+        });
+
+        it('the player deploying a leader chooses a card with Plot, then reveals none after all', async function () {
+            await contextRef.setupTestAsync(boardWithPlotCards());
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.calKestis);
+            context.player1.clickPrompt('Deploy Cal Kestis');
+            context.player1.clickCardInDisplayCardPrompt(context.sneakingSuspicion);
+
+            const chain = captureChain(context.game, 'plot-reveal-none');
+
+            chain.step('player1');
+            context.player1.clickPrompt('Reveal None');
+
+            // nothing is revealed, so the deploy is done and player2 takes their action
+            chain.step('player1');
+            chain.save();
         });
 
         it('the opponent waits while the player chooses, then sees every card they reveal', async function () {
