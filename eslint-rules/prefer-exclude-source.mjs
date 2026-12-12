@@ -1,24 +1,29 @@
 /**
- * Leave out the ability's own card with the selector's `excludeSource: true`, not a comparison in `cardCondition`
- * (D-38).
+ * Leave out the ability's own card with `excludeSource: true`, not a comparison in the callback that picks cards
+ * (D-38): a card selector's `cardCondition`, a constant ability's `matchTarget`, or an attack's `attackerCondition`.
  *
- * A card selector whose props take `excludeSource` checks it before `cardCondition`. Comparing the candidate with the
- * ability's own card in `cardCondition` says the same thing in a form that breaks once the candidate is a view, since
- * a view is never the card. Flags `card !== context.source` (in either order, or with `!=`), and the switch's
- * `!cardCurrent.is(context.source)`, where it is the whole of `cardCondition` or one of the conditions joined by `&&`
+ * Props that take `excludeSource` check it before that callback. Comparing the candidate with the ability's own card
+ * in the callback says the same thing in a form that breaks once the candidate is a view, since a view is never the
+ * card. Flags `card !== context.source` (in either order, or with `!=`), and the switch's
+ * `!cardCurrent.is(context.source)`, where it is the whole of the callback or one of the conditions joined by `&&`
  * that make it, `context` being the callback's second parameter. A block body counts when its last statement is its
  * only `return`. The fix moves the comparison to `excludeSource: true`, and drops the context parameter if nothing
- * else uses it. The resolver checks `excludeSource` first, so for the ability's own card what ran before the
- * comparison no longer runs: the resolver's checks of a dependent cost or target, and the conditions written before
+ * else uses it. `excludeSource` is checked first, so for the ability's own card what ran before the comparison no
+ * longer runs: for a selector, the resolver's checks of a dependent cost or target, and the conditions written before
  * it. That can only remove a failure, or a side effect of those checks such as a random draw, never add one.
  *
- * Which props take `excludeSource` is told without types, by where the object is written: as `targetResolver`, as an
- * entry of `targetResolvers`, as the props of `selectCard`, or as the props of a cost that selects a card (the first
- * argument of `costs.defeat`, `costs.discardCardFromOwnHand` and `costs.returnToHandFromPlay`, the second of
- * `costs.dealDamage`). A props factory, `(context) => ({ … })`, stands where its object would. The codemod's switch
- * makes the same change with the type checker, but only where the comparison is the whole condition or comes first
- * (`excludeSource` and `takesExcludeSource` in `scripts/lki-codemod/switch.ts`). Keep the comparisons and props the
- * two recognize in step.
+ * Which props take `excludeSource` is told without types, by where the object is written:
+ * - for `cardCondition`, as `targetResolver`, as an entry of `targetResolvers`, as the props of `selectCard`, or as
+ *   the props of a cost that selects a card (the first argument of `costs.defeat`, `costs.discardCardFromOwnHand` and
+ *   `costs.returnToHandFromPlay`, the second of `costs.dealDamage`);
+ * - for `matchTarget`, as the props of `addConstantAbility`, `addGainedConstantAbility` or
+ *   `addGainConstantAbilityTargetingAttached`, or as props of `type: AbilityType.Constant`, which a coordinate ability
+ *   or a gained ability takes (`addConstantAbilityTargetingAttached` does not take `excludeSource`);
+ * - for `attackerCondition`, as `initiateAttack`, or as the props of `immediateEffects.attack`.
+ * A props factory, `(context) => ({ … })`, stands where its object would. A zone helper's `otherThan` stays: it
+ * leaves out any card, not only the ability's own. The codemod's switch makes the same change with the type checker,
+ * but only where the comparison is the whole callback or comes first (`excludeSource` and `takesExcludeSource` in
+ * `scripts/lki-codemod/switch.ts`). Keep the comparisons and props the two recognize in step.
  *
  * LKI migration, temporary: on only in the sets the sweep has rewritten (`scripts/lki-codemod/sweptSets.json`); see
  * "Sweeping a set" in long-term-project-docs/lki-migration-guide.md.
@@ -26,6 +31,7 @@
 
 const NOT_EQUAL = new Set(['!==', '!=']);
 const SELECT_COSTS = new Map([['defeat', 0], ['discardCardFromOwnHand', 0], ['returnToHandFromPlay', 0], ['dealDamage', 1]]);
+const CONSTANT_ABILITY_REGISTRARS = new Set(['addConstantAbility', 'addGainedConstantAbility', 'addGainConstantAbilityTargetingAttached']);
 const TYPE_ONLY_WRAPPERS = new Set(['TSAsExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'TSSatisfiesExpression']);
 const FUNCTIONS = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration']);
 
@@ -53,34 +59,79 @@ function isNamed(node, name) {
     return inner.type === 'Identifier' && inner.name === name;
 }
 
-/** Whether the props object `object` is one whose selector takes `excludeSource` (above). */
-function takesExcludeSource(object) {
-    let props = object;
-    if (props.parent.type === 'ArrowFunctionExpression' && props.parent.body === props) {
-        props = props.parent;
+/** The props as written where they are passed: the object, or the props factory that returns it. */
+function propsNode(object) {
+    return object.parent.type === 'ArrowFunctionExpression' && object.parent.body === object ? object.parent : object;
+}
+
+/** The call the props are an argument of, with the method's name and the argument's position, if they are one. */
+function callTaking(props) {
+    const holder = props.parent;
+    if (holder.type !== 'CallExpression' || holder.callee.type !== 'MemberExpression' || holder.callee.computed ||
+      holder.callee.property.type !== 'Identifier') {
+        return null;
     }
+    return { method: holder.callee.property.name, index: holder.arguments.indexOf(props), owner: holder.callee.object };
+}
+
+/** Whether `node` is `x.name`, as `AbilityHelper.costs` or `AbilityType.Constant` are. */
+function isMemberNamed(node, name) {
+    return node.type === 'MemberExpression' && !node.computed && node.property.type === 'Identifier' && node.property.name === name;
+}
+
+/** Whether `holder` is the property `name` whose value is `props`. */
+function isPropertyHolding(holder, props, name) {
+    return holder.type === 'Property' && holder.value === props && keyName(holder) === name;
+}
+
+/** Whether the object holding `cardCondition` is a card selector's props, which take `excludeSource` (above). */
+function isSelectorProps(object) {
+    const props = propsNode(object);
     const holder = props.parent;
     if (holder.type === 'Property' && holder.value === props) {
         if (keyName(holder) === 'targetResolver') {
             return true;
         }
         const resolvers = holder.parent;
-        const resolversHolder = resolvers.parent;
-        return resolversHolder.type === 'Property' && resolversHolder.value === resolvers && keyName(resolversHolder) === 'targetResolvers';
+        return isPropertyHolding(resolvers.parent, resolvers, 'targetResolvers');
     }
-    if (holder.type !== 'CallExpression' || holder.callee.type !== 'MemberExpression' || holder.callee.computed ||
-      holder.callee.property.type !== 'Identifier') {
+    const call = callTaking(props);
+    if (!call) {
         return false;
     }
-    const index = holder.arguments.indexOf(props);
-    const method = holder.callee.property.name;
-    if (method === 'selectCard') {
-        return index === 0;
+    if (call.method === 'selectCard') {
+        return call.index === 0;
     }
-    const owner = holder.callee.object;
-    const isCost = owner.type === 'MemberExpression' && !owner.computed && owner.property.type === 'Identifier' && owner.property.name === 'costs';
-    return isCost && SELECT_COSTS.get(method) === index;
+    return isMemberNamed(call.owner, 'costs') && SELECT_COSTS.get(call.method) === call.index;
 }
+
+/** Whether the object holding `matchTarget` is a constant ability's props, which take `excludeSource` (above). */
+function isConstantAbilityProps(object) {
+    const isConstantType = object.properties.some((property) => property.type === 'Property' && keyName(property) === 'type' &&
+        isMemberNamed(unwrap(property.value), 'Constant'));
+    if (isConstantType) {
+        return true;
+    }
+    const call = callTaking(propsNode(object));
+    return !!call && call.index === 0 && CONSTANT_ABILITY_REGISTRARS.has(call.method);
+}
+
+/** Whether the object holding `attackerCondition` is an attack's props, which take `excludeSource` (above). */
+function isAttackProps(object) {
+    const props = propsNode(object);
+    if (isPropertyHolding(props.parent, props, 'initiateAttack')) {
+        return true;
+    }
+    const call = callTaking(props);
+    return !!call && call.index === 0 && call.method === 'attack' && isMemberNamed(call.owner, 'immediateEffects');
+}
+
+/** Each callback that `excludeSource` is checked before, with whether the object it is written in takes it. */
+const TAKES_EXCLUDE_SOURCE = new Map([
+    ['cardCondition', isSelectorProps],
+    ['matchTarget', isConstantAbilityProps],
+    ['attackerCondition', isAttackProps]
+]);
 
 /** Whether `node` says the candidate is not the ability's own card. */
 function leavesOutSource(node, candidate, context) {
@@ -145,10 +196,11 @@ export default {
         type: 'suggestion',
         fixable: 'code',
         docs: {
-            description: 'Leave out the ability\'s own card with the selector\'s `excludeSource: true`, not a comparison in `cardCondition` (D-38).'
+            description: 'Leave out the ability\'s own card with `excludeSource: true`, not a comparison in `cardCondition`, `matchTarget` or ' +
+                '`attackerCondition` (D-38).'
         },
         messages: {
-            excludeSource: 'Say `excludeSource: true` on the selector instead of comparing the candidate with `{{context}}.source` in `cardCondition` (D-38).'
+            excludeSource: 'Say `excludeSource: true` in these props instead of comparing the candidate with `{{context}}.source` in `{{callback}}` (D-38).'
         },
         schema: []
     },
@@ -173,7 +225,9 @@ export default {
         return {
             Property(property) {
                 const callback = property.value;
-                if (keyName(property) !== 'cardCondition' || (callback.type !== 'ArrowFunctionExpression' && callback.type !== 'FunctionExpression') ||
+                const callbackName = keyName(property);
+                const takesExcludeSource = TAKES_EXCLUDE_SOURCE.get(callbackName);
+                if (!takesExcludeSource || (callback.type !== 'ArrowFunctionExpression' && callback.type !== 'FunctionExpression') ||
                   callback.params.length < 2 || callback.params[0].type !== 'Identifier' || callback.params[1].type !== 'Identifier') {
                     return;
                 }
@@ -227,7 +281,7 @@ export default {
                     return fixes;
                 };
 
-                context.report({ node: comparison, messageId: 'excludeSource', data: { context: contextName }, fix });
+                context.report({ node: comparison, messageId: 'excludeSource', data: { context: contextName, callback: callbackName }, fix });
             }
         };
     }

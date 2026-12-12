@@ -5,8 +5,9 @@
  * for a hand fix rather than guessing. In each selector callback (the nine in `cardMembers.ts`), on its candidate:
  *
  * - the parameter is named for the view (`card` becomes `cardCurrent`) and loses its annotation and casts;
- * - `card !== context.source`, as a target resolver's whole `cardCondition` or its first condition, becomes the
- *   resolver's `excludeSource: true`;
+ * - `card !== context.source`, as the whole or the first condition of a callback whose props take `excludeSource`
+ *   (a target resolver's `cardCondition`, a constant ability's `matchTarget`, an attack's `attackerCondition`),
+ *   becomes `excludeSource: true`;
  * - `===` and `!==` become `is()`, and `includes`, `indexOf` and a `Set`'s `has` become `isOneOf()`;
  * - the renamed accessors become the view's members: `getPower()` becomes `power`;
  * - questions about the card it is attached to, or the cards attached to it, become the view's own (`isAttachedTo()`,
@@ -36,7 +37,7 @@ export enum SwitchRewrite {
     Renamed = 'named the candidate for the view (`cardCurrent`)',
     Annotation = 'dropped the candidate\'s annotation',
     Cast = 'dropped a cast of the candidate',
-    ExcludeSource = 'moved `x !== context.source` to the resolver\'s `excludeSource`',
+    ExcludeSource = 'moved `x !== context.source` to `excludeSource`',
     ContextParameter = 'dropped a context parameter left unused',
     Is = '`===` and `!==` to `is()`',
     IsOneOf = '`includes`, `indexOf` and `Set.has` to `isOneOf()`',
@@ -302,6 +303,9 @@ function readOfReference(project: Project, presence: boolean, member: string): '
     }
     return has('ICurrentCardProperties') ? '.asSameCopy()' : null;
 }
+
+/** The callbacks that props taking `excludeSource` check it before; `takesExcludeSource` confirms the props do. */
+const EXCLUDE_SOURCE_CALLBACKS: ReadonlySet<string> = new Set(['cardCondition', 'matchTarget', 'attackerCondition']);
 
 /** Whether a selector's props take `excludeSource`: one of the types the object is given as has it. */
 function takesExcludeSource(object: Node): boolean {
@@ -569,7 +573,8 @@ class FileSwitch {
     }
 
     /**
-     * A target resolver's `cardCondition` that is `card !== context.source`, or starts with it: the resolver's
+     * A callback whose props take `excludeSource` (a target resolver's `cardCondition`, a constant ability's
+     * `matchTarget`, an attack's `attackerCondition`) that is `card !== context.source`, or starts with it:
      * `excludeSource` asks that.
      */
     private excludeSource(candidate: ICandidate): void {
@@ -577,7 +582,7 @@ class FileSwitch {
         const object = property.getParent();
         const context = callback.getParameters()[1];
         const body = returnedExpression(callback);
-        if (property.getName() !== 'cardCondition' || !Node.isObjectLiteralExpression(object) || object.getProperty('excludeSource') ||
+        if (!EXCLUDE_SOURCE_CALLBACKS.has(property.getName()) || !Node.isObjectLiteralExpression(object) || object.getProperty('excludeSource') ||
           !context || !Node.isIdentifier(context.getNameNode()) || !body || !takesExcludeSource(object)) {
             return;
         }

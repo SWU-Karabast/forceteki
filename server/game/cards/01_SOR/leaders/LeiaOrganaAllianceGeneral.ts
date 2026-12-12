@@ -35,7 +35,8 @@ export default class LeiaOrganaAllianceGeneral extends LeaderUnitCard {
             attackerMustSurvive: true,
             optional: true,
             initiateAttack: {
-                attackerCondition: (card, context) => card.hasSomeTrait(Trait.Rebel) && card !== context.source
+                excludeSource: true,
+                attackerCondition: (card) => card.hasSomeTrait(Trait.Rebel)
             }
         });
     }

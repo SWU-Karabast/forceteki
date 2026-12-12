@@ -32,7 +32,8 @@ export default class IG88RuthlessBountyHunter extends LeaderUnitCard {
     protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
         registrar.addConstantAbility({
             title: `Each other friendly unit gains ${TextHelper.Raid(1)}`,
-            matchTarget: (card, context) => card !== context.source && card.isUnit(),
+            excludeSource: true,
+            matchTarget: (card) => card.isUnit(),
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword({
                 keyword: KeywordName.Raid,
                 amount: 1

@@ -292,6 +292,12 @@ export interface IConstantAbilityProps<
     /** A handler to enable or disable the ability's effects depending on game context */
     condition?: (context: AbilityContext<TSource>) => boolean;
 
+    /**
+     * Leaves out the ability's own card, `context.source`, as "other friendly units" asks; for an ability a card
+     * gains, the card that gained it. Checked before {@link matchTarget}.
+     */
+    excludeSource?: boolean;
+
     /** A handler to determine if a specific card is impacted by the ability effect */
     matchTarget?: (card: Candidate<TType, TZone>, context?: AbilityContext<TSource>) => boolean;
     targetController?: RelativePlayerFilter;

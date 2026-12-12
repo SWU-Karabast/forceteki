@@ -16,7 +16,8 @@ export default class GeneralDodonnaMassassiGroupCommander extends NonLeaderUnitC
         registrar.addConstantAbility({
             title: `Other friendly ${TextHelper.Trait.Rebel} units get +1/+1`,
             targetController: RelativePlayer.Self,
-            matchTarget: (card, context) => card !== context.source && card.hasSomeTrait(Trait.Rebel),
+            excludeSource: true,
+            matchTarget: (card) => card.hasSomeTrait(Trait.Rebel),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 1 })
         });
     }

@@ -38,7 +38,8 @@ export default class BobaFettDaimyo extends LeaderUnitCard {
         registrar.addConstantAbility({
             title: 'Each other friendly unit that has 1 or more keywords gets +1/+0',
             targetController: RelativePlayer.Self,
-            matchTarget: (card, context) => card !== context.source && card.isUnit() && card.keywords.length > 0,
+            excludeSource: true,
+            matchTarget: (card) => card.isUnit() && card.keywords.length > 0,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
         });
     }

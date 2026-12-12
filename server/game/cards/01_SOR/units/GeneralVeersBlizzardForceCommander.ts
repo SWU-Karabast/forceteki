@@ -16,7 +16,8 @@ export default class GeneralVeersBlizzardForceCommander extends NonLeaderUnitCar
         registrar.addConstantAbility({
             title: `Other friendly ${TextHelper.Trait.Imperial} units get +1/+1`,
             targetController: RelativePlayer.Self,
-            matchTarget: (card, context) => card !== context.source && card.hasSomeTrait(Trait.Imperial),
+            excludeSource: true,
+            matchTarget: (card) => card.hasSomeTrait(Trait.Imperial),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 1 })
         });
     }

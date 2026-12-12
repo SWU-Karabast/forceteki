@@ -1,7 +1,7 @@
-// `x !== context.source`, as a selector's whole `cardCondition` or as its first condition, becomes the selector's
-// `excludeSource: true` (a target resolver's, or a select cost's), written either way round. A context parameter it
-// leaves unused goes. Where the props take no `excludeSource` (a constant ability's `matchTarget`), or the comparison
-// is not the first condition, it becomes `!is()`.
+// `x !== context.source`, as the whole or the first condition of a callback whose props take `excludeSource` (a target
+// resolver's or a select cost's `cardCondition`, a constant ability's `matchTarget`, an attack's `attackerCondition`),
+// becomes `excludeSource: true`, written either way round. A context parameter it leaves unused goes. Where the
+// comparison is not the first condition, it becomes `!is()`.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
@@ -59,8 +59,17 @@ export default class SwitchExcludeSource extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: 'Other friendly Vehicle units get +1/+0',
             targetController: RelativePlayer.Self,
-            matchTarget: (cardCurrent, context) => !cardCurrent.is(context.source) && cardCurrent.hasSomeTrait(Trait.Vehicle),
+            excludeSource: true,
+            matchTarget: (cardCurrent) => cardCurrent.hasSomeTrait(Trait.Vehicle),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
+        });
+
+        registrar.addWhenAttackEndsAbility({
+            title: 'Attack with another unit',
+            optional: true,
+            initiateAttack: {
+                excludeSource: true
+            }
         });
     }
 }

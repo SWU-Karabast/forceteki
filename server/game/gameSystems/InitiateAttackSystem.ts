@@ -11,6 +11,12 @@ import type { IUnitCard } from '../core/card/propertyMixins/UnitProperties';
 
 export interface IInitiateAttackProperties<TContext extends AbilityContext = AbilityContext> extends IAttackProperties {
     ignoredRequirements?: string[];
+
+    /**
+     * Leaves out the ability's own card, `context.source`, as "attack with another unit" asks; for an ability a card
+     * gains, the card that gained it. Checked before {@link attackerCondition}.
+     */
+    excludeSource?: boolean;
     attackerCondition?: (card: Card, context: TContext) => boolean;
     isAmbush?: boolean;
     allowExhaustedAttacker?: boolean;
@@ -36,6 +42,7 @@ export class InitiateAttackSystem<TContext extends AbilityContext = AbilityConte
     public override readonly effectDescription = 'initiate an attack with {0}';
     protected override readonly defaultProperties: IInitiateAttackProperties = {
         ignoredRequirements: [],
+        excludeSource: false,
         attackerCondition: () => true,
         isAmbush: false,
         allowExhaustedAttacker: false
@@ -82,6 +89,7 @@ export class InitiateAttackSystem<TContext extends AbilityContext = AbilityConte
         if (
             !card.isUnit() ||
             !super.canAffectInternal(card, context) ||
+            (properties.excludeSource && card === context.source) ||
             !properties.attackerCondition(card, context)
         ) {
             return false;

@@ -373,7 +373,7 @@ apart from the naming differences in the [terminology table](#terminology).
 | D-24 — the getter reaches every setup entry point | `setupCardAbilities`, `setupLeaderSideAbilities` and `setupLeaderUnitSideAbilities` | `setupStateWatchers`, because watchers keep their own extracts (D-16) |
 | D-22 — a record for every departure that loses information | Records at the seven capture points, plus visible → hidden moves (R4) | Unverified for engine paths no spec exercises. The assertion that would check it fails 27 specs, all of them test-harness moves (register §G.1) |
 | D-20 — flush wherever no trigger can still be pending | Between actions, and at each phase start | The end of the action phase, and after the phase-start and phase-end windows — phase 2, item 4 |
-| D-38 — a selector's candidate reads the present | `getCurrentProperties` on both getters returns the current view, the card as it is now (step 3.1). The groundwork for handing it to a selector ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)): comparison by copy and the questions about related cards and abilities on the views, `excludeSource` on selectors, references accepted by the watcher queries and `canAttach`, the `Candidate` type, the codemod's `--switch` mode, and the two lint rules, off | The switch, in one PR before the sweeps resume ([step 3.1](#31--widen-the-properties-surface), "The decision"): the engine hands every selector callback the view, the codemod's `--switch` mode rewrites every set, and the lint rules go on. Until then card code reads the candidate from the `Card`, which is the present |
+| D-38 — a selector's candidate reads the present | `getCurrentProperties` on both getters returns the current view, the card as it is now (step 3.1). The groundwork for handing it to a selector ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)): comparison by copy and the questions about related cards and abilities on the views, `excludeSource` on selectors, constant abilities and attacks, references accepted by the watcher queries and `canAttach`, the `Candidate` type, the codemod's `--switch` mode, and the two lint rules, off | The switch, in one PR before the sweeps resume ([step 3.1](#31--widen-the-properties-surface), "The decision"): the engine hands every selector callback the view, the codemod's `--switch` mode rewrites every set, and the lint rules go on. Until then card code reads the candidate from the `Card`, which is the present |
 
 ### D-5 in detail — two independent lifecycle events
 
@@ -2545,7 +2545,13 @@ This settles the direction above:
   a failure, or a side effect of those checks such as a random draw. It changed 23 selectors in SOR and
   SHD, and finds 80 in the other sets (counted 2026-12-11).
   Which props take the flag is told by where they are written, since typed linting is off: tried on every
-  set, the fix compiled everywhere.
+  set, the fix compiled everywhere. *Added later on 2026-12-11:* constant abilities and attacks take the
+  flag too, checked before `matchTarget` (folded into the effect's match, in `ConstantAbility`) and
+  `attackerCondition` (in `InitiateAttackSystem`), and the rule and the switch move those comparisons as
+  well. That changed 8 `matchTarget`s and one `attackerCondition` (Leia Organa, Alliance General) in SOR
+  and SHD, and the Support keyword's own; the other sets have 37 and 6 more, each compiling and passing its
+  card's specs in normal and undo mode with the fix applied (tried 2026-12-11, not kept). A zone helper's
+  `otherThan: card` stays, since it leaves out any card, not only the ability's own.
 - **Handed on as a reference.** The candidate handed to an engine query is `cardCurrent.ref`, and
   `card, card.inPlayId` becomes `card.ref`. The state watchers' queries (`wasDefeatedThisPhase`,
   `wasHealedThisPhase`, `cardDidAttack`, `unitHasDealtDamage`, `wasUnitDamagedThisPhase`) and

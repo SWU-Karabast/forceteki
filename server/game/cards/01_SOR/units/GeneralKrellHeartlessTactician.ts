@@ -15,7 +15,7 @@ export default class GeneralKrellHeartlessTactician extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: 'Other friendly units gain when defeated ability',
             targetController: RelativePlayer.Self,
-            matchTarget: (card, context) => card !== context.source,
+            excludeSource: true,
             ongoingEffect: AbilityHelper.ongoingEffects.gainAbility({
                 type: AbilityType.Triggered,
                 title: 'Draw a card',
