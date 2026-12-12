@@ -109,9 +109,16 @@ describe('Spectator connections', function () {
 
         it('disconnects a registered spectator once the lobby stops allowing spectators, and forgets the registration', async function () {
             const { harness } = contextRef;
-            const { owner, lobbyId } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+            // the owner changes the setting in the pre-game lobby, as the client offers it: before the first game, and
+            // here between the games of a rematch, where the lobby still counts as having a game for a spectator
+            const lobby = await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+            const { owner, guest, lobbyId } = lobby;
             await owner.updateSettingAsync(LobbySettingKeys.AllowSpectators, true);
+            await harness.startLobbyGameAsync(lobby);
             const spectator = await registeredSpectatorAsync(harness, lobbyId);
+            await guest.concedeAsync();
+            await owner.requestRematchAsync(RematchMode.Regular);
+            await guest.rematchAsync();
 
             await owner.updateSettingAsync(LobbySettingKeys.AllowSpectators, false);
             await spectator.connectAsync({ spectator: true });

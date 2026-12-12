@@ -676,6 +676,18 @@ export enum SubStepCheck {
     All = 'all'
 }
 
+/** The options a player can turn on or off during a game (`toggleOptionSetting`), kept in `Player.optionSettings`. */
+export enum PlayerOptionSetting {
+    AutoSingleTarget = 'autoSingleTarget',
+}
+
+/** The answers to an undo request, as the opponent's prompt names its buttons (`UndoConfirmationPrompt`). */
+export enum UndoRequestAnswer {
+    Allow = 'Allow',
+    Deny = 'Deny',
+    DenyAndBlock = 'Deny and Block Requests',
+}
+
 export enum AlertType {
     Notification = 'notification',
     Warning = 'warning',

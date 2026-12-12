@@ -1,4 +1,5 @@
-import { RematchMode } from '../../../../server/game/core/Constants';
+import { PhaseName, PlayerOptionSetting, RematchMode, SnapshotType } from '../../../../server/game/core/Constants';
+import { SnapshotManager } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import type { ICommandRejection } from '../../../../server/gamenode/SocketCommands';
 import { CommandRejectionReason, GameCommand, LobbyCommand, LobbySettingKeys, spectatorCommands } from '../../../../server/gamenode/SocketCommands';
@@ -80,6 +81,18 @@ async function endedGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
     return players;
 }
 
+/** `rollbackToSnapshot`, during a game, with `settings` the game cannot use; the opponent is sent nothing. */
+function unusableRollback(sent: string, settings: (sender: TestClient) => unknown): IRefusedCommand {
+    return {
+        sent: `rollbackToSnapshot ${sent}`,
+        command: GameCommand.RollbackToSnapshot,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.RollbackToSnapshot, settings(sender)),
+        read: ({ guest }) => guest.receivedEvents().length,
+    };
+}
+
 /**
  * The set-ups before any game. A refused lobby command sends no lobby state, so in these the other player then makes a
  * change of their own (their ready status), which sends everyone the lobby state again: what a spec reads next is then
@@ -136,6 +149,14 @@ const refusedCommands: IRefusedCommand[] = [
         sender: ({ guest }) => guest,
         sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.RequestUndo, !sender.lobbyState.settings.requestUndo),
         read: ({ owner }) => owner.lobbyState.settings,
+    },
+    {
+        sent: 'updateSetting while a game is in progress',
+        command: LobbyCommand.UpdateSetting,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.updateSettingAsync(LobbySettingKeys.AllowSpectators, !sender.lobbyState.settings.allowSpectators),
+        read: ({ guest }) => guest.lobbyState.settings,
     },
     {
         sent: 'updateSetting turning spectators off in a public lobby',
@@ -227,6 +248,32 @@ const refusedCommands: IRefusedCommand[] = [
         sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.Chat, { text: 'hello' }),
         read: ({ owner, guest }) => guest.gameChatFrom(owner),
     },
+    unusableRollback('with settings that are not an object', () => SnapshotType.Quick),
+    unusableRollback('naming a snapshot type that does not exist', (sender) => ({ type: 'turn', playerId: sender.id })),
+    unusableRollback('for a quick undo naming no player', () => ({ type: SnapshotType.Quick })),
+    unusableRollback('naming a phase that does not exist', () => ({ type: SnapshotType.Phase, phaseName: 'combat' })),
+    unusableRollback(
+        'further back than the game keeps',
+        () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: -SnapshotManager.SnapshotLimits.get(SnapshotType.Phase) })
+    ),
+    unusableRollback('with an offset that is not a whole number', () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: -0.5 })),
+    unusableRollback('with an offset ahead of the present', () => ({ type: SnapshotType.Phase, phaseName: PhaseName.Action, phaseOffset: 1 })),
+    {
+        sent: 'toggleOptionSetting naming an option the game does not have',
+        command: GameCommand.ToggleOptionSetting,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.ToggleOptionSetting, 'sortHandByName', true),
+        read: ({ guest }) => guest.receivedEvents().length,
+    },
+    {
+        sent: 'toggleOptionSetting with a value that is not a boolean',
+        command: GameCommand.ToggleOptionSetting,
+        reason: CommandRejectionReason.InvalidArguments,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.sendGameMessageAsync(GameCommand.ToggleOptionSetting, PlayerOptionSetting.AutoSingleTarget, 'yes'),
+        read: ({ guest }) => guest.receivedEvents().length,
+    },
 ];
 
 /** Every lobby command as a player's client sends it, so that one sent from a spectator would take effect if let through. */
@@ -252,7 +299,7 @@ const sendLikeAPlayer: Record<LobbyCommand, (client: TestClient) => Promise<void
  * (cut to 64 characters) and why, the refusal is logged as a warning and never as an error, and nothing else changes; nobody
  * else is sent anything. The protocol-surface area's rows P5 (a spectator's other commands), P6 (a command the channel does
  * not know), P7 (arguments a command cannot use, or a sender who may not send it), P12 and P15. The engine's own checks on a
- * prompt's arguments are not this area's, and one game command's are held (V-40).
+ * prompt's arguments are not this area's.
  */
 describe('Command rejections', function () {
     serverIntegration(function (contextRef) {

@@ -32,6 +32,8 @@ import {
     SwuGameFormat
 } from '../game/core/Constants';
 import { UndoMode } from '../game/core/snapshot/SnapshotManager';
+import { UndoOutcome } from '../game/core/snapshot/SnapshotInterfaces';
+import { rejectUnusableGameCommandArguments } from './GameCommandArguments';
 import type { DiscordDispatcher } from './DiscordDispatcher';
 import type { Player } from '../game/core/Player';
 import type { IQueueFormatKey } from './QueueHandler';
@@ -1487,10 +1489,11 @@ export class Lobby {
         player2Info: Pick<IUser, 'id' | 'username'>,
         options: IScriptedGameOptions = {}
     ) {
-        const undoMode = options.undoMode ?? UndoMode.Free;
-
-        // cardPool is a lobby setting, not a board-setup option, so it is not passed on to the test harness
-        const { cardPool, ...setupData } = testSetupData;
+        // cardPool and the undo mode are lobby settings, not board-setup options, so they are not passed on to the test
+        // harness. The game runs the undo mode its lobby reports: `options.undoMode`, or else request mode for a setup
+        // that asks for undo confirmation (`enableConfirmationToUndo`, as a setup file for `start-test-game` may), or else free
+        const { cardPool, enableConfirmationToUndo, ...setupData } = testSetupData;
+        const undoMode = options.undoMode ?? (enableConfirmationToUndo === true ? UndoMode.Request : UndoMode.Free);
         if (setupData.autoSingleTarget == null) {
             setupData.autoSingleTarget = false;
         }
@@ -1888,7 +1891,16 @@ export class Lobby {
                 }
             }
 
-            await this.game[command](socket.user.getId(), ...args);
+            rejectUnusableGameCommandArguments(command, args, socket.user.getId());
+
+            const result = await this.game[command](socket.user.getId(), ...args);
+
+            // an undo the game refuses has changed nothing, and the sender is told so; a failed one is the server's error,
+            // already reported, and the players are sent what the game restored. Other commands' results are not reported.
+            if (command === GameCommand.RollbackToSnapshot && result === UndoOutcome.Refused) {
+                this.rejectCommand(socket, command, CommandRejectionReason.NotAllowed, 'the game refused the undo');
+                return;
+            }
 
             this.game.continue();
 
@@ -1908,6 +1920,11 @@ export class Lobby {
                 });
             }
         } catch (error) {
+            if (error instanceof CommandRejectedError) {
+                this.rejectCommand(socket, command, error.reason, error.message);
+                return;
+            }
+
             logger.error('Game: error processing game message', { error: { message: error.message, stack: error.stack }, lobbyId: this.id });
             this.game?.recordError(error);
         }
@@ -2757,6 +2774,14 @@ export class Lobby {
         const user = this.getUser(socket.user.getId());
         rejectCommandUnless(user.id === this.lobbyOwnerId, CommandRejectionReason.NotAllowed, 'only the lobby\'s owner may change its settings');
 
+        // the settings belong to a private lobby's pre-game screen, the only place the client offers them; public and quick
+        // lobbies keep the policy they were made with
+        rejectCommandUnless(this.isPrivate, CommandRejectionReason.NotAllowed, 'the settings can be changed only in a private lobby');
+
+        // a game takes the lobby's undo mode when it starts, so a change while it is there, even ended (it can be undone
+        // past its end), would reach only the next; a rematch or the next game of a set replaces it with none
+        rejectCommandUnless(this.game == null, CommandRejectionReason.NotAllowed, 'the lobby settings cannot be changed while the lobby has a game');
+
         switch (settingName) {
             case LobbySettingKeys.RequestUndo:
                 this.assertSettingType(settingName, settingValue, 'boolean');
@@ -2764,7 +2789,6 @@ export class Lobby {
                 this.gameChat.addAlert(AlertType.Warning, `{0} has ${settingValue ? 'enabled' : 'disabled'} undo confirmation`, this.lobbyChatPlayer(user));
                 break;
             case LobbySettingKeys.AllowSpectators:
-                rejectCommandUnless(this.isPrivate, CommandRejectionReason.NotAllowed, 'spectators can be turned off only in a private lobby');
                 this.assertSettingType(settingName, settingValue, 'boolean');
                 this.allowSpectators = settingValue;
                 this.gameChat.addAlert(AlertType.Warning, `{0} has ${settingValue ? 'enabled' : 'disabled'} spectation`, this.lobbyChatPlayer(user));
