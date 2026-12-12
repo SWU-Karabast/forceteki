@@ -2815,8 +2815,16 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   `getCurrentProperties(card)`), and so are its identity comparisons and the calls that pass it on. The
   same goes for a card that card code takes from a zone itself (F2): the parameter of a
   callback over a zone's `cards`, or of a zone helper's `condition` (and, since 2026-12-07, a
-  `reduce`'s element parameter and both of a `sort`'s). Reads of the legacy struct are
-  phase 4's (step 2 there), and when it reaches them, `lastKnownInformation.arena` becomes `arena`.
+  `reduce`'s element parameter and both of a `sort`'s). *Added 2026-12-11 (the review of this PR):*
+  and the element of a callback or a `for … of` loop over some of a zone's cards (`filter`, `slice`,
+  `sort`, …) or over a constant or a helper's parameter that holds them, the cards a multi-select has
+  selected together with its candidate (`selectedCards.concat(card)`), and an attach condition's
+  `context.attachTarget`, which the engine asks about as it asks a selector about its candidate (the
+  switch hands it a view as well, keeping its name). A cast around a candidate leaves it one. Until then
+  the sweep read Doctor Aphra's discard pile, For A Cause I Believe In's deck, U-Wing Reinforcement's and
+  Darth Vader Commanding the First Legion's selections and 19 upgrades' attach targets through the
+  getter. Reads of the legacy struct are phase 4's (step 2 there), and when it reaches them,
+  `lastKnownInformation.arena` becomes `arena`.
 - **Write the getter call where today's read is** (decided 2026-12-07, the review of the first sweep).
   A function that reads the same card more than once gets one local for its view, and a guard narrows
   the local. A card that may be missing (`event.card`, `context.target`) gets the local only where the

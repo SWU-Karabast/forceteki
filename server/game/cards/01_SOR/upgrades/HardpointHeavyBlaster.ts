@@ -2,7 +2,6 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { Trait, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
-import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class HardpointHeavyBlaster extends UpgradeCard {
     protected override getImplementationId() {
@@ -12,8 +11,8 @@ export default class HardpointHeavyBlaster extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
-        registrar.setAttachCondition((context) => cardStates.getLastKnownProperties(context.attachTarget).hasSomeTrait(Trait.Vehicle));
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.setAttachCondition((context) => context.attachTarget.hasSomeTrait(Trait.Vehicle));
 
         registrar.addGainOnAttackAbilityTargetingAttached({
             title: 'Deal 2 damage to a target in the defender\'s arena',

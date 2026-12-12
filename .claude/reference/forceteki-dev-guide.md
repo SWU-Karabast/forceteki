@@ -67,7 +67,7 @@ Card code reads a card's members through the card state getter, `cardStates`, ra
 |---|---|
 | a characteristic: title, traits, aspects, cost, power, damage, controller, … | `cardStates.getLastKnownProperties(card).title` |
 | where a card is: `zoneName`, `zone`, `isInPlay()`, `isAttached()`, `isResource()`, the attack members | `cardStates.getCurrentProperties(card).zoneName` |
-| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …) or a card a zone helper's `condition` is given, every read | directly, as the card it is now: `card.cost` |
+| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …), an attach condition's `context.attachTarget`, or a card card code takes from a zone itself (a zone helper's `condition`, a callback or loop over a zone's cards), every read | directly, as the card it is now: `card.cost` |
 
 - `getPower()`, `getHp()`, `getPrintedPower()`, `getPrintedHp()` and `getType()` are `power`, `hp`,
   `printedPower`, `printedHp` and `type` on the views.

@@ -2,7 +2,6 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { RelativePlayer, Trait, WildcardCardType } from '../../../core/Constants';
-import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class InspiringMentor extends UpgradeCard {
     protected override getImplementationId() {
@@ -12,10 +11,10 @@ export default class InspiringMentor extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
         this.disableWhenDefeatedCheck = true;
 
-        registrar.setAttachCondition((context) => !cardStates.getLastKnownProperties(context.attachTarget).hasSomeTrait(Trait.Vehicle));
+        registrar.setAttachCondition((context) => !context.attachTarget.hasSomeTrait(Trait.Vehicle));
 
         registrar.addGainTriggeredAbilityTargetingAttached({
             title: 'Give an Experience token to another friendly unit',

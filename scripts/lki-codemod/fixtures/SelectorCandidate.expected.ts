@@ -1,8 +1,9 @@
-// A selector's candidate is read directly, as the card it is now (D-38), so the codemod leaves it as it is and adds
-// no `cardStates` to the setup method.
+// A selector's candidate is read directly, as the card it is now (D-38), cast or not, so the codemod leaves it as it is
+// and adds no `cardStates` to the setup method.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
+import type { IUnitCard } from '../../core/card/propertyMixins/UnitProperties';
 import { RelativePlayer, ZoneName } from '../../core/Constants';
 
 export default class SelectorCandidate extends NonLeaderUnitCard {
@@ -18,6 +19,14 @@ export default class SelectorCandidate extends NonLeaderUnitCard {
                 zoneFilter: ZoneName.Discard,
                 cardCondition: (card) => card.isUnit() && card.cost <= 2,
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
+            }
+        });
+
+        registrar.addOnAttackAbility({
+            title: 'Exhaust a unit with 3 or less power',
+            targetResolver: {
+                cardCondition: (card) => card.isUnit() && (card as IUnitCard).getPower() <= 3,
+                immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });
     }

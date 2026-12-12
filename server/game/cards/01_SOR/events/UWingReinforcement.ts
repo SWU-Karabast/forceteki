@@ -4,7 +4,6 @@ import { EventCard } from '../../../core/card/EventCard';
 import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { WildcardCardType } from '../../../core/Constants';
 import { Contract } from '../../../core/utils/Contract';
-import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class UWingReinforcement extends EventCard {
     protected override getImplementationId () {
@@ -14,7 +13,7 @@ export default class UWingReinforcement extends EventCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
         registrar.setEventAbility({
             title: 'Search the top 10 cards of your deck for up to 3 units with combined cost 7 or less and play each of them for free',
             immediateEffect: AbilityHelper.immediateEffects.playMultipleCardsFromDeck({
@@ -22,18 +21,17 @@ export default class UWingReinforcement extends EventCard {
                 searchCount: 10,
                 selectCount: 3,
                 cardCondition: (card) => card.isUnit(),
-                multiSelectCondition: (card, currentlySelectedCards) => this.costSum(currentlySelectedCards.concat(card), cardStates) <= 7,
+                multiSelectCondition: (card, currentlySelectedCards) => this.costSum(currentlySelectedCards.concat(card)) <= 7,
                 playAsType: WildcardCardType.Unit
             })
         });
     }
 
-    private costSum(cards: Card[], cardStates: ICardStateGetter): number {
+    private costSum(cards: Card[]): number {
         let costSum = 0;
         for (const card of cards) {
-            const cardLki = cardStates.getLastKnownProperties(card);
-            Contract.assertTrue(cardLki.isUnit());
-            costSum += cardLki.cost;
+            Contract.assertTrue(card.isUnit());
+            costSum += card.cost;
         }
         return costSum;
     }

@@ -4,7 +4,7 @@
  * from this.
  */
 
-import { Node, SyntaxKind } from 'ts-morph';
+import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
 import type { ArrowFunction, FunctionDeclaration, FunctionExpression, MethodDeclaration, ParameterDeclaration, PropertyAccessExpression, SourceFile, Type } from 'ts-morph';
 import { arrayCallbackElements, cardArrayMembers, cardMembers, cardValuedMembers, selectorCallbacks, ViewKind } from './cardMembers';
 
@@ -23,10 +23,16 @@ export enum SkipReason {
  */
 export enum CandidateKind {
 
-    /** The first parameter of one of the nine selector callbacks, or an element of a multi-select's selection. */
+    /**
+     * The first parameter of one of the nine selector callbacks, an element of a multi-select's selection, or the card
+     * an upgrade's attach condition is asked about (`context.attachTarget`).
+     */
     Selector = 'selector',
 
-    /** A card that card code takes from a zone itself (F2): a zone helper's `condition`, or a callback over a zone's cards. */
+    /**
+     * A card that card code takes from a zone itself (F2): a zone helper's `condition`, or a callback or a loop over a
+     * zone's cards.
+     */
     ZoneFilter = 'zone filter'
 }
 
@@ -98,6 +104,12 @@ const ZONE_SOURCE_CALLS = new Set(['getArenaUnits', 'getArenaCards', 'getCardsIn
 /** Zone helpers whose filter takes a `condition`, by name. */
 const ZONE_HELPER = /^(?:get|hasSome|count)\w*(?:Card|Unit|Upgrade)s?$/;
 const ZONE_SOURCE_PROPERTIES = new Set(['cards', 'hand', 'discard', 'resources', 'deck']);
+
+/** Array methods that give back some of the array's own elements, in some order: each is still the card it was. */
+const SAME_CARDS_CALLS = new Set(['filter', 'slice', 'sort', 'reverse', 'toSorted', 'toReversed']);
+
+/** The selector callbacks whose second parameter is a multi-select's selection. */
+const SELECTION_CALLBACKS = new Set(['multiSelectCardCondition', 'multiSelectCondition', 'cardCondition']);
 const DELAYED_EFFECT_CALLS = ['delayedCardEffect(', 'delayedPlayerEffect(', 'whenSourceLeavesPlayDelayedCardEffect('];
 
 /** `any` receivers the codemod still treats as cards: the fixed set from the phase-0 survey (plan, step 3.2). */
@@ -176,12 +188,46 @@ export function cardStatesInScopeAt(node: Node): boolean {
     return false;
 }
 
-function isZoneSource(expression: Node): boolean {
+/**
+ * Whether an expression is cards that card code takes from a zone itself (F2): a zone's cards (`zone.cards`,
+ * `player.getArenaUnits()`, …), some of them (`filter`, `slice`, `sort`, …), or a constant or a helper's parameter that
+ * holds them.
+ */
+function isZoneSource(expression: Node, depth = 0): boolean {
+    if (depth > 4) {
+        return false;
+    }
     if (Node.isCallExpression(expression)) {
         const callee = expression.getExpression();
-        return Node.isPropertyAccessExpression(callee) && ZONE_SOURCE_CALLS.has(callee.getName());
+        return Node.isPropertyAccessExpression(callee) && (ZONE_SOURCE_CALLS.has(callee.getName()) ||
+          (SAME_CARDS_CALLS.has(callee.getName()) && isZoneSource(callee.getExpression(), depth + 1)));
     }
-    return Node.isPropertyAccessExpression(expression) && ZONE_SOURCE_PROPERTIES.has(expression.getName());
+    if (Node.isPropertyAccessExpression(expression)) {
+        return ZONE_SOURCE_PROPERTIES.has(expression.getName());
+    }
+    return holds(expression, (value) => isZoneSource(value, depth + 1));
+}
+
+/**
+ * Whether an identifier holds what `test` accepts: a constant made from it, or a helper method's parameter that every
+ * call passes it.
+ */
+function holds(expression: Node, test: (value: Node) => boolean): boolean {
+    const declaration = Node.isIdentifier(expression) ? expression.getSymbol()?.getDeclarations()[0] : undefined;
+    if (Node.isVariableDeclaration(declaration)) {
+        const list = declaration.getParent();
+        const initializer = declaration.getInitializer();
+        return Node.isVariableDeclarationList(list) && list.getDeclarationKind() === VariableDeclarationKind.Const && !!initializer &&
+          test(initializer);
+    }
+    if (Node.isParameterDeclaration(declaration)) {
+        const method = declaration.getParent();
+        if (Node.isMethodDeclaration(method)) {
+            const passed = argumentsOfEveryCall(method, method.getParameters().indexOf(declaration));
+            return !!passed && passed.every((argument) => !!argument && test(argument));
+        }
+    }
+    return false;
 }
 
 /** If `fn` is a callback whose parameter at `index` is a candidate, which kind. */
@@ -240,43 +286,83 @@ function argumentsOfEveryCall(method: MethodDeclaration, index: number): (Node |
 
 /**
  * Whether an expression is the cards a multi-select has selected so far, every one a candidate too: its callback's
- * second parameter, or a helper method's parameter that every call passes them in that position.
+ * second parameter; some of them (`filter`, `slice`, …), or them and the callback's candidate (`concat`), as a
+ * multi-select's condition asks about them together; or a constant or a helper's parameter that holds them.
  */
 function isSelection(expression: Node, depth = 0): boolean {
-    if (!Node.isIdentifier(expression) || depth > 4) {
+    if (depth > 4) {
         return false;
     }
-    const declaration = expression.getSymbol()?.getDeclarations()[0];
-    if (!declaration || !Node.isParameterDeclaration(declaration)) {
+    if (Node.isCallExpression(expression)) {
+        const callee = expression.getExpression();
+        if (!Node.isPropertyAccessExpression(callee) || !isSelection(callee.getExpression(), depth + 1)) {
+            return false;
+        }
+        return SAME_CARDS_CALLS.has(callee.getName()) || (callee.getName() === 'concat' && expression.getArguments()
+            .every((argument) => isSelection(argument, depth + 1) || candidateOf(argument, depth + 1) === CandidateKind.Selector));
+    }
+    const declaration = Node.isIdentifier(expression) ? expression.getSymbol()?.getDeclarations()[0] : undefined;
+    if (Node.isParameterDeclaration(declaration)) {
+        const fn = declaration.getParent() as FunctionLike;
+        const parent = fn.getParent();
+        if (fn.getParameters().indexOf(declaration) === 1 && Node.isPropertyAssignment(parent) && SELECTION_CALLBACKS.has(parent.getName())) {
+            return true;
+        }
+    }
+    return holds(expression, (value) => isSelection(value, depth + 1));
+}
+
+/** Whether an expression is the context an upgrade's attach condition is given, whose `attachTarget` is a candidate. */
+export function isAttachConditionContext(expression: Node): boolean {
+    const declaration = Node.isIdentifier(expression) ? expression.getSymbol()?.getDeclarations()[0] : undefined;
+    if (!Node.isParameterDeclaration(declaration)) {
         return false;
     }
-    const fn = declaration.getParent() as FunctionLike;
-    const index = fn.getParameters().indexOf(declaration);
-    if (Node.isMethodDeclaration(fn)) {
-        const passed = argumentsOfEveryCall(fn, index);
-        return !!passed && passed.every((argument) => !!argument && isSelection(argument, depth + 1));
+    const fn = declaration.getParent();
+    const call = fn.getParent();
+    if (!(Node.isArrowFunction(fn) || Node.isFunctionExpression(fn)) || fn.getParameters()[0] !== declaration ||
+      !Node.isCallExpression(call) || call.getArguments()[0] !== fn) {
+        return false;
     }
-    const parent = fn.getParent();
-    return index === 1 && Node.isPropertyAssignment(parent) &&
-      ['multiSelectCardCondition', 'multiSelectCondition', 'cardCondition'].includes(parent.getName());
+    const callee = call.getExpression();
+    return Node.isPropertyAccessExpression(callee) && callee.getName() === 'setAttachCondition';
 }
 
 /**
  * Whether the receiver is a candidate (D-38, F2): a parameter of a selector callback or zone filter, or of a helper
  * method that every call passes a candidate in that position, as a selector that hands its candidate to
- * `this.isValidTarget(card)` does; or a card a multi-select has selected, taken from the selection by its index.
+ * `this.isValidTarget(card)` does; a card a multi-select has selected, taken from the selection by its index; an
+ * element of a loop over a zone's cards or a selection; or the card an upgrade's attach condition is asked about.
  */
-function candidateOf(receiver: Node, depth = 0): CandidateKind | null {
+function candidateOf(expression: Node, depth = 0): CandidateKind | null {
     if (depth > 4) {
         return null;
     }
+    // casts and parentheses leave it the card it was
+    let receiver = expression;
+    while (Node.isParenthesizedExpression(receiver) || Node.isAsExpression(receiver) || Node.isTypeAssertion(receiver) || Node.isNonNullExpression(receiver)) {
+        receiver = receiver.getExpression();
+    }
     if (Node.isElementAccessExpression(receiver)) {
         return isSelection(receiver.getExpression()) ? CandidateKind.Selector : null;
+    }
+    if (Node.isPropertyAccessExpression(receiver)) {
+        return receiver.getName() === 'attachTarget' && isAttachConditionContext(receiver.getExpression()) ? CandidateKind.Selector : null;
     }
     if (!Node.isIdentifier(receiver)) {
         return null;
     }
     const declaration = receiver.getSymbol()?.getDeclarations()[0];
+    if (Node.isVariableDeclaration(declaration)) {
+        const loop = declaration.getParent()?.getParent();
+        if (!Node.isForOfStatement(loop)) {
+            return null;
+        }
+        if (isZoneSource(loop.getExpression())) {
+            return CandidateKind.ZoneFilter;
+        }
+        return isSelection(loop.getExpression()) ? CandidateKind.Selector : null;
+    }
     if (!declaration || !Node.isParameterDeclaration(declaration)) {
         return null;
     }

@@ -18,7 +18,7 @@ export default class ForACauseIBelieveIn extends EventCard {
             title: 'Reveal the top 4 cards of your deck',
             immediateEffect: AbilityHelper.immediateEffects.simultaneous((context) => {
                 const topCardsOfDeck = context.player.getTopCardsOfDeck(4);
-                const heroicCount = this.getHeroicCountFromCards(topCardsOfDeck, cardStates);
+                const heroicCount = this.getHeroicCountFromCards(topCardsOfDeck);
                 const opponentBaseRemainingHp = cardStates.getLastKnownProperties(context.player.opponent.base).remainingHp;
 
                 // Do a simple chat reveal if this will deal lethal damage
@@ -53,10 +53,10 @@ export default class ForACauseIBelieveIn extends EventCard {
         });
     }
 
-    private getHeroicCountFromCards(cards: Card[], cardStates: ICardStateGetter): number {
+    private getHeroicCountFromCards(cards: Card[]): number {
         return cards
             .reduce((acc, card) => {
-                if (cardStates.getLastKnownProperties(card).aspects.includes(Aspect.Heroism)) {
+                if (card.aspects.includes(Aspect.Heroism)) {
                     acc += 1;
                 }
                 return acc;

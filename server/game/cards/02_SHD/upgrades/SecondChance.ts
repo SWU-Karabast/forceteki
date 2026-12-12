@@ -13,7 +13,7 @@ export default class SecondChance extends UpgradeCard {
     }
 
     public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
-        registrar.setAttachCondition((context) => cardStates.getLastKnownProperties(context.attachTarget).isNonLeaderUnit());
+        registrar.setAttachCondition((context) => context.attachTarget.isNonLeaderUnit());
         registrar.addGainWhenDefeatedAbilityTargetingAttached({
             title: 'For this phase, this unit\'s owner may play it from their discard pile for free.',
             immediateEffect: AbilityHelper.immediateEffects.forThisPhaseCardEffect((context) => ({

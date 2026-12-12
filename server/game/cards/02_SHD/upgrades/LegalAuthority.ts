@@ -13,7 +13,7 @@ export default class LegalAuthority extends UpgradeCard {
     }
 
     public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
-        registrar.setAttachCondition((context) => cardStates.getLastKnownProperties(context.attachTarget).controller === context.controllingPlayer);
+        registrar.setAttachCondition((context) => context.attachTarget.controller === context.controllingPlayer);
 
         registrar.addWhenPlayedAbility({
             title: 'Attached unit captures an enemy non-leader unit with less power than it',

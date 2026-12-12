@@ -2,7 +2,6 @@ import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistr
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { RelativePlayer, Trait } from '../../../core/Constants';
 import type { IAbilityHelper } from '../../../AbilityHelper';
-import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class Electrostaff extends UpgradeCard {
     protected override getImplementationId() {
@@ -12,8 +11,8 @@ export default class Electrostaff extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
-        registrar.setAttachCondition((context) => !cardStates.getLastKnownProperties(context.attachTarget).hasSomeTrait(Trait.Vehicle));
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.setAttachCondition((context) => !context.attachTarget.hasSomeTrait(Trait.Vehicle));
 
         registrar.addConstantAbility({
             title: 'While attached unit is defending, the attacker gets -1/-0',

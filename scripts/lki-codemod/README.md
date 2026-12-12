@@ -36,12 +36,17 @@ A **candidate** is read directly, as the card it is now (D-38), so the codemod l
 not, and only counts them in the report:
 
 - a selector's candidate: the first parameter of one of the nine selector callbacks (`cardCondition`, `matchTarget`,
-  … and `match`, a cost adjuster's), or a card a multi-select has selected (the element of a callback over the
-  selection, or a card taken from it by its index);
-- a card that card code takes from a zone itself: the parameter of a zone helper's `condition`, or the element
-  parameter of a callback over a zone's cards: the first, a `reduce`'s second, both of a `sort`'s (F2);
+  … and `match`, a cost adjuster's), a card a multi-select has selected (the element of a callback or a loop over the
+  selection, alone or with the candidate, `selectedCards.concat(card)`, or a card taken from it by its index), or the
+  card an upgrade's attach condition is asked about (`context.attachTarget` in `setAttachCondition`);
+- a card that card code takes from a zone itself (F2): the parameter of a zone helper's `condition`, or the element of
+  a callback over a zone's cards (the first parameter, a `reduce`'s second, both of a `sort`'s) or of a `for … of`
+  loop over them, where the cards are the zone's, some of them (`filter`, `slice`, `sort`, …), or a constant that
+  holds them;
 - a parameter of one of the card's own methods that every `this.method(…)` call passes a candidate to, or the
-  selection, for a parameter that holds it.
+  selection or a zone's cards, for a parameter that holds them.
+
+A cast or parentheses around a candidate leave it one (`(card as IUnitCard).getPower()`).
 
 A card reached through a candidate (`card.parentCard`) is not one, and its reads go to the views like any other card's.
 
@@ -193,14 +198,19 @@ on its candidate:
 - handed to a call that takes a reference (a watcher's query, `canAttach`), it is handed its `ref`, and
   `query(card, card.inPlayId)` becomes `query(card.ref)`.
 
+An upgrade's attach condition is asked about a card too, `context.attachTarget` in `setAttachCondition`, which becomes
+the current view of a unit in play or a base (`IAttachCardContext` in `server/game/Interfaces.ts`). The switch makes
+the same changes there, but for the first two: the context's property keeps its name, and an attach condition takes
+no `excludeSource`.
+
 What it cannot rewrite safely it lists for a hand fix in `build/lki-codemod/switch-report.md` rather than guessing:
 the candidate handed to anything else (a helper that takes a card, one that takes it untyped and so would compile with
 a view, a list), kept in a variable, annotated with a type other than `Card`, or read in a way the views do not have,
 and a read through a related card that the getter's view has only after a guard. `--check` and `--write` also
-type-check the changed files against views: while the engine's `Candidate` is still the placeholder `Card`, the
-check gives it the view mapping in memory (`withViewCandidates`), so the errors are the ones the change will meet. The
-report lists them, and apart from them the errors in callbacks the engine still hands a card (`attackerCondition`, …),
-whose declarations switch with the engine. A callback in named `targetResolvers`, or in a nested `ifYouDo` or `then`,
+type-check the changed files against views: while the engine's `Candidate` and `attachTarget` are still the
+placeholder `Card`, the check gives them the views in memory (`withViewCandidates`), so the errors are the ones the
+change will meet. The report lists them, and apart from them the errors in callbacks the engine still hands a card
+(`attackerCondition`, …), whose declarations switch with the engine. A callback in named `targetResolvers`, or in a nested `ifYouDo` or `then`,
 gets the widest view, as its filters are not inferred there, so an in-play read in one needs a guard by hand.
 
 A switched file is stable: a second switch changes nothing, and the sweep, which leaves a view as it is, leaves a swept
@@ -216,10 +226,10 @@ leaves. Then it runs the codemod again over every output and fails if anything c
 is safe.
 
 Fixtures named `Switch…` are the switch's. The test switches each input, formats it, and type-checks it against
-views, mapping `Candidate` in memory as `--check` does. The expected output starts with what the switch lists for a
-hand fix (`// hand fix, input line N: …`) and then the output's compile errors (`// against views, line N: …`, at
-their line in the expected file). An output must compile wherever the switch lists nothing, so a fixture with errors
-and no hand fix fails. Then the test switches every output again, and sweeps each output whose input the sweep leaves
+views, mapping `Candidate` and `attachTarget` in memory as `--check` does. The expected output starts with what the
+switch lists for a hand fix (`// hand fix, input line N: …`) and then the output's compile errors
+(`// against views, line N: …`, at their line in the expected file). An output must compile wherever the switch
+lists nothing, so a fixture with errors and no hand fix fails. Then the test switches every output again, and sweeps each output whose input the sweep leaves
 as it is: neither may change anything.
 
 CI runs the tests and `lki-codemod-swept` (the `lki-codemod` job in `.github/workflows/pullrequest.yml`).

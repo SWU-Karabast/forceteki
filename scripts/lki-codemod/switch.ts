@@ -18,13 +18,16 @@
  * - the lists of its abilities become `hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()` and `!hasAnyAbility()`;
  * - handed to a call that takes a reference (a watcher's query, `canAttach`), it is handed its `ref`, which is also
  *   what `cardStates.getIdentity(card)` gives.
+ *
+ * An upgrade's attach condition is asked about a card too, `context.attachTarget`, and gets the same rewrites but the
+ * first two: a property keeps its name, and the condition takes no `excludeSource`.
  */
 
 import * as path from 'path';
 import { Node, SyntaxKind } from 'ts-morph';
 import type { ArrowFunction, BinaryExpression, CallExpression, FunctionExpression, Identifier, MethodDeclaration, ParameterDeclaration, Project,
     PropertyAccessExpression, PropertyAssignment, SourceFile, Type } from 'ts-morph';
-import { cardStatesInScopeAt, isCardType, SkipReason, skipReasonFor } from './analysis';
+import { cardStatesInScopeAt, isAttachConditionContext, isCardType, SkipReason, skipReasonFor } from './analysis';
 import { arrayCallbackElements, cardMembers, selectorCallbacks } from './cardMembers';
 import { messageOf } from './check';
 import type { IFilePlan, IRange } from './plan';
@@ -83,13 +86,15 @@ export interface ISwitchError {
 
 type Callback = ArrowFunction | FunctionExpression;
 
-/** A selector callback's candidate, while its callback is switched. */
+/** A selector callback's candidate, or an attach condition's `attachTarget`, while its callback is switched. */
 interface ICandidate {
     readonly callback: Callback;
-    readonly property: PropertyAssignment;
-    readonly parameter: ParameterDeclaration;
 
-    /** The name it has after the switch. */
+    /** The selector callback's property and parameter; `null` for an attach condition's `attachTarget`. */
+    readonly property: PropertyAssignment | null;
+    readonly parameter: ParameterDeclaration | null;
+
+    /** The name it has after the switch, or for an attach condition's, the expression that reaches it. */
     readonly name: string;
     readonly references: ReadonlySet<Node>;
 
@@ -177,6 +182,12 @@ function isAnd(node: Node | undefined): node is BinaryExpression {
 /** The operands of a chain of `&&`, in order: `a && b && c` parses as `(a && b) && c`. */
 function conjuncts(node: Node): Node[] {
     return isAnd(node) ? [...conjuncts(node.getLeft()), node.getRight()] : [node];
+}
+
+/** Whether a call registers an upgrade's attach condition, whose `context.attachTarget` is a candidate. */
+function isAttachConditionCall(call: CallExpression): boolean {
+    const callee = call.getExpression();
+    return Node.isPropertyAccessExpression(callee) && callee.getName() === 'setAttachCondition';
 }
 
 /** The call around a member access that calls it, if any. */
@@ -481,6 +492,17 @@ class FileSwitch {
             } else if ((Node.isShorthandPropertyAssignment(node) || (Node.isMethodDeclaration(node) && Node.isObjectLiteralExpression(node.getParent()))) &&
               selectorCallbacks.has(node.getName())) {
                 this.note(node, `this \`${node.getName()}\` is not written as a callback, so its candidate is not switched: switch it by hand`);
+            } else if (Node.isCallExpression(node) && isAttachConditionCall(node)) {
+                const condition = node.getArguments()[0];
+                if (Node.isArrowFunction(condition) || Node.isFunctionExpression(condition)) {
+                    try {
+                        this.switchAttachCondition(condition);
+                    } catch (error) {
+                        this.note(node, `the switch failed here (${error instanceof Error ? error.message : String(error)}): switch it by hand`);
+                    }
+                } else if (condition) {
+                    this.note(node, 'this attach condition is not written where it is given, so its `attachTarget` is not switched: switch it by hand');
+                }
             }
         }
 
@@ -541,7 +563,36 @@ class FileSwitch {
             }
             this.count(SwitchRewrite.Renamed);
         }
-        for (const reference of references) {
+        this.switchUses(candidate);
+    }
+
+    /**
+     * An upgrade's attach condition, whose candidate is `context.attachTarget` (D-38): switched as a selector callback's
+     * candidate is, but a property keeps its name.
+     */
+    private switchAttachCondition(callback: Callback): void {
+        const context = callback.getParameters()[0];
+        if (!context) {
+            return;
+        }
+        if (!Node.isIdentifier(context.getNameNode())) {
+            this.note(context, 'the attach condition\'s context is destructured, so its `attachTarget` is not switched: switch it by hand');
+            return;
+        }
+        const references = new Set<Node>(referencesTo(context, callback)
+            .map((reference) => reference.getParent())
+            .filter((access) => Node.isPropertyAccessExpression(access) && access.getName() === 'attachTarget' &&
+              isAttachConditionContext(access.getExpression())));
+        if (references.size === 0) {
+            return;
+        }
+        this.callbacks++;
+        this.switchUses({ callback, property: null, parameter: null, name: `${context.getName()}.attachTarget`, references, claimed: [] });
+    }
+
+    /** Drops the candidate's casts, then rewrites what each reference to it is used for. */
+    private switchUses(candidate: ICandidate): void {
+        for (const reference of candidate.references) {
             const site = siteOf(reference);
             if (site !== reference) {
                 this.casts.push({ ...range(site), build: render(reference) });
@@ -552,7 +603,7 @@ class FileSwitch {
         // whole expressions first: the references in them are not looked at again
         this.excludeSource(candidate);
         this.abilityLists(candidate);
-        for (const reference of references) {
+        for (const reference of candidate.references) {
             if (!within(reference, candidate.claimed)) {
                 this.use(candidate, siteOf(reference));
             }
@@ -579,6 +630,9 @@ class FileSwitch {
      */
     private excludeSource(candidate: ICandidate): void {
         const { callback, property, parameter } = candidate;
+        if (!property || !parameter) {
+            return;
+        }
         const object = property.getParent();
         const context = callback.getParameters()[1];
         const body = returnedExpression(callback);
@@ -1105,18 +1159,35 @@ const VIEW_CANDIDATE = `[SwitchElement<TType>] extends [SwitchUnitTypes]
         ? ([SwitchElement<TZone>] extends [SwitchInPlayZones] ? SwitchUpgradeInPlay : SwitchUpgrade)
         : [SwitchElement<TZone>] extends [SwitchInPlayZones] ? SwitchInPlayCard : SwitchCard`;
 
+/** The engine file that declares what an upgrade's attach condition is given. */
+const ATTACH_CONTEXT_FILE = path.join(ROOT, 'server', 'game', 'Interfaces.ts');
+
+/** The view the switch gives an attach condition's `attachTarget`: an upgrade attaches to a unit in play, or a base. */
+const VIEW_ATTACH_TARGET = 'import(\'./core/lki/CardPropertiesInterfaces\').ICurrentInPlayCardProperties';
+
 /**
- * Makes `Candidate` map to views in the project, in memory, while the engine's is still the placeholder `Card`. Returns
- * what puts it back; does nothing once the engine maps it itself.
+ * Makes `Candidate` map to views in the project, and an attach condition's `attachTarget` a view, in memory, while the
+ * engine's are still the placeholder `Card`. Returns what puts them back; leaves each as it is once the engine changes
+ * it itself.
  */
 export function withViewCandidates(project: Project): () => void {
-    const file = project.getSourceFile(CANDIDATE_FILE);
-    const typeNode = file?.getTypeAlias('Candidate')?.getTypeNode();
-    if (!file || !typeNode || typeNode.getText() !== 'Card') {
+    const candidate = project.getSourceFile(CANDIDATE_FILE)?.getTypeAlias('Candidate');
+    const attachContext = project.getSourceFile(ATTACH_CONTEXT_FILE)?.getInterface('IAttachCardContext');
+    const restores = [
+        replaceTypeNode(candidate?.getTypeNode(), VIEW_CANDIDATE, VIEW_CANDIDATE_TYPES),
+        replaceTypeNode(attachContext?.getProperty('attachTarget')?.getTypeNode(), VIEW_ATTACH_TARGET)
+    ];
+    return () => restores.forEach((restore) => restore());
+}
+
+/** Puts `replacement` in place of a type that is still `Card` (and `added` at the end of its file); returns what undoes it. */
+function replaceTypeNode(typeNode: Node | undefined, replacement: string, added = ''): () => void {
+    if (!typeNode || typeNode.getText() !== 'Card') {
         return () => undefined;
     }
+    const file = typeNode.getSourceFile();
     const original = file.getFullText();
-    file.replaceWithText(`${original.slice(0, typeNode.getStart())}${VIEW_CANDIDATE}${original.slice(typeNode.getEnd())}\n${VIEW_CANDIDATE_TYPES}`);
+    file.replaceWithText(`${original.slice(0, typeNode.getStart())}${replacement}${original.slice(typeNode.getEnd())}${added ? `\n${added}` : ''}`);
     return () => {
         file.replaceWithText(original);
     };

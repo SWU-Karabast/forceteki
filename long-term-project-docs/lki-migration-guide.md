@@ -72,14 +72,17 @@ the last-known view of `context.source`, `sourceCardCurrent` for its current vie
 ### A selector's candidate, or a card taken from a zone: read directly
 
 The card a selector callback is asked about (`cardCondition`, `matchTarget`, `attackerCondition`, a cost
-adjuster's `match` and the other five), a card a multi-select has selected, and a card that card code
-takes from a zone itself (the parameter of a zone helper's `condition`, or the element of a callback over
-a zone's cards: the parameter of `filter`, `some` and the like, a `reduce`'s second, both of a `sort`'s)
-is read directly, as the card it is now (D-38). So is a helper method's parameter that every call passes
-one. The codemod leaves these reads as they are:
+adjuster's `match` and the other five), the card an upgrade's attach condition is asked about
+(`context.attachTarget`), a card a multi-select has selected, and a card that card code takes from a zone
+itself (the parameter of a zone helper's `condition`, or the element of a callback or a `for … of` loop
+over a zone's cards or some of them: the parameter of `filter`, `some` and the like, a `reduce`'s second,
+both of a `sort`'s) is read directly, as the card it is now (D-38). So is a helper method's parameter that
+every call passes one, or passes the cards, as U-Wing Reinforcement's `costSum(selectedCards.concat(card))`
+does. The codemod leaves these reads as they are:
 
 ```ts
 cardCondition: (card) => card.isUnit() && card.cost <= 2,
+registrar.setAttachCondition((context) => !context.attachTarget.hasSomeTrait(Trait.Vehicle));
 ```
 
 A card reached through a candidate (its `parentCard`, its `upgrades`, its attack's target) is not one, and
@@ -87,8 +90,8 @@ its reads go through the getter like any other card's:
 `cardStates.getLastKnownProperties(card.parentCard).controller`.
 
 Today the candidate is the live `Card`. One PR after the sweep of SOR and SHD hands every selector
-callback the candidate's current view instead, named `…Current`, and rewrites every set to match (D-38
-in the plan, and [Coming next](#coming-next)).
+callback the candidate's current view instead, named `…Current`, and an attach condition its
+`attachTarget`'s, and rewrites every set to match (D-38 in the plan, and [Coming next](#coming-next)).
 
 ### Renamed members
 
@@ -362,9 +365,9 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
 3. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
    for a parameter or a chain of properties from one, and for a card that may be missing only where every
    run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand
-   fix makes the others: a loop's variable gets its local at the top of the loop body (Darth Vader,
-   Commanding the First Legion), and where the reads follow a guard, the guard becomes an early return
-   with the local after it, so the getter still runs only where the card was read before (Tarfful).
+   fix makes the others: a loop's variable gets its local at the top of the loop body, and where the reads
+   follow a guard, the guard becomes an early return with the local after it, so the getter still runs only
+   where the card was read before (Tarfful, and Tobias Beckett's with a candidate's check as the guard).
 4. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
    `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, `npm run lki-codemod-swept`, and
    `npm run lki-audit`, whose section J lists any read where a view answered differently from the card.
@@ -386,12 +389,14 @@ swept set's file, whether the change is to the codemod, to the engine or to the 
   never with `===`, and is handed on as `cardCurrent.ref`. A target resolver, a select cost, `selectCard`,
   a constant ability or an attack that leaves out the ability's own card says `excludeSource: true`, which
   is checked before `cardCondition`, `matchTarget` or `attackerCondition`. A zone helper's `otherThan: card`
-  stays as it is, since it leaves out any card it is given, not only the ability's own. Its related cards are references, read through the getter or asked of
-  the view (`parentCardController`, `isAttachedTo()`, `isAttachedToBase()`, `hasUpgrade()`,
-  `hasUpgradeWithTrait()`), and its abilities are asked of it too (`hasWhenDefeatedAbility()`,
-  `hasWhenPlayedAbility()`, `hasAnyAbility()`). The codemod's `--switch` mode makes the change, and the
-  lint rules `forceteki/lki-candidate-name` and `forceteki/no-lki-view-identity`, registered and off
-  until then, go on with it.
+  stays as it is, since it leaves out any card it is given, not only the ability's own. Its related cards
+  are references, read through the getter or asked of the view (`parentCardController`, `isAttachedTo()`,
+  `isAttachedToBase()`, `hasUpgrade()`, `hasUpgradeWithTrait()`), and its abilities are asked of it too
+  (`hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()`, `hasAnyAbility()`). An attach condition's
+  `context.attachTarget` becomes the current view of a unit in play or a base in the same PR, keeps its
+  name, and changes in the same ways. The codemod's `--switch` mode makes the change, and the lint rules
+  `forceteki/lki-candidate-name` and `forceteki/no-lki-view-identity`, registered and off until then, go
+  on with it.
 - **Systems accept references**, and card-valued members used as cards go through the view.
 - **Ability queries** (`getConstantAbilities()` and the like) get a member or a getter call. The current
   view answers the three questions the selectors ask (`hasWhenDefeatedAbility()`, `hasWhenPlayedAbility()`,

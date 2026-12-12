@@ -2,7 +2,6 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { ILeaderUnitAbilityRegistrar, ILeaderUnitLeaderSideAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { PhaseName, RelativePlayer, TargetMode, ZoneName } from '../../../core/Constants';
-import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class DoctorAphraRapaciousArchaeologist extends LeaderUnitCard {
     protected override getImplementationId() {
@@ -25,12 +24,12 @@ export default class DoctorAphraRapaciousArchaeologist extends LeaderUnitCard {
         });
     }
 
-    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
         registrar.addConstantAbility({
             title: 'While there are 5 or more different costs among cards in your discard pile, this unit gets +3/+0',
             condition: (context) => new Set(
                 context.player.getCardsInZone(ZoneName.Discard).filter((card) => card.hasCost())
-                    .map((card) => cardStates.getLastKnownProperties(card).asCosted().cost)
+                    .map((card) => card.cost)
             ).size >= 5,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 3, hp: 0 })
         });

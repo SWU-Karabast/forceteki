@@ -1,9 +1,12 @@
 // A card that card code takes from a zone itself is a candidate too (F2), read directly, so the codemod leaves it as it
-// is: in a zone helper's `condition`, and in a callback over a zone's cards.
+// is: in a zone helper's `condition`; in a callback over a zone's cards or over some of them (`filter`, `slice`, `sort`,
+// …), as Doctor Aphra's is; and in a loop over a constant or a helper's parameter that holds them, as For A Cause I
+// Believe In's is.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import type { Card } from '../../core/card/Card';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
-import { Trait } from '../../core/Constants';
+import { Aspect, Trait } from '../../core/Constants';
 
 export default class ZoneFilter extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -18,5 +21,28 @@ export default class ZoneFilter extends NonLeaderUnitCard {
                   context.player.discardZone.cards.filter((card) => card.isUnit()).length
             }))
         });
+
+        registrar.addOnAttackAbility({
+            title: 'Deal damage to a unit equal to the number of different costs in your discard pile and of Heroism cards on top of your deck',
+            targetResolver: {
+                immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
+                    const topCards = context.player.getTopCardsOfDeck(3);
+                    return {
+                        amount: new Set(context.player.discardZone.cards.filter((card) => card.hasCost()).map((card) => card.cost)).size +
+                          this.heroismCount(topCards)
+                    };
+                })
+            }
+        });
+    }
+
+    private heroismCount(cards: Card[]): number {
+        let count = 0;
+        for (const card of cards) {
+            if (card.aspects.includes(Aspect.Heroism)) {
+                count++;
+            }
+        }
+        return count;
     }
 }

@@ -5,7 +5,6 @@ import { Aspect } from '../../../core/Constants';
 import type { Card } from '../../../core/card/Card';
 import { Contract } from '../../../core/utils/Contract';
 import { TextHelper } from '../../../core/utils/TextHelper';
-import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class DarthVaderCommandingTheFirstLegion extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -15,7 +14,7 @@ export default class DarthVaderCommandingTheFirstLegion extends NonLeaderUnitCar
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
         registrar.addWhenPlayedAbility({
             title: `Search the top 10 cards of your deck for any number of ${TextHelper.Villainy} units with combined cost 3 or less and play each of them for free`,
             immediateEffect: AbilityHelper.immediateEffects.playMultipleCardsFromDeck({
@@ -24,17 +23,16 @@ export default class DarthVaderCommandingTheFirstLegion extends NonLeaderUnitCar
                 selectCount: 10,
                 canChooseFewer: true,
                 cardCondition: (card) => card.isUnit() && card.hasSomeAspect(Aspect.Villainy),
-                multiSelectCondition: (card, currentlySelectedCards) => this.costSum(currentlySelectedCards.concat(card), cardStates) <= 3
+                multiSelectCondition: (card, currentlySelectedCards) => this.costSum(currentlySelectedCards.concat(card)) <= 3
             })
         });
     }
 
-    private costSum(cards: Card[], cardStates: ICardStateGetter): number {
+    private costSum(cards: Card[]): number {
         let costSum = 0;
         for (const card of cards) {
-            const cardLki = cardStates.getLastKnownProperties(card);
-            Contract.assertTrue(cardLki.isUnit());
-            costSum += cardLki.cost;
+            Contract.assertTrue(card.isUnit());
+            costSum += card.cost;
         }
         return costSum;
     }
