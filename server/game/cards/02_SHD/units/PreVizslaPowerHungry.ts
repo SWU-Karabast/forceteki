@@ -25,11 +25,13 @@ export default class PreVizslaPowerHungry extends NonLeaderUnitCard {
                 activePromptTitle: 'Choose an upgrade to pay the cost of',
                 controller: WildcardRelativePlayer.Any,
                 cardTypeFilter: WildcardCardType.Upgrade,
-                cardCondition: (card, context) =>
-                    card.isUpgrade() &&
-                    cardStates.getLastKnownProperties(card.parentCard).isUnit() &&
-                    card.parentCard !== context.source &&
-                    !cardStates.getLastKnownProperties(card.parentCard).hasSomeTrait(Trait.Vehicle),
+                cardCondition: (card, context) => {
+                    if (!card.isUpgrade()) {
+                        return false;
+                    }
+                    const parentCardLki = cardStates.getLastKnownProperties(card.parentCard);
+                    return parentCardLki.isUnit() && card.parentCard !== context.source && !parentCardLki.hasSomeTrait(Trait.Vehicle);
+                },
                 immediateEffect: AbilityHelper.immediateEffects.payCardPrintedCost((context) => ({
                     player: context.player,
                 }))

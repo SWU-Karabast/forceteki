@@ -40,7 +40,7 @@ export default class Shield extends TokenUpgradeCard {
             title: 'Defeat Shield to prevent attached unit from taking damage',
             contextTitle: (context) => {
                 const sourceCardLki = cardStates.getLastKnownProperties(context.source);
-                return `Defeat ${cardStates.getLastKnownProperties(this).title} to prevent ${sourceCardLki.wasInPlay() ? cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title : 'attached unit'} from taking damage`;
+                return `Defeat ${sourceCardLki.title} to prevent ${sourceCardLki.wasInPlay() ? cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title : 'attached unit'} from taking damage`;
             },
             modificationType: DamageModificationType.Replace,
             // LKI migration, temporary: `context.source.isUpgrade()` stays on the live card to narrow it for `context.source.parentCard`.

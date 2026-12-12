@@ -107,10 +107,12 @@ callback the candidate's current view instead, named `…Current`, and an attach
 
 A view has a unit's members only once it is narrowed to a unit, and the in-play members (`power`, `hp`,
 `damage`, `remainingHp`, `exhausted`, `upgrades`, an upgrade's `parentCard`, …) only once it is narrowed to
-in play. `isUnit()`, `isUpgrade()`, `isBase()`, `hasCost()`, `canBeDamaged()` and `canBeExhausted()`
-narrow a view held in a local, and so does a unit's or an upgrade's in-play check (`isInPlay()` on the
-current view, `wasInPlay()` on the last-known one). Otherwise `asUnit()`, `asUpgrade()` and `asInPlay()`
-assert it, and fail where today's read fails.
+in play. The kind checks narrow a view held in a local: `isUnit()`, `isUpgrade()`, `isBase()`, `isEvent()`
+and the narrower ones (`isNonLeaderUnit()`, `isTokenUnit()`, `isShield()`, …), with `isLeaderUnit()`
+narrowing to a unit in play, where a leader unit always is. So do `hasCost()`, `canBeDamaged()`,
+`canBeExhausted()` and a unit's or an upgrade's in-play check (`isInPlay()` on the current view,
+`wasInPlay()` on the last-known one). Otherwise `asUnit()`, `asUpgrade()` and `asInPlay()` assert it, and
+fail where today's read fails.
 
 ```ts
 // before
@@ -119,9 +121,9 @@ amount: context.source.getPower()
 amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().power
 ```
 
-The other kind checks (`isNonLeaderUnit()`, `isLeaderUnit()`, `isTokenUnit()`, `isShield()`, …) answer a
-`boolean` on the views and narrow nothing, so a unit's member read after one is asserted:
-`cardLki.isNonLeaderUnit() && cardLki.asUnit().cost <= 3`.
+So a unit's member read after one of them needs no assertion:
+`cardLki.isNonLeaderUnit() && cardLki.cost <= 3`. `isLeader()`, `isToken()`, `isCreditToken()`,
+`isForceToken()` and `canBeInPlay()` answer a `boolean` and narrow nothing.
 
 ### Members a card may not have
 
@@ -197,6 +199,20 @@ onDamageDealt: (event, context) => event.type === DamageType.Combat && event.car
 onDamageDealt: (event, context) => event.type === DamageType.Combat &&
     cardStates.getLastKnownProperties(event.card).hasSomeTrait(Trait.Wookiee) &&
     cardStates.getLastKnownProperties(event.card).controller === context.player
+```
+
+A hand fix then reads the card once (step 3 of [Sweeping a set](#sweeping-a-set)): the condition before the
+reads becomes an early return, and the local comes after it, so the getter still runs only where today's
+read ran.
+
+```ts
+onDamageDealt: (event, context) => {
+    if (event.type !== DamageType.Combat) {
+        return false;
+    }
+    const cardLki = cardStates.getLastKnownProperties(event.card);
+    return cardLki.hasSomeTrait(Trait.Wookiee) && cardLki.controller === context.player;
+}
 ```
 
 An optional read (`target?.title`), and a guard, which narrows only a local, get a local all the same,
@@ -367,7 +383,9 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand
    fix makes the others: a loop's variable gets its local at the top of the loop body, and where the reads
    follow a guard, the guard becomes an early return with the local after it, so the getter still runs only
-   where the card was read before (Tarfful, and Tobias Beckett's with a candidate's check as the guard).
+   where the card was read before (Tarfful, and Tobias Beckett and Pre Vizsla with a candidate's check as
+   the guard). Where every read of a local starts with the same assertion (`asUnit()`) and one of them runs
+   every time the function does, the assertion moves into the local's declaration (Strafing Gunship).
 4. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
    `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, `npm run lki-codemod-swept`, and
    `npm run lki-audit`, whose section J lists any read where a view answered differently from the card.

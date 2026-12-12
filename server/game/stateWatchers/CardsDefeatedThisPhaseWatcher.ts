@@ -74,8 +74,9 @@ export class CardsDefeatedThisPhaseWatcher extends StateWatcher<DefeatedCardEntr
     }
 
     /**
-     * Check if a specific copy of a unit was defeated this phase: the copy a reference names, or a card's
-     * current or most recent copy unless `inPlayId` names another
+     * Check if a specific copy of a unit was defeated this phase: the card's copy in play now, or its most
+     * recent one in play if it is not in play, unless `inPlayId` names another. A reference must name the
+     * card's current copy (see `currentCardOf`), and is answered about the same copy in play as the card.
      */
     public wasDefeatedThisPhase(ref: ICardReference): boolean;
     public wasDefeatedThisPhase(card: IUnitCard, inPlayId?: number): boolean;
