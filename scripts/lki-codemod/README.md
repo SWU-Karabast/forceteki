@@ -205,13 +205,16 @@ no `excludeSource`.
 
 What it cannot rewrite safely it lists for a hand fix in `build/lki-codemod/switch-report.md` rather than guessing:
 the candidate handed to anything else (a helper that takes a card, one that takes it untyped and so would compile with
-a view, a list), kept in a variable, annotated with a type other than `Card`, or read in a way the views do not have,
-and a read through a related card that the getter's view has only after a guard. `--check` and `--write` also
-type-check the changed files against views: while the engine's `Candidate` and `attachTarget` are still the
-placeholder `Card`, the check gives them the views in memory (`withViewCandidates`), so the errors are the ones the
-change will meet. The report lists them, and apart from them the errors in callbacks the engine still hands a card
-(`attackerCondition`, …), whose declarations switch with the engine. A callback in named `targetResolvers`, or in a nested `ifYouDo` or `then`,
-gets the widest view, as its filters are not inferred there, so an in-play read in one needs a guard by hand.
+a view, a constructor, a list), kept in a variable, given on by `?:`, `??`, `||` or `&&`, annotated with a type other
+than `Card`, read in a way the views do not have, asked what it is as an object (`instanceof`, `in`, indexing it), in
+parentheses alone, compared with `Object.is`, or searched for from a position (`includes(card, 1)`), which `isOneOf()`
+does not take; and a read through a related card that the getter's view has only after a guard. `--check` and
+`--write` also type-check the changed files against views: while the engine's `Candidate` and `attachTarget` are still
+the placeholder `Card`, the check gives them the views in memory (`withViewCandidates`), so the errors are the ones the
+change will meet. The report lists them, and apart from them, with a count for each callback, the errors in callbacks
+the engine still hands a card (`attackerCondition`, …), whose declarations switch with the engine. A callback in named
+`targetResolvers`, or in a nested `ifYouDo` or `then`, gets the widest view, as its filters are not inferred there, so
+an in-play read in one needs a guard by hand.
 
 A switched file is stable: a second switch changes nothing, and the sweep, which leaves a view as it is, leaves a swept
 file as it is after the switch.

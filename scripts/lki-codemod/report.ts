@@ -262,13 +262,16 @@ export function writeSwitchReport(results: readonly ISwitchResult[], errors: rea
 
     // an error in a callback whose declaration still hands it a card is the engine's to fix, not the card's
     const unswitched: Counts = {};
-    const handFixes = (errors ?? []).filter((error) => {
+    const unswitchedErrors: ISwitchError[] = [];
+    const handFixes: ISwitchError[] = [];
+    for (const error of errors ?? []) {
         if (error.unswitchedCallback) {
             count(unswitched, `\`${error.unswitchedCallback}\``);
-            return false;
+            unswitchedErrors.push(error);
+        } else {
+            handFixes.push(error);
         }
-        return true;
-    });
+    }
 
     const lines = [
         '# LKI codemod: switch report',
@@ -292,13 +295,18 @@ export function writeSwitchReport(results: readonly ISwitchResult[], errors: rea
             '|---|---|',
             ...handFixes.map((error) => `| ${relative(error.path)}:${error.line} | ${cell(error.message.slice(0, 200))} |`),
             '',
-            ...table('Errors in callbacks the engine still hands a card (their declarations switch with the engine)', unswitched, 100, 'Errors')
+            ...table('Errors in callbacks the engine still hands a card (their declarations switch with the engine)', unswitched, 100, 'Errors'),
+            '| Where | Callback | Error |',
+            '|---|---|---|',
+            ...unswitchedErrors.map((error) => `| ${relative(error.path)}:${error.line} | \`${error.unswitchedCallback}\` | ${cell(error.message.slice(0, 200))} |`),
+            ''
         );
     }
     fs.writeFileSync(path.join(outDir, 'switch-report.md'), lines.join('\n'));
     fs.writeFileSync(path.join(outDir, 'switch.json'), JSON.stringify({
-        files: results.length, callbacks, changed: changed.length, rewrites,
-        notes, errors: handFixes.map((error) => ({ ...error, path: relative(error.path) })), unswitched
+        files: results.length, callbacks, changed: changed.length, rewrites, notes,
+        errors: handFixes.map((error) => ({ ...error, path: relative(error.path) })), unswitched,
+        unswitchedErrors: unswitchedErrors.map((error) => ({ ...error, path: relative(error.path) }))
     }, null, 1));
 
     return [

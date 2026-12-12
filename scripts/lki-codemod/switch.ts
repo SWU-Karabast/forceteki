@@ -107,7 +107,10 @@ const ROOT = path.resolve(__dirname, '..', '..');
 /** The engine file that declares the views. */
 const VIEWS_FILE = path.join(ROOT, 'server', 'game', 'core', 'lki', 'CardPropertiesInterfaces.ts');
 
-/** View members that compare copies: a candidate handed to one is compared as the view it is. */
+/**
+ * View members that compare copies: a candidate handed to one is compared as the view it is. A card has none of them,
+ * so one called on an untyped receiver is a view's.
+ */
 const COMPARING_MEMBERS = new Set(['is', 'isOneOf', 'isAttachedTo', 'hasUpgrade']);
 
 /** The card state getter's calls, which take a reference as well as a card. */
@@ -182,6 +185,22 @@ function isAnd(node: Node | undefined): node is BinaryExpression {
 /** The operands of a chain of `&&`, in order: `a && b && c` parses as `(a && b) && c`. */
 function conjuncts(node: Node): Node[] {
     return isAnd(node) ? [...conjuncts(node.getLeft()), node.getRight()] : [node];
+}
+
+/**
+ * Whether the expression around the candidate can give the candidate as its own value: a branch of `?:`, either
+ * operand of `??` or `||`, or the right of `&&`. The condition of `?:` and the left of `&&` are only tested.
+ */
+function passesOn(parent: Node | undefined, site: Node): boolean {
+    if (Node.isConditionalExpression(parent)) {
+        return parent.getCondition() !== site;
+    }
+    if (!Node.isBinaryExpression(parent)) {
+        return false;
+    }
+    const kind = parent.getOperatorToken().getKind();
+    return kind === SyntaxKind.QuestionQuestionToken || kind === SyntaxKind.BarBarToken ||
+      (kind === SyntaxKind.AmpersandAmpersandToken && parent.getRight() === site);
 }
 
 /** Whether a call registers an upgrade's attach condition, whose `context.attachTarget` is a candidate. */
@@ -757,6 +776,18 @@ class FileSwitch {
           Node.isArrayLiteralExpression(parent) || Node.isReturnStatement(parent) || Node.isSpreadElement(parent) ||
           (Node.isBinaryExpression(parent) && parent.getOperatorToken().getKind() === SyntaxKind.EqualsToken)) {
             this.note(site, 'the candidate is kept or handed on as a card, and after the switch it is a view: switch it by hand');
+        } else if (passesOn(parent, site)) {
+            this.note(parent, 'gives the candidate on as its value, which after the switch is a view: switch it by hand');
+        } else if (Node.isBinaryExpression(parent) && [SyntaxKind.InstanceOfKeyword, SyntaxKind.InKeyword].includes(parent.getOperatorToken().getKind())) {
+            this.note(parent, 'asks what the candidate is as an object, which a view answers differently: switch it by hand');
+        } else if (Node.isNewExpression(parent)) {
+            this.note(parent, 'hands the candidate to a constructor, which the switch does not look into: switch it by hand');
+        } else if (Node.isElementAccessExpression(parent)) {
+            this.note(parent, parent.getExpression() === site
+                ? 'indexes the candidate, which after the switch is a view: switch it by hand'
+                : 'looks something up by the candidate, which after the switch is a view: switch it by hand');
+        } else if (Node.isParenthesizedExpression(parent)) {
+            this.note(parent, 'the candidate is in parentheses alone, which the switch does not look through: switch it by hand');
         }
     }
 
@@ -808,19 +839,22 @@ class FileSwitch {
         if (Node.isPropertyAccessExpression(callee) && index === 0) {
             const list = callee.getExpression();
             const optional = callee.hasQuestionDotToken() || hasOptionalChain(list);
+            const fromIndexNote = `\`${calleeName}\` is given a position to search from, which \`isOneOf()\` does not take: switch it by hand`;
             if (calleeName === 'includes' || (calleeName === 'has' && isSetType(list.getType()))) {
                 if (args.length === 1) {
                     this.oneOf(call, site, list, optional, false);
                 } else {
-                    this.note(call, `\`${calleeName}\` is given more than the candidate`);
+                    this.note(call, fromIndexNote);
                 }
                 return;
             }
             if (calleeName === 'indexOf') {
                 const binary = call.getParent();
                 const membership = Node.isBinaryExpression(binary) && binary.getLeft() === call ? membershipTest(binary) : null;
-                if (membership === null || optional) {
-                    this.note(call, 'takes the candidate\'s index in a list other than to ask whether it is there');
+                if (args.length !== 1) {
+                    this.note(call, fromIndexNote);
+                } else if (membership === null || optional) {
+                    this.note(call, 'takes the candidate\'s index in a list other than to ask whether it is there: switch it by hand');
                 } else {
                     this.oneOf(binary, site, list, false, !membership);
                 }
@@ -838,7 +872,15 @@ class FileSwitch {
                 return;
             }
         }
-        if (COMPARING_MEMBERS.has(calleeName)) {
+        if (Node.isPropertyAccessExpression(callee) && calleeName === 'is' && callee.getExpression().getText() === 'Object') {
+            this.note(call, '`Object.is` compares the candidate as `===` does, which is never true for a view against a card: use `is()`');
+            return;
+        }
+
+        // only a view has these, so on an untyped receiver they are a view's, which takes the candidate as the view it
+        // is; on a typed receiver `takesView` below answers
+        const receiverType = Node.isPropertyAccessExpression(callee) ? callee.getExpression().getType() : null;
+        if (COMPARING_MEMBERS.has(calleeName) && receiverType?.isAny()) {
             return;
         }
 
