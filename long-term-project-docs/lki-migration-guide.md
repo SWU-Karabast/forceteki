@@ -67,7 +67,8 @@ condition: (context) => cardStates.getCurrentProperties(context.source).zoneName
 ```
 
 A view kept in a local is named for its card, then its moment, as the codemod names it: `sourceCardLki` for
-the last-known view of `context.source`, `sourceCardCurrent` for its current view.
+the last-known view of `context.source`, `sourceCardCurrent` for its current view, and `targetCardLki` for
+the last-known view of `context.target`.
 
 ### A selector's candidate, or a card taken from a zone: read directly
 
@@ -223,8 +224,8 @@ made only when the card is there. A missing card then fails at the guard, where 
 title: `Draw a card for returning ${thenContext.target?.title}`,
 onCardPlayed: (event, context) => event.player === context.player && event.card.cost <= 3
 // after
-const targetLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
-… title: `Draw a card for returning ${targetLki?.title}`,
+const targetCardLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
+… title: `Draw a card for returning ${targetCardLki?.title}`,
 onCardPlayed: (event, context) => {
     const cardLki = event.card ? cardStates.getLastKnownProperties(event.card) : undefined;
     return event.player === context.player && (cardLki.hasCost() && cardLki.cost <= 3);

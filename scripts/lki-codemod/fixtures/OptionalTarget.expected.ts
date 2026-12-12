@@ -20,10 +20,10 @@ export default class OptionalTarget extends EventCard {
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
             },
             then: (thenContext) => {
-                const targetLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
+                const targetCardLki = thenContext.target ? cardStates.getLastKnownProperties(thenContext.target) : undefined;
                 return {
                     // the player may decline the draw
-                    title: `Draw a card for returning ${targetLki?.title}`,
+                    title: `Draw a card for returning ${targetCardLki?.title}`,
                     optional: true,
                     immediateEffect: AbilityHelper.immediateEffects.draw()
                 };

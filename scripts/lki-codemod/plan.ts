@@ -227,8 +227,8 @@ const ALWAYS_PRESENT = /^\w+(?:\.source|(?:\.player)?(?:\.opponent)?\.base)?$/;
 
 /**
  * A local's base name from its receiver: the last name in the chain, with `opponent.base` kept apart from a
- * player's own. `event.card` is `card`, since `eventCard` would read as a card of the event type, and
- * `context.source`, the ability's own card, is `sourceCard`.
+ * player's own. `event.card` is `card`, since `eventCard` would read as a card of the event type, and a
+ * context's `source`, the ability's own card, and its `target` are `sourceCard` and `targetCard`.
  */
 function baseNameOf(receiverText: string): string {
     const names = receiverText.split('.');
@@ -237,8 +237,8 @@ function baseNameOf(receiverText: string): string {
     if (last === 'base' && previous === 'opponent') {
         return `${previous}${capitalize(last)}`;
     }
-    if (last === 'source') {
-        return 'sourceCard';
+    if (last === 'source' || last === 'target') {
+        return `${last}Card`;
     }
     return last;
 }

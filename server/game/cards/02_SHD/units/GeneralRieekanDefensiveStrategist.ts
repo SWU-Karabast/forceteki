@@ -25,8 +25,8 @@ export default class GeneralRieekanDefensiveStrategist extends NonLeaderUnitCard
                 controller: RelativePlayer.Self,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => {
-                        const targetLki = cardStates.getLastKnownProperties(context.target);
-                        return targetLki.isUnit() && targetLki.hasSomeKeyword(KeywordName.Sentinel);
+                        const targetCardLki = cardStates.getLastKnownProperties(context.target);
+                        return targetCardLki.isUnit() && targetCardLki.hasSomeKeyword(KeywordName.Sentinel);
                     },
                     onTrue: AbilityHelper.immediateEffects.giveExperience(),
                     onFalse: AbilityHelper.immediateEffects.forThisPhaseCardEffect({
