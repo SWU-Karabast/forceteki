@@ -113,6 +113,10 @@ export interface IReadPlan {
     readonly receiverText: string;
     readonly receiverKind: ReceiverKind;
 
+    /** The receiver as the getter's argument, without the parentheses around it. */
+    readonly getterArgument: IRange;
+    readonly getterArgumentText: string;
+
     /** Reads with the same group are excluded together: the function they are grouped in, and the receiver. */
     readonly groupKey: string;
 
@@ -197,6 +201,15 @@ function unparenthesized(node: Node): Node {
         inner = inner.getExpression();
     }
     return inner;
+}
+
+/**
+ * A receiver as the getter's argument, `(context.target as IUnitCard)` as `context.target as IUnitCard`: the call's
+ * parentheses take the place of its own, except around a comma expression, which they would split into arguments.
+ */
+function getterArgumentOf(receiver: Node): Node {
+    const inner = unparenthesized(receiver);
+    return Node.isBinaryExpression(inner) && inner.getOperatorToken().getKind() === SyntaxKind.CommaToken ? receiver : inner;
 }
 
 /** Whether the parameter is assigned anywhere in the function, which would make a local of it go stale. */
@@ -636,6 +649,8 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             receiver: range(read.node.getExpression()),
             receiverText: read.receiverText,
             receiverKind: read.receiverKind,
+            getterArgument: range(getterArgumentOf(read.node.getExpression())),
+            getterArgumentText: getterArgumentOf(read.node.getExpression()).getText(),
             groupKey,
             localOwner: local
                 ? {

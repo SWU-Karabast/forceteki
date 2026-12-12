@@ -269,6 +269,16 @@ function withInPlayGuards(reads: IReadPlan[]): IReadPlan[] {
     return reads.map((read) => (read.inPlayGuard && guarded.has(read.groupKey) ? { ...read, view: ViewKind.LastKnown, viewName: 'wasInPlay' } : read));
 }
 
+/**
+ * The expression an arrow's body gave, to return from the block that now wraps it, with its whole-line comments one
+ * level deeper as the code around them will be. ESLint's fix moves that code but accepts a comment lined up with the
+ * line above, where it was. A line after an odd number of backticks is a template literal's text, and stays as it is.
+ */
+function returnedInBlock(text: string): string {
+    return text.replace(/\n([ \t]*)(?=\/\/|\/\*)/g, (line: string, indent: string, offset: number) =>
+        ((text.slice(0, offset).split('`').length % 2 === 1) ? `\n${indent}    ` : line));
+}
+
 export function renderFile(original: string, plan: IFilePlan, options: IRenderOptions): IRenderResult {
     const threadable = threadableMethods(plan.methods);
     const exclusions = new Map<number, IExclusion>();
@@ -356,7 +366,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         const ownerKey = `${owner.start}`;
         const entry = declarationsByOwner.get(ownerKey) ?? { owner, lines: [] };
         const sameCopy = members.some(sameCopyOf) ? '.asSameCopy()' : '';
-        const getterCall = `cardStates.${GETTER[first.view]}(${first.receiverText})${sameCopy}`;
+        const getterCall = `cardStates.${GETTER[first.view]}(${first.getterArgumentText})${sameCopy}`;
         entry.lines.push(mayBeMissing
             ? `const ${name} = ${first.receiverText} ? ${getterCall} : undefined;`
             : `const ${name} = ${getterCall};`);
@@ -369,7 +379,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         const local = localOf.get(read.id);
         const sameCopy = sameCopyOf(read) ? '.asSameCopy()' : '';
         const view = (renderRange: (s: number, e: number) => string) =>
-            local ?? `cardStates.${GETTER[read.view]}(${renderRange(read.receiver.start, read.receiver.end)})${sameCopy}`;
+            local ?? `cardStates.${GETTER[read.view]}(${renderRange(read.getterArgument.start, read.getterArgument.end)})${sameCopy}`;
 
         // a renamed accessor (`getPower()` → `power`) replaces the whole call; a method keeps its arguments
         const target: IRange = !read.calledOnView && read.call ? read.call : (hint.guard && read.call ? read.call : read.access);
@@ -413,7 +423,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
             edits.push({
                 start: owner.arrowEnd ?? owner.body.start,
                 end: owner.body.end,
-                build: (renderRange) => `${owner.arrowEnd !== null ? ' ' : ''}{\n${declarations}\nreturn ${renderRange(owner.returned.start, owner.returned.end)};\n}`
+                build: (renderRange) => `${owner.arrowEnd !== null ? ' ' : ''}{\n${declarations}\nreturn ${returnedInBlock(renderRange(owner.returned.start, owner.returned.end))};\n}`
             });
         }
     }
