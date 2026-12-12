@@ -6,7 +6,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegi
 import type { Card } from '../../core/card/Card';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
 import type { IUnitCard } from '../../core/card/propertyMixins/UnitProperties';
-import { RelativePlayer, WildcardCardType } from '../../core/Constants';
+import { KeywordName, RelativePlayer, WildcardCardType, WildcardZoneName } from '../../core/Constants';
 
 export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -19,6 +19,14 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             targetController: RelativePlayer.Self,
             matchTarget: (card) => card.isUnit() && card.getPrintedPower() >= 4,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
+        });
+
+        // Active in any zone with no target zone written, so its target can be out of play, as Ewok Archers' can.
+        registrar.addConstantAbility({
+            title: 'While this unit is upgraded, it gains Ambush',
+            sourceZoneFilter: WildcardZoneName.Any,
+            matchTarget: (card, context) => card === context.source && card.isUnit() && card.isUpgraded(),
+            ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Ambush)
         });
 
         registrar.addWhenPlayedAbility({

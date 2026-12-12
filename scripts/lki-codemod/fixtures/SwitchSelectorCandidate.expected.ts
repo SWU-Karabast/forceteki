@@ -1,11 +1,12 @@
-// hand fix, input line 28: the candidate was annotated `IUnitCard`; its view now comes from the selector's filters, so check what the callback reads
+// hand fix, input line 36: the candidate was annotated `IUnitCard`; its view now comes from the selector's filters, so check what the callback reads
+// against views, line 28: Property 'isUpgraded' does not exist on type 'ICurrentUnitProperties'. Did you mean 'isUpgrade'?
 // The switch names a selector's candidate for its view, drops its annotation and its casts, and reads the renamed
 // accessors as the view's members. The view comes from the selector's filters, so an annotation other than `Card` is
 // listed for a hand fix. A candidate named for its view already keeps its name.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
-import { RelativePlayer, WildcardCardType } from '../../core/Constants';
+import { KeywordName, RelativePlayer, WildcardCardType, WildcardZoneName } from '../../core/Constants';
 
 export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -18,6 +19,14 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             targetController: RelativePlayer.Self,
             matchTarget: (cardCurrent) => cardCurrent.isUnit() && cardCurrent.printedPower >= 4,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
+        });
+
+        // Active in any zone with no target zone written, so its target can be out of play, as Ewok Archers' can.
+        registrar.addConstantAbility({
+            title: 'While this unit is upgraded, it gains Ambush',
+            sourceZoneFilter: WildcardZoneName.Any,
+            matchTarget: (cardCurrent, context) => cardCurrent.is(context.source) && cardCurrent.isUnit() && cardCurrent.isUpgraded(),
+            ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Ambush)
         });
 
         registrar.addWhenPlayedAbility({

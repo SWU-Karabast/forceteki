@@ -8,6 +8,15 @@ import type { ConstantAbility } from '../../ability/ConstantAbility';
 import { registerStateBase } from '../../GameObjectUtils';
 
 export interface IConstantAbilityRegistrar<T extends Card> {
+
+    /**
+     * A constant ability active in any zone that writes no target zone. Its targets can be in any zone too, since
+     * `OngoingCardEffect` widens the target zone to match the source's, so its candidate is typed for any zone
+     * rather than for the arenas, the default (Ewok Archers).
+     */
+    addConstantAbility<TType extends CardTypeFilterValue = DefaultConstantTargetCardTypeFilter>(
+        properties: IConstantAbilityProps<T, TType, WildcardZoneName.Any> & { sourceZoneFilter: WildcardZoneName.Any; targetZoneFilter?: undefined }
+    ): IConstantAbility;
     addConstantAbility<TType extends CardTypeFilterValue = DefaultConstantTargetCardTypeFilter, TZone extends ZoneFilter = DefaultConstantTargetZoneFilter>(
         properties: IConstantAbilityProps<T, TType, TZone>
     ): IConstantAbility;

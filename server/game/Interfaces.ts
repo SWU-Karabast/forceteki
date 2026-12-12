@@ -274,7 +274,8 @@ export type DefaultConstantTargetCardTypeFilter = WildcardCardType.Unit;
 
 /**
  * The zone a constant ability's targets are in when no filter is written: the arenas. A `sourceZoneFilter` of
- * `WildcardZoneName.Any` widens it to any zone, which the type parameter's default does not follow.
+ * `WildcardZoneName.Any` widens it to any zone at runtime (`OngoingCardEffect`), which an overload of the registrar's
+ * `addConstantAbility` follows in the types.
  */
 export type DefaultConstantTargetZoneFilter = WildcardZoneName.AnyArena;
 

@@ -2577,7 +2577,9 @@ This settles the direction above:
   (`ICurrentInPlayCardProperties`, a type the engine vouches for) where the filters allow only cards in
   play. Two cases stay wide: a named resolver (`targetResolvers`), and a constant ability whose
   `sourceZoneFilter` is `Any` and that has no `targetZoneFilter`, whose target zone widens at runtime
-  where the type cannot see it (Ewok Archers). Where the filters allow a card out of play, an in-play
+  (Ewok Archers). For the second, an overload of `addConstantAbility` types the candidate for any zone
+  (since 2026-12-11; before, the type parameter's default typed it for the arenas, as the runtime does
+  not). The `SwitchSelectorCandidate` fixture pins it. Where the filters allow a card out of play, an in-play
   read gets `isInPlay()` first; the codemod reports those rather than guess. The selector callbacks
   declared outside the card target resolvers and constant abilities (the systems' and the cost
   adjusters' `cardCondition`, `match`, `attackerCondition`, `attachTargetCondition`, `targetCondition`,
