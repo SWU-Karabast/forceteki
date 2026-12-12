@@ -21,8 +21,11 @@ export default class TobiasBeckettITrustNoOne extends NonLeaderUnitCard {
             limit: AbilityHelper.limit.perRound(1),
             targetResolver: {
                 cardCondition: (card, context) => {
-                    const cardLki = context.event.card ? cardStates.getLastKnownProperties(context.event.card) : undefined;
-                    return card.isUnit() && (cardLki.hasCost() && card.cost <= cardLki.cost);
+                    if (!card.isUnit()) {
+                        return false;
+                    }
+                    const cardLki = cardStates.getLastKnownProperties(context.event.card);
+                    return cardLki.hasCost() && card.cost <= cardLki.cost;
                 },
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
