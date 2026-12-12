@@ -1,6 +1,6 @@
 import { CardImageLocale } from '../../../../server/utils/cardImages/CardImageKeys';
 import { CardImagesUsageError } from '../../../../server/scripts/cardImages/CardImagesErrors';
-import { CardImagesCommand, CardImagesStage, defaultImageSettings } from '../../../../server/scripts/cardImages/CardImagesOptions';
+import { CardDiscoveryMode, CardImagesCommand, CardImagesStage, defaultImageSettings } from '../../../../server/scripts/cardImages/CardImagesOptions';
 import type { CardImagesCommandLine, IRunCommandLine } from '../../../../server/scripts/cardImages/CommandLine';
 import { parseCommandLine, selectStages } from '../../../../server/scripts/cardImages/CommandLine';
 
@@ -47,6 +47,9 @@ describe('Card images command line', function() {
             fromStage: CardImagesStage.Download,
             toStage: CardImagesStage.Upload,
             tokens: undefined,
+            cards: undefined,
+            pin: false,
+            discovery: CardDiscoveryMode.Api,
             ffgEnglishFallback: false,
             strictLocales: false,
             overwriteDownloads: false,
@@ -60,7 +63,7 @@ describe('Card images command line', function() {
         const commandLine = parseRun(
             '--set', 'IC27,TWI', '--endpoint', 'http://localhost:9090', '--aws-profile', 'karabast', '--no-auto-login', '--dry-run',
             '--workers', '4', '--workdir', 'tmp/images', '--verbose', '--locales', 'fr,en', '--from', 'resize', '--to', 'check-exists',
-            '--tokens', 'T01=3941784506, T03=7268926664', '--ffg-en-fallback', '--strict-locales', '--overwrite-downloads',
+            '--discovery', 'PROBE', '--ffg-en-fallback', '--strict-locales', '--overwrite-downloads',
             '--max-attempts', '120', '--leader-attempts', '20', '--webp-quality', '80'
         );
 
@@ -75,7 +78,7 @@ describe('Card images command line', function() {
         expect(commandLine.locales).toEqual([CardImageLocale.English, CardImageLocale.French]);
         expect(commandLine.fromStage).toBe(CardImagesStage.Resize);
         expect(commandLine.toStage).toBe(CardImagesStage.CheckExists);
-        expect(commandLine.tokens).toEqual([{ swudbId: 'T01', tokenId: '3941784506' }, { swudbId: 'T03', tokenId: '7268926664' }]);
+        expect(commandLine.discovery).toBe(CardDiscoveryMode.Probe);
         expect(commandLine.ffgEnglishFallback).toBeTrue();
         expect(commandLine.strictLocales).toBeTrue();
         expect(commandLine.overwriteDownloads).toBeTrue();
@@ -139,6 +142,22 @@ describe('Card images command line', function() {
     });
 
     describe('--tokens', function() {
+        it('reads swudbId=tokenId pairs', function() {
+            expect(parseRun('--set', 'IC27', '--tokens', 'T01=3941784506, T03=7268926664').tokens)
+                .toEqual([{ swudbId: 'T01', tokenId: '3941784506' }, { swudbId: 'T03', tokenId: '7268926664' }]);
+        });
+
+        it('takes one set, since its swudb ids belong to one set', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27,TWI', '--tokens', 'T01=1'))
+                .toBe('--tokens takes one set, since its swudb ids belong to one set; got IC27, TWI');
+        });
+
+        it('can be pinned, but can\'t be combined with --cards', function() {
+            expect(parseRun('--set', 'IC27', '--tokens', 'T01=1', '--pin').pin).toBeTrue();
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27', '--tokens', 'T01=1', '--cards', '1'))
+                .toBe('--cards can\'t be used with --tokens: tokens are chosen by --tokens');
+        });
+
         it('rejects an entry without =', function() {
             expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27', '--tokens', 'T01')).toBe('--tokens entries must be \'swudbId=tokenId\', got \'T01\'');
         });
@@ -150,6 +169,38 @@ describe('Card images command line', function() {
         it('rejects a token id that isn\'t numeric', function() {
             expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27', '--tokens', 'T01=abc')).toBe('--tokens the id after \'=\' must be the token\'s numeric id, got \'T01=abc\'');
         });
+    });
+
+    describe('--cards and --pin', function() {
+        it('reads the cards to run and the pin', function() {
+            const commandLine = parseRun('--set', 'SKY', '--cards', '22,3,22', '--pin', '--from', 'resize');
+
+            expect(commandLine.cards).toEqual([22, 3]);
+            expect(commandLine.pin).toBeTrue();
+        });
+
+        it('takes --cards for one set only', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY,IC27', '--cards', '1')).toBe('--cards takes one set, got SKY, IC27');
+        });
+
+        it('refuses a card above the set\'s card count', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--cards', '12,268')).toBe('--cards 268 is above SKY\'s card count of 267');
+        });
+
+        it('refuses --pin without --cards or --tokens, so a whole set is never pinned by accident', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--pin')).toBe('--pin needs --cards or --tokens, so it never pins a whole set by accident');
+        });
+
+        it('refuses --pin in a run that doesn\'t upload, or without English', function() {
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--cards', '1', '--pin', '--to', 'check-exists'))
+                .toBe('--pin takes effect when uploading, so the run must go on to upload');
+            expect(usageErrorOf('run', '--bucket', 'b', '--set', 'SKY', '--cards', '1', '--pin', '--locales', 'fr'))
+                .toBe('--pin needs en in --locales: the pin is a label on the English image');
+        });
+    });
+
+    it('rejects an unknown --discovery', function() {
+        expect(usageErrorOf('run', '--bucket', 'b', '--set', 'IC27', '--discovery', 'guess')).toBe('--discovery must be one of api, probe, got \'guess\'');
     });
 
     describe('probe limits', function() {

@@ -1,6 +1,18 @@
 import type { ICardImageSetConfig } from '../../utils/cardImages/CardImageSetConfig';
 import { getCardImageSetConfig } from '../../utils/cardImages/CardImageSetConfig';
+import { findSwuSet, isInPreview } from '../../utils/deck/SwuSetData';
 import { CardImagesUsageError } from './CardImagesErrors';
+import { CardImageCacheControl } from './CardImagesOptions';
+
+/**
+ * The Cache-Control a set's images are uploaded with: a week while the set is in preview, when its
+ * images still change, and a year once it's released. A token run uses its set's value, as the
+ * Python script does, since a preview set's tokens change as often as its cards.
+ */
+export function cacheControlForSet(setCode: string): CardImageCacheControl {
+    const set = findSwuSet(setCode);
+    return set && isInPreview(set) ? CardImageCacheControl.Preview : CardImageCacheControl.Released;
+}
 
 /** Command-line settings that override a set's card-image config. */
 export interface ISetConfigOverrides {
