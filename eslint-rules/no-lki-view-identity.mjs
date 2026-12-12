@@ -1,19 +1,21 @@
 /**
- * Compare a current view by copy, not by identity (D-38).
+ * Compare a view by copy, not by identity (D-38).
  *
- * A current view answers about a card as it is now; it is not the card. `===` between a view and a card is never
- * true, and between two views only when they are the same object, so a comparison written that way is wrong however
- * it reads. `cardCurrent.is(other)` asks whether a view, a reference or a card names the same copy of a card as
- * `cardCurrent`, and `cardCurrent.isOneOf(others)` asks it of a list or a set.
+ * A view answers about a card at one moment, as it is now or as it was last known; it is not the card. `===` between
+ * a view and a card is never true, and between two views only when they are the same object, so a comparison written
+ * that way is wrong however it reads. `cardCurrent.is(other)` asks whether a view, a reference or a card names the
+ * same copy of a card as `cardCurrent`, and `cardCurrent.isOneOf(others)` asks it of a list or a set. Both views
+ * have them.
  *
- * In card code a name that ends with `Current` (and a number, if any) holds a current view: a selector's candidate
- * (`lki-candidate-name`), or a local holding what `getCurrentProperties` returned (`sourceCardCurrent`). Flags such a
- * name as an operand of `===`, `!==`, `==` or `!=`, or as the argument of `includes`, `indexOf`, `lastIndexOf` or
- * `has`. A comparison with a literal, `undefined` or an enum member (`PhaseName.Action`) is left alone, since a view
- * is never one of those. `cardCurrent.ref` is a reference, which is compared with `===`, and is not flagged.
+ * In card code a name that ends with `Current` or `Lki` (and a number, if any) holds a view: a selector's candidate
+ * (`lki-candidate-name`), or a local holding what `getCurrentProperties` or `getLastKnownProperties` returned
+ * (`sourceCardCurrent`, `cardLki`). Flags such a name as an operand of `===`, `!==`, `==` or `!=`, or as the argument
+ * of `includes`, `indexOf`, `lastIndexOf` or `has`. A comparison with a literal, `undefined` or an enum member
+ * (`PhaseName.Action`) is left alone, since a view is never one of those. `cardCurrent.ref` is a reference, which is
+ * compared with `===`, and is not flagged.
  */
 
-const CURRENT_NAME = /^[a-z]\w*Current\d*$/;
+const VIEW_NAME = /^[a-z]\w*(Current|Lki)\d*$/;
 const EQUALITY = new Set(['===', '!==', '==', '!=']);
 const MEMBERSHIP = new Set(['includes', 'indexOf', 'lastIndexOf', 'has']);
 const TYPE_ONLY_WRAPPERS = new Set(['TSAsExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'TSSatisfiesExpression']);
@@ -27,10 +29,10 @@ function unwrap(node) {
     return inner;
 }
 
-/** The view's name, if the expression is a name that holds a current view. */
+/** The view's name, if the expression is a name that holds a view. */
 function viewName(node) {
     const inner = unwrap(node);
-    return inner.type === 'Identifier' && CURRENT_NAME.test(inner.name) ? inner.name : null;
+    return inner.type === 'Identifier' && VIEW_NAME.test(inner.name) ? inner.name : null;
 }
 
 const startsUpperCase = (name) => /^[A-Z]/.test(name);
@@ -58,11 +60,11 @@ export default {
     meta: {
         type: 'problem',
         docs: {
-            description: 'Compare a current view (`…Current`) with `is()` or `isOneOf()`, not `===` or `includes` (D-38).'
+            description: 'Compare a view (`…Current`, `…Lki`) with `is()` or `isOneOf()`, not `===` or `includes` (D-38).'
         },
         messages: {
-            equality: '`{{name}}` is a current view, not the card, so `{{operator}}` compares it as an object and is never true against a card. Use `{{negation}}{{name}}.is(…)` (D-38).',
-            membership: '`{{name}}` is a current view, not the card, so `{{method}}` looks for that object and never finds it among cards. Use `{{name}}.isOneOf(…)` (D-38).'
+            equality: '`{{name}}` is a view, not the card, so `{{operator}}` compares it as an object and is never true against a card. Use `{{negation}}{{name}}.is(…)` (D-38).',
+            membership: '`{{name}}` is a view, not the card, so `{{method}}` looks for that object and never finds it among cards. Use `{{name}}.isOneOf(…)` (D-38).'
         },
         schema: []
     },

@@ -2528,8 +2528,9 @@ This settles the direction above:
 - **Compared by copy.** A view is not the card, so `===` against a card is never true. Every view, and
   the current view of a reference, has `is(other)` and `isOneOf(others)`, which take a card, a reference
   or another view and compare the copies they name. A lint rule flags `===`, `!==`, `includes`, `indexOf`
-  and `has` on a `…Current` name (`forceteki/no-lki-view-identity`). "Another unit"
-  (`card !== context.source`) becomes a property of the selector, `excludeSource: true`, checked before
+  and `has` on a `…Current` name (`forceteki/no-lki-view-identity`). *Added 2026-12-11 (the review of
+  this PR):* and on a `…Lki` name, as a last-known view is no more the card than a current one. "Another
+  unit" (`card !== context.source`) becomes a property of the selector, `excludeSource: true`, checked before
   `cardCondition`. It was first written as `otherThan: (context) => context.source` and became the flag
   on 2026-12-11, since it is the only exclusion common enough for a property: a census that day found 89
   comparisons of a selector's candidate with the ability's own card, and 26, in 21 cards, with another
