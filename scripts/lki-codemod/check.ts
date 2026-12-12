@@ -122,6 +122,8 @@ const ASSERTION_FOR: Readonly<Record<GuardCheck, string>> = {
  * relational comparison it wraps the comparison, `x.check() && x.member <= n`, which is false where today's
  * `undefined <= n` is false. Where its value is used, an assertion narrows instead (`x.asDamageable().damage`), since
  * no use of the value wants that `undefined`; the report lists each one, because it fails where today's read did not.
+ * The views' `canBeDamaged()` and `canBeExhausted()` also ask about the view's moment, so for a unit out of play the
+ * guard answers false where today's read throws.
  */
 function capabilityFor(read: IReadPlan, check: GuardCheck): IReadHint {
     if (read.comparison) {

@@ -19,7 +19,10 @@ export type Recorded<T> = { readonly [K in keyof T]: T[K] extends () => infer TR
 
 type ZeroArgBooleanMethods<T> = { [K in keyof T]: T[K] extends () => boolean ? K : never }[keyof T];
 
-/** The kind checks a record answers (`isUnit()`, `isLeader()`, …), each as the card answered it as it left. */
+/**
+ * The kind checks a record answers (`isUnit()`, `isLeader()`, …), each as the last-known view answered it as
+ * the card left. `canBeDamaged()` and `canBeExhausted()` answer about that moment, not only the kind.
+ */
 export type RecordedKindCheck = Exclude<ZeroArgBooleanMethods<ILastKnownCardProperties>, 'wasInPlay' | 'hasCost'>;
 
 /**
@@ -119,8 +122,9 @@ export function buildCardRecord(card: Card, ref: CardRef): IRecordedCardState {
             : undefined,
 
         // A card of a kind that can be exhausted has no exhausted state in some zones (a unit in the discard
-        // pile, an upgrade attached to a unit), so ask the zone first rather than read and fail.
-        exhaustable: card.canBeExhausted() && card.isExhaustedEnabledForZone()
+        // pile, an upgrade attached to a unit). The view's check asks about the zone as well, so the group is
+        // there exactly when the record's `canBeExhausted()` answers true.
+        exhaustable: view.canBeExhausted()
             ? Object.freeze({ exhausted: view.exhausted })
             : undefined,
 

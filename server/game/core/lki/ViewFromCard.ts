@@ -11,7 +11,7 @@ import { Contract } from '../utils/Contract';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import type { CardRef } from './CardRef';
 import type { CardCopy, ICardKeyword, ICostCharacteristics } from './CardPropertiesInterfaces';
-import { namesAnyOf, namesSameCopy, notOfKind } from './ViewHelpers';
+import { namesAnyOf, namesSameCopy, notCapable, notOfKind } from './ViewHelpers';
 
 /**
  * The reads both views backed by the live card share: {@link LastKnownFromCard}, the last-known view of
@@ -260,6 +260,36 @@ export abstract class ViewFromCard {
 
     public isAttachedToBase(): boolean {
         return this.upgradeCardInPlay('isAttachedToBase').parentCard.isBase();
+    }
+
+    // ----- what the card holds now, for each view's capability checks
+
+    /**
+     * Whether the card has a ready or exhausted state now, so that `exhausted` can be read: a unit in play,
+     * a leader, or any card in the resource zone. `Card.canBeExhausted()` asks about the kind only, and so
+     * answers true for a unit in the discard pile, where reading `exhausted` fails.
+     */
+    protected hasReadyStateNow(): boolean {
+        return this.card.canBeExhausted() && this.card.isExhaustedEnabledForZone();
+    }
+
+    /** Fails unless {@link hasReadyStateNow}, naming the card's type and zone. */
+    protected assertHasReadyStateNow(): void {
+        Contract.assertTrue(this.hasReadyStateNow(), notCapable(this.ref, 'a card that can be exhausted', this.card.type, this.card.zoneName));
+    }
+
+    /**
+     * Whether the card takes damage now, so that `damage`, `hp` and `remainingHp` can be read: a base
+     * always, a unit only in play. `Card.canBeDamaged()` asks about the kind only, and so answers true for
+     * a unit in hand, where reading `damage` fails.
+     */
+    protected takesDamageNow(): boolean {
+        return this.card.isBase() || (this.card.isUnit() && this.isInPlayNow());
+    }
+
+    /** Fails unless {@link takesDamageNow}, naming the card's type and zone. */
+    protected assertTakesDamageNow(): void {
+        Contract.assertTrue(this.takesDamageNow(), notCapable(this.ref, 'a card that can be damaged', this.card.type, this.card.zoneName));
     }
 
     // ----- the card, narrowed to the kind a member needs

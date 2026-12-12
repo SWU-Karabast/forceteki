@@ -1,5 +1,5 @@
 import { Contract } from '../utils/Contract';
-import type { CardType } from '../Constants';
+import type { CardType, ZoneName } from '../Constants';
 import type { ICardReference } from './CardRef';
 import { CardRef } from './CardRef';
 import type {
@@ -15,6 +15,15 @@ import type {
 /** The failure message for a view that is not the kind of card it was narrowed to. */
 export function notOfKind(ref: CardRef, kind: string, actualType: CardType): () => string {
     return () => `Expected ${ref} to be ${kind}, but it is a ${actualType}`;
+}
+
+/**
+ * The failure message for a view whose card lacks a member at the view's moment. Names the zone as well
+ * as the type, because a card of a kind that has the member can lack it in some zones: a unit takes
+ * damage only in play.
+ */
+export function notCapable(ref: CardRef, capability: string, actualType: CardType, zoneName: ZoneName): () => string {
+    return () => `Expected ${ref} to be ${capability}, but it is a ${actualType} in ${zoneName}`;
 }
 
 /**

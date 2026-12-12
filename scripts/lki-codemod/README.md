@@ -84,20 +84,22 @@ Exceptions:
 - **Inline** for every other receiver (a call, or a chain through a card): `cardStates.getLastKnownProperties(event.card).title`.
 - **Narrowing the compiler asks for** is added from the type checker's errors, in forms that keep today's
   behavior, including where today's read throws (plan, step 3.2: "the rewrite must not turn a read that throws
-  today into one that does not, or the reverse"), with the one exception below:
+  today into one that does not, or the reverse"), with the two exceptions below:
   - `asUnit()`, `asUpgrade()`, `asInPlay()` where today's read throws on any other card (a missing method, or the
     zone gate);
   - `x.hasCost() && x.cost <= n` around a comparison, and `(x.hasCost() && x.cost)` where only its truth matters (a
     condition, `!`, `&&` or `||`, or what a predicate returns: a selector, a `condition`, a `when` handler, a
     `filter` callback), which keep today's `undefined` on a card with no cost (plan, step 3.2, "Where the
     live-only getter is not identical");
-  - `x.asCosted().cost` where the value itself is used (an amount, an argument, a sum). This is the exception:
-    today's read is `undefined` there on a card with no cost, and the assertion fails instead, since an
+  - `x.asCosted().cost` where the value itself is used (an amount, an argument, a sum). This is the first
+    exception: today's read is `undefined` there on a card with no cost, and the assertion fails instead, since an
     `undefined` amount is a bug handed on to whatever uses it. Every such read in the census was on a card that
     always has the member (D-14). The report lists each one for review, under "Asserted where today's read is
     `undefined`";
   - the same forms with `canBeExhausted()` and `asExhaustable()` for `exhausted`, and `canBeDamaged()` and
-    `asDamageable()` for `damage`, `hp`, `remainingHp` and the attack members;
+    `asDamageable()` for `damage`, `hp`, `remainingHp` and the attack members. These two checks ask about the view's
+    moment, not only the kind as `Card`'s do, so the guard answers false for a unit out of play, where today's read
+    throws. This is the second exception;
   - for an untyped receiver, which gets the reference's overload of `getCurrentProperties`: a `Card` annotation on a
     callback's parameter whose every use is a rewritten read (`(unit: any) =>` becomes `(unit: Card) =>`), and
     otherwise `asSameCopy()` on the view, on the local's declaration or after the inline call. A card is always the

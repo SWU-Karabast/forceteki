@@ -105,12 +105,12 @@ export interface ICostCharacteristics {
     readonly printedCost: number;
 }
 
-/** What a card with a ready or exhausted state holds: units, upgrades, leaders and resources. */
+/** What a card with a ready or exhausted state holds: a unit in play, a leader, or any card in the resource zone. */
 export interface IExhaustableCharacteristics {
     readonly exhausted: boolean;
 }
 
-/** What a card that takes damage holds: units and bases. */
+/** What a card that takes damage holds: a unit in play, or a base. */
 export interface IDamageableCharacteristics {
     readonly damage: number;
     readonly hp: number;
@@ -246,9 +246,11 @@ export interface IAttachmentQuestions {
  * - `asX()` (and `asInPlay()`): asserts and narrows, for when the ability requires that shape and
  *   anything else is a bug (D-14)
  *
- * The same pairs reach what only some kinds of card hold: `canBeDamaged()` and `asDamageable()` for
- * `damage`, `hp` and `remainingHp`, `canBeExhausted()` and `asExhaustable()` for `exhausted`, and
- * `hasCost()` and `asCosted()` for `cost` and `printedCost`.
+ * The same pairs reach what only some cards hold: `canBeDamaged()` and `asDamageable()` for `damage`,
+ * `hp` and `remainingHp`, `canBeExhausted()` and `asExhaustable()` for `exhausted`, and `hasCost()` and
+ * `asCosted()` for `cost` and `printedCost`. The first two ask about the view's moment, not only the
+ * kind as `Card`'s do: a unit takes damage only in play, and has a ready state only in play or as a
+ * resource.
  *
  * ```ts
  * // the ability only makes sense for a unit that was in play, so assert
@@ -274,14 +276,23 @@ export interface ILastKnownCardProperties extends ICardCharacteristics {
     asUpgrade(): ILastKnownUpgradeProperties;
 
     isBase(): this is ILastKnownBaseProperties;
+
+    /**
+     * Whether the card had a ready or exhausted state at the view's moment: a unit in play, a leader, or
+     * any card in the resource zone. Unlike `Card.canBeExhausted()`, false for a unit in the discard pile.
+     */
     canBeExhausted(): this is ILastKnownExhaustableProperties;
 
-    /** Narrows to a card with a ready or exhausted state, failing if this does not describe one. */
+    /** Narrows as {@link canBeExhausted} does, failing if the card had no ready or exhausted state then. */
     asExhaustable(): ILastKnownExhaustableProperties;
 
+    /**
+     * Whether the card took damage at the view's moment: a base always, a unit only in play. Unlike
+     * `Card.canBeDamaged()`, false for a unit in hand.
+     */
     canBeDamaged(): this is ILastKnownDamageableProperties;
 
-    /** Narrows to a card that takes damage, failing if this does not describe one. */
+    /** Narrows as {@link canBeDamaged} does, failing if the card took no damage then. */
     asDamageable(): ILastKnownDamageableProperties;
 
     // ----- kind checks that narrow to the kind they imply, as the card's own do
@@ -426,14 +437,20 @@ export interface ICurrentCardProperties extends ICardCharacteristics, ICurrentRe
     asUpgrade(): ICurrentUpgradeProperties;
 
     isBase(): this is ICurrentBaseProperties;
+
+    /**
+     * Whether the card has a ready or exhausted state now: a unit in play, a leader, or any card in the
+     * resource zone. Unlike `Card.canBeExhausted()`, false for a unit in the discard pile.
+     */
     canBeExhausted(): this is ICurrentExhaustableProperties;
 
-    /** Narrows to a card with a ready or exhausted state, failing if this does not describe one. */
+    /** Narrows as {@link canBeExhausted} does, failing if the card has no ready or exhausted state now. */
     asExhaustable(): ICurrentExhaustableProperties;
 
+    /** Whether the card takes damage now: a base always, a unit only in play. Unlike `Card.canBeDamaged()`, false for a unit in hand. */
     canBeDamaged(): this is ICurrentDamageableProperties;
 
-    /** Narrows to a card that takes damage, failing if this does not describe one. */
+    /** Narrows as {@link canBeDamaged} does, failing if the card takes no damage now. */
     asDamageable(): ICurrentDamageableProperties;
 
     // ----- kind checks that narrow to the kind they imply, as the card's own do

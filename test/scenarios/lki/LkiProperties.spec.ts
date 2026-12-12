@@ -763,6 +763,57 @@ describe('Last known information properties', function () {
                 expect(() => cardStates.getCurrentProperties(rivalsFallCard).asDamageable()).toThrowError(/to be a card that can be damaged/);
             });
 
+            it('ask about the view\'s moment: a unit takes damage only in play, and is ready or exhausted only in play or as a resource', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['battlefield-marine'],
+                        resources: ['atst'],
+                        discard: ['wampa']
+                    }
+                });
+
+                const { context } = contextRef;
+                const cardStates: ICardStateGetter = context.game.cardStates;
+                const inHand: Card = context.battlefieldMarine;
+                const resource: Card = context.atst;
+                const inDiscard: Card = context.wampa;
+                const leader: Card = context.p1Leader;
+
+                // The card's own checks ask about the kind only, so they answer true for a unit in hand.
+                expect(inHand.canBeDamaged()).toBeTrue();
+                expect(inHand.canBeExhausted()).toBeTrue();
+
+                const inHandLki = cardStates.getLastKnownProperties(inHand);
+                expect(inHandLki.canBeDamaged()).toBeFalse();
+                expect(inHandLki.canBeExhausted()).toBeFalse();
+                expect(() => inHandLki.asDamageable()).toThrowError(/to be a card that can be damaged, but it is a basicUnit in hand/);
+                expect(() => inHandLki.asExhaustable()).toThrowError(/to be a card that can be exhausted, but it is a basicUnit in hand/);
+                const inHandNow = cardStates.getCurrentProperties(inHand);
+                expect(inHandNow.canBeDamaged()).toBeFalse();
+                expect(inHandNow.canBeExhausted()).toBeFalse();
+                expect(() => inHandNow.asDamageable()).toThrowError(/to be a card that can be damaged, but it is a basicUnit in hand/);
+
+                // A unit in the resource zone is ready or exhausted, but takes no damage.
+                const resourceNow = cardStates.getCurrentProperties(resource);
+                expect(resourceNow.canBeExhausted()).toBeTrue();
+                expect(resourceNow.asExhaustable().exhausted).toBeFalse();
+                expect(resourceNow.canBeDamaged()).toBeFalse();
+                expect(cardStates.getLastKnownProperties(resource).canBeExhausted()).toBeTrue();
+
+                // A unit in the discard pile is neither.
+                const inDiscardLki = cardStates.getLastKnownProperties(inDiscard);
+                expect(inDiscardLki.canBeDamaged()).toBeFalse();
+                expect(inDiscardLki.canBeExhausted()).toBeFalse();
+                expect(() => inDiscardLki.asExhaustable()).toThrowError(/to be a card that can be exhausted, but it is a basicUnit in discard/);
+
+                // A leader in the base zone is ready or exhausted, and takes damage only once deployed.
+                const leaderNow = cardStates.getCurrentProperties(leader);
+                expect(leaderNow.canBeExhausted()).toBeTrue();
+                expect(leaderNow.canBeDamaged()).toBeFalse();
+                expect(() => leaderNow.asDamageable()).toThrowError(/to be a card that can be damaged, but it is a leader in base/);
+            });
+
             it('read a record as the card left play, and fail on a record of a card that has none', async function () {
                 await contextRef.setupTestAsync({
                     phase: 'action',
@@ -798,7 +849,8 @@ describe('Last known information properties', function () {
 
                 // An upgrade never takes damage, so its record fails as the card would.
                 const shield = cardStates.getLastKnownProperties(shieldRef);
-                expect(() => shield.asDamageable()).toThrowError(/to be a card that can be damaged/);
+                expect(shield.canBeDamaged()).toBeFalse();
+                expect(() => shield.asDamageable()).toThrowError(/to be a card that can be damaged, but it was a tokenUpgrade in groundArena when it was recorded/);
 
                 context.player1.setDistributeTokenUpgradePromptState(new Map([
                     [context.wampa, 6]

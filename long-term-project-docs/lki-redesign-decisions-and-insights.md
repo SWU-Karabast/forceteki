@@ -2267,7 +2267,8 @@ field at a time, and question 4 is settled.
    *Built.* [CardPropertiesInterfaces.ts](../server/game/core/lki/CardPropertiesInterfaces.ts) has all
    16, and the rest of §3.20's list, with `getPower()` and `getHp()` as `power` and `hp`. The kinds are
    card, unit (with D-27's in-play split), upgrade and base, plus the two capabilities that
-   `canBeExhausted()` and `canBeDamaged()` narrow to, as they do on `Card`. Card-valued members
+   `canBeExhausted()` and `canBeDamaged()` narrow to, as they do on `Card` (since 2026-12-11 the views'
+   ask about the view's moment, not only the kind; under "Add the narrowing"). Card-valued members
    (`upgrades`, `capturedUnits`, `parentCard`, `parentUnit`) return `CardRef`s, and keywords are plain
    `{ name, value }` data. Left off: engine machinery, and §3.20's identity members (`inPlayId`,
    `mostRecentInPlayId`, `uuid`, 17 reads). Comparing two `ref`s compares identities (D-11), and the
@@ -2774,7 +2775,14 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   last-known view, `isInPlay()` or `asInPlay()` on the current view (SC-17, D-37). The rewrite must not
   turn a read that throws today into one that does not, or the reverse. *Revised 2026-12-11:* with one
   exception, a value read of a member some cards lack, asserted rather than guarded (under "Where the
-  live-only getter is not identical" below).
+  live-only getter is not identical" below). *Revised again 2026-12-11:* and a second, the other way.
+  On the views, `canBeDamaged()` and `canBeExhausted()` ask whether the card holds the member at the
+  view's moment: a base always takes damage, a unit only in play, and a card has a ready state only in
+  play, as a leader, or as a resource. A record answers as the card did when it was recorded. `Card`'s
+  ask about the kind only. So the codemod's guard (`(cardLki.canBeDamaged() && cardLki.damage
+  >= 15)`) answers false for a unit out of play, where today's read throws. Until then the guard asked
+  about the kind, the read after it still threw for a unit out of play, and the guard did not say which
+  cards it let through.
 - **Map each read by its form (D-37, D-38).** A presence read — `card.isInPlay()`, `card.zoneName`,
   `card.zone`, `card.isAttached()`, `card.isResource()`, and the attack members — goes to the current
   view, `getCurrentProperties(card)`, under its own name. Through a reference that view needs

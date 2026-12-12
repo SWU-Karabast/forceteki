@@ -129,9 +129,10 @@ that takes damage, and `exhausted` only on a card with a ready state. Today each
 Around a comparison such as `<=`, which is false with `undefined`, and where only the read's truth matters
 (a condition, what a selector answers), the read is guarded and the guard joined with `&&`, so a card of
 such a kind still answers false: `hasCost()` before `cost`, `canBeDamaged()` before `damage`, `hp` and
-`remainingHp`, `canBeExhausted()` before `exhausted`. The guard asks about the kind only. A unit has damage
-and HP only in play at the view's moment, and a ready state only in play or as a resource, so the read
-still fails for a unit elsewhere, as reading the card does.
+`remainingHp`, `canBeExhausted()` before `exhausted`. On the views, `canBeDamaged()` and `canBeExhausted()`
+ask about the view's moment, where `Card`'s ask about the kind only: a unit takes damage only in play, and
+has a ready state only in play or as a resource. So the guard also answers false for a unit elsewhere, where
+reading the member fails, as reading the card does.
 
 Where the value itself is used (an amount, an argument, a sum), it is asserted instead: `asCosted()`,
 `asDamageable()` or `asExhaustable()`, which fails on a card without the member. An `undefined` amount is

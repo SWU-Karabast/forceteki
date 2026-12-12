@@ -163,21 +163,23 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
         return this.record.checks.isBase;
     }
 
+    /** As the card answered when it was recorded: whether it had a ready or exhausted state then. */
     public canBeExhausted(): this is ILastKnownExhaustableProperties {
         return this.record.checks.canBeExhausted;
     }
 
     public asExhaustable(): ILastKnownExhaustableProperties {
-        Contract.assertTrue(this.record.checks.canBeExhausted, notOfKind(this.ref, 'a card that can be exhausted', this.record.type));
+        Contract.assertTrue(this.record.checks.canBeExhausted, this.notCapableWhenRecorded('a card that can be exhausted'));
         return this;
     }
 
+    /** As the card answered when it was recorded: whether it took damage then. */
     public canBeDamaged(): this is ILastKnownDamageableProperties {
         return this.record.checks.canBeDamaged;
     }
 
     public asDamageable(): ILastKnownDamageableProperties {
-        Contract.assertTrue(this.record.checks.canBeDamaged, notOfKind(this.ref, 'a card that can be damaged', this.record.type));
+        Contract.assertTrue(this.record.checks.canBeDamaged, this.notCapableWhenRecorded('a card that can be damaged'));
         return this;
     }
 
@@ -357,6 +359,11 @@ export class LastKnownFromRecord implements ILastKnownUnitInPlayProperties, ILas
     /** The record holds no parent unit for an upgrade that was attached to a base. */
     public isAttachedToBase(): boolean {
         return this.inPlayGroup('upgradeInPlay', 'isAttachedToBase').parentUnit == null;
+    }
+
+    /** The failure message of a capability assertion, naming the type and zone the card was recorded in. */
+    private notCapableWhenRecorded(capability: string): () => string {
+        return () => `Expected ${this.ref} to be ${capability}, but it was a ${this.record.type} in ${this.record.zoneName} when it was recorded`;
     }
 
     /**
