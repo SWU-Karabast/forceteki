@@ -20,10 +20,9 @@ export interface ICardView {
  * Something that names one copy of a card, for the members that compare copies (`is`, `isAttachedTo`,
  * …): a reference, a view, which names the copy it describes, or a card, which names its current copy.
  *
- * LKI migration, temporary: a live {@link Card} is accepted while contexts and events still carry card
- * objects rather than references, as the card state getter accepts one. It goes with the getter's card
- * overloads, once events and contexts carry references (phase 4, D-28) and selectors hand their candidates
- * over as views (the switch, D-38); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+ * LKI migration, temporary: a live {@link Card} is accepted while card code can still hold one, as the
+ * card state getter accepts one. It goes with the getter's card overloads, once no channel hands card code
+ * a card (D-40), not with phase 4; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
  */
 export type CardCopy = ICardReference | ICardView | Card;
 
@@ -424,7 +423,13 @@ export interface ICurrentRefProperties extends ICopyComparison {
     /** The zone the copy is in now, or `null` for a copy that no longer exists, which is in none. */
     readonly zoneName: ZoneName | null;
 
-    /** The zone the copy is in now, or `null` for a copy that no longer exists. */
+    /**
+     * The zone the copy is in now, or `null` for a copy that no longer exists.
+     *
+     * LKI migration, temporary: the live zone, whose cards are live Cards: of D-37's presence members, this one stays
+     * on the views only until D-40's present switch.
+     * The present switch removes it; zoneName stays and the current view gains captor, a reference (long-term-project-docs/lki-migration-guide.md, "Coming next").
+     */
     readonly zone: Zone | null;
 
     /**

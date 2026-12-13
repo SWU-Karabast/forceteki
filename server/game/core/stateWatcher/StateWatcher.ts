@@ -96,6 +96,9 @@ export abstract class StateWatcher<TState = any> extends GameObjectBase {
     /** A function to map any GameObjectIds in the stateValue to their game objects. If no GameObjectIds are used, you can simply return the stateValue as-is. */
     protected abstract mapCurrentValue(stateValue: TState[]): UnwrapRef<TState>[];
 
+    // LKI migration, temporary: the entries hand out live Cards, tracked by card, and by in-play id in the watchers that
+    // store one: watchers convert with the other channels at D-40's flip.
+    // D-40 stores (id, identity) pairs, hands out references and records values at the event (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public getCurrentValue(): UnwrapRef<TState>[] {
         return this.mapCurrentValue(this.state.entries);
     }

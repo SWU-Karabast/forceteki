@@ -44,6 +44,8 @@ export class DefeatCardSystem<TContext extends AbilityContext = AbilityContext, 
         preserveResourceReadyState: false
     };
 
+    // LKI migration, temporary: returns the live Card: the defeat source converts with the other event fields.
+    // D-40's flip makes it a reference to the source as it dealt the defeat (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public static defeatSourceCard(event): Card | undefined {
         if (!event) {
             return undefined;

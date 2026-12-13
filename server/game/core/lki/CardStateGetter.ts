@@ -40,9 +40,12 @@ export interface ICardStateGetter {
      * The view holds characteristics only. Where the card is now, and whether it is in play, attached,
      * attacking or defending, is asked of {@link getCurrentProperties} (D-37).
      *
-     * A live {@link Card} is accepted transitionally, while events and contexts still carry card
-     * objects rather than references. Once they carry references the card overloads go away and the
-     * parameter narrows to {@link ICardReference}.
+     * LKI migration, temporary: a live {@link Card} is accepted while card code can still hold one. The
+     * card overloads go once no channel hands card code a card (D-40): selectors, zone queries and engine
+     * callbacks hand out current views, and contexts, events, attacks and watchers hold references. That
+     * waits neither for phase 4 nor for the codemod's deletion. The parameter then narrows to
+     * {@link ICardReference}; a base's reference keeps its base view through the generic signature D-40 adds
+     * when it types the base. See "Coming next" in long-term-project-docs/lki-migration-guide.md.
      *
      * The reference overload comes first, so that an untyped argument (an `any` event's card) gets the
      * general view.
@@ -52,9 +55,10 @@ export interface ICardStateGetter {
     /** As above, for a base, which is never anything else: its view has a base's members without narrowing. */
     getLastKnownProperties(base: IBaseCard): ILastKnownBaseProperties;
 
-    // LKI migration, temporary: goes away with the other card overloads. Merged into the reference overload, as the
-    // lint rule suggests, it would sit either before the base overload, which a base would then never reach, or after
+    // LKI migration, temporary: a separate overload for a live Card, with unified-signatures disabled: merged into the
+    // reference overload, it would sit either before the base overload, which a base would then never reach, or after
     // it, where an untyped argument would reach the base overload first.
+    // It goes with the other card overloads, once no channel hands card code a Card (D-40; long-term-project-docs/lki-migration-guide.md, "Coming next").
     // eslint-disable-next-line @typescript-eslint/unified-signatures
     getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties;
 
@@ -81,10 +85,11 @@ export interface ICardStateGetter {
      * Ignores records entirely. A card is always its own current copy, so this is the full view without
      * asking.
      *
-     * LKI migration, temporary: a live {@link Card} is accepted while events, contexts and selectors still
-     * hand card code card objects. Once events and contexts carry references (phase 4, D-28) and selectors
-     * hand their candidates over as views (the switch, D-38), this overload goes away with the other card
-     * overloads.
+     * LKI migration, temporary: a live {@link Card} is accepted while card code can still hold one. This
+     * overload goes with the other card overloads once no channel hands card code a card (D-40): the
+     * switch (D-38) and the present switch hand out current views, and the flip makes contexts, events,
+     * attacks and watchers hold references. It does not wait for phase 4; see "Coming next" in
+     * long-term-project-docs/lki-migration-guide.md.
      */
     getCurrentProperties(card: Card): ICurrentCardProperties;
 
@@ -94,6 +99,13 @@ export interface ICardStateGetter {
      * Useful when an ability needs to remember *which* card it acted on across steps: references
      * compare by identity, so a card that left play and returned is correctly treated as a
      * different one (`SWU 8.5.4`). Available to every card, whether or not it has opted in.
+     *
+     * LKI migration, temporary: takes a live {@link Card}, which card code still holds. Until D-40's flip,
+     * never compare its result with a card a context, event, attack or watcher hands card code: it is a
+     * reference and they are still cards, so `===` is always false. From the flip it asserts it gets a card,
+     * since a reference passed here would build a key no card has; it moves to {@link ICardStateInternal}
+     * with the card overloads, once no channel hands card code a card (D-40). See "Coming next" in
+     * long-term-project-docs/lki-migration-guide.md.
      */
     getIdentity(card: Card): ICardReference;
 }
@@ -146,8 +158,10 @@ export function viewOf(card: Card): ICurrentCardProperties {
  * track by card and in-play id, which name no earlier copy, so a reference must name the card's current
  * copy and one to an earlier copy fails.
  *
- * LKI migration, temporary: phase 4 keys the watchers by identity, which lets them answer about an earlier
- * copy too; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+ * LKI migration, temporary: D-40's inputs step has these queries accept a view and a former copy's reference
+ * as well, following the card, and the step after D-40's flip keys the watchers by identity, which lets them
+ * answer about an earlier copy too; then this function goes. See "Coming next" in
+ * long-term-project-docs/lki-migration-guide.md.
  *
  * The caller names the kind of card it expects, which a reference does not carry.
  */

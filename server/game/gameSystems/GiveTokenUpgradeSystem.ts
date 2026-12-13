@@ -18,6 +18,9 @@ export interface IGiveTokenUpgradeProperties extends ICardTargetSystemProperties
     tokenType: TokenUpgradeName;
 
     /** Number of tokens to give each target. May also be a function evaluated per target card (e.g. one token per upgrade on that unit). */
+    // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
+    // present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
     amount?: number | ((card: IUnitCard) => number);
 
     /** The player considered to have created (given) the token(s). Defaults to `RelativePlayer.Self`. */

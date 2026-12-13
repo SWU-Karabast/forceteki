@@ -441,6 +441,8 @@ export type EffectArg =
   | { id: string; label: string; name: string; facedown: boolean; type: CardType }
   | EffectArg[];
 
+// LKI migration, temporary: a when handler gets the event untyped: D-28 left events untyped.
+// D-40 types it as the card-facing event, whose card fields are references (long-term-project-docs/lki-migration-guide.md, "Coming next").
 export type WhenType<TSource extends Card = Card> = Partial<Record<EventName, (event: any, context?: TriggeredAbilityContext<TSource>) => boolean>>;
 
 export type WhenTypeOrStandard<TSource extends Card = Card> = WhenType<TSource> & Partial<Record<StandardTriggeredAbilityType, true>>;
@@ -472,6 +474,9 @@ export interface IGainCondition<TSource extends IUpgradeCard> {
 export interface IAttachCardContext<TSource extends IInPlayCard> {
     /**
      * The card that is the source of the attach condition
+     *
+     * LKI migration, temporary: the upgrade is the live Card: it converts with context.source.
+     * D-40's flip makes it a reference (long-term-project-docs/lki-migration-guide.md, "Coming next").
      */
     source: TSource;
 

@@ -17,10 +17,15 @@ import { registerStateBase } from '../GameObjectUtils';
  */
 export interface IZoneCardFilterProperties {
     aspect?: Aspect | Aspect[];
+    // LKI migration, temporary: the condition gets the live Card, read directly (F2): zone filters hand out cards
+    // until D-40's present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
     condition?: (card: Card) => boolean;
     keyword?: KeywordName | KeywordName[];
     trait?: Trait | Trait[];
     type?: CardTypeFilter | CardTypeFilter[];
+    // LKI migration, temporary: takes only a Card: inputs take cards until D-40 widens them.
+    // D-40's inputs step makes it take a reference or a view as well (long-term-project-docs/lki-migration-guide.md, "Coming next").
     otherThan?: Card;
 }
 

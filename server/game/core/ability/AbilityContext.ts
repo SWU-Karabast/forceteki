@@ -50,17 +50,26 @@ export interface IAbilityContextProperties {
  */
 export class AbilityContext<TSource extends Card = Card> {
     public game: Game;
+    // LKI migration, temporary: card code gets the ability's card as the live Card: the channels card code compares
+    // with each other convert together, at one flip (D-40).
+    // The flip makes it a reference to the copy the context is about (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public source: TSource;
     public player: Player;
     public ability?: PlayerOrCardAbility;
     public ongoingEffect?: IOngoingEffectProps<any>;
+    // LKI migration, temporary: a paid card is the live Card: contexts hold cards until D-40's flip.
+    // The flip makes it a reference, bound at payment and following this ability's own moves (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public costs: any;
     public costAspects: Aspect[];
+    // LKI migration, temporary: a chosen card is the live Card: contexts hold cards until D-40's flip.
+    // The flip makes it a reference to the copy chosen, following this ability's own moves (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public targets: any;
     public selects: any;
     public events: any[];
     public stage: Stage;
     public targetAbility: any;
+    // LKI migration, temporary: a chosen card is the live Card: contexts hold cards until D-40's flip.
+    // The flip makes it a reference to the copy chosen, following this ability's own moves (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public target: any;
     public select: string;
     public subResolution = false;
@@ -69,6 +78,9 @@ export class AbilityContext<TSource extends Card = Card> {
     public playType?: PlayType;
     public cardStateWhenInitiated: any = null;
 
+    // LKI migration, temporary: the cards chosen in a search or view prompt are live Cards: contexts hold cards
+    // until D-40's flip.
+    // The flip makes them references, bound at selection and following this ability's own moves (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public selectedPromptCards: Card[] = [];
     public activeAttackId?: number;
 
@@ -111,6 +123,9 @@ export class AbilityContext<TSource extends Card = Card> {
     }
 
     /** Returns the events or their replacement effect events that are resolved. */
+    // LKI migration, temporary: the events' card fields, generatedTokens among them, hold live Cards: events carry
+    // cards until D-40's flip.
+    // D-40 types the events for card code, then the flip makes those fields references (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public get resolvedEvents(): any[] {
         return this.events.flatMap((event) => event.resolvedEvents);
     }

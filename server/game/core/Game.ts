@@ -878,14 +878,23 @@ export class Game extends EventEmitter {
         return this.getPlayers().some((player) => player.isTraitInPlay(trait));
     }
 
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public getArenaCards(filter: IAllArenasZoneCardFilterProperties = {}) {
         return this.allArenas.getCards(filter);
     }
 
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public getArenaUnits(filter: IAllArenasSpecificTypeCardFilterProperties = {}) {
         return this.allArenas.getUnitCards(filter);
     }
 
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public getArenaUpgrades(filter: IAllArenasSpecificTypeCardFilterProperties = {}) {
         return this.allArenas.getUpgradeCards(filter);
     }

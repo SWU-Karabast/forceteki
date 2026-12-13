@@ -176,6 +176,9 @@ export abstract class CardTargetSystem<TContext extends AbilityContext = Ability
         return super.canAffectInternal(card, context, additionalProperties, mustChangeGameState);
     }
 
+    // LKI migration, temporary: a batched view system (ViewCardSystem, and RevealSystem and LookAtSystem, which extend it)
+    // has its array of cards in event.card as well as event.cards.
+    // D-40 types event.card as one reference, so the batched view systems keep their array in event.cards (long-term-project-docs/lki-migration-guide.md, "Coming next").
     // `card` is typed as a scalar-or-array because some batched systems (e.g. ViewCardSystem) pass an array of targets here
     protected override addPropertiesToEvent(event, card: Card | Card[], context: TContext, additionalProperties: Partial<TProperties> = {}): void {
         super.addPropertiesToEvent(event, card, context, additionalProperties);

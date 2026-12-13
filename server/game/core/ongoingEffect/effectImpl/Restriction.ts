@@ -12,6 +12,9 @@ import { registerState } from '../../GameObjectUtils';
 
 export interface RestrictionProperties {
     type: AbilityRestriction | EffectName;
+    // LKI migration, temporary: source, the restricting effect's card, is the live Card: it converts with
+    // context.source.
+    // D-40's flip makes it a reference, bound at each call (long-term-project-docs/lki-migration-guide.md, "Coming next").
     restrictedActionCondition?: (context: AbilityContext, source: Card) => boolean;
 }
 

@@ -52,7 +52,9 @@ Nothing else for this work has landed. The sweep of SOR and SHD is in progress o
 removes the selector lint rule, since a selector reads its candidate directly (D-38, revised 2026-12-10),
 and lays the groundwork for handing a selector its candidate's current view (D-38, decided 2026-12-10).
 One PR then makes that switch across every set, and the other sets follow, two at a time (step 3.2).
-Phase 2 and phase 4 are planned, not built.
+Phase 2 and phase 4 are planned, not built. D-40 (2026-12-12) sets the end state: card code never holds a
+`Card`. The plan is §7's ["Card code holds no `Card`"](#card-code-holds-no-card-d-40); its first step can
+start beside the sweeps.
 
 ### Where the plan stands
 
@@ -65,23 +67,40 @@ Phase 2 and phase 4 are planned, not built.
 | 3.2–3.4 — the codemod, its verification, authoring guidance | In progress. The tooling landed in [#3234](https://github.com/SWU-Karabast/forceteki/pull/3234); the sweep goes two card sets per PR (decided 2026-12-03), SOR and SHD first ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)). D-38 decided on 2026-12-03, revised on 2026-12-10 and settled the same day: the engine hands a selector its candidate's current view, named `…Current`. #3247 carries the groundwork, and one PR switches every set before the sweeps resume |
 | 2 — event plumbing | Not started; runs after phase 3 |
 | 4 — grow the opted-in set | Not started |
+| D-40 — card code holds no `Card` | Decided 2026-12-12; plan proposed in [§7](#card-code-holds-no-card-d-40), not started |
 
 ### Open decisions
 
 | Decision | Tracked in | State |
 |---|---|---|
-| Reading a card in the zone it went to, in the action it left play (F1 and F3 from the review) | register §B.3, [step 3.1](#31--widen-the-properties-surface) | **Open.** Each has a pending spec and a proposed fix. F2 is settled with D-38: card code's own zone filters read their cards directly, as a selector reads its candidate (2026-12-10) |
+| Reading a card in the zone it went to, in the action it left play (F1 and F3 from the review) | register §B.3, [step 3.1](#31--widen-the-properties-surface) | **Open.** Each has a pending spec and a proposed fix. F2 is settled for now with D-38: card code's own zone filters read their cards directly, as a selector reads its candidate (2026-12-10). D-40 makes that interim: the present switch hands them over as current views |
 | The candidate reads the selector lint rule would still flag after the codemod: kind checks kept on the live card to narrow it for a card-valued member or for passing it on, three reads the codemod cannot rewrite, and reads in the files it skips (delayed effects and the opted-in cards) | [step 3.2](#32--the-codemod), `scripts/lki-codemod/README.md` | **Superseded** (2026-12-10): selectors read their candidate directly, so the rule is gone and nothing is left for it to flag. Decided 2026-12-03 as: the rule allows a kept kind check structurally, the codemod writes a temporary-migration note above each kept check, and every other read the rule flags is fixed by hand in its set's sweep PR. The codemod still notes each delayed-effect file as temporary, and each kind check it keeps on another card |
 | Fix for Maul, Master of the Shadow Collective's wrong-copy bug (DJ - Blatant Thief shares the cause and is unverified) | register §B.1 | Deferred by decision on 2026-10-23: "We'll do the fix later." The bug predates the LKI work. A candidate fix is identified and not applied |
-| Real identity counters for event cards, bases and tokens | D-8, phase 4 | Deferred to phase 4 |
 | An event-level identity check | D-34, SC-21 | Not built. Only if wanted, and in shadow mode first |
 | Turning on the departure assertion (`LkiRegistry.hasRecordFor`). Its 27 failures are all test-harness moves, so the harness has to declare them | D-22, register §G.1 | Not scheduled. Independent of the phases |
+| The codemod's note on a read in engine code in a card file: an override of a hook §7 keeps as engine code (`takeControl`, `canAttachTo`, …) or a class that extends an engine class (`AdvantageAbility`). The note of another read left on the live card says that D-40 moves it onto the view before its flip, which §7 does not do there | [step 3.2](#32--the-codemod), [§7, "Exceptions"](#exceptions), the migration guide's "Other reads left on the live card" | **Open**, before the sweep of TWI and JTL (found 2026-12-12). No file in SOR or SHD has such a read; `PhantomIiModifiedToDock.ts`, `CreditToken.ts` and `Advantage.ts` do. Recommendation: the codemod treats such code as engine code and writes no note in it, and the guide's reason "an override of an engine method" names only the overrides §7 calls card code (`deployActionAbilityProps`, `setupLeaderBackSideAbilities`) |
+| D-40, open question 1. The base: a reference typed by kind, or a current view? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: a reference typed by kind (`IBaseReference`), since card code mostly names the base, its comparisons with event cards and attack targets stay as written, and the generic getter signature serves it from C6 |
+| D-40, open question 2. A triggered ability about its own card: does `context.source` take the event's reference? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: yes, checked by the identity audit (C7), with F1 settled alongside it, since a reference makes F1 matter more |
+| D-40, open question 3. Systems at the flip: follow the card, or fizzle on a former copy? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: follow the card, so that the flip changes only `===` (D-34), and leave each system's former-copy rule (SWU 8.5.4) for later, one system at a time and in shadow mode first (SC-21) |
+| D-40, open question 4. When do phase 4's opt-ins resume? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: at scale after the flip (C8), and before it only for cards that read `event.cardRef`, as the seven did |
+| D-40, open question 5. When is the codemod deleted, and when is "the migration complete"? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: at C13, right after the getter's `Card` overloads go (C12), since the migration the codemod serves is complete when no channel hands card code a card |
+| D-40, open question 6. A second all-sets switch for the present channels, or fold it into D-38's? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: a second switch, since D-38's is measured and needs nothing new, while the present switch needs the inputs step (C3) first and its own measurement |
+| D-40, open question 7. `this.game` in a card class: refuse it? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: refuse it, with the setup-time catalogs on `AbilityHelper`, so that authors get one rule with no exception |
+| D-40, open question 8. A current view kept past a change of copy: guard it? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: a test-mode assertion first, measured over both suites, before deciding whether such a view answers as a former copy |
+| D-40, open question 9. `context.target`, `targets` and `costs` stay `any`? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: yes, with their card member reads converted by hand in C6, and a typed union only if the typed guard's report shows misses |
+| D-40, open question 10. The views' `zone`: remove it, or keep a narrow card-facing zone? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: remove it, since `zoneName`, a `captor` reference and a few `Player` queries replace it |
+| D-40, open question 11. Real identity counters for event cards, bases and tokens (D-8): in phase 4, or a behavior step of their own after the flip? | D-8, [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open** (deferred to phase 4 before D-40); recommendation: a behavior step of their own after the flip, with C7's audit run again |
+| D-40, open question 12. The typed guard as a script | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: a ts-morph script with its temporary allowances as comments at the site, since typed ESLint is off for speed |
+| D-40, open question 13. A context's card after its own ability moves it: follow the card, or require the read before the move? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: follow the card, derived from the arrivals recorded on the context's own events, so that the selection stays the field's one writer |
+| D-40, open question 14. Do specs see what card code sees? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: no, since the test harness's 17 reads of `Player`'s card-facing members move to the zone objects and `baseZone.base`, as the engine's own uses do, and no spec changes |
 
 ### Working agreements
 
 These are the conventions the work so far followed. Keep to them so that the evidence stays comparable.
 
-- **Engine changes are behavior-preserving; card changes are where behavior moves** (§7).
+- **Engine changes are behavior-preserving; card changes are where behavior moves** (§7). Two engine
+  steps of D-40 are the exception: the flip and the watchers' keying by identity (C8, C9) change answers
+  for every card at once, and each is audited log-first.
 - **An exemption made during the migration says that it is temporary** (maintainer decision,
   2026-12-03). Wherever the migration leaves something on the old pattern on purpose, such as a lint
   rule's allowance, an `eslint-disable` comment or a read kept on the live card, a comment there says
@@ -196,11 +215,15 @@ Three object kinds, with a strict separation of who may hold which:
 | **`ICardReference`** (the engine's side: `CardRef`) | an opaque token, `(card, identity)`, interned by the registry | events, contexts, engine; card code as `ICardReference`, which cannot reach the card | transient — never in tracked state (D-23) |
 | **`ILastKnownCardProperties`**, **`ICurrentCardProperties`** (`ICurrentRefProperties` through a reference) | read-only views: last known, and current | **card authors** | one evaluation |
 
-**Card authors never touch a `Card`.** They receive a reference and exchange it for properties. That is
-the end state: today events and contexts still carry live `Card` objects, so the getter accepts either,
-and `event.card` becoming a reference is phase 4 (D-28). Card code sees references only as
-`ICardReference`, which has no members, and the `forceteki/no-lki-engine-access` lint rule refuses the
-engine-side members in card files (step 3.1, second review).
+**Card authors never touch a `Card`** (D-40). They name a card by a reference and exchange it for
+properties, and judge a card handed to them now through its current view. That is the end state: today
+contexts, events, attacks, watchers, the players' zone queries and engine callbacks still hand card code
+live `Card` objects, so the getter accepts either. [§7's "Card code holds no
+`Card`"](#card-code-holds-no-card-d-40) converts each channel; `event.card` becomes a reference at its flip,
+together with the channels card code compares it with (D-28, D-40), rather than card by card in phase 4.
+Card code sees references only as `ICardReference`, which has no members, and the
+`forceteki/no-lki-engine-access` lint rule refuses the engine-side members in card files (step 3.1, second
+review).
 
 ```ts
 const props = cardStates.getLastKnownProperties(context.event.card);
@@ -306,12 +329,14 @@ before this work.
 
 > **Status.** Two parts of this design are not built:
 > - the identity fizzle above, which was dropped;
-> - `event.card` holding a `CardRef` (phase 4, D-28).
+> - `event.card` holding a `CardRef` (D-28), which comes at D-40's flip
+>   ([§7](#card-code-holds-no-card-d-40), C8), not in phase 4.
 >
 > The registry, `CardRef`, both views and their backings, the getter, the opt-in flag and the record
 > lifecycle are built. Step 3.1 (#3187, merged 2026-12-01) built the full properties surface (D-36) and
-> the defaults of D-37 to D-39. How a selector reads its candidate was decided on 2026-12-03 and is built
-> by the codemod (step 3.2). See [Decided but not built](#decided-but-not-built).
+> the defaults of D-37 to D-39. How a selector receives its candidate was decided on 2026-12-10 (D-38: its
+> current view) and is built by the switch, one PR after the sweep of SOR and SHD. See
+> [Decided but not built](#decided-but-not-built).
 >
 > The default is known to answer wrongly in one shape of read: a card read in the zone it went to, in
 > the action it left play, outside a selector. The review of 2026-11-17 found three cases (F1 to F3,
@@ -321,7 +346,7 @@ before this work.
 
 ## 2. Decision log
 
-Rows are in the order they were recorded, not numeric order: D-32 to D-39 follow D-19. A decision that is
+Rows are in the order they were recorded, not numeric order: D-32 to D-40 follow D-19. A decision that is
 still waiting for an answer has the status **Open**.
 
 | ID | Question | Decision | Status |
@@ -351,8 +376,9 @@ still waiting for an answer has the status **Open**.
 | D-35 | How does a card opt in to last known information, and what does a card that has not opted in get? | **`Card.usesLkiRegistry`** (public, default `false`) selects the getter passed to the card's setup: `game.cardStates.forCard(card)` returns the registry-backed getter for an opted-in card and a **live-only** getter for every other. The live-only getter reads the card as it is now — it never consults records, tombstones or identity, so a reference to an earlier identity reads the card instead of throwing. That is what lets every card's reads be rewritten through the getter before the card is migrated, with no change in behavior. `getIdentity` works for every card either way, because identity does not depend on the timeline. When one card runs another's setup (Clone, copied triggered abilities) the getter follows the card whose *code* is running, not the card receiving the abilities. The flag is transitional and is removed in phase 4. | Decided |
 | D-36 | How much of the `Card` surface must the properties object cover before the sweep (phase 3), and how is it built? | **Every member card code reads, apart from engine machinery, written by hand, under `Card`'s names.** The interface had 19 members where card code reads about 76 (§3.20), and a read can be rewritten through the getter only if its member exists. The five questions of [step 3.1](#31--widen-the-properties-surface), answered: (1) **Coverage:** every member in §3.20's categories except engine machinery, so the sweep can rewrite every read. (2) **The recorded side:** every *characteristic* the interface exposes is recorded at departure, so a card that opts in never meets a field that was not recorded. Presence members are never recorded: they are only on the current view, which reads the live card (D-37). Register §G.2 lists the characteristics read on departed cards. (3) **Names:** `Card`'s (`isUnit`, `isUpgrade`, `isNonLeaderUnit`, `isBase` …), so most rewrites only swap the receiver; `isUnitCard` and `asUnitCard` become `isUnit` and `asUnit`. D-37 adds: the in-play guard is `wasInPlay()` / `asInPlay()` on the last-known view (the asserting form was `asWasInPlay()` until 2026-11-19) and `isInPlay()` / `asInPlay()` on the current view, where `isInPlay()` means what it means on `Card`; and `arena` is new. The last-known family is named for its moment: `ILastKnownCardProperties`, `ILastKnownUnitProperties` and so on (`ICardProperties`, `IUnitProperties` until 2026-11-19). (4) **Built by hand:** under D-37 every member is one of three kinds — a characteristic on both views, a presence member on the current view only, or excluded — which a mapped type would have to restate member by member, and hand-writing keeps mutators and engine machinery out by construction (D-28). The spike step 3.1 proposed was not run; this requirement settled it. (5) **Kinds:** on the current view, `isInPlay()` means for every kind what it means on `Card`, and on the last-known view `wasInPlay()` asks the same about the represented moment. Card, unit and upgrade come first, with `parentCard`, `parentUnit` and `parentCardController` recorded for upgrades; other kinds follow when a read needs them. | Decided 2026-11-05. Built 2026-11-16 (step 3.1), with bases as a kind as well |
 | D-37 | Which reads default to last known information, and which to the present? | **Characteristics default to last known information; presence reads the present. Each is read from its own view, and each view answers about one moment.** Card implementers are not expected to know when last known information applies, so the default has to be right nearly everywhere and the exceptions few and named. The **last-known view** (`getLastKnownProperties`, `ILastKnownCardProperties`) is the default. It holds characteristics only — what SWU 8.11.1 lists: attributes, controller, modifiers, damage, exhausted status, upgrades, and for an upgrade the card it was attached to (the Gar Saxon ruling) — as of the moment its reference represents. The **current view** (`getCurrentProperties`, `ICurrentCardProperties`) holds the card as it is now: the same characteristics, and presence — `isInPlay()`, `zoneName`, `zone`, `isAttached()`, `isResource()`, `isAttacking()`, `isDefending()`, `activeAttack`. Through a reference it is `ICurrentRefProperties` until `isSameCopy()` confirms the copy still exists (2026-11-19); that view answers presence, with a copy that no longer exists nowhere (2026-12-12). Presence is not on the last-known view, so a question about now does not compile there, and the call names the moment each read answers about. The last known location is a characteristic of its own, `arena`. D-27's guard is `wasInPlay()` on the last-known view; `isInPlay()` keeps `Card`'s meaning on the current view. Measured by the behavior-delta audit (register §G.2): every one of the 30 presence reads of a departed card wanted the present, and the five characteristic answers that change are each correct or without effect. Two exceptions need an explicit present read (register §F.1). Supersedes D-31, and restores the split in [D-3 in detail](#d-3-in-detail). See [below](#d-37-to-d-39-in-detail--the-default-measured). | Decided 2026-11-05, revised 2026-11-18: the first form kept one view and had its presence members read now, which left a reader unable to tell from a call which moment a member answered about. Built 2026-11-16 (step 3.1); the revision built 2026-11-18 |
-| D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. **How the candidate reaches it (decided 2026-12-10): as the card's current view, named `…Current`.** The engine hands a selector callback the candidate's current view, `cardCondition: (cardCurrent) => cardCurrent.isUnit() && cardCurrent.cost <= 2`. The view is compared by copy (`is()`, `isOneOf()`; a selector leaves out the ability's own card with `excludeSelf: true`), is handed on as `.ref`, reaches the cards related to it as references or through questions it answers itself (`parentCardController`, `isAttachedTo()`, `hasUpgrade()`), and narrows by the selector's own filters. Card code's own zone filter (F2) takes its cards from the zone and reads them directly, as the live `Card`, which answers about the present. Until one PR after the sweep of SOR and SHD switches every set at once, the candidate is the live `Card` too, read directly. | Decided 2026-11-05; mechanism decided 2026-12-10 (design B), the candidate named `currentCard` until 2026-12-11 and `cardCurrent` since. The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. Option (b), `getCurrentProperties(card)` in every selector callback, required by a lint rule, was decided on 2026-12-03 and reverted on 2026-12-10 with its rule; the candidate was then read directly as a `Card` while review settled (a). The engine marking reads during selection was rejected because the same call would quietly answer about a different moment inside a selector. The review's (c) changed 26 answers in the suite, none for the better. See [step 3.1](#31--widen-the-properties-surface), "The decision" |
+| D-38 | What does a selector's candidate read? | **The present.** The card a selector callback is asked about — in `cardCondition`, `matchTarget`, `attackerCondition` or a cost adjuster's match — comes from a live zone query, so it never consults records or tombstones. Only the candidate: other cards the callback reads, such as `context.source`, follow D-37. The audit found 25 candidate reads that would have thrown, and two whose answer would have changed. **How the candidate reaches it (decided 2026-12-10): as the card's current view, named `…Current`.** The engine hands a selector callback the candidate's current view, `cardCondition: (cardCurrent) => cardCurrent.isUnit() && cardCurrent.cost <= 2`. The view is compared by copy (`is()`, `isOneOf()`; a selector leaves out the ability's own card with `excludeSelf: true`), is handed on as `.ref`, reaches the cards related to it as references or through questions it answers itself (`parentCardController`, `isAttachedTo()`, `hasUpgrade()`), and narrows by the selector's own filters. Card code's own zone filter (F2) takes its cards from the zone and, for now, reads them directly, as the live `Card`, which answers about the present. Until one PR after the sweep of SOR and SHD switches every set at once, the candidate is the live `Card` too, read directly. Both direct reads are interim (D-40): the switch ends the candidate's, and the present switch hands a zone's cards over as current views as well ([§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40), C5). | Decided 2026-11-05; mechanism decided 2026-12-10 (design B), the candidate named `currentCard` until 2026-12-11 and `cardCurrent` since. The present-state read, `getCurrentProperties`, built 2026-11-16; since D-37's revision it returns the current view. Option (b), `getCurrentProperties(card)` in every selector callback, required by a lint rule, was decided on 2026-12-03 and reverted on 2026-12-10 with its rule; the candidate was then read directly as a `Card` while review settled (a). The engine marking reads during selection was rejected because the same call would quietly answer about a different moment inside a selector. The review's (c) changed 26 answers in the suite, none for the better. See [step 3.1](#31--widen-the-properties-surface), "The decision". F2's direct read made interim by D-40 (2026-12-12). |
 | D-39 | What does a read of a tombstoned identity return? | **The card as it is now. Tombstones are dropped.** A tombstone cannot tell a reference held past its action, the bug D-21 targets, from a card someone has picked up again from the zone it went to, because interning makes the two the same reference. The audit found 55 legitimate reads in 41 card files that the throw would have broken: discard-pile selectors, triggers on a card played back from the discard pile, a leader reading itself after its unit side was defeated. Reading the present is today's behavior, so nothing regresses. What D-21 guarded becomes guidance (requirement 11, SC-20). The orphan throw stays (D-14, case ④). Supersedes D-21. | Decided 2026-11-05. Built 2026-11-16 (step 3.1) |
+| D-40 | May card code hold a live `Card`? | **No. Card code never holds a `Card`.** That is the end state, and it overrides other goals unless there is a very strong reason. Every card the engine hands card code converts where it starts. A card that card code *names* (the ability's own card, a chosen target, a paid or prompt-selected card, every card field of an event, the attack's attacker and defenders, a watcher entry's card, a player's base, a created token, a damage or defeat source, an adjuster's or a restriction's own card) is an interned reference to the copy the object is about, bound at that moment. A context's cards, and a creation event's tokens, then follow a move their own ability or event makes, so a card an ability plays or returns to hand is named as it arrived. A card handed over to be *judged now* (a selector's candidate, a zone query's cards, the cards card code's own zone filter takes, the card of each engine callback evaluated per card) is its current view, as D-38 decides for candidates. History a watcher keeps is a reference plus values recorded at the event. `Player`, `Game` and `Attack` stay live engine objects (`activeAttack` returns the live `Attack`), and their card-valued members follow the same rules. `this` stays the card, fenced to the class's own members by a lint rule. Reading a selector's candidate, or a card taken from a zone (F2), directly as the live `Card` is interim. Each channel is first retyped while it still holds the card, which changes nothing at run time; one PR then makes every reference channel hold references, the only step where `===` becomes copy-aware (D-11). Systems accept references and views and keep following the card (D-34); the engine itself keeps handing them cards. The getter's `Card` overloads go when no channel hands card code a card, which waits neither for phase 4 nor for the codemod's deletion. The codemod is deleted when the migration completes. Where the plan answers a question the maintainer has not decided (among them the base's form, a context's cards after its own ability moves them, what systems do with a former copy, and `this.game`: open questions 1, 13, 3 and 7), its answer is a recommendation, listed under [Open decisions](#open-decisions). See [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40). | Decided 2026-12-12: the goal, that every card card code gets from an engine object becomes a reference or a view, `Attack` staying live (`activeAttack`), and deleting the codemod. The plan (§7) was proposed and revised after review the same day; its open questions are in the [open decisions table](#open-decisions). Not built. Makes D-38's direct reads interim; extends D-28 from `event.card` to every channel and types the card-facing event, which D-28 left untyped; removes phase 4's per-card switch to `event.cardRef`; proposes revising F7 (open question 3) |
 | D-20 | When are footprints flushed? | **At the action boundary.** LKI is only meaningful between a trigger and its resolution, and no ability resolution spans an action boundary — so after it, any LKI read through a reference is definitionally a bug. Retention would mask those bugs. | Decided |
 | D-21 | How is a flushed-but-referenced identity detected? | **Tombstones** — retain the identity key after dropping its data, so a stale read throws instead of silently reading live. Tombstones persist for the game but are **cleared on rollback** (D-29). | **Superseded by D-39** |
 | D-22 | Is minting universal or opt-in? | **Universal**, and the trigger is **information loss**, not merely leaving play: an in-play footprint when a card leaves the arena, and an out-of-play footprint when it moves from a visible zone to a hidden one. Both are minted at `preResolutionEffects` (SC-14, R4). | Decided |
@@ -361,7 +387,7 @@ still waiting for an answer has the status **Open**.
 | D-25 | How is the cost of materializing properties controlled? | **Polymorphic properties object**: a *live* variant holding a card reference with lazy pass-through getters, or a *snapshot* variant holding frozen captured values. No global memoization or invalidation. See below. | Decided |
 | D-26 | Are the two variants one type or two? | **Two concrete types sharing one interface** — `IUnitPropertiesRecorded` and `IUnitPropertiesAccessor`, both satisfying `IUnitProperties`. Consumers that require durability (state watchers) declare the captured type explicitly. Names were provisional; they shipped as `RecordedUnitProperties` and `LiveUnitProperties` (`RecordedCardProperties` and `LiveCardProperties` for the non-unit base). See below. | Decided. Since step 3.1 a recorded view reads presence from the live card, so it is not durable either: a consumer that keeps values copies them (D-16) |
 | D-27 | How are in-play-only properties (`power`, `upgrades`, `activeAttack`) exposed? | **Type-level split with a narrowing guard**, preserving the existing `isInPlay()` guards and upgrading them from runtime throw to compile-time error. `power` and `printedPower` stay distinct concepts. See SC-17. | Decided. Step 3.1 renamed the guard `hasInPlayStats()` (D-37), because `isInPlay()` means "in play now" |
-| D-28 | How is the live `Card` kept out of reach of card authors? | **No live card on the event at all.** `event.card` is the single field and holds a `CardRef` whose `_card` is private. Engine code obtains the live object via a `deref` capability that is absent from the card-facing facade. Enforced by facade typing plus two lint rules; typed events are explicitly **not** a prerequisite. See below. | Decided |
+| D-28 | How is the live `Card` kept out of reach of card authors? | **No live card on the event at all.** `event.card` is the single field and holds a `CardRef` whose `_card` is private. Engine code obtains the live object via a `deref` capability that is absent from the card-facing facade. Enforced by facade typing plus two lint rules; typed events are explicitly **not** a prerequisite. See below. | Decided. Extended by D-40 (2026-12-12): every channel, and a typed card-facing event |
 | D-29 | What happens to the registry on rollback? | **Footprints and tombstones are cleared; the intern map survives.** Rollback restores tracked state only, and mid-action rollback is a first-class path, so without this a footprint from an abandoned timeline would be served for a re-created identity. See below. | Decided. The tombstones went with D-39 (step 3.1) |
 | D-30 | When is a minted footprint committed? | **Two-phase: capture at `preResolutionEffects`, commit at handler execution.** An event that is replaced (step 3) or cancelled (step 6) never commits. Capture timing preserves simultaneity (SC-5); commit timing ensures only events that actually resolve produce a footprint. | Decided |
 | D-31 | Is `isInPlay()` — and location generally — a characteristic or a live query? | **A characteristic of the represented moment**, with one name and one meaning: *"at the moment this object represents, was the card in play?"* For a live accessor that moment is now; for a footprint it is the capture instant. Supersedes D-3's characteristics/location split and D-15/D-24's "ask the game" rule. See below. | **Superseded by D-37** |
@@ -376,14 +402,15 @@ apart from the naming differences in the [terminology table](#terminology).
 | Decision | What exists | What does not |
 |---|---|---|
 | D-6, D-7, D-28 and requirement 6 — a stale reference fizzles at the system boundary | `deref` on `LkiRegistry` and `ICardStateInternal`, returning `null` for a stale identity. One spec calls it | **Dropped (D-34).** No system calls it, and `checkEventCondition` is unchanged |
-| D-28 — `event.card` is a `CardRef`, with no live card on the event | `CardRef` hides its card. `event.cardRef` is bound at seven call sites (phase 2, item 1). The getter accepts a `Card` or a `CardRef` | Phase 4. Today `event.card` is a live `Card` |
-| D-28 — two lint rules enforcing the facade | — | Phase 4, at the end |
-| D-8 — an identity counter on every card | `Card.identityId` is total and never throws. Units, upgrades and leader units have the real counter | Event cards, bases and Force/Credit tokens report a constant — phase 4 (a TODO on `Card.identityId`) |
-| D-11 — identity-aware equality across the ~359 `===` sites | References are interned, and Mon Mothma uses them | It takes effect only once events and contexts carry references — phase 4 |
+| D-28 — `event.card` is a `CardRef`, with no live card on the event | `CardRef` hides its card. `event.cardRef` is bound at seven call sites (phase 2, item 1). The getter accepts a `Card` or a `CardRef` | D-40's flip (§7, C8), not phase 4. Today `event.card` is a live `Card` |
+| D-28 — two lint rules enforcing the facade | — | For the typed channels, and by shape for `context.target` and `targets`, at D-40's typing (C6); for every set at D-40's gate (C11) |
+| D-8 — an identity counter on every card | `Card.identityId` is total and never throws. Units, upgrades and leader units have the real counter | Event cards, bases and Force/Credit tokens report a constant — deferred: phase 4, or a behavior step after D-40's flip (D-40's open question 11; a TODO on `Card.identityId`) |
+| D-11 — identity-aware equality across the ~359 `===` sites | References are interned, and Mon Mothma uses them | It takes effect at D-40's flip (C8), for every reference channel at once |
 | D-24 — the getter reaches every setup entry point | `setupCardAbilities`, `setupLeaderSideAbilities` and `setupLeaderUnitSideAbilities` | `setupStateWatchers`, because watchers keep their own extracts (D-16) |
 | D-22 — a record for every departure that loses information | Records at the seven capture points, plus visible → hidden moves (R4) | Unverified for engine paths no spec exercises. The assertion that would check it fails 27 specs, all of them test-harness moves (register §G.1) |
 | D-20 — flush wherever no trigger can still be pending | Between actions, and at each phase start | The end of the action phase, and after the phase-start and phase-end windows — phase 2, item 4 |
-| D-38 — a selector's candidate reads the present | `getCurrentProperties` on both getters returns the current view, the card as it is now (step 3.1). The groundwork for handing it to a selector ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)): comparison by copy and the questions about related cards and abilities on the views, `excludeSelf` on selectors, constant abilities and attacks, references accepted by the watcher queries and `canAttach`, the `Candidate` type, the codemod's `--switch` mode, and the two lint rules, off | The switch, in one PR before the sweeps resume ([step 3.1](#31--widen-the-properties-surface), "The decision"): the engine hands every selector callback the view, the codemod's `--switch` mode rewrites every set, and the lint rules go on. Until then card code reads the candidate from the `Card`, which is the present |
+| D-38 — a selector's candidate reads the present | `getCurrentProperties` on both getters returns the current view, the card as it is now (step 3.1). The groundwork for handing it to a selector ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)): comparison by copy and the questions about related cards and abilities on the views, `excludeSelf` on selectors, constant abilities and attacks, references accepted by the watcher queries and `canAttach`, the `Candidate` type, the codemod's `--switch` mode, and the two lint rules, off | The switch, in one PR before the sweeps resume ([step 3.1](#31--widen-the-properties-surface), "The decision"): the engine hands every selector callback the view, the codemod's `--switch` mode rewrites every set, and the lint rules go on. Until then card code reads the candidate from the `Card`, which is the present. Card code's own zone filters (F2) keep reading the live `Card` after the switch, until D-40's present switch (C5). |
+| D-40 — card code holds no `Card` | The references, the views and the getter; the switch's groundwork ([#3247](https://github.com/SWU-Karabast/forceteki/pull/3247)); the temporary notes at the channel APIs | Everything in §7, ["Card code holds no `Card`"](#card-code-holds-no-card-d-40): C0 to C13 |
 
 ### D-5 in detail — two independent lifecycle events
 
@@ -583,7 +610,7 @@ Under handles this Map becomes unnecessary.
 single ability resolution, where identities cannot change; the behavior only differs across a
 leave-and-return, which is exactly when 8.5.4 says it should. Card-keyed `Map`/`Set` containers are
 mostly engine-side and keep using live `Card`s; the three in `cards/`
-(`NuteGunrayPerfectlyLegal`, `FinalizerMightOfTheFirstOrder`, `LetsCallItWar`) build their sets from
+(`NuteGunrayPerfectlyLegal`, `FinalizerMightOfTheFirstOrder`, `LetsTalk`) build their sets from
 context within one resolution. Uniqueness checks compare `title`/`subtitle` and deck operations
 compare `id`/`internalName`, so neither uses reference equality.
 
@@ -989,6 +1016,11 @@ that difference.
 > private card on `CardRef`, the engine-only `deref`, and the facade split. `checkEventCondition` also
 > turned out not to be a universal seam — seven systems override it — so any future universal check
 > belongs in `GameSystem.updateEvent`.
+>
+> *D-40 (2026-12-12)* extends D-28 from `event.card` to every channel card code gets, and types the
+> card-facing event (`ICardFacingEvent`), so typing events is no longer out of scope. The engine reads
+> channel values through `cardOf`, which follows the card, and `deref` stays strict. D-28's rule against
+> direct reads goes on at D-40's typing (C6) and gate (C11); see [§7](#card-code-holds-no-card-d-40).
 
 ### D-20 to D-23, D-29 in detail — registry lifecycle
 
@@ -1274,7 +1306,9 @@ pending specs in register §F.1, and those cards read the present explicitly whe
 
 Card code that filters a zone itself, outside a selector, is also asking about the present. D-39 covers
 it when the card left play in an earlier action, and the audit found no case in the same action where the
-value differs. If one appears, D-38 extends to cards taken from a zone.
+value differs. So card code reads those cards directly for now (F2, settled 2026-12-10). That is interim:
+under D-40 card code holds no `Card`, and the present switch hands a zone's cards over as current views,
+as the switch hands a selector its candidate (§7, "Card code holds no `Card`", C5).
 
 **Two views, one moment each (the revision of 2026-11-18).** D-37's first form kept a single properties
 object and made its presence members read now, while its characteristics read the record. The answers
@@ -1827,7 +1861,8 @@ them blocking**. Several invalidated claims made earlier in this document. All b
 now resolved; three non-blocking items remain, noted inline.
 
 These are design history. R1 and R2 were closed by D-28's dereference design, and the identity check that
-design relied on was later dropped (D-34), while `event.card` becoming a reference is a phase-4 end state.
+design relied on was later dropped (D-34), while `event.card` becomes a reference at D-40's flip
+([§7](#card-code-holds-no-card-d-40), C8).
 Read "Resolved" as "the design now accounts for it", and see
 [Decided but not built](#decided-but-not-built) for what the code does today.
 
@@ -1895,6 +1930,9 @@ principle is that the **syntactic** change and the **semantic** change are separ
 mechanical and changes no behavior, phase 2 is engine plumbing that changes nothing for a card that has
 not opted in, and phase 4 is where card behavior actually moves, one card at a time.
 
+D-40's track, ["Card code holds no `Card`"](#card-code-holds-no-card-d-40), runs across phases 3, 2 and 4.
+Two of its engine steps (C8, C9) change answers for every card at once, each after a log-only audit.
+
 **Why phase 3 runs before phase 2.** The sweep used to follow phase 2, so that it would run against
 already-correct identity semantics. That reason is gone: D-34 dropped the automatic identity check, so
 phase 2 no longer changes any semantics for the sweep to run against. The two are independent in both
@@ -1913,7 +1951,8 @@ Concretely, phase 1's minting should replicate today's LKI capture points *exact
 refactors (for example `TriggeredAbility.controllerMeetsRequirements` switching to
 `getLastKnownProperties`) are no-ops and can land globally without per-card opt-in. D-22's universal
 minting is a deliberate behavior change that comes later, with its own tests. R4's visible → hidden
-expansion was the first such change, and landed in phase 1 with its own test.
+expansion was the first such change, and landed in phase 1 with its own test. D-40's flip and the
+watchers' keying by identity (C8, C9) are two more, each audited log-first.
 
 ### Phase 0 — baselines and gates ✅ complete
 
@@ -1983,14 +2022,16 @@ survives, a visible → hidden move, and the flush at the action boundary) and
 
 **Identity.** `Card.identityId` is a total, never-throwing accessor; `InPlayCard` overrides it with
 the existing `_mostRecentInPlayId` counter. Giving event cards and bases a real counter is deferred
-to phase 4 and marked with a TODO — no phase-1 card exercises it.
+(to phase 4, or a behavior step after D-40's flip: D-40's open question 11) and marked with a TODO — no
+phase-1 card exercises it.
 
 **Opt-in.** `setupCardAbilities`, `setupLeaderSideAbilities` and `setupLeaderUnitSideAbilities` take the
 getter as a third parameter; a card that does not need it declares fewer, which TypeScript permits for an
 override (D-33). Declaring it does not opt a card in: a card opts in by setting `usesLkiRegistry = true`, and
 until it does it receives the live-only getter (D-35, "The opt-in mechanism" below).
-`getLastKnownProperties` transitionally accepts a live `Card` as well as a `CardRef`, since most events
-still carry card objects until phase 4.
+`getLastKnownProperties` transitionally accepts a live `Card` as well as a `CardRef`, since events still
+carry card objects until D-40's flip; the card overloads go once no channel hands card code a card (D-40,
+C12).
 
 **Cards migrated so far:**
 
@@ -2132,24 +2173,34 @@ wrong identity once the card has moved, which is why Helgait and Targeted for Re
 
 **Engine only, and invisible to any card that has not opted in.** Phase 4 needs every card event to
 carry a correct reference to its subject, and needs the record lifetime to be right. Neither changes
-what a card that has not opted in sees. The earlier scope — an automatic identity check on the
-targeting path, plus the §B.1 card fixes — was dropped; see D-34 and SC-18. Runs **after** phase 3.
+what a card that has not opted in sees. D-40 widens it into step C4 of §7's ["Card code holds no
+`Card`"](#card-code-holds-no-card-d-40): every card field of an event, and the cards contexts, attacks and
+watcher entries hold, are written through one engine function, `exposeCard`, which returns the card until
+D-40's flip. The earlier scope — an automatic identity check on the targeting path, plus the §B.1 card
+fixes — was dropped; see D-34 and SC-18. Runs **after** phase 3.
 
-1. **A reference on every card event.** Only seven call sites bind `event.cardRef` today: five through
-   `addDepartureRecordToEvent`, one through `addLastKnownInformationToEvent` (in `DamageSystem`) and one
-   through `addLastKnownInformationNow` (synthetic events). There are also 25 direct `new GameEvent(...)`
-   sites in 19 files, plus every system-built event. Binding per
-   site would be the "remember to do it" pattern, so bind where `card` is assigned instead — an
-   accessor on `GameEvent`, to be confirmed by a spike because it changes how `card` is copied, with
-   `CardTargetSystem.addPropertiesToEvent` plus the constructor as the fallback. Add an `EventWindow`
-   assertion that any event with a card subject has a reference, and let `setLastKnownInformation`
-   stop binding it.
+1. **A reference for every card field of an event.** Only seven call sites bind `event.cardRef` today:
+   five through `addDepartureRecordToEvent`, one through `addLastKnownInformationToEvent` (in
+   `DamageSystem`) and one through `addLastKnownInformationNow` (synthetic events). There are also 25
+   direct `new GameEvent(...)` sites in 19 files, plus every system-built event. Binding per site would be
+   the "remember to do it" pattern, so bind where each card field is assigned instead: an accessor on
+   `GameEvent` for `card` and for each other card field D-40 lists (`cards`, `parentCard`, `upgradeCard`,
+   `attachTarget`, the attack's cards, the damage and defeat sources, …), writing through `exposeCard`.
+   Most of those fields are assigned after construction, by systems and in handlers, so only an accessor
+   reaches every writer. A spike confirms it, because it changes how `card` is copied. Until D-40's flip
+   the `card` accessor also binds `cardRef` to the card's interned reference. Add an `EventWindow`
+   assertion that any event with a card subject has a `cardRef`, and let `setLastKnownInformation` stop
+   binding it. D-40's check after each handler, that no card field holds a `Card`, is on only in C7's
+   branch and from C8.
 2. **Enter-play rebind.** `PlayUnitAction` opens one window holding `[PutIntoPlay, OnCardPlayed]`, both
    created while the card is in hand, and `PutIntoPlay`'s handler moves it into the arena — so its
    identity changes mid-window. A reference bound at creation is stale by the time anything reads it,
    which is exactly what crashed Ravager when it read `event.cardRef`. Events whose subject can enter
    play are re-bound once the window's events have resolved and before its triggers do. A log-only audit
-   at window end lists which event types need it.
+   at window end lists which event types need it. The rebind covers every field that names an arriving
+   card, not only `card`. The step also records each arrival, a move into a hidden zone included, on the
+   event that made it; a context's cards and a creation event's `generatedTokens` follow their own
+   ability's or event's moves through those records (D-40).
 3. **The §B.2 reads.** Ravager, CalculatedLethality and Asajj read `event.cardRef`, so no migrated card
    uses the live-`Card` overload.
 4. **Complete the flush boundary.** Phase 1 flushes between actions and at every phase start. Two
@@ -2160,18 +2211,25 @@ targeting path, plus the §B.1 card fixes — was dropped; see D-34 and SC-18. R
 5. **Lifecycle specs** for the paths nothing exercises today: a sub-window that passes its events to
    its parent (#2945) and recursive contingent events (#3006). The window-scoped `pending` fix has no
    dedicated spec, because no printed card combines a pre-enter ability with a simultaneous departure.
+6. **The other writers (D-40).** `context.source`, in the constructor and in
+   `TriggeredAbility.createContext`, which takes the event's reference when the event names the ability's
+   own card; targets at selection; prompt selections; paid costs; the attacker at declaration and when it
+   is replaced; and watcher entries, which store (id, identity) pairs. A context's card fields, and an
+   event's `generatedTokens`, follow a move their own ability or event makes. Until D-40's flip each
+   binding is the card itself, so nothing changes.
 
 **Dropped:** the automatic identity check (D-34), deleting `Attack`'s guard (nothing replaces it), and
 the §B.1 card fixes. One of those turned out to be a real bug — Maul, Master of the Shadow Collective —
 and is tracked in register §B.1 rather than here.
 
 **Not in this phase:** real identity counters for event cards, bases and Force/Credit tokens.
-`Card.identityId` reports a constant for the first two, so until phase 4 a reference is only
-identity-safe for units, upgrades and leader units.
+`Card.identityId` reports a constant for the first two, so until D-8's counters (D-40's open question 11)
+a reference is only identity-safe for units, upgrades and leader units.
 
 **Done when** the normal and undo suites are unchanged, the departure audit (register §G.1) reports no
 spec beyond the 27 test-harness moves it already knows about, and a window-end audit finds no event whose
-reference is stale when its triggers resolve.
+reference is stale when its triggers resolve, and every writer named in items 1 and 6 goes through
+`exposeCard`, which D-40's audit (§7, C7) tests with the event and context checks on.
 
 ### Phase 3 — the mechanical sweep
 
@@ -2180,10 +2238,10 @@ through the getter. `event.card.cost` becomes `cardStates.getLastKnownProperties
 for a card that has not opted in the getter is live-only (D-35), which reads the card as it is now —
 today's behavior. Runs **before phase 2** (see the introduction to §7).
 
-Events and selector callbacks still carry live `Card`s throughout this phase, and the getter accepts one
-transitionally. `event.card` becoming a reference (D-28) is a phase-4 end state, and what selector
-parameters become is under review (D-38: a current view, the direction since 2026-12-10); neither is
-part of the sweep.
+Events, contexts and the other channels still carry live `Card`s throughout this phase, and the getter
+accepts one transitionally. Selector candidates become current views at the switch (D-38), and
+`event.card` becomes a reference at D-40's flip (D-28; §7, ["Card code holds no
+`Card`"](#card-code-holds-no-card-d-40)); neither is part of the sweep.
 
 Phase 3 has four steps. 3.0 is done, and 3.1 is built on the branch. It has to land before the codemod
 can be written.
@@ -2223,7 +2281,7 @@ survey lists, these 16 are missing from the properties object or exist only unde
 | `parentCard` | 121 | missing. Card-valued, so it must come back as a `CardRef` (D-24) |
 | `isUpgrade()` | 50 | missing |
 | `hasSomeAspect()` | 46 | missing |
-| `activeAttack` | 37 | missing. In play only, and an engine object: decide what a record holds |
+| `activeAttack` | 37 | missing. In play only, and an engine object: decide what a record holds. *Decided 2026-12-12 (D-40):* presence, on the current view only, returning the live `Attack`, which has no last-known information; the cards it holds become references ([§7](#card-code-holds-no-card-d-40)). |
 | `isNonLeaderUnit()` | 37 | missing |
 | `unique` | 35 | missing |
 | `remainingHp` | 34 | missing. Derived from `hp` and `damage` |
@@ -2487,8 +2545,8 @@ fix:
   `context.source` as the present inside `setupLeaderSideAbilities`.
 - **F2:** extend D-38's present read to cards that card code takes from a zone itself: zone helpers'
   `condition` callbacks and filters over a zone's cards. This belongs in the codemod.
-- **F3:** give each event its own record when phase 4 moves the readers of move events onto
-  `event.cardRef`. Until then the pending spec marks it.
+- **F3:** give each event its own record before a card that reads a move event's `card`, a reference from
+  D-40's flip, opts in (register §B.3). Until then the pending spec marks it.
 
 *Recommendation, 2026-11-18: keep D-37's default, choose (a) for D-38 with the F2 extension, and fix F1
 and F3 as above.* A maintainer decides.
@@ -2503,6 +2561,7 @@ for a clearer one:
 
 - **A selector callback reads its candidate as card code did before the sweep:**
   `cardCondition: (card) => card.isUnit() && card.cost <= 2`. So does card code's own zone filter (F2).
+  *Interim since 2026-12-12 (D-40): the present switch hands those cards over as current views.*
   The codemod leaves those reads alone, and the lint rule is removed.
 - **Today the candidate is the live `Card`**, which answers about the present, so D-38 holds without a
   getter call. Selector signatures do not change, so identity comparisons such as
@@ -2569,9 +2628,10 @@ This settles the direction above:
   `card, card.inPlayId` becomes `card.ref`. The state watchers' queries (`wasDefeatedThisPhase`,
   `wasHealedThisPhase`, `cardDidAttack`, `unitHasDealtDamage`, `wasUnitDamagedThisPhase`) and
   `canAttach` take a reference as well as a card. The reference has to name the card's current copy,
-  because the watchers key by card and in-play id until phase 4 keys them by identity; one to an earlier
-  copy fails. `canAttach` resolves the reference and calls `canAttachTo(card, …)`, which an upgrade with
-  its own attachment condition overrides.
+  because the watchers key by card and in-play id until the step after D-40's flip
+  ([§7](#card-code-holds-no-card-d-40), C9) keys them by identity; one to an earlier copy fails.
+  `canAttach` resolves the reference and calls `canAttachTo(card, …)`, which an upgrade with its own
+  attachment condition overrides.
 - **Related cards are references.** `parentCard` and `upgrades` on the view are references, read through
   the getter, and the view answers the common questions itself: `parentCardController`,
   `isAttachedTo(cardOrRef)`, `isAttachedToBase()`, `hasUpgrade(cardOrRef)` and
@@ -2618,6 +2678,14 @@ sweep: it does not recognise a candidate behind a cast, and would send `(card as
 (Sando Aqua Monster, HMW) through the last-known getter, but the switch drops the cast first. Measured on
 2026-12-10, `--switch --check` over every set changes 718 files and lists 32 places for a hand fix. Left
 out on the way: a `resolver()` wrapper around each selector, interning views, and `hasAdvantage()`.
+*Added 2026-12-12:* the switch makes the sweep's notes on a card-valued member compared with a candidate
+stale, with the notes on the checks kept only to narrow the card for it (Shield and Boba Fett's Armor:
+`card === context.source.parentCard` becomes `cardCurrent.is(context.source.parentCard)`, and `is()` takes a
+reference). It also leaves Moff Gideon's note quoting the candidate by its old name
+(`card.activeAttack?.getSingleTarget().isUnit()`), which the sweep then no longer finds, so it writes a
+second one. The codemod only adds notes, so the switch PR removes the stale ones, renames the candidate in
+Moff Gideon's quote, and teaches the sweep that an argument of a view's `is()`, `isOneOf()`,
+`isAttachedTo()` or `hasUpgrade()` goes through the view, as a reference.
 
 Why it matters only in a few zones: a card gets a new identity when it enters play or moves into a hand,
 a deck or the resource zone, so a candidate with a record from the current action can only be in a
@@ -2769,6 +2837,10 @@ re-measured. Together that is roughly **800** files, not all 2,000.
 - **Write the transformation as a re-runnable codemod** so it can be regenerated after rebase. The
   repo has `typescript` but no `ts-morph` / `jscodeshift`; adding one is warranted. It should also run
   in report-only mode and print per-file counts, including what it skipped.
+- **Delete the codemod once the migration is complete** (decided 2026-12-12). It is a tool of the
+  migration, not part of the engine. Its npm scripts, its CI job, `sweptSets.json`, its fixtures, and the
+  pointers to it in `eslint.config.mjs` and the lint rules go with it, and each is marked as temporary
+  until then. The lint rules for swept sets then apply to every set.
 - **Sweep two card sets per PR, and review the swept files** (decided 2026-12-03). This replaces
   reviewing the script instead of the files: the codemod cannot usefully be reviewed on its own, and
   one PR over every card cannot be reviewed either. The dry run of 2026-12-03 changes 1,053 files: 1,017
@@ -2861,6 +2933,13 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   as cards, members the views do not have (`canAttach()`, `getBountyKeywords()`), reads of the legacy
   struct and in-play ids compared by hand. SOR and SHD got 67 such notes in 56 files, and Detention
   Block Rescue one on a cast the getter does not need. The guide's "Sweeping a set" has it as step 3.
+  *Revised again 2026-12-12 (the maintainer's decision):* the codemod writes the notes for card-valued
+  members used as cards, members the views do not have, the legacy struct and in-play ids itself, and the
+  sweep writes by hand only those on receivers the codemod cannot type. Rerun over SOR and SHD with the
+  hand notes of those four kinds removed, it wrote 25 of the 27 back word for word, put one in two
+  (Hotshot DL-44 Blaster's, one per system), reworded one ("elsewhere in the same function" for "below",
+  Luke's Lightsaber), and added three the audit had missed (Shield, Boba Fett's Armor, Guardian of the
+  Whills).
 - **Add the selector lint rule** with the codemod (D-38): in the nine kinds of selector callback and
   in card code's own zone filters, a read of the candidate must go through `getCurrentProperties`. It is
   switched on for each set as the sweep reaches it, because before the sweep every callback reads its
@@ -2876,20 +2955,25 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   becomes `printedPower`.
 - **Skip two kinds of file.** Delayed effects: every one spans an action boundary, and at least one
   (`DjBlatantThief`) deliberately wants live state at fire time (SC-20). Leave them on `event.card` and
-  hand-migrate in phase 4. And the seven cards that already read through the getter. The codemod writes a
+  hand-migrate in phase 4; before that, D-40 converts their reads of cards by hand as it types each
+  channel (C5, C6). And the seven cards that already read through the getter. The codemod writes a
   temporary-migration note above the class of each delayed-effect file (decided 2026-12-03). Their
   selector candidates need nothing, since a selector reads its candidate directly (until 2026-12-10 they
   were fixed by hand in their set's sweep PR).
 - **Emit `getLastKnownProperties(event.card)` uniformly** — never `event.cardRef`. Choosing between the
-  two has a behavior delta, so it is a phase-4 judgment call, not a codemod rule.
+  two has a behavior delta, so it is a phase-4 judgment call, not a codemod rule. D-40's flip makes the
+  choice moot: `event.card` becomes the event's reference (§7, C8).
 - **Leave a card expression used as a system target on the live card** (decided 2026-11-19, the second
   review's F7). Card-valued members of the views are references (`parentCard`, `upgrades`), and game
   systems take `Card`s: 30 card sites pass a parent card as a target, such as `target:
   context.source.parentCard` in Luke's Lightsaber. The codemod rewrites only reads that decide something,
   and leaves an expression that is handed to a system as it is, which keeps the sweep mechanical and
-  behavior-neutral. Phase 2 designs systems that accept a reference and resolve it, where a former copy
-  is not a legal target and the effect fizzles (SWU 8.5.4). That needs rules per system, because D-34
-  found 23 events that must keep following a card across copies. A getter method that hands card code
+  behavior-neutral. D-40's inputs step (§7, C3) makes systems accept a reference or a view and resolve
+  it by following the card, as they treat a card today (D-34), so nothing changes in behavior. Whether
+  they keep following it after D-40's flip is its open question 3. The recommendation is that they do,
+  and that a rule per system that makes a former copy not a legal target, so that the effect fizzles
+  (SWU 8.5.4), come later, one system at a time and in shadow mode first (SC-21): D-34 found 23 events
+  that must keep following a card across copies. A getter method that hands card code
   the card to affect was considered and rejected: it would reopen live-card access in card code. Four
   cards that take the target from the legacy struct (Finn, Rose Tico, System Shock, Reforge) are phase
   4's.
@@ -2970,11 +3054,11 @@ should read cards the way the sweep writes them. *Done on the tooling branch (20
 [lki-migration-guide.md](./lki-migration-guide.md)): a new document in `long-term-project-docs/`,
 much shorter than these, for people and agents alike. Case by case, it shows how card code's syntax
 and behavior change with the codemod, before and after, and the changes still to come, such as
-selector parameters becoming references. The comments on temporary exemptions point to it.
+selector parameters becoming current views (D-38). The comments on temporary exemptions point to it.
 
-Decide whether a lint rule on `server/game/cards/**`
-(`eslint-rules/` has precedents) warns about direct property reads from the sweep onwards, rather than
-only at the end of phase 4 (D-28). A second candidate rule would flag a `zoneFilter` set from a card's
+A lint rule on `server/game/cards/**` against direct property reads (D-28; `eslint-rules/` has
+precedents) goes on for the typed channels at D-40's typing (C6) and for every set at its gate (C11),
+rather than at the end of phase 4. A second candidate rule would flag a `zoneFilter` set from a card's
 `zoneName`. That almost always means "in the same arena", which wants `arena` (D-37).
 
 The review (2026-11-17) added three more candidates, all traps the compiler does not catch without
@@ -2995,9 +3079,10 @@ The review (2026-11-17) added three more candidates, all traps the compiler does
 
 ### Phase 4 — grow the opted-in set
 
-Flip cards over progressively, migrating the engine components each one depends on. This is where
-behavior moves, one card at a time, each with its own test. The per-case register (0.5) lists the
-sites that need individual review before their card opts in.
+Flip cards over progressively, migrating the engine components each one depends on. This is where what
+a card's reads return moves, one card at a time, each with its own test; D-40's flip and the watchers'
+keying (C8, C9) change comparisons and watcher answers for every card at once. The per-case register
+(0.5) lists the sites that need individual review before their card opts in.
 
 **Migrating one card** — the pattern the seven done so far followed:
 
@@ -3005,20 +3090,27 @@ sites that need individual review before their card opts in.
    entry in §F.1 means a read that must ask for the present explicitly. §A's entries need no decision
    since D-37.
 2. Replace its reads of `event.lastKnownInformation`, and its live reads of a card that may have left
-   play, with `cardStates.getLastKnownProperties(...)`. Prefer `event.cardRef` where the event carries
-   one: the live-`Card` overload names the identity the card is in *now* (I2, register §B.2).
+   play, with `cardStates.getLastKnownProperties(...)`. Before D-40's flip, prefer `event.cardRef` where
+   the event carries one: the live-`Card` overload names the identity the card is in *now* (I2, register
+   §B.2). After the flip `event.card` is that reference, and `event.cardRef` goes (C9).
 3. Set `public override readonly usesLkiRegistry = true;`.
 4. Add or confirm a spec that fails without the registry, and mutation-verify it: make the registry
    miss its records, or break the line, and watch the spec fail for the expected reason.
 5. Run the full normal and undo suites, then update the register row.
 
-Includes the per-card switch from `event.card` to `event.cardRef`. That is a genuine behavior change:
-the transitional live-`Card` overload resolves to whatever identity the card is in *now*, which
-differs from the event's identity exactly when a card leaves play twice in one action — the I2
-note under phase 1. Rare, and **no existing test catches it**, so each site needs a deliberate
-decision rather than a mechanical rewrite.
+**No per-card switch from `event.card` to `event.cardRef`** (dropped by D-40). `event.card` becomes the
+bound reference for every card at once at D-40's flip (C8), whose identity audit (C7) lists each answer
+that changes, the I2 case of a card leaving play twice in one action among them. A card that opts in
+before the flip reads `event.cardRef`, as the seven did.
 
-Also covers the delayed effects skipped in phase 3.
+Also covers the delayed effects skipped in phase 3. D-40 converts their reads of cards by hand first, as
+it types each channel (C5, C6), changing nothing; phase 4 reviews which moment each read asks about.
+
+**When.** Phase 4 can start once phase 2 is done, and its opt-ins resume at scale after D-40's flip
+([§7](#card-code-holds-no-card-d-40), C8). Before the flip, `context.source`, the attack's cards and the
+watcher entries name the copy a card is in now, so an opted-in card can read a moved card's later copy
+where it means the earlier one. A card that reads a watcher entry's values as of its event opts in after
+that watcher records them (C9).
 
 **Targets, from the current tree.**
 
@@ -3034,8 +3126,10 @@ Also covers the delayed effects skipped in phase 3.
 - **Ability queries have no home yet.** Card code asks a card for its abilities in about 15 places
   (§3.20), for example [RexOutservedHisPurpose](../server/game/cards/09_HMW/units/RexOutservedHisPurpose.ts)'s
   `getConstantAbilities()`. The views leave abilities out on purpose (register §F), so the end state,
-  in which card code holds no `Card`, needs a member or a getter call for them. Added 2026-12-03.
-- The 12 card files that still hand-roll `inPlayId` comparisons (register §E).
+  in which card code holds no `Card`, needs a member or a getter call for them. Added 2026-12-03. D-40
+  gives them one before its flip ([§7](#card-code-holds-no-card-d-40), "Card code changes").
+- The 12 card files that still hand-roll `inPlayId` comparisons (register §E): D-40's flip rewrites them
+  (§7, "Identity", C8, C9).
 - **49 card files** still mention `lastKnownInformation` (re-measured 2026-11-01). Each is a migration.
 - **Upgrade records carry no `parentCard`.** `LkiRegistry.buildRecord` records nothing upgrade-specific,
   but five cards read `lastKnownInformation.parentCard`:
@@ -3052,10 +3146,503 @@ Also covers the delayed effects skipped in phase 3.
   spec pass with the full suite green. Only Maul and DJ create delayed effects with that duration, and
   DJ's replayed-resource case needs a spec of its own first.
 
-Ends with: delete the opt-in flag, remove `ILastKnownInformation` and the legacy fields, collapse the
+Ends with: delete the opt-in flag, remove `ILastKnownInformation` and the legacy fields, and collapse the
 LKI helpers back to the single `addDepartureRecordToEvent`
-([register §D.1](./lki-migration-register.md)), apply D-28's lint rules, and remove `event.card`'s
-live-card fallback.
+([register §D.1](./lki-migration-register.md)). D-28's lint rules and `event.card`'s reference are D-40's:
+the rule against direct reads goes on for the typed channels at D-40's typing (C6) and for every set at
+the gate (C11), and `event.card` holds a reference from the flip (C8). Phase 4's end and the removal of
+the getter's `Card` overloads (C12) do not wait for each other.
+
+### Card code holds no `Card` (D-40)
+
+Decided 2026-12-12: card code never holds a live `Card`. Today it receives one from almost every engine
+object it reaches. This section converts each of those channels, in an order that keeps every step but two
+free of behavior change.
+
+*File and line references are as of commit `18151eebc`; where the code has moved since, the quoted member
+is the authority. Engine paths are under `server/game/`. "Census" rows come from the card census of
+2026-12-12: 5713 rows in 1601 of 2152 card files.*
+
+#### The rule
+
+| Card code … | Gets | Bound or made |
+|---|---|---|
+| names a card: compares it, hands it on, keeps it, or reads it at a moment it chooses | an interned reference, read through the getter: characteristics last known, presence now (D-37) | when the copy is named: at the event, the selection, the payment, the declaration. A context's card, and a creation event's tokens, then follow a move their own ability or event makes (below) |
+| is handed a card to judge now | its current view, named `…Current`, compared with `is()` and `isOneOf()`, handed on as `.ref` (D-38) | at the hand-off, each time |
+| asks about history ("if you played a Villainy card this phase") | a reference plus values the watcher recorded at the event | at the event |
+| needs only a boolean or a count the engine computes | that | — |
+
+No channel hands out a last-known view: the getter makes one from a reference, so each read names its
+moment. A reference is a name, not a value (D-16): it may sit in a closure across actions, but never in
+tracked state (D-23), and a plain field on a card class is invisible to undo. Players, the game and attacks
+have no last-known information, so they stay live engine objects; their card-valued members follow the
+rule. A card becomes a new copy when it enters play, or moves from a zone the opponent sees into one hidden
+from them (SWU 8.5.4, 8.7; `core/card/baseClasses/InPlayCard.ts:443-464`), so "the copy the object is
+about" is the one the event happened to, the one the attack declared, the one the resolver chose.
+
+**An ability's own moves.** A then or ifYouDo step reads its parent's context
+(`core/ability/CardAbilityStep.ts:296-297`), so a card the parent selected and then moved is still named as
+selected. Bound once, `ifYouDoContext.target` would name the copy in hand after the ability played it. Major
+Vonreg's `card !== ifYouDoContext.target` (`cards/04_JTL/leaders/MajorVonregRedBaron.ts:39`) would stop
+excluding the unit it just played; Galactic Ambition's cost read (`cards/01_SOR/events/GalacticAmbition.ts:33`)
+and Lama Su's `parentCard` (`cards/06_SEC/leaders/LamaSuWeModifiedTheirGenetics.ts:42`) would read a copy with
+no record once they opt in; Baylan Skoll and A New Adventure would read the in-play copy's controller after
+returning the card to hand, and offer it to the wrong player (the class option (c) measured for events:
+[step 3.1](#31--widen-the-properties-surface), "Option (c), measured"). Thirteen card files play or return
+a card and then read the context's `target` or `selectedPromptCards`, all of them in the step whose context
+they read. So:
+
+- A context's card field (`source`, `target`, `targets.<name>`, `selectedPromptCards`, `costs.<name>`)
+  names the copy bound when it was written until one of that context's own events (its step's events,
+  `context.events`, reset per step at `CardAbilityStep.ts:194`, and its payment's) moves the card into a
+  new copy. From the end of that event's window, it names the copy the card arrived as. An event's
+  `generatedTokens` follow the tokens into play in the same way, through the event's contingent
+  put-into-play events (`gameSystems/CreateTokenUnitSystem.ts:72-95`), for unit tokens and token upgrades
+  alike, so Covering the Wing's `!…generatedTokens?.includes(card)` (`cards/04_JTL/events/CoveringTheWing.ts:23`)
+  keeps excluding the X-Wing it created.
+- The binding is derived, not rewritten. Phase 2's arrival step records each arrival once, on the event
+  that made it (the departing copy and the arriving one), and the field's accessor maps its bound reference
+  through the arrivals of its holder's own events. The selection, the payment or the creation stays the
+  field's one writer.
+- A read of the departed copy comes from the event about the move, which names the departing copy (an event
+  about leaving play keeps it, and its record answers), or from a read before the move. Qui-Gon Jinn and
+  Purrgil Ultra already read a returned unit's cost that way, through the move's event; they find it with
+  `event.card === ifYouDoContext.target` (`QuiGonJinStudentOfTheLivingForce.ts:81`, `PurrgilUltra.ts:30`),
+  which then compares the departing copy with the copy in hand, so they find it by name instead (C7, class
+  (d)). A card whose text means the moved card as it was before the move, and reads it through the
+  context, reads the event instead when it opts in; phase 4 checks that card by card, since the live-only
+  getter answers about the card as it is now either way.
+- Until the flip every binding is the card itself, so the rule changes nothing before C8. C7 checks it.
+
+#### The channels
+
+Census rows (files).
+
+| Channel | Rows (files) | Becomes | Bound |
+|---|---|---|---|
+| Selector candidates: the nine selector callbacks, the cards a multi-select has selected, an attach condition's `context.attachTarget` | 1585 (766) | current views | at the hand-off: the switch (D-38). What the switch leaves typed `Card` (`useSingleSelectModeFunc`, `cardStat`, the `selectedCards` parameters, `TargetInterfaces.ts:157-206`) goes with the present switch |
+| Zone queries and card code's own zone filters (F2): `getArenaUnits`, `getArenaCards`, `getInPlayCards`, `getLeaderCards`, `hand`, `discard`, `resources`, `drawDeck`, `getTopCardOfDeck`, `getTopCardsOfDeck`, `getCardsInZone`, `getRandomResources` (`core/Player.ts:279-1081`), `Game.getArenaCards`/`Units`/`Upgrades` (`core/Game.ts:881-891`), a zone filter's `condition` (`core/zone/ZoneAbstract.ts:20`) | 789 (366); the sweep leaves 196 F2 reads | current views | at the hand-off: the present switch (C5). Card code reaches leaders only through `getLeaderCards()` (5 lines); there is no `player.leader`, and `getSingleLeader()` and `getAllDeckLeaders()` (`Player.ts:142-149`) become engine-only |
+| Engine callbacks evaluated per card: a dynamic effect's target (`core/ongoingEffect/effectImpl/DynamicOngoingEffectImpl.ts:9-10, 58`), a cost adjuster's `amount`, `canExhaustUnitCondition`, `canDamageUnitCondition` (`core/cost/CostAdjuster.ts:72, 86, 109`), a system's `amount` (`gameSystems/DamageSystem.ts:40`, `HealSystem.ts:9`, `GiveTokenUpgradeSystem.ts:21`), `matchCondition` (`gameSystems/AllCardsForPlayerLastingEffectSystem.ts:20`, used by `GalenErsoYoullNeverWin.ts:28`), `Attack.targetIsUnit`'s condition | ongoing-effect 31 (20), callback 36 (19), engine-callback 7 (3) | current views | at the call (C5) |
+| `context.source`, and `IAttachCardContext.source` (`Interfaces.ts:476`) | 772 (554) | a reference | when the context is made. A triggered ability whose event names its own card (in `card`; in `upgradeCard` for an event about an upgrade, `TriggeredAbility.ts:229-232`; as the attack's attacker or one of its targets) takes the event's reference. Then follows the ability's own moves |
+| `context.target`, `context.targets.<name>` | 315 (158), 242 (66) | a reference for a card; players and selects unchanged | at selection, then following the ability's own moves; while selecting, the copied context holds the candidate's |
+| `context.selectedPromptCards` | 23 (8) | references | at selection, then following the ability's own moves |
+| `context.costs.<name>` | 3 | references | at payment, then following the ability's own moves |
+| `context.ability.card` | 4 (4) | off the card surface: the three restriction callbacks (`RegionalGovernor.ts:29`, `TransmissionJamming.ts:28`, `RyderAzadiRestoredGovernor.ts:28`) and the one additional-cost callback (`SawGerreraExtremist.ts:23`) read `context.source`, which the context sets from `ability.card` (`core/ability/PlayerOrCardAbility.ts:431`) | — |
+| `event.card` | 373 (198) | a reference (D-28) | when written; an arriving card is rebound before the window's triggers (phase 2, item 2) |
+| The other card fields of an event (`cards`, `parentCard`, `upgradeCard`, `attachTarget`, `leaderAttachTarget`, `attacker`, `target`, `selectedCards`, `disclosedCards`, `captor`, the `…Source` fields, `damageSource.card`, `damageSource.damageDealtBy`, `defeatSource.card`, the legacy structs' card fields), and `DefeatCardSystem.defeatSourceCard` | 111 (57) | references | when written |
+| `resolvedEvents[i].generatedTokens` | 10 (9) | references | at creation, then following the tokens into play through the event's contingent put-into-play events |
+| The attack's cards: `attacker`, `getSingleTarget()`, `getAllTargets()`, `getLegalTargets()` | 201 (96); 46 (29) through `activeAttack` | references | at declaration; replacing the attacker rebinds |
+| Watcher entries, and the queries that return cards | 112 (61) | references from stored (id, identity) pairs; values as of the event from a record the watcher writes | at the event |
+| `player.base` | 160 (130) | a reference typed by kind, `IBaseReference` | a base never changes copy |
+| A restriction's `source` (`core/ongoingEffect/effectImpl/Restriction.ts:15`), a cost adjuster's `adjusterSource` (`CostAdjuster.ts:53, 65`) | among the callback rows | references | at each call, to the effect's card as it is then: the effects outlive the action, and a reference held across actions is for identity only (requirement 11) |
+| Card-valued members read off a live card (`parentCard`, `upgrades`, `parentUnit`, `capturedUnits`) | 217 (126) | no longer a channel: no live card is left to read them from, and on the views they are references already | — |
+| `this` in a card class | 648 (270); 31 (23) as a card | stays the card, fenced to the class's own members | — |
+| A card's own helpers, results, mixed and unclassified rows | 51 (12), 13 (10), 8 (3), 10 (4) | follow their sources; mixed and unclassified by hand | — |
+| The views' `zone` (`core/lki/CardPropertiesInterfaces.ts:428`) | 26 reads | removed: `zoneName` stays, and the current view gains `captor`, a reference | — |
+
+Everything card code hands a card to is an input, and takes a reference or a view: system targets (`target:`
+on 864 lines), `otherThan` (54 lines in 48 files), `isTraitInPlay`, `isAspectInPlay` and `isKeywordInPlay`
+(their `ignoreUnit: any`, `Player.ts:508, 518, 528`, which cards hand `context.source`),
+`controlsCardWithTrait`, `capturedByFilter`, `highlightCards`, `matchTarget` given as a card, the copy
+effects, `dealDamageSpecific` and `defeatSpecific`, the watcher queries, `canAttach`, and message and chat
+arguments.
+
+#### Engine changes
+
+1. **`core/lki/EngineCardAccess.ts`**, new and engine only (`forceteki/no-lki-engine-access` refuses it in
+   card files):
+   - `cardOf(copy)` returns the physical card behind a reference or a view, following the card across
+     copies, as every live field does today; `cardsOf(copies)` does the same for arrays. They serve the
+     engine's reads of channel values. Until C8 `cardOf` also accepts a `Card`, since a channel holds the
+     card itself; from C8 it asserts it gets a reference or a view.
+   - `exposeCard(cardOrCards)` is the one function the flip changes. Until the flip it returns the card,
+     cast to the reference type; after it, the card's interned reference. It takes an array element by
+     element.
+   - `exposeCardAtIdentity(card, identityId)` serves stored pairs, through a new
+     `LkiRegistry.refFor(card, identityId)`. `getIdentity` names only the current copy
+     (`core/lki/LkiRegistry.ts:37-47`).
+2. **Where the engine keeps live cards:** the zone objects (their `cards`, and `BaseZone.base`,
+   `core/zone/BaseZone.ts:19`), `Player`'s zone fields and engine-only members (`getZone`, `findCard*`,
+   `allCards`, `getSingleLeader`, `getAllDeckLeaders`), `Game`'s arenas and `gameObjectManager`, the
+   abilities' and effects' own card fields (`PlayerOrCardAbility.card`, `core/ability/PlayerOrCardAbility.ts:65`;
+   `OngoingEffect.source`), and the engine's maps keyed by card. Contexts, events, attacks and watcher
+   entries hold references, each field with one writer.
+3. **Contexts.** The writers go through `exposeCard`: the constructor (`core/ability/AbilityContext.ts:91`),
+   `TriggeredAbility.createContext` (`core/ability/TriggeredAbility.ts:248-254`),
+   `TargetResolver.setTargetResult` (`core/ability/abilityTargets/TargetResolver.ts:100-105`),
+   `CardTargetResolver.getContextCopy` and `setTargetResult` (`CardTargetResolver.ts:89-98`), the costs
+   that store a card (`core/cost/MetaActionCost.ts:43`, `GameSystemCost.ts:60`), and the prompt selections
+   (`gameSystems/SearchDeckSystem.ts:275`, `ViewCardSystem.ts:145`).
+   - **The binding of a triggered ability's source.** When the triggering event names the ability's own
+     card (in the fields the channel table lists), `context.source` is the event's reference; otherwise it
+     is the card's current copy. Contexts are made when an event is first emitted, before any handler runs
+     (`core/event/EventWindow.ts:281-285`, `TriggeredAbility.ts:122-140`), and the trigger window keeps that
+     first context (`TriggerWindowBase.ts:164-170`); so for most triggers, a bounce included, the copy
+     current when the context is made is already the one the event names. The rule covers abilities that
+     come online during resolution and trigger at the second emission (`EventWindow.ts:339-342`), when the
+     card may already be a later copy, and keeps `event.card === context.source` (80 lines in 72 card
+     files, and `TriggeredAbility.ts:225`) true there. It makes `context.source` depend on the event's
+     binding, so a wrong event binding misbinds the source as well; C7 checks both.
+   - **The ability's own moves.** Each context card field is an accessor that maps its bound reference
+     through the arrivals recorded on the context's own events (see "An ability's own moves"); a payment's
+     events are kept with the context for this.
+   - A framework context's `source` stays an `OngoingEffectSource` (`AbilityContext.ts:91`).
+     `cardStateWhenInitiated` (`:70`) is dead and goes.
+   - Engine reads to convert: `context.source` 229 lines, `targets` 22, `target` 10, `selectedPromptCards`
+     6, `costs` 19 (mostly cost-adjuster state rather than cards).
+4. **Events.** Every card field `ICardFacingEvent` declares is an accessor on `GameEvent` that writes through
+   `exposeCard`, so no writer can bypass it: `GameEvent`'s copy of its params (`core/event/GameEvent.ts:162-166`)
+   and every later assignment pass through it. Most card fields are assigned after construction:
+   `AttachUpgradeSystem.ts:90-91`, `AttackStepsSystem.ts:269, 272, 275`, `DrawSystem.ts:34` (in the
+   handler), `SearchDeckSystem.ts:274-275`, `DiscloseAspectsSystem.ts:190-193`,
+   `DeployAndAttachPilotLeaderSystem.ts:50-51`, `FlipAndAttachPilotLeaderSystem.ts:51`,
+   `DelayedEffectSystem.ts:120`, `UseOnAttackSystem.ts:122`, `UseWhenDefeatedSystem.ts:137`,
+   `UseWhenPlayedSystem.ts:131`, `GiveTokenUpgradeSystem.ts:128, 177-178`, `CreateCreditTokenSystem.ts:54`,
+   `CreateForceTokenSystem.ts:27`, `DistributeAmongTargetsSystem.ts:201`,
+   `TakeControlOfResourceSystem.ts:69, 76`, `UseTheForceSystem.ts:68`, `CardTargetSystem.ts:182`, the damage
+   and defeat sources (`DamageSystem.ts:303, 327, 338, 363`, `DefeatCardSystem.ts:134`), the attack's
+   (`core/attack/AttackFlow.ts:65, 97, 116`), the capture, bounty and put-into-play systems, and
+   `core/ability/PlayCardAction.ts:270-283`.
+   - An array is assigned whole: `CreateTokenUnitSystem.ts:72-75` pushes into `generatedTokens` after
+     assigning it, which an accessor does not see, and builds the array first instead. The nested sources
+     (`damageSource`, `defeatSource`) are written through the same accessors, which convert their card
+     fields.
+   - `ICardFacingEvent` in `Interfaces.ts` declares `card` as one reference, `cards` as an array, the other
+     card fields as references, `attack` as `Attack`, and an index signature for the rest. The batched view
+     systems (`ViewCardSystem`, and `RevealSystem` and `LookAtSystem`, which extend it) put their array in
+     `cards` only, where today `CardTargetSystem.addPropertiesToEvent` also puts it in `card`
+     (`CardTargetSystem.ts:179-182`), and their event condition, which `CardTargetSystem` evaluates on
+     `event.card` (`:164-167`), reads `cards`; Therm Scissorpunch's `event.card ?? []`
+     (`ThermScissorpunchBoastfulGambler.ts:52`) reads `cards`, as Padmé does
+     (`PadmeAmidalaWhatDoYouHaveToHide.ts:53`). `WhenType` (`Interfaces.ts:444`), `aggregateWhen`
+     (`:655, 663`), `TriggeredAbilityContext.event` (`core/ability/TriggeredAbilityContext.ts:19`),
+     `context.events` and `resolvedEvents` take it, and `ILastKnownInformation`
+     (`core/event/LastKnownInformation.ts:12-26`) is retyped with it. D-28 left events untyped
+     ([D-28 in detail](#d-28-in-detail--keeping-the-live-card-out-of-reach)); they are typed here because
+     only typed sides let the compiler catch a comparison between a reference and a card.
+   - Until the flip, the `card` accessor also binds `cardRef` to the card's interned reference, as phase
+     2's item 1 planned, and item 2 rebinds it on arrival, so `setLastKnownInformation`
+     (`GameEvent.ts:54-63`) stops binding it. From C8 `cardRef` is an alias of `card`, and C9 removes it.
+   - A check after each handler, where the window pushes `resolvedEvents` (`EventWindow.ts:297-300`),
+     refuses an event whose card fields, arrays and nested sources included, hold a `Card`. It is on in
+     C7's branch, so a missed writer shows up before the flip, and on from C8.
+   - Engine reads to convert: `event.card` 123 lines in 54 files, the other fields about 50.
+5. **`Attack`** (`core/attack/Attack.ts`). It stores references: the attacker at construction and when it is
+   replaced (`:75-95`), the defenders at construction. `attacker`, `getSingleTarget`, `getAllTargets` and
+   `getLegalTargets` return references. `targetIsUnit` hands its condition a current view at C5, keeping
+   today's test of whether a target is in play (`:139`); from C8 it skips a target whose declared copy has
+   left play (`isTargetStillInPlay`, `:224-229`), and C7's audit lists any answer that changes.
+   `isInvolved` (`:232-236`) has no caller and compares against the targets array as one element; it goes.
+   `targetInPlayMap` and the attacker's in-play id (`:22, 25, 66-68`) go once references name copies. The
+   two mutators, `replaceAttacker` (`:75`, one caller, `ReplaceAttackerSystem.ts:25`) and
+   `unitChangedController` (`:111`, one caller, `core/card/propertyMixins/UnitProperties.ts:559`), get names
+   no system shares, so the lint rule can refuse them by name without refusing the `replaceAttacker` system
+   (`GameSystemLibrary.ts:545`, used by `AsajjVentressDeathFromAbove.ts:48`). `Attack` is not tracked
+   state, so it may hold references (D-23). Engine reads to convert: `.attacker` 68 lines in 15 files,
+   `getAllTargets` 17 in 11.
+6. **Watchers.** Every entry stores (id, identity) pairs, including the four kinds that store no identity
+   today (`CardsEnteredPlay`, `TokensCreated`, `LeadersDeployed`, `CardsDrawn`) and `DamageDealt`'s targets;
+   `AttackEntry.targetInPlayId` gets written. `getCurrentValue` (`core/stateWatcher/StateWatcher.ts:99-101`)
+   hands out references through `exposeCardAtIdentity`. The queries take a reference or a view and match by
+   identity, so `currentCardOf` (`core/lki/CardStateGetter.ts:143-165`) goes. Values as of the event come
+   from a record the watcher writes through the last-known view, replacing `IStateWatcherLKIEntry`
+   (`StateWatcher.ts:21-29`) and the hand-kept fields such as `attackerAttributes`.
+7. **`Player`, `Game` and the test harness.** The card-facing queries return `viewOf(card)`; a zone filter's
+   `condition` receives views; `base` returns `exposeCard(this._base)`, typed `IBaseReference`. The engine's
+   own uses of those names move to the zone objects behind them, about 100 lines (`drawDeck` 22, `base` 20,
+   `hand` 13, `resources` 10, `getArenaUnits` 8, and the rest). The zone filter types are declared once.
+   The test harness is engine-side too: its 17 reads of those members (`test/helpers/PlayerInteractionWrapper.ts`,
+   such as `hand` at `:82`, `base` at `:118`, `deck` at `:500`, `resources` at `:515`, `:1096`, `:1100`; and
+   `GameFlowWrapper.js:159`) move to the zone objects and `baseZone.base`, so `GameStateBuilder.js:286-291`'s
+   `p1Base` and `p2Base`, and every spec and capture spec, keep live cards. Specs read `p1Base`/`p2Base`
+   members about 2,340 times and `player1|2.hand|discard|resources|deck` 1,107 times; none of them changes.
+8. **Views.** `zone` leaves the card-facing interfaces (`CardPropertiesInterfaces.ts:428`,
+   `core/lki/CurrentFromCard.ts:132-134`); the current view gains `captor`, a reference.
+9. **Inputs.** Each takes a `Card`, an `ICardReference` or an `ICardView`, and resolves it by following the
+   card, as it treats a card today (D-34): system targets, normalized once in
+   `GameSystem.generatePropertiesFromContext` (`core/gameSystem/GameSystem.ts:122-136`), and each system's
+   other card-valued properties; `otherThan` (`ZoneAbstract.ts:24`); `isTraitInPlay`, `isAspectInPlay` and
+   `isKeywordInPlay`, whose parameter gets that type; `controlsCardWithTrait` (`Player.ts:352`);
+   `capturedByFilter`; `highlightCards`; `matchTarget` given as a card; `cloneUnit`,
+   `gainNonKeywordAbilitiesFromUnit` and `copyStandardTriggeredAbilities`; `dealDamageSpecific` and
+   `defeatSpecific`; the watcher queries and `canAttach`, which take a reference to the current copy today;
+   `effectArgs`, `messageArgs` and chat arguments (`MsgArg`, `core/chat/GameChat.ts:17`, takes a
+   `GameObject` and no reference). Inputs keep accepting a `Card` for good: the engine builds systems
+   directly at about 100 sites outside `GameSystemLibrary.ts` (102 `new …System(` in 56 files), many with
+   live cards, such as `DiscardCardsFromHandSystem.ts:164`, `CreateTokenUnitSystem.ts:82` and
+   `InPlayCard.ts:628`, and `CardTargetSystem.defaultTargets` returns `[context.source]` (`:185-187`). Their
+   resolver is separate from `cardOf`, whose assertion from C8 applies to channel values only. The three
+   display maps keyed by uuid (`GrandAdmiralThrawnPatientAndInsightful.ts:86-99`,
+   `ThermScissorpunchBoastfulGambler.ts:24-59`, `EliaKaneFalseConvert.ts:23-25`) give way to a
+   `displayText(cardCurrent)` callback on `ViewCardSystem` and `LookMoveDeckCardsTopOrBottomSystem`.
+10. **The getter.** `ICardStateInternal` (`CardStateGetter.ts:102-122`) keeps `deref` (strict) and
+    `forCard`, and gains the card-accepting reads the engine still calls (18 lines call
+    `getLastKnownProperties` and 16 `getCurrentProperties`) and `getIdentity(card)`. The base's reference
+    gets a generic signature in C6 (a base reference gets base members, a plain reference card members,
+    an `any` argument the union), not an `IBaseReference` overload first: placed ahead of the reference
+    overload, that would hand an untyped argument the base view, which the reference overload's place
+    exists to prevent (`CardStateGetter.ts:47-48`). `CardRef` gets D-28's decoy getters
+    ([D-28 in detail](#d-28-in-detail--keeping-the-live-card-out-of-reach), "Mitigation"). From C8,
+    `getIdentity` asserts it is given a `Card`, since a reference passed to it builds a key no card has
+    (`LkiRegistry.ts:37-39`), and in test runs `toRef` (`CardStateGetter.ts:124-132`) logs each call from
+    card code that passes a `Card`, with its file; at the gate it refuses one. (Before C8 every reference
+    channel holds a card at run time, so the log could not tell a `Card`-typed expression from a
+    reference-typed one; the guard measures that instead.)
+
+About 680 engine lines change, found by the compiler one channel at a time as each is typed. D-28 already
+accepted about 86 for `event.card` alone.
+
+#### Card code changes
+
+By treatment (a rule over the census rows, so approximate):
+
+| Treatment | Rows | Of which |
+|---|---:|---|
+| No edit: the source changes | ~1868 | hand-offs to systems, the getter and engine inputs 932; comparisons between two references 407; array lengths 305; locals, returns, loops and null checks that follow the type 224 |
+| Unchanged: `this`'s own members | 617 | watcher fields and the card's own helpers |
+| The codemod | ~2839 | the switch 1473; the present switch 291, and 233 comparisons with a candidate or a zone's card; member reads on typed reference channels, by the sweeps and the residue rule, ~842 |
+| By hand | ~389 | member reads on `context.target` and `context.targets.<name>`, which stay `any`, ~113; delayed-effect files 107; helper signatures and arguments 76; members the views lack 37; `this` as a card 31; collections that mix channels 21; other 4 |
+
+- **The codemod's new work.** The *present switch* extends `--switch` to zone queries, F2 filters and engine
+  callbacks, with D-38's rules: the `…Current` name, `===` and `includes` to `is()` and `isOneOf()`, the
+  member renames, and `.ref` where a view enters a collection of references (from C8; see "Before the
+  flip"). The *residue rule* runs in C6's typing PR: a member read on an expression typed as a reference
+  becomes a getter call (`getCurrentProperties` for presence, `getLastKnownProperties` otherwise). It keys on
+  the type, so it reaches what typing reveals, and not `context.target` or `context.targets.<name>`, which
+  stay `any` (open question 9): of the 399 reads on untyped receivers the sweep can only report, about 113
+  are card members read on those two, and they are by hand in C6.
+- **By hand.** The untyped context fields' member reads, found by D-28's rule against direct reads, matched
+  by shape ([D-28 in detail](#d-28-in-detail--keeping-the-live-card-out-of-reach), "Two lint rules"),
+  which goes on for contexts in C6. The card-keyed Sets (`NuteGunrayPerfectlyLegal.ts:52`,
+  `FinalizerMightOfTheFirstOrder.ts:68`, `LetsTalk.ts:95`) hold `event.card` values and are probed with a
+  candidate; the switch already turns `has` into `isOneOf()` (`scripts/lki-codemod/switch.ts:11`), which
+  gives today's answer before the flip and compares copies after it, and C6 types them
+  `Set<ICardReference>`. The members the views lack: in-play ids (11; see "Identity"); the ability lists
+  (12) become questions on the current view; `canAttach()` (8) a question that takes a reference; `uuid`
+  (3) references as keys; `printedType` and `internalName` view members. `context.ability.card` (4) becomes
+  `context.source`. Card code's ~20 lines on zone objects: `discardZone.cards` → `discard`, `deckZone.count`
+  → `drawDeck.length`, `zone.name` → `zoneName`, `zone.captor` → `captor`, `baseZone.credits` → a credits
+  query on `Player`. The switch's 32 hand fixes.
+- **The files the codemod skips** (delayed-effect files, 35 with 130 rows; opted-in cards, 6 with 33) must
+  compile at C5 and C6 like the rest. Their reads on those steps' channels are 34 member reads in 25 files
+  (31 in 22 delayed-effect files; 3 in `AsajjVentressIWorkAlone.ts:83`, `PoeDameronOneHellOfAPilot.ts:32` and
+  `RavagerFinalImperialCommand.ts:50`), converted by hand inside those steps, behavior-neutral (the
+  live-only getter still reads the present), each with an `LKI migration, temporary:` note saying phase 4
+  reviews which moment the read asks about. Phase 4 then reviews them rather than first converting them.
+
+#### Identity
+
+- References compare with `===`. They are interned per (card, identity), and the intern map survives a
+  rollback (D-29), so a reference kept across an undo equals a fresh one.
+- Views compare by copy, with `is()` and `isOneOf()`, never with `===`; `viewOf` makes a new view on each
+  call.
+- **D-11 takes effect at one flip, for every reference channel at once.** A partial flip would compare a
+  reference with a card, which is always false, and silently where a side is `any`. About 160 comparisons in
+  card code join two channel cards, half of them an event's card against `context.source`. They cannot be
+  typed one channel at a time either: `ICardReference` is branded (`core/lki/CardRef.ts:13-15`), so a
+  reference compared with a card does not compile (TS2367 for `===`, TS2345 for `includes` and `Set.has`,
+  checked with the repository's TypeScript), and about 19 card lines compare the attack's cards with
+  `context.source` through typed paths alone (`BoKatanKryzePrincessInExile.ts:32, 53`,
+  `CloneDiveTrooper.ts:19`, `DarthVaderVictorSquadronLeader.ts:31`, …). So C6 types the channels card code
+  compares with each other in one PR.
+- **Before the flip.** Until C8 every reference channel holds the card itself, cast to the reference type,
+  while `.ref` and `getIdentity()` make real references. A real reference never equals a channel value, and
+  once both are typed as references neither the compiler nor the guard can tell. The card-valued members of
+  a view (`parentCard`, `parentUnit`, `upgrades`, `capturedUnits`) are real references as well, so the same
+  holds for them. So until C8 card code
+  compares copies only with `===` between two channel values, or with `is()` and `isOneOf()` on a view,
+  which accept a card, a reference or a view (`core/lki/ViewHelpers.ts:34-51`). It never compares `.ref` or
+  `getIdentity()` with a channel value, and never puts `.ref` into a collection that channel values are
+  compared with; the present switch's `.ref` into such collections waits for C8's PR. Mon Mothma's
+  `getIdentity(context.target)` (`MonMothmaClingingToHope.ts:49`) is right before the flip, since its
+  collection holds only real references; C8's PR rewrites it to `context.target`, and `getIdentity` asserts
+  a `Card` from then on.
+- **In-play ids.** Nine lines tell copies apart by reading a channel value's in-play id (`context.source` in
+  `LothalInsurgent.ts:31`, `VanguardAce.ts:30`, `MillenniumFalconLandosPride.ts:29`,
+  `AsajjVentressCountDookusAssassin.ts:31`, `AnakinsPodracerSoWizard.ts:28`,
+  `KylosTieSilencerRuthlesslyEfficient.ts:30`, `SalvagedBlaster.ts:30`, `LattsRazziDeadlyWhipmaster.ts:37`;
+  `adjusterSource` in `GuardianOfTheWhills.ts:35`). Typing the channel (C6) stops them compiling, and before
+  the flip no reference comparison tells the copies apart, so C6 keeps each read on the live card through a
+  cast, under a site suppression whose note says so; C8's PR rewrites each to one comparison of
+  references, and C7 shows whether any answer changes with it. The two on candidates
+  (`BarrissOffeeUnassumingApprentice.ts:26`, `UndercoverOperation.ts:28`) are the switch's, and
+  `AnakinSkywalkerPrescientPodracer.ts:55` reads the attack's own id, which goes with it in C9.
+- Event cards and bases report identity 0 (`core/card/Card.ts:323-330`) until D-8's counters, so for them
+  the flip keeps equality per card. The counters are a behavior step of their own, with their own audit
+  (open question 11).
+- Register §E dissolves after the flip: the 12 card files' hand-rolled in-play-id comparisons, `Attack`'s
+  map and id, and the controller special case in `TriggeredAbility.ts:222-226`.
+
+#### Sequencing
+
+Invariants: inputs widen before any channel converts; a channel is typed before it converts; present
+channels convert before past ones; the channels card code compares with each other are typed together and
+flip together, in one step that changes only `===`; before the flip, card code compares copies only between
+channel values or through `is()` and `isOneOf()`; what the getter returns changes only when a card opts in
+(phase 4), while C8 changes what `===` between channel cards answers, and C9 what the watchers answer, for
+every card at once; a set created during the migration joins `sweptSets.json` in the PR that creates it,
+and the guard's findings in the card files a PR changes may not grow; the codemod lives until nothing is
+left for it.
+
+Every step but two is behavior-neutral: its exit is the normal suite, the undo suite and
+`capture-states --check`, all unchanged. The two are C8, the flip, and C9's watcher keying; each is audited
+log-first before it lands. C10 carries one card fix, The Wrong Ride's, in a commit of its own.
+
+| Step | Entry | Work | Exit |
+|---|---|---|---|
+| **C0. Foundations** | now, beside the sweeps | `EngineCardAccess`, returning the card; `LkiRegistry.refFor`; D-28's decoys on `CardRef`; identity in the four watcher entry kinds and in `DamageDealt`'s targets, and `AttackEntry.targetInPlayId` written; `Attack.isInvolved` and `cardStateWhenInitiated` deleted; `Attack`'s two mutators renamed; the zone filter types declared once; the typed guard in report mode, with CI comparing its findings in the changed card files against the merge base; the `this` fence registered, off | suites unchanged; the guard's counts agree with the census |
+| **C1. The switch (D-38)** | as planned: one PR after the sweep of SOR and SHD | as planned: selectors get the candidate's current view; `--switch` over every set (718 files and 32 hand fixes, measured 2026-12-10), its `has` → `isOneOf()` covering the three card-keyed Sets; `lki-candidate-name` and `no-lki-view-identity` on | as planned |
+| **C2. The sweeps finish (phase 3)** | C1 | as planned, two sets at a time; `10_SKY` (5 files) is swept with them | every card directory in `sweptSets.json` |
+| **C3. Inputs** | none: engine only, may land at any time; needed before C5 and C6 | engine change 9 | each input family accepts a reference, a view, and a former copy's reference, which acts on the physical card as today, and still a `Card`: a spec or a compiled probe per family |
+| **C4. Phase 2, widened** | C2 (phase 2 runs after phase 3) | phase 2's items 1-5: item 1 as an accessor for every card field of an event (engine change 4); item 2's arrival step also recording each arrival, a move into a hidden zone included. New item 6: the writers of contexts, attacks and watcher entries through `exposeCard`; the triggered-source rule; the own-moves rule for contexts and `generatedTokens`, derived from the recorded arrivals | phase 2's "done when"; every card field of an event, a context, an attack and a watcher entry is written through `exposeCard`, which C7's checks test |
+| **C5. The present switch** | C2, C3 | `Player`, `Game`, zone filters and engine callbacks (`matchCondition` among them) hand out views; the views lose `zone` and gain `captor`; the test harness reads the zone objects; `--switch` extended and run over every set; the skipped files' reads on these channels converted by hand, with notes; the name lints extended. F2's direct read ends here | suites unchanged, with no spec edited; the guard reports no `Card`-typed zone card or callback parameter, and no view compared by `===`, `!==`, `includes`, `indexOf` or `has` |
+| **C6. Type the reference channels** | C2, C3, C4; may run beside C5 | First, one engine-only PR per channel (contexts; events; the attack; watchers; the base; the single-card channels `adjusterSource`, the restriction's `source`, `defeatSourceCard`, `generatedTokens`): the engine's reads go through `cardOf` and its getter calls through `ICardStateInternal`, and every engine comparison between channel values is listed for C7. Then one card-facing PR across every set, since card code compares these channels with each other: `ICardFacingEvent` (with `ILastKnownInformation` and the nested sources), the context fields, the attack's cards, watcher entries, `IBaseReference` with the generic getter signature, the single-card channels, and the harness's base read. Card errors go to the residue rule, or by hand: the untyped context fields' reads, the skipped files, the in-play-id reads and the card-valued members compared with a channel value (`AnakinsSkywalkerIllTrySpinning.ts:28`, `GravCharge.ts:18`, `Advantage.ts:44`, `InDebtToCrimsonDawn.ts:21`, …), with the kind checks kept to narrow either (`GuardianOfTheWhills.ts:28`), which stay on the live card through a cast under a site suppression until C8's PR rewrites them. D-28's rule against direct reads goes on for these channels | suites unchanged, with no spec edited; the guard reports no `Card`-typed expression from these channels |
+| **C7. The identity audit** | C4, C5, C6 | On a throwaway branch, `exposeCard` returns references and the event and context checks are on. Every comparison in card code between channel values (`===`, `!==`, `includes`, `indexOf`, `has`, and `is()`/`isOneOf()` given a channel value; the census counts 908 compared rows), and every engine comparison C6 listed, the 20 with `event.card` among them, and `Attack.targetIsUnit`'s test of the declared copy, goes through a helper that returns today's answer and logs the site and spec where the copy-aware answer differs. Both suites. Each logged site and each check failure is triaged: (a) a binding the engine got wrong, fixed in C4's writers; (b) a rules-correct change, given a spec that cites the rule and is mutation-verified; (c) a spec asserting the old answer, corrected with the rule cited; (d) card code that relied on the old binding where the new one is right, fixed in the card with a spec. The own-moves rule gets specs for Major Vonreg, Galactic Ambition, Baylan Skoll and Covering the Wing; Qui-Gon Jinn and Purrgil Ultra are known (d)s, which find the move's event by name | every logged site and check failure triaged; the flip's spec and card changes written down |
+| **C8. The flip** | C7 | One PR: `exposeCard` and `exposeCardAtIdentity` return interned references; `cardOf` asserts it gets a reference or a view (the inputs' resolver still takes the engine's cards); `getIdentity` asserts a `Card`; `targetIsUnit` tests the declared copy; the event and context checks go on; the `toRef` log starts; the audit's spec and card changes land, with the in-play-id reads, the compared card-valued members kept on the live card in C6 and the kind checks kept with both, and Mon Mothma's `getIdentity(context.target)` rewritten to reference comparisons, and `.ref` allowed into collections of channel values; the opted-in cards' reads are checked against their specs; systems follow the card (D-34) | both suites green with exactly the audit's changes; `capture-states --check` passes, or `--update` changes only what C7 listed; no card field of an event or a context holds a `Card` |
+| **C9. Cleanup, and the watchers by identity** | C8 | Behavior-neutral: register §E's engine side (`Attack`'s map and id, with `AnakinSkywalkerPrescientPodracer.ts:55`'s read of it, and `TriggeredAbility.ts:222-226`); `event.cardRef` goes, and the opted-in cards' reads of it become `event.card`; `exposeCard`'s branch from before the flip goes. A behavior step, run log-first as C7 is: the watchers key by identity and `currentCardOf` goes; recorded watcher values, watcher by watcher | suites unchanged apart from the watcher answers C9's log listed, each triaged as in C7 |
+| **C10. The `this` fence** | any time after C1; The Great Progenitor's fix waits for C9, under a site suppression until then | `forceteki/no-this-as-card` as an error, with its fixes (see "Exceptions") | suites unchanged, apart from The Wrong Ride's fix and its spec, in a commit of its own |
+| **C11. The gate** | C8, C9, C10; the guard reports nothing, and no `LKI migration, temporary:` suppression of it is left; the `toRef` log is empty in both suites | the guard becomes a CI gate for every set; the card-type import ban goes on; the card-facing getter refuses a `Card`; D-28's rule against direct reads goes on for every set | CI green; both suites green under the refusals |
+| **C12. The overloads** | C11 | the getter's `Card` overloads go, and the generic signature from C6 serves every reference; `getIdentity(card)` moves to `ICardStateInternal`; `CardCopy` drops `Card`; `cardOf` stops accepting a `Card`; the notes are rewritten. Inputs keep accepting the engine's cards | it compiles; both suites green |
+| **C13. The codemod is deleted** | the migration is complete: C12, or phase 4's end (open question 5) | the scripts and their npm scripts (`package.json`), the CI job (`.github/workflows/pullrequest.yml`), `sweptSets.json`, the fixtures, the pointers in `eslint.config.mjs` and in the lint rules (`lki-candidate-name.mjs`, `prefer-exclude-self.mjs`); the texts that name it: `CLAUDE.md`, `.claude/reference/forceteki-dev-guide.md`, `.claude/agents/card-implementer.md`, the guide's link, report pointer, sweep sections ("What the codemod leaves on the live card, for now", "Sweeping a set") and "Coming next" bullets, and the notes in card files that give the codemod as their reason (49 in 41 files at 18151eebc: 40 "the codemod cannot tell" in 32 files, which C5 and C6 remove with their reads, and 9 delayed-effect class notes, reworded if phase 4 has not reached them). The swept-set rules then apply to every set | CI green |
+
+**Against the phases.**
+
+- **Phase 3** is C1 and C2, unchanged, apart from the rule for new sets.
+- **Phase 2** is C4. Its items stay. Item 1 makes every card field of an event an accessor. Item 2's arrival
+  step rebinds each field that names an arriving card, and records each arrival, a move into a hidden zone
+  included, from which a context's cards and a creation event's `generatedTokens` follow their own moves. A
+  new item 6 adds the writers of contexts, attacks and watcher entries. Until the flip each binding is the
+  card itself, so phase 2 stays invisible to every card.
+- **Phase 4** can start after C4, as planned, and its opt-ins resume at scale after C8. Before the flip,
+  `context.source`, the attack's cards and the watcher entries name the copy a card is in now, so an
+  opted-in card can read a moved card's later copy where it means the earlier one. Phase 4 loses its
+  per-card switch from `event.card` to `event.cardRef`: after C8, `event.card` is the bound reference. A card
+  that opts in before C8 reads `event.cardRef`, as the seven did, and C9 rewrites those reads. A card that
+  reads a watcher's values as of an event opts in after that watcher records them (C9). The delayed-effect
+  files' channels are converted by C5 and C6, so phase 4 reviews their reads rather than converting them.
+  Phase 4's end (the flag, the legacy structs, the collapsed helpers) and C12 do not wait for each other.
+
+#### When the getter's `Card` overloads go
+
+When no card code can hand the getter a `Card`:
+
+1. No typed channel hands out a `Card` (C5, C6, C8): deleting the overloads compiles.
+2. No untyped field holds one (C8): the run-time checks hold across both suites, and the `toRef` log, which
+   runs from C8, is empty.
+3. The card-facing getter refuses a `Card` at run time (C11), and card files import no card type.
+4. `this` is fenced (C10).
+5. The engine's callers use `ICardStateInternal` (C6).
+6. The base has a typed reference and the generic signature (C6).
+
+`getIdentity(card)` and `CardCopy`'s `Card` go in the same change. Not conditions: every card opting in
+(the live-only getter takes references), the end of phase 4, the codemod's deletion, and inputs refusing a
+`Card` (the engine still hands systems cards, and the guard and the import ban keep card code from holding
+one).
+
+#### Enforcement
+
+1. **The sources.** Every card-facing member returns a reference, a view, a boolean or count, or an engine
+   object whose card members do the same.
+2. **A typed guard,** `scripts/checkCardTypes.ts`, run as `npm run check-card-types`: ts-morph (already a
+   devDependency, `package.json:89`). In `server/game/cards/**` it fails on an expression whose type is a
+   `Card` class or contains one (a union, an array, a `Map` or `Set` argument) outside the positions the
+   `this` fence allows; on `===`, `!==`, `includes`, `indexOf` or `has` with a view operand; and on a
+   member read through a cast to a reference type. A temporary allowance is a comment at the site,
+   `// check-card-types-disable-next-line <rule> -- LKI migration, temporary: …`, which is also the
+   allowance's note; there is no central list. From C0, CI runs it on the card files a PR changes, at the
+   PR and at its merge base, and fails if their findings grow, so no stored baseline is needed; from C11 it
+   fails on any finding. It is a script because typed ESLint is off for speed (`eslint.config.mjs:151-158`),
+   and it must not import from `scripts/lki-codemod`.
+3. **Imports.** In card files, `no-restricted-imports` bans the card type names (`Card`, `IUnitCard`,
+   `IInPlayCard`, `IUpgradeCard`, `IBaseCard`, `IPlayableCard`, …), apart from the base classes card classes
+   extend. `no-lki-engine-access` (`eslint-rules/no-lki-engine-access.mjs:19-27`) adds `EngineCardAccess`
+   and the engine-only names: the zone fields (from C5, once card code's ~20 reads of them are gone),
+   `allArenas`, `gameObjectManager`, `getSingleLeader`, `getAllDeckLeaders`, `cardOf`, `exposeCard`, the
+   renamed `Attack` mutators; and `card` read on `context.ability`, matched by that shape, since `card`
+   alone is the name of `event.card`.
+4. **The `this` fence,** `forceteki/no-this-as-card`: `this.<name>` only where the class declares `<name>`,
+   never `this` as a value, and no inherited member, `this.game` included. Exempt: the engine hooks listed
+   under "Exceptions", by name, and classes that extend an engine class other than the card base classes.
+5. **Run-time checks:** D-28's decoys from C0; no `Card` in an event's or a context's card field from C8
+   (on in C7's branch first); `getIdentity` refusing a reference from C8; the card-facing getter refusing a
+   `Card` from C11.
+6. **Name lints,** for the editor: `no-lki-view-identity` and `lki-candidate-name`, extended to the present
+   switch's names; D-28's rule against direct reads, for the typed channels and, by shape, for
+   `context.target` and `targets`, from C6.
+7. **The overloads' removal** (C12), the compiler's proof.
+
+#### Exceptions
+
+Kept:
+
+- **`this`.** The loader wraps the card class, so `this` is the card. It is fenced, not converted.
+- **Engine code in card files.** Overrides of the engine's hooks, listed by name: the `isX` flags
+  (`isExperience`, `isShield`, `isClone`, `isForceToken`, `isCreditToken`, `isAdvantage`, `isWeakness`),
+  `tokenName`, `buildPlayCardActions`, `getAbilityRegistrar`, `getUpgradeHp`, `getUpgradePower`,
+  `canAttachTo`, `checkIsAttachable`, `takeControl` and `buildWhenAttackOrDefenseEndsAbilities`
+  (`CreditToken.ts:15-28`, `PhantomIiModifiedToDock.ts:18-30`, `Clone.ts:15-19`, `FivesIHaveProof.ts:14`,
+  `Advantage.ts:17-25`, …). Every other override is card code: the setup methods,
+  `deployActionAbilityProps` (six leaders, such as `AdmiralTrenchChkchkchkchk.ts`) and
+  `setupLeaderBackSideAbilities` (`ChancellorPalpatinePlayingBothSides.ts:40`). `FirstLightSmuggleAction`
+  (`FirstLightHeadquartersOfTheCrimsonDawn.ts:22, 40`) and `AdvantageAbility` (`Advantage.ts:31`) extend
+  engine classes; moving them to the engine's directories, registered through a registrar method, leaves
+  card files with card code only.
+- **Live engine objects with no last-known information:** `Player`, `Game`, `Attack` and the abilities.
+  Their card members convert.
+- **A framework context's `source`,** an `OngoingEffectSource`, and the players `context.target` holds
+  (`ProfundityWeFight.ts:28`, `VermillionQirasAuctionHouse.ts:48, 56, 58`).
+- **The test harness** reads the engine side, as engine code does; specs are not card code.
+
+The fence's fixes: `WingLeader.ts:20` and `ShuttleTydiriumFlyCasual.ts:27` (`card !== this`) take
+`excludeSelf: true`; `TheWrongRide.ts:16` (`this.controller.opponent`) reads the opponent from the context,
+with a spec; `PoeDameronICanFlyAnything.ts:17` (`this.title` in a title) uses a constant;
+`InspiringMentor.ts:15` and `AhsokasLightsabersDontHurtThem.ts:16` (`this.disableWhenDefeatedCheck = true`)
+call a registrar method; `TheGreatProgenitorFirstOfTheDrengir.ts:46-47` (`this.getObject`) reads its
+watcher's recorded upgrades as references (after C9); the setup-time catalogs (`this.game.playableCardTitles`
+on 10 lines, `allNonLeaderCardTitles`, `traitNames`) come from `AbilityHelper`; `VermillionQirasAuctionHouse.ts:78`
+(`this.game.getPlayers()`) reads its caller's `context.game`.
+
+Rejected: a getter method that hands card code the card to affect (F7's review, under
+[step 3.2](#32--the-codemod)'s "Leave a card expression used as a system target on the live card": it
+would reopen live access); hot zone queries kept as cards for speed (allocation is the performance
+project's); a card-facing interface implemented by `Player` (a class that returns `Card`s cannot implement
+one that returns views, which have `ref` and `is`); inputs refusing a `Card` (the engine's own system calls
+pass cards).
+
+#### Risks
+
+1. **The flip is one behavior step for every reference channel.** C6 shrinks it to one function body, and
+   C7 lists each comparison that changes before it lands. It cannot be split without mixed comparisons.
+   C9's watcher keying is a second, smaller one, audited the same way.
+2. **Untyped engine reads.** The compiler cannot see engine code that reads untyped events and targets. The
+   decoys turn a member read into an error; a missed `===` cannot be trapped, so the engine comparisons C6
+   lists (the 20 with `event.card` among them) and the reads of `target`, `targets` and `costs` (10, 22 and
+   19 lines) are reviewed by list, and C7's branch catches the rest.
+3. **A comparison with an `any` side, or a real reference before the flip.** The guard catches a view
+   operand by its type (C5's exit). `any` on both sides escapes, and after the flip both sides are
+   references, which compare correctly. Before the flip a real reference never equals a channel value; the
+   rule under "Before the flip" keeps `.ref` and `getIdentity()` away from channel values until C8.
+4. **A current view kept past a change of copy** reads the new copy under the old copy's name
+   (`CurrentFromCard.ts:28-30`: `isSameCopy()` is always true). Card code rarely keeps one (most of the 126
+   `stored` rows are locals), but a delayed closure could. Open question 8.
+5. **The bindings** have to be right for every kind of trigger and move: a leader side after its unit
+   side's defeat (F1), an arrival (phase 2's rebind), a copied ability, a card the ability moved itself, a
+   token put into play. The source rule makes `context.source` depend on the event's binding. C7 checks
+   them all.
+6. **The engine ripple,** about 680 lines: mechanical, found by the compiler, split per channel.
+7. **Watcher values gate opt-ins.** An opted-in card that reads a watcher entry of a former copy asserts
+   (`CardStateGetter.ts:248-252`).
+8. **The codemod's work grows** (the present switch, the residue rule, the audit's instrument) while it is
+   due for deletion. Each new rule gets its fixtures, and all of it goes at C13.
+9. **New card code during the migration.** Sets keep arriving (`10_SKY` exists). The rule for new sets and
+   the guard's per-PR comparison keep the counts from growing.
+10. **Performance,** flagged for the separate memoization project and not addressed here: a string key per
+    hand-out (`core/lki/CardRef.ts:51-53`); a view per card on every zone query and ongoing-effect
+    recalculation (`DynamicOngoingEffectImpl.ts:58`); watcher entries interned on every `getCurrentValue()`;
+    a context field's lookup through its events' arrivals on each read; one more type-checked pass in CI
+    for the guard.
+
+Open questions are in the [open decisions table](#open-decisions), numbered as this section cites them.
 
 ### The opt-in mechanism
 
@@ -3083,8 +3670,10 @@ auto-initializing wrapper calls after the whole constructor chain. `CloneUnitEff
 `CopyStandardTriggeredAbilitiesEffect` run *another* card's setup with the receiving card's registrar,
 and pass the getter of the card whose code is running.
 
-Identity survives the transition: once `event.card` and `context.source` are interned references,
-the ~359 `===` comparisons keep working unchanged.
+Identity survives the transition: once every reference channel holds interned references (D-40's flip,
+C8), the `===` comparisons between them keep working as written, and compare copies (D-11). About 160
+comparisons in card code join two channel cards (an event's card against `context.source` alone on 80
+lines in 72 files), so the channels flip together.
 
 ### 0.5 — The per-case migration register
 

@@ -37,6 +37,9 @@ export interface ICombatDamageProperties extends IDamagePropertiesBase {
 /** Used for when an ability is directly dealing damage to a target (most common case for card implementations) */
 export interface IAbilityDamageProperties extends IDamagePropertiesBase {
     type: DamageType.Ability;
+    // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
+    // present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
     amount: number | ((card: IUnitCard) => number);
 
     /** The source of the damage, if different from the card that triggered the ability */

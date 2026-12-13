@@ -14,6 +14,9 @@ export interface IChatPlayer {
     type: ChatObjectType.Player;
 }
 
+// LKI migration, temporary: takes a card as a GameObject, and no reference or view: card code hands messages
+// live Cards.
+// D-40's inputs step makes it take references and views (long-term-project-docs/lki-migration-guide.md, "Coming next").
 export type MsgArg = string | number | FormatMessage | GameObject | MsgArg[] | IChatPlayer | { name: string } | { message: string | string[] } | { getShortSummary: () => string };
 export interface FormatMessage {
     format: string;

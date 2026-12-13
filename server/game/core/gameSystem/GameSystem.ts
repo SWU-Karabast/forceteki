@@ -119,6 +119,8 @@ export abstract class GameSystem<TContext extends AbilityContext = AbilityContex
      * @param additionalProperties Any additional properties on top of the default ones
      * @returns An object of the `GameSystemProperties` template type
      */
+    // LKI migration, temporary: a system's targets are live Cards: inputs take cards until D-40 widens them.
+    // D-40's inputs step resolves references and views here as well, following the card (long-term-project-docs/lki-migration-guide.md, "Coming next").
     public generatePropertiesFromContext(context: TContext, additionalProperties: Partial<TProperties> = {}): TProperties {
         this.validateContext(context);
 
