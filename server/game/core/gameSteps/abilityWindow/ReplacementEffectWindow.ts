@@ -166,11 +166,8 @@ export class ReplacementEffectWindow extends TriggerWindowBase {
 
         // add any selected trigger that came from the stash (not already present in `unresolved`)
         for (const selected of selectedShieldEffects) {
-            const orderingPlayer = this.getOrderingPlayer(selected);
-            const playerAbilities = this.unresolved.get(orderingPlayer) ?? [];
-            if (!playerAbilities.includes(selected)) {
-                playerAbilities.push(selected);
-                this.unresolved.set(orderingPlayer, playerAbilities);
+            if (!this.unresolved.get(this.getOrderingPlayer(selected))?.includes(selected)) {
+                this.addUnresolvedTrigger(selected);
             }
         }
 

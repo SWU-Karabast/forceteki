@@ -361,6 +361,36 @@ describe('Boba Fett, Collecting the Bounty', function() {
                 expect(context.player2.exhaustedResourceCount).toBe(2);
                 expect(context.player2).toBeActivePlayer();
             });
+
+            it('should ready his controller\'s resources when the opponent has no exhausted resources', async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: { card: 'boba-fett#collecting-the-bounty', deployed: true },
+                        resources: {
+                            readyCount: 2,
+                            exhaustedCount: 3
+                        }
+                    },
+                    player2: {
+                        leader: { card: 'anakin-skywalker#protect-her-at-all-costs', deployed: true, damage: 2 },
+                    },
+                });
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.bobaFett);
+                context.player1.clickCard(context.anakinSkywalker);
+
+                expect(context.anakinSkywalker).toBeInZone('base');
+                expect(context.player1).toHavePrompt('Choose a player to ready resources');
+                expect(context.player1).toHaveExactPromptButtons(['You', 'Opponent']);
+                context.player1.clickPrompt('You');
+                expect(context.player1).toHavePrompt('Choose how many resources to ready');
+                context.player1.chooseListOption('2');
+
+                expect(context.player1.exhaustedResourceCount).toBe(1);
+                expect(context.player2).toBeActivePlayer();
+            });
         });
     });
 });

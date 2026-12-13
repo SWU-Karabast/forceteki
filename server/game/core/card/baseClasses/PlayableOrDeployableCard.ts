@@ -168,8 +168,7 @@ export class PlayableOrDeployableCard extends Card implements IPlayableOrDeploya
 
         // Register Plot keyword
         if (this.hasSomeKeyword(KeywordName.Plot)) {
-            const plotProps = Object.assign(this.buildGeneralAbilityProps('keyword_plot'), PlotAbility.buildPlotAbilityProperties(this.title));
-            const plotAbility = this.createTriggeredAbility(plotProps);
+            const plotAbility = new PlotAbility(this.game, this, this.buildGeneralAbilityProps('keyword_plot'));
             plotAbility.registerEvents();
             this.triggeredAbilities = [...this.triggeredAbilities, plotAbility];
         }

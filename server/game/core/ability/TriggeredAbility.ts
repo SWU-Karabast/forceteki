@@ -15,6 +15,7 @@ import { registerState, registerStateBase, statePrimitive } from '../GameObjectU
 import type { IGameObjectBaseState } from '../GameObjectBase';
 import * as AttackHelpers from '../attack/AttackHelpers';
 import { UnlimitedAbilityLimit } from './AbilityLimit';
+import type { PlotAbility } from '../../abilities/keyword/PlotAbility';
 
 // STATE: Interface needed for onAfterSetState and cleanupOnRemove.
 export interface ITriggeredAbilityState extends IGameObjectBaseState {
@@ -86,6 +87,11 @@ export abstract class TriggeredAbilityBase extends CardAbility {
 
     public get isWhenPlayedUsingSmuggle() {
         return this.standardTriggerTypes.includes(StandardTriggeredAbilityType.WhenPlayedUsingSmuggle);
+    }
+
+    /** Whether this is a card's Plot keyword ability, which plays the card from its controller's resources when they deploy a leader */
+    public isPlotAbility(): this is PlotAbility {
+        return false;
     }
 
     public constructor(

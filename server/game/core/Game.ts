@@ -4,6 +4,8 @@ import type { IScheduler } from '../../utils/IScheduler';
 import { ByoyomiTimer } from './actionTimer/ByoyomiTimer';
 import { GameChat } from './chat/GameChat';
 import type { MsgArg } from './chat/GameChat';
+import { MessageLogPositions } from './chat/MessageLogPositions';
+import type { IParticipantMessageRange } from './chat/MessageLogPositions';
 import { OngoingEffectEngine } from './ongoingEffect/OngoingEffectEngine';
 import { Player } from './Player';
 import { AnonymousSpectator } from '../../AnonymousSpectator';
@@ -25,6 +27,7 @@ import * as GameSystems from '../gameSystems/GameSystemLibrary';
 import { GameEvent } from './event/GameEvent';
 import type { OngoingEffect } from './ongoingEffect/OngoingEffect';
 import { EventWindow, SubwindowEventHandlingMode, TriggerHandlingMode } from './event/EventWindow';
+import { TriggeredAbilityWindow } from './gameSteps/abilityWindow/TriggeredAbilityWindow';
 import { AbilityResolver } from './gameSteps/AbilityResolver';
 import type { PreResolvedOptionalChoice } from './gameSteps/AbilityResolver';
 import { AbilityContext } from './ability/AbilityContext';
@@ -50,7 +53,7 @@ import {
     WildcardZoneName,
     ZoneName
 } from './Constants';
-import type { ClaimCounterType, TokenName } from './Constants';
+import type { ClaimCounterType, PlayerOptionSetting, PlotRevealStatus, TokenName } from './Constants';
 import { StateWatcherRegistrar } from './stateWatcher/StateWatcherRegistrar';
 import { DistributeAmongTargetsPrompt } from './gameSteps/prompts/DistributeAmongTargetsPrompt';
 import HandlerMenuMultipleSelectionPrompt from './gameSteps/prompts/HandlerMenuMultipleSelectionPrompt';
@@ -87,7 +90,7 @@ import type { IAbilityHelper } from '../AbilityHelper';
 import { PhaseInitializeMode } from './gameSteps/phases/Phase';
 import { Randomness } from './Randomness';
 import type { IRandomness } from './Randomness';
-import { RollbackEntryPointType, QuickUndoAvailableState } from './snapshot/SnapshotInterfaces';
+import { RollbackEntryPointType, QuickUndoAvailableState, UndoOutcome } from './snapshot/SnapshotInterfaces';
 import type {
     IGameState,
     IGetSnapshotSettings,
@@ -395,8 +398,11 @@ export class Game extends EventEmitter {
     public ongoingEffectEngine: OngoingEffectEngine;
     public abilityHelper: IAbilityHelper;
     public playersById: Record<string, Player>;
-    public chatMessageOffsets: Map<string, number>;
     public gameChat: GameChat;
+
+    /** Where each player and spectator stands in the game log (see {@link startMessageLogAt}). */
+    private readonly messageLogPositions: MessageLogPositions;
+
     public readonly animations: AnimationRecorder;
     public pipeline: GamePipeline;
     public id: string;
@@ -486,8 +492,12 @@ export class Game extends EventEmitter {
         this.abilityHelper = getAbilityHelper(this);
 
         this.playersById = {};
-        this.chatMessageOffsets = new Map();
         this.gameChat = new GameChat(details.pushUpdate);
+        this.messageLogPositions = new MessageLogPositions(
+            () => this.gameChat.messages,
+            // a player sees the whole log; anyone else not started by the lobby sees nothing logged before they are first sent a state
+            (participantId) => (this.playersById[participantId] ? 0 : this.gameChat.messages.length)
+        );
         this.animations = new AnimationRecorder(this, buildAnimationDescriptors());
         this.pipeline = new GamePipeline();
         this.id = details.id;
@@ -675,8 +685,18 @@ export class Game extends EventEmitter {
         };
     }
 
-    public getChatMessageOffset(participantId: string): number {
-        return this.chatMessageOffsets.get(participantId) ?? 0;
+    /**
+     * Starts the participant's copy of the game log at entry `index`, with nothing sent yet: they are sent nothing logged
+     * before it, and number the log from it, so that entry is their entry 0. A player's copy starts at 0. Anyone else's
+     * starts here, or failing that at the end of the log the first time they are sent a state.
+     */
+    public startMessageLogAt(participantId: string, index: number): void {
+        this.messageLogPositions.startAt(participantId, index);
+    }
+
+    /** The game log entries from `startIndex` up to `endIndex`, sent again on request, in the participant's numbering. */
+    public getMessageRange(participantId: string, startIndex: number, endIndex: number): IParticipantMessageRange {
+        return this.messageLogPositions.range(participantId, startIndex, endIndex);
     }
 
     /**
@@ -862,6 +882,15 @@ export class Game extends EventEmitter {
      */
     public findAnyCardsInAnyList(predicate: (card: Card) => boolean) {
         return this.allCards.filter(predicate);
+    }
+
+    /**
+     * Where the card stands in the game's list of its cards ({@link allCards}), or -1 if it is not in it. The list holds each
+     * player's cards, the first player's first (their deck in the order of their decklist, then their base and leader), then
+     * the tokens in the order they were made, and a card keeps its place for the rest of the game.
+     */
+    public getCardListPosition(card: Card): number {
+        return this.state.allCards.indexOf(card.getObjectId());
     }
 
     /**
@@ -1323,7 +1352,7 @@ export class Game extends EventEmitter {
      * This function is called by the client when a player clicks an option setting
      * toggle in the settings menu
      */
-    public toggleOptionSetting(playerId: string, settingName: string, toggle: boolean): void {
+    public toggleOptionSetting(playerId: string, settingName: PlayerOptionSetting, toggle: boolean): void {
         const player = this.getPlayerById(playerId);
         if (!player) {
             return;
@@ -1806,19 +1835,36 @@ export class Game extends EventEmitter {
     }
 
     /**
+     * The cards now revealed in their controller's resources to be played using Plot off a leader deploy, each with
+     * where it stands. Read from the trigger windows now open, so there is nothing to clear when one finishes or is undone.
+     */
+    public getPlotRevealStatuses(): Map<Card, PlotRevealStatus> {
+        const statuses = new Map<Card, PlotRevealStatus>();
+
+        for (const step of this.pipeline.allSteps()) {
+            if (step instanceof TriggeredAbilityWindow) {
+                step.plotRevealStatuses.forEach((status, card) => statuses.set(card, status));
+            }
+        }
+
+        return statuses;
+    }
+
+    /**
      * Returns the serialized game state for a specific player/spectator.
-     * Tracks message offsets internally per player/spectator for incremental message sync.
+     * Sends each player/spectator the game log entries they have not been sent yet, in their own numbering of the log
+     * (see {@link startMessageLogAt}).
      */
     public getState(notInactivePlayerId: string) {
-        const lastMessageOffset = this.chatMessageOffsets.get(notInactivePlayerId) ?? 0;
+        const messages = this.messageLogPositions.unsentFor(notInactivePlayerId);
         try {
             const activePlayer = this.playersById[notInactivePlayerId] || new AnonymousSpectator();
 
             if (this._serializationFailure) {
                 return {
                     newMessages: [`A severe server error has occurred and made this game unplayable. This incident has been reported to the dev team. Please feel free to reach out in the Karabast discord to provide additional details so we can resolve this faster (game id ${this.id}).`],
-                    messageOffset: lastMessageOffset,
-                    totalMessages: lastMessageOffset + 1,
+                    messageOffset: messages.messageOffset,
+                    totalMessages: messages.messageOffset + 1,
                     playerUpdate: activePlayer.name,
                     id: this.id,
                     owner: this.owner,
@@ -1839,9 +1885,6 @@ export class Game extends EventEmitter {
                 }
 
                 const ongoingEffects = this.ongoingEffectEngine.summarizeOngoingEffectsForState(this.isPlayer(activePlayer) ? activePlayer : null);
-                const allMessages = this.gameChat.messages;
-                const totalMessages = allMessages.length;
-                const newMessages = allMessages.slice(lastMessageOffset);
 
                 const gameState = {
                     playerUpdate: activePlayer.name,
@@ -1850,9 +1893,9 @@ export class Game extends EventEmitter {
                     owner: this.owner,
                     players: playerState,
                     phase: this.currentPhase,
-                    newMessages: newMessages,
-                    messageOffset: lastMessageOffset,
-                    totalMessages: totalMessages,
+                    newMessages: messages.newMessages,
+                    messageOffset: messages.messageOffset,
+                    totalMessages: messages.totalMessages,
                     initiativeClaimed: this.isInitiativeClaimed,
                     clientUIProperties: this.clientUIProperties,
                     // the engine does not track spectators (the Lobby does), but the client still tests membership in this field
@@ -1865,8 +1908,7 @@ export class Game extends EventEmitter {
                     ...this.animations.readFor(notInactivePlayerId, this.isPlayer(activePlayer) ? activePlayer : null),
                 };
 
-                // Advance the offset for this participant
-                this.chatMessageOffsets.set(notInactivePlayerId, totalMessages);
+                this.messageLogPositions.markSent(notInactivePlayerId, messages);
 
                 // Convert nulls to undefined so JSON.stringify strips them (reduces payload size)
                 Helpers.convertNullToUndefinedRecursiveInPlace(gameState);
@@ -1878,6 +1920,12 @@ export class Game extends EventEmitter {
         }
     }
 
+    /**
+     * Turns request mode on or off for a game that has not started: the engine's test harness builds its game before a
+     * spec's setup says which mode it wants (`enableConfirmationToUndo`). A game on the server takes its mode from its
+     * lobby when it is built (a scripted game's setup does not pass the option on), and the lobby refuses a change while
+     * it has a game.
+     */
     public setUndoConfirmationRequired(enabled: boolean): void {
         if (
             enabled && this.snapshotManager.undoMode === UndoMode.Request ||
@@ -1920,12 +1968,46 @@ export class Game extends EventEmitter {
             return QuickUndoAvailableState.NoSnapshotAvailable;
         }
 
-        const rollbackInformation = this.snapshotManager.getRollbackInformation({ type: SnapshotType.Quick, playerId });
-        if (this.confirmationRequiredForRollback(playerId, rollbackInformation)) {
+        const settings: IGetSnapshotSettings = { type: SnapshotType.Quick, playerId };
+        return this.availableUndoAsAllowed(player, settings, this.snapshotManager.getRollbackInformation(settings));
+    }
+
+    /**
+     * What an undo to the start of the latest `phaseName` phase ("Advanced Undo") would do now for player `playerId`, in
+     * the quick undo's terms: the same rules `rollbackToSnapshot` applies to it.
+     */
+    public availablePhaseUndo(playerId: string, phaseName: PhaseName.Action | PhaseName.Regroup): QuickUndoAvailableState {
+        Contract.assertNotNullLike(playerId);
+
+        if (this.undoConfirmationOpen) {
+            return QuickUndoAvailableState.WaitingForConfirmation;
+        }
+
+        const settings: IGetSnapshotSettings = { type: SnapshotType.Phase, phaseName };
+        const rollbackInformation = this.snapshotManager.getRollbackInformation(settings);
+        if (rollbackInformation.snapshot == null) {
+            return QuickUndoAvailableState.NoSnapshotAvailable;
+        }
+
+        return this.availableUndoAsAllowed(this.getPlayerById(playerId), settings, rollbackInformation);
+    }
+
+    /** For an undo with something to undo and no request open: free, a request, or refused because the player's requests are blocked. */
+    private availableUndoAsAllowed(player: Player, settings: IGetSnapshotSettings, rollbackInformation: ICanRollBackResult): QuickUndoAvailableState {
+        if (this.rollbackRequiresApproval(player.id, settings, rollbackInformation)) {
             return player.undoRequestsBlocked ? QuickUndoAvailableState.UndoRequestsBlocked : QuickUndoAvailableState.RequestUndoAvailable;
         }
 
         return QuickUndoAvailableState.FreeUndoAvailable;
+    }
+
+    /**
+     * Whether an undo needs the opponent's approval: when the engine says so (`confirmationRequiredForRollback`), and in
+     * request mode for an undo to the start of a phase, which also takes back the opponent's actions in it.
+     */
+    private rollbackRequiresApproval(playerId: string, settings: IGetSnapshotSettings, rollbackInformation: ICanRollBackResult): boolean {
+        return this.snapshotManager.undoMode === UndoMode.Request && settings.type === SnapshotType.Phase ||
+          this.confirmationRequiredForRollback(playerId, rollbackInformation);
     }
 
     /**
@@ -1941,18 +2023,26 @@ export class Game extends EventEmitter {
     }
 
     /**
-     * Attempts to restore the designated snapshot
-     *
-     * @return True if the rollback was successful or we prompted the opponent to confirm, false otherwise
+     * Attempts to restore the designated snapshot for the player `playerId`, or asks their opponent to allow it
      */
-    public rollbackToSnapshot(playerId: string, settings: IGetSnapshotSettings): boolean {
+    public rollbackToSnapshot(playerId: string, settings: IGetSnapshotSettings): UndoOutcome {
         if (!this.isUndoEnabled || this.isUndoBlockedByGameEnd) {
-            return false;
+            return UndoOutcome.Refused;
+        }
+
+        // one undo request at a time: while one is open, neither player's undo is accepted until it is answered
+        if (this.undoConfirmationOpen) {
+            return UndoOutcome.Refused;
         }
 
         const player = this.getPlayerById(playerId);
 
         const rollbackInformation = this.snapshotManager.getRollbackInformation(settings);
+
+        // with nothing to undo, the opponent is not asked to allow it
+        if (rollbackInformation.snapshot == null) {
+            return UndoOutcome.Refused;
+        }
 
         let message: string;
         switch (settings.type) {
@@ -1960,7 +2050,8 @@ export class Game extends EventEmitter {
                 message = 'a previous bookmark';
                 break;
             case SnapshotType.Phase:
-                message = `the start of the ${settings.phaseName} phase (round ${this.roundNumber})`;
+                // the round of the phase the undo goes back to, which may be an earlier one than the game is in
+                message = `the start of the ${settings.phaseName} phase (round ${rollbackInformation.snapshot.roundNumber})`;
                 break;
             case SnapshotType.Quick:
                 message = `their ${rollbackInformation.isSameTimepoint ? 'current' : 'previous'} action`;
@@ -1992,9 +2083,9 @@ export class Game extends EventEmitter {
             return true;
         };
 
-        if (this.confirmationRequiredForRollback(playerId, rollbackInformation)) {
+        if (this.rollbackRequiresApproval(playerId, settings, rollbackInformation)) {
             if (player.undoRequestsBlocked) {
-                return false;
+                return UndoOutcome.Refused;
             }
 
             let undoTypePromptMessage = message;
@@ -2004,16 +2095,16 @@ export class Game extends EventEmitter {
             this.addAlert(AlertType.Notification, '{0} has requested to undo', player);
             this.queueStep(new UndoConfirmationPrompt(this, player.opponent, undoTypePromptMessage, performRollback));
 
-            return true;
+            return UndoOutcome.Requested;
         }
 
-        const result = performRollback();
-
-        if (result) {
-            this.freeUndoLimit.incrementUses(playerId);
+        // the game has not ended (checked above), so a rollback that does not happen here has failed
+        if (!performRollback()) {
+            return UndoOutcome.Failed;
         }
 
-        return result;
+        this.freeUndoLimit.incrementUses(playerId);
+        return UndoOutcome.RolledBack;
     }
 
     private confirmationRequiredForRollback(playerId: string, rollbackInformation: ICanRollBackResult): boolean {
@@ -2176,21 +2267,14 @@ export class Game extends EventEmitter {
                 this._router.handleUndoGameEnd();
             }
 
-            const postUndoState = this.captureGameState('any');
-
             const end = process.hrtime.bigint();
             const durationMs = Number(end - start) / 1_000_000;
-            const gameStates = {
-                preUndoState: this.preUndoStateForError,
-                postUndoState,
-            };
             if (process.env.NODE_ENV !== 'test') {
                 logger.info('Rollback operation completed', {
                     lobbyId: this.lobbyId,
                     gameId: this.id,
-                    rollbackSettings: settings,
-                    durationMs,
-                    gameStates
+                    rollbackType: settings.type,
+                    durationMs
                 });
             }
 

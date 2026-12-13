@@ -1,0 +1,2332 @@
+{
+  "steps": [
+    {
+      "participant": "player2",
+      "state": {
+        "playerUpdate": "player2",
+        "id": 12345,
+        "manualMode": false,
+        "owner": "player1",
+        "players": {
+          "111": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-1",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                }
+              ],
+              "groundArena": [
+                {
+                  "id": "6677799440",
+                  "setId": {
+                    "set": "LOF",
+                    "number": 15
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "groundArena",
+                  "name": "Cal Kestis",
+                  "power": 3,
+                  "hp": 4,
+                  "type": "nonTokenLeaderUnit",
+                  "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                  "printedType": "leader",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "damage": 0,
+                  "sentinel": false,
+                  "cannotBeAttacked": false,
+                  "isAttacker": false,
+                  "isDefender": false,
+                  "epicDeployActionSpent": true
+                }
+              ],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": true,
+            "availableResources": 4,
+            "leaders": [
+              {
+                "id": "6677799440",
+                "setId": {
+                  "set": "LOF",
+                  "number": 15
+                },
+                "controllerId": "111",
+                "ownerId": "111",
+                "aspects": [
+                  "cunning",
+                  "heroism"
+                ],
+                "zone": "groundArena",
+                "name": "Cal Kestis",
+                "power": 3,
+                "hp": 4,
+                "type": "nonTokenLeaderUnit",
+                "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "damage": 0,
+                "sentinel": false,
+                "cannotBeAttacked": false,
+                "isAttacker": false,
+                "isDefender": false,
+                "epicDeployActionSpent": true
+              }
+            ],
+            "base": {
+              "id": "0461841375",
+              "setId": {
+                "set": "SOR",
+                "number": 27
+              },
+              "controllerId": "111",
+              "ownerId": "111",
+              "aspects": [
+                "aggression"
+              ],
+              "zone": "base",
+              "name": "Kestro City",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-kestro-city-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "111",
+            "left": false,
+            "name": "player1",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "111",
+              "username": "player1"
+            },
+            "promptState": {},
+            "isActionPhaseActivePlayer": true,
+            "aspects": [
+              "cunning",
+              "heroism",
+              "aggression"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          },
+          "222": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "222",
+                  "ownerId": "222",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-2",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [],
+              "groundArena": [],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": false,
+            "availableResources": 0,
+            "leaders": [
+              {
+                "id": "2579145458",
+                "setId": {
+                  "set": "SOR",
+                  "number": 5
+                },
+                "controllerId": "222",
+                "ownerId": "222",
+                "aspects": [
+                  "vigilance",
+                  "heroism"
+                ],
+                "zone": "base",
+                "name": "Luke Skywalker",
+                "power": 4,
+                "hp": 7,
+                "type": "leader",
+                "uuid": "Card-luke-skywalker#faithful-friend-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "epicDeployActionSpent": false
+              }
+            ],
+            "base": {
+              "id": "8129465864",
+              "setId": {
+                "set": "SOR",
+                "number": 29
+              },
+              "controllerId": "222",
+              "ownerId": "222",
+              "aspects": [
+                "cunning"
+              ],
+              "zone": "base",
+              "name": "Administrator's Tower",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-administrators-tower-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "222",
+            "left": false,
+            "name": "player2",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "222",
+              "username": "player2"
+            },
+            "promptState": {
+              "selectOrder": false,
+              "dropdownListOptions": [],
+              "menuTitle": "Waiting for opponent to use Plot",
+              "buttons": [],
+              "displayCards": [],
+              "perCardButtons": []
+            },
+            "isActionPhaseActivePlayer": false,
+            "aspects": [
+              "vigilance",
+              "heroism",
+              "cunning"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          }
+        },
+        "phase": "action",
+        "initiativeClaimed": false,
+        "clientUIProperties": {},
+        "spectators": [],
+        "started": true,
+        "format": "premier",
+        "winners": [],
+        "undoEnabled": false,
+        "ongoingEffects": [],
+        "newAnimations": [],
+        "animationOffset": 0,
+        "totalAnimations": 0,
+        "animationEpoch": 0,
+        "animationsTruncated": false
+      },
+      "send": []
+    },
+    {
+      "participant": "player1",
+      "state": {
+        "playerUpdate": "player1",
+        "id": 12345,
+        "manualMode": false,
+        "owner": "player1",
+        "players": {
+          "111": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-1",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [
+                {
+                  "id": "6072239164",
+                  "setId": {
+                    "set": "SOR",
+                    "number": 232
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "villainy"
+                  ],
+                  "zone": "resource",
+                  "name": "AT-ST",
+                  "power": 6,
+                  "hp": 7,
+                  "type": "basicUnit",
+                  "uuid": "Card-atst-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "6072239164",
+                  "setId": {
+                    "set": "SOR",
+                    "number": 232
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "villainy"
+                  ],
+                  "zone": "resource",
+                  "name": "AT-ST",
+                  "power": 6,
+                  "hp": 7,
+                  "type": "basicUnit",
+                  "uuid": "Card-atst-2",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "1369084772",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "resource",
+                  "name": "Tala Durith",
+                  "power": 3,
+                  "hp": 3,
+                  "type": "basicUnit",
+                  "uuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "6015383018",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning"
+                  ],
+                  "zone": "resource",
+                  "name": "Sneaking Suspicion",
+                  "power": 1,
+                  "hp": 1,
+                  "type": "basicUpgrade",
+                  "uuid": "Card-sneaking-suspicion-1",
+                  "printedType": "basicUpgrade",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                }
+              ],
+              "groundArena": [
+                {
+                  "id": "6677799440",
+                  "setId": {
+                    "set": "LOF",
+                    "number": 15
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "groundArena",
+                  "name": "Cal Kestis",
+                  "power": 3,
+                  "hp": 4,
+                  "type": "nonTokenLeaderUnit",
+                  "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                  "printedType": "leader",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "damage": 0,
+                  "sentinel": false,
+                  "cannotBeAttacked": false,
+                  "isAttacker": false,
+                  "isDefender": false,
+                  "epicDeployActionSpent": true
+                }
+              ],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": true,
+            "availableResources": 4,
+            "leaders": [
+              {
+                "id": "6677799440",
+                "setId": {
+                  "set": "LOF",
+                  "number": 15
+                },
+                "controllerId": "111",
+                "ownerId": "111",
+                "aspects": [
+                  "cunning",
+                  "heroism"
+                ],
+                "zone": "groundArena",
+                "name": "Cal Kestis",
+                "power": 3,
+                "hp": 4,
+                "type": "nonTokenLeaderUnit",
+                "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "damage": 0,
+                "sentinel": false,
+                "cannotBeAttacked": false,
+                "isAttacker": false,
+                "isDefender": false,
+                "epicDeployActionSpent": true
+              }
+            ],
+            "base": {
+              "id": "0461841375",
+              "setId": {
+                "set": "SOR",
+                "number": 27
+              },
+              "controllerId": "111",
+              "ownerId": "111",
+              "aspects": [
+                "aggression"
+              ],
+              "zone": "base",
+              "name": "Kestro City",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-kestro-city-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "111",
+            "left": false,
+            "name": "player1",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "111",
+              "username": "player1"
+            },
+            "promptState": {
+              "selectCardMode": "multiple",
+              "selectOrder": false,
+              "dropdownListOptions": [],
+              "menuTitle": "Choose cards to reveal. Cards not revealed cannot be played with Plot.",
+              "promptTitle": "Reveal Cards for Plot",
+              "buttons": [
+                {
+                  "text": "Reveal None",
+                  "arg": "selectNone",
+                  "command": "menuButton",
+                  "uuid": "uuid-1"
+                },
+                {
+                  "text": "Reveal All",
+                  "arg": "selectAll",
+                  "disabled": false,
+                  "command": "menuButton",
+                  "uuid": "uuid-1"
+                },
+                {
+                  "text": "Reveal",
+                  "arg": "done",
+                  "disabled": true,
+                  "command": "menuButton",
+                  "uuid": "uuid-1"
+                }
+              ],
+              "promptUuid": "uuid-1",
+              "promptType": "displayCards",
+              "displayCards": [
+                {
+                  "cardUuid": "Card-sneaking-suspicion-1",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "internalName": "sneaking-suspicion",
+                  "selectionState": "selectable"
+                },
+                {
+                  "cardUuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "internalName": "tala-durith#i-can-get-you-inside",
+                  "selectionState": "selectable"
+                }
+              ],
+              "perCardButtons": [],
+              "playerIsNewlyActive": false
+            },
+            "isActionPhaseActivePlayer": true,
+            "aspects": [
+              "cunning",
+              "heroism",
+              "aggression"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          },
+          "222": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "222",
+                  "ownerId": "222",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-2",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [],
+              "groundArena": [],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": false,
+            "availableResources": 0,
+            "leaders": [
+              {
+                "id": "2579145458",
+                "setId": {
+                  "set": "SOR",
+                  "number": 5
+                },
+                "controllerId": "222",
+                "ownerId": "222",
+                "aspects": [
+                  "vigilance",
+                  "heroism"
+                ],
+                "zone": "base",
+                "name": "Luke Skywalker",
+                "power": 4,
+                "hp": 7,
+                "type": "leader",
+                "uuid": "Card-luke-skywalker#faithful-friend-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "epicDeployActionSpent": false
+              }
+            ],
+            "base": {
+              "id": "8129465864",
+              "setId": {
+                "set": "SOR",
+                "number": 29
+              },
+              "controllerId": "222",
+              "ownerId": "222",
+              "aspects": [
+                "cunning"
+              ],
+              "zone": "base",
+              "name": "Administrator's Tower",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-administrators-tower-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "222",
+            "left": false,
+            "name": "player2",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "222",
+              "username": "player2"
+            },
+            "promptState": {},
+            "isActionPhaseActivePlayer": false,
+            "aspects": [
+              "vigilance",
+              "heroism",
+              "cunning"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          }
+        },
+        "phase": "action",
+        "initiativeClaimed": false,
+        "clientUIProperties": {},
+        "spectators": [],
+        "started": true,
+        "format": "premier",
+        "winners": [],
+        "undoEnabled": false,
+        "ongoingEffects": [],
+        "newAnimations": [],
+        "animationOffset": 0,
+        "totalAnimations": 0,
+        "animationEpoch": 0,
+        "animationsTruncated": false
+      },
+      "send": [
+        [
+          "menuButton",
+          "selectAll",
+          "uuid-1"
+        ]
+      ]
+    },
+    {
+      "participant": "player2",
+      "state": {
+        "playerUpdate": "player2",
+        "id": 12345,
+        "manualMode": false,
+        "owner": "player1",
+        "players": {
+          "111": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-1",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "1369084772",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "resource",
+                  "name": "Tala Durith",
+                  "power": 3,
+                  "hp": 3,
+                  "type": "basicUnit",
+                  "uuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                },
+                {
+                  "id": "6015383018",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning"
+                  ],
+                  "zone": "resource",
+                  "name": "Sneaking Suspicion",
+                  "power": 1,
+                  "hp": 1,
+                  "type": "basicUpgrade",
+                  "uuid": "Card-sneaking-suspicion-1",
+                  "printedType": "basicUpgrade",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                }
+              ],
+              "groundArena": [
+                {
+                  "id": "6677799440",
+                  "setId": {
+                    "set": "LOF",
+                    "number": 15
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "groundArena",
+                  "name": "Cal Kestis",
+                  "power": 3,
+                  "hp": 4,
+                  "type": "nonTokenLeaderUnit",
+                  "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                  "printedType": "leader",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "damage": 0,
+                  "sentinel": false,
+                  "cannotBeAttacked": false,
+                  "isAttacker": false,
+                  "isDefender": false,
+                  "epicDeployActionSpent": true
+                }
+              ],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": true,
+            "availableResources": 4,
+            "leaders": [
+              {
+                "id": "6677799440",
+                "setId": {
+                  "set": "LOF",
+                  "number": 15
+                },
+                "controllerId": "111",
+                "ownerId": "111",
+                "aspects": [
+                  "cunning",
+                  "heroism"
+                ],
+                "zone": "groundArena",
+                "name": "Cal Kestis",
+                "power": 3,
+                "hp": 4,
+                "type": "nonTokenLeaderUnit",
+                "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "damage": 0,
+                "sentinel": false,
+                "cannotBeAttacked": false,
+                "isAttacker": false,
+                "isDefender": false,
+                "epicDeployActionSpent": true
+              }
+            ],
+            "base": {
+              "id": "0461841375",
+              "setId": {
+                "set": "SOR",
+                "number": 27
+              },
+              "controllerId": "111",
+              "ownerId": "111",
+              "aspects": [
+                "aggression"
+              ],
+              "zone": "base",
+              "name": "Kestro City",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-kestro-city-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "111",
+            "left": false,
+            "name": "player1",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "111",
+              "username": "player1"
+            },
+            "promptState": {},
+            "isActionPhaseActivePlayer": true,
+            "aspects": [
+              "cunning",
+              "heroism",
+              "aggression"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          },
+          "222": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "222",
+                  "ownerId": "222",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-2",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [],
+              "groundArena": [],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": false,
+            "availableResources": 0,
+            "leaders": [
+              {
+                "id": "2579145458",
+                "setId": {
+                  "set": "SOR",
+                  "number": 5
+                },
+                "controllerId": "222",
+                "ownerId": "222",
+                "aspects": [
+                  "vigilance",
+                  "heroism"
+                ],
+                "zone": "base",
+                "name": "Luke Skywalker",
+                "power": 4,
+                "hp": 7,
+                "type": "leader",
+                "uuid": "Card-luke-skywalker#faithful-friend-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "epicDeployActionSpent": false
+              }
+            ],
+            "base": {
+              "id": "8129465864",
+              "setId": {
+                "set": "SOR",
+                "number": 29
+              },
+              "controllerId": "222",
+              "ownerId": "222",
+              "aspects": [
+                "cunning"
+              ],
+              "zone": "base",
+              "name": "Administrator's Tower",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-administrators-tower-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "222",
+            "left": false,
+            "name": "player2",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "222",
+              "username": "player2"
+            },
+            "promptState": {
+              "selectOrder": false,
+              "dropdownListOptions": [],
+              "menuTitle": "Your opponent has revealed cards with the Plot keyword. They may now choose to play these cards using Plot.",
+              "promptTitle": "Cards Revealed for Plot",
+              "buttons": [
+                {
+                  "text": "Done",
+                  "arg": "done",
+                  "command": "menuButton",
+                  "uuid": "uuid-2"
+                }
+              ],
+              "promptUuid": "uuid-2",
+              "promptType": "displayCards",
+              "displayCards": [
+                {
+                  "cardUuid": "Card-sneaking-suspicion-1",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "internalName": "sneaking-suspicion",
+                  "selectionState": "viewOnly"
+                },
+                {
+                  "cardUuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "internalName": "tala-durith#i-can-get-you-inside",
+                  "selectionState": "viewOnly"
+                }
+              ],
+              "perCardButtons": [],
+              "playerIsNewlyActive": true
+            },
+            "isActionPhaseActivePlayer": false,
+            "aspects": [
+              "vigilance",
+              "heroism",
+              "cunning"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          }
+        },
+        "phase": "action",
+        "initiativeClaimed": false,
+        "clientUIProperties": {},
+        "spectators": [],
+        "started": true,
+        "format": "premier",
+        "winners": [],
+        "undoEnabled": false,
+        "ongoingEffects": [],
+        "newAnimations": [],
+        "animationOffset": 0,
+        "totalAnimations": 0,
+        "animationEpoch": 0,
+        "animationsTruncated": false
+      },
+      "send": [
+        [
+          "menuButton",
+          "done",
+          "uuid-2"
+        ]
+      ]
+    },
+    {
+      "participant": "player2",
+      "state": {
+        "playerUpdate": "player2",
+        "id": 12345,
+        "manualMode": false,
+        "owner": "player1",
+        "players": {
+          "111": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-1",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "zone": "resource",
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "1369084772",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "resource",
+                  "name": "Tala Durith",
+                  "power": 3,
+                  "hp": 3,
+                  "type": "basicUnit",
+                  "uuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                },
+                {
+                  "id": "6015383018",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning"
+                  ],
+                  "zone": "resource",
+                  "name": "Sneaking Suspicion",
+                  "power": 1,
+                  "hp": 1,
+                  "type": "basicUpgrade",
+                  "uuid": "Card-sneaking-suspicion-1",
+                  "printedType": "basicUpgrade",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                }
+              ],
+              "groundArena": [
+                {
+                  "id": "6677799440",
+                  "setId": {
+                    "set": "LOF",
+                    "number": 15
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "groundArena",
+                  "name": "Cal Kestis",
+                  "power": 3,
+                  "hp": 4,
+                  "type": "nonTokenLeaderUnit",
+                  "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                  "printedType": "leader",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "damage": 0,
+                  "sentinel": false,
+                  "cannotBeAttacked": false,
+                  "isAttacker": false,
+                  "isDefender": false,
+                  "epicDeployActionSpent": true
+                }
+              ],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": true,
+            "availableResources": 4,
+            "leaders": [
+              {
+                "id": "6677799440",
+                "setId": {
+                  "set": "LOF",
+                  "number": 15
+                },
+                "controllerId": "111",
+                "ownerId": "111",
+                "aspects": [
+                  "cunning",
+                  "heroism"
+                ],
+                "zone": "groundArena",
+                "name": "Cal Kestis",
+                "power": 3,
+                "hp": 4,
+                "type": "nonTokenLeaderUnit",
+                "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "damage": 0,
+                "sentinel": false,
+                "cannotBeAttacked": false,
+                "isAttacker": false,
+                "isDefender": false,
+                "epicDeployActionSpent": true
+              }
+            ],
+            "base": {
+              "id": "0461841375",
+              "setId": {
+                "set": "SOR",
+                "number": 27
+              },
+              "controllerId": "111",
+              "ownerId": "111",
+              "aspects": [
+                "aggression"
+              ],
+              "zone": "base",
+              "name": "Kestro City",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-kestro-city-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "111",
+            "left": false,
+            "name": "player1",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "111",
+              "username": "player1"
+            },
+            "promptState": {},
+            "isActionPhaseActivePlayer": true,
+            "aspects": [
+              "cunning",
+              "heroism",
+              "aggression"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          },
+          "222": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "222",
+                  "ownerId": "222",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-2",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [],
+              "groundArena": [],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": false,
+            "availableResources": 0,
+            "leaders": [
+              {
+                "id": "2579145458",
+                "setId": {
+                  "set": "SOR",
+                  "number": 5
+                },
+                "controllerId": "222",
+                "ownerId": "222",
+                "aspects": [
+                  "vigilance",
+                  "heroism"
+                ],
+                "zone": "base",
+                "name": "Luke Skywalker",
+                "power": 4,
+                "hp": 7,
+                "type": "leader",
+                "uuid": "Card-luke-skywalker#faithful-friend-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "epicDeployActionSpent": false
+              }
+            ],
+            "base": {
+              "id": "8129465864",
+              "setId": {
+                "set": "SOR",
+                "number": 29
+              },
+              "controllerId": "222",
+              "ownerId": "222",
+              "aspects": [
+                "cunning"
+              ],
+              "zone": "base",
+              "name": "Administrator's Tower",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-administrators-tower-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "222",
+            "left": false,
+            "name": "player2",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "222",
+              "username": "player2"
+            },
+            "promptState": {
+              "selectOrder": false,
+              "dropdownListOptions": [],
+              "menuTitle": "Waiting for opponent",
+              "buttons": [],
+              "promptUuid": "uuid-3",
+              "displayCards": [],
+              "perCardButtons": []
+            },
+            "isActionPhaseActivePlayer": false,
+            "aspects": [
+              "vigilance",
+              "heroism",
+              "cunning"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          }
+        },
+        "phase": "action",
+        "initiativeClaimed": false,
+        "clientUIProperties": {},
+        "spectators": [],
+        "started": true,
+        "format": "premier",
+        "winners": [],
+        "undoEnabled": false,
+        "ongoingEffects": [],
+        "newAnimations": [],
+        "animationOffset": 0,
+        "totalAnimations": 0,
+        "animationEpoch": 0,
+        "animationsTruncated": false
+      },
+      "send": []
+    },
+    {
+      "participant": "player1",
+      "state": {
+        "playerUpdate": "player1",
+        "id": 12345,
+        "manualMode": false,
+        "owner": "player1",
+        "players": {
+          "111": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-1",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [
+                {
+                  "id": "6072239164",
+                  "setId": {
+                    "set": "SOR",
+                    "number": 232
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "villainy"
+                  ],
+                  "zone": "resource",
+                  "name": "AT-ST",
+                  "power": 6,
+                  "hp": 7,
+                  "type": "basicUnit",
+                  "uuid": "Card-atst-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "6072239164",
+                  "setId": {
+                    "set": "SOR",
+                    "number": 232
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "villainy"
+                  ],
+                  "zone": "resource",
+                  "name": "AT-ST",
+                  "power": 6,
+                  "hp": 7,
+                  "type": "basicUnit",
+                  "uuid": "Card-atst-2",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "1369084772",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "resource",
+                  "name": "Tala Durith",
+                  "power": 3,
+                  "hp": 3,
+                  "type": "basicUnit",
+                  "uuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                },
+                {
+                  "id": "6015383018",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning"
+                  ],
+                  "zone": "resource",
+                  "name": "Sneaking Suspicion",
+                  "power": 1,
+                  "hp": 1,
+                  "type": "basicUpgrade",
+                  "uuid": "Card-sneaking-suspicion-1",
+                  "printedType": "basicUpgrade",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                }
+              ],
+              "groundArena": [
+                {
+                  "id": "6677799440",
+                  "setId": {
+                    "set": "LOF",
+                    "number": 15
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "groundArena",
+                  "name": "Cal Kestis",
+                  "power": 3,
+                  "hp": 4,
+                  "type": "nonTokenLeaderUnit",
+                  "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                  "printedType": "leader",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "damage": 0,
+                  "sentinel": false,
+                  "cannotBeAttacked": false,
+                  "isAttacker": false,
+                  "isDefender": false,
+                  "epicDeployActionSpent": true
+                }
+              ],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": true,
+            "availableResources": 4,
+            "leaders": [
+              {
+                "id": "6677799440",
+                "setId": {
+                  "set": "LOF",
+                  "number": 15
+                },
+                "controllerId": "111",
+                "ownerId": "111",
+                "aspects": [
+                  "cunning",
+                  "heroism"
+                ],
+                "zone": "groundArena",
+                "name": "Cal Kestis",
+                "power": 3,
+                "hp": 4,
+                "type": "nonTokenLeaderUnit",
+                "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "damage": 0,
+                "sentinel": false,
+                "cannotBeAttacked": false,
+                "isAttacker": false,
+                "isDefender": false,
+                "epicDeployActionSpent": true
+              }
+            ],
+            "base": {
+              "id": "0461841375",
+              "setId": {
+                "set": "SOR",
+                "number": 27
+              },
+              "controllerId": "111",
+              "ownerId": "111",
+              "aspects": [
+                "aggression"
+              ],
+              "zone": "base",
+              "name": "Kestro City",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-kestro-city-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "111",
+            "left": false,
+            "name": "player1",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "111",
+              "username": "player1"
+            },
+            "promptState": {
+              "selectOrder": false,
+              "dropdownListOptions": [],
+              "menuTitle": "You have multiple triggers to resolve. Choose which to resolve first:",
+              "promptTitle": "Choose Triggered Ability Resolution Order",
+              "buttons": [
+                {
+                  "text": "Play Sneaking Suspicion using Plot",
+                  "arg": "0",
+                  "sourceCard": {
+                    "id": "6015383018",
+                    "name": "Sneaking Suspicion",
+                    "uuid": "Card-sneaking-suspicion-1",
+                    "controllerId": "111",
+                    "setId": {
+                      "set": "SEC",
+                      "number": 226
+                    },
+                    "type": "basicUpgrade",
+                    "printedType": "basicUpgrade"
+                  },
+                  "hasLegalEffects": true,
+                  "optional": true,
+                  "passArg": "pass0",
+                  "passText": "Pass",
+                  "command": "menuButton",
+                  "uuid": "uuid-3"
+                },
+                {
+                  "text": "Play Tala Durith using Plot",
+                  "arg": "1",
+                  "sourceCard": {
+                    "id": "1369084772",
+                    "name": "Tala Durith",
+                    "uuid": "Card-tala-durith#i-can-get-you-inside-1",
+                    "controllerId": "111",
+                    "setId": {
+                      "set": "SEC",
+                      "number": 203
+                    },
+                    "type": "basicUnit",
+                    "printedType": "basicUnit"
+                  },
+                  "hasLegalEffects": true,
+                  "optional": true,
+                  "passArg": "pass1",
+                  "passText": "Pass",
+                  "command": "menuButton",
+                  "uuid": "uuid-3"
+                }
+              ],
+              "promptUuid": "uuid-3",
+              "promptType": "triggerWindow",
+              "displayCards": [],
+              "perCardButtons": [],
+              "playerIsNewlyActive": true
+            },
+            "isActionPhaseActivePlayer": true,
+            "aspects": [
+              "cunning",
+              "heroism",
+              "aggression"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          },
+          "222": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "222",
+                  "ownerId": "222",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-2",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [],
+              "groundArena": [],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": false,
+            "availableResources": 0,
+            "leaders": [
+              {
+                "id": "2579145458",
+                "setId": {
+                  "set": "SOR",
+                  "number": 5
+                },
+                "controllerId": "222",
+                "ownerId": "222",
+                "aspects": [
+                  "vigilance",
+                  "heroism"
+                ],
+                "zone": "base",
+                "name": "Luke Skywalker",
+                "power": 4,
+                "hp": 7,
+                "type": "leader",
+                "uuid": "Card-luke-skywalker#faithful-friend-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "epicDeployActionSpent": false
+              }
+            ],
+            "base": {
+              "id": "8129465864",
+              "setId": {
+                "set": "SOR",
+                "number": 29
+              },
+              "controllerId": "222",
+              "ownerId": "222",
+              "aspects": [
+                "cunning"
+              ],
+              "zone": "base",
+              "name": "Administrator's Tower",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-administrators-tower-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "222",
+            "left": false,
+            "name": "player2",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "222",
+              "username": "player2"
+            },
+            "promptState": {},
+            "isActionPhaseActivePlayer": false,
+            "aspects": [
+              "vigilance",
+              "heroism",
+              "cunning"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          }
+        },
+        "phase": "action",
+        "initiativeClaimed": false,
+        "clientUIProperties": {},
+        "spectators": [],
+        "started": true,
+        "format": "premier",
+        "winners": [],
+        "undoEnabled": false,
+        "ongoingEffects": [],
+        "newAnimations": [],
+        "animationOffset": 0,
+        "totalAnimations": 0,
+        "animationEpoch": 0,
+        "animationsTruncated": false
+      },
+      "send": [
+        [
+          "menuButton",
+          "pass1",
+          "uuid-3"
+        ]
+      ]
+    },
+    {
+      "participant": "player1",
+      "state": {
+        "playerUpdate": "player1",
+        "id": 12345,
+        "manualMode": false,
+        "owner": "player1",
+        "players": {
+          "111": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-1",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [
+                {
+                  "id": "6072239164",
+                  "setId": {
+                    "set": "SOR",
+                    "number": 232
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "villainy"
+                  ],
+                  "zone": "resource",
+                  "name": "AT-ST",
+                  "power": 6,
+                  "hp": 7,
+                  "type": "basicUnit",
+                  "uuid": "Card-atst-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "6072239164",
+                  "setId": {
+                    "set": "SOR",
+                    "number": 232
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "villainy"
+                  ],
+                  "zone": "resource",
+                  "name": "AT-ST",
+                  "power": 6,
+                  "hp": 7,
+                  "type": "basicUnit",
+                  "uuid": "Card-atst-2",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false
+                },
+                {
+                  "id": "1369084772",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 203
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "resource",
+                  "name": "Tala Durith",
+                  "power": 3,
+                  "hp": 3,
+                  "type": "basicUnit",
+                  "uuid": "Card-tala-durith#i-can-get-you-inside-1",
+                  "printedType": "basicUnit",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "passed"
+                },
+                {
+                  "id": "6015383018",
+                  "setId": {
+                    "set": "SEC",
+                    "number": 226
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning"
+                  ],
+                  "zone": "resource",
+                  "name": "Sneaking Suspicion",
+                  "power": 1,
+                  "hp": 1,
+                  "type": "basicUpgrade",
+                  "uuid": "Card-sneaking-suspicion-1",
+                  "printedType": "basicUpgrade",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "revealedForPlot": "pending"
+                }
+              ],
+              "groundArena": [
+                {
+                  "id": "6677799440",
+                  "setId": {
+                    "set": "LOF",
+                    "number": 15
+                  },
+                  "controllerId": "111",
+                  "ownerId": "111",
+                  "aspects": [
+                    "cunning",
+                    "heroism"
+                  ],
+                  "zone": "groundArena",
+                  "name": "Cal Kestis",
+                  "power": 3,
+                  "hp": 4,
+                  "type": "nonTokenLeaderUnit",
+                  "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                  "printedType": "leader",
+                  "isBlanked": false,
+                  "selectable": false,
+                  "exhausted": false,
+                  "damage": 0,
+                  "sentinel": false,
+                  "cannotBeAttacked": false,
+                  "isAttacker": false,
+                  "isDefender": false,
+                  "epicDeployActionSpent": true
+                }
+              ],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": true,
+            "availableResources": 4,
+            "leaders": [
+              {
+                "id": "6677799440",
+                "setId": {
+                  "set": "LOF",
+                  "number": 15
+                },
+                "controllerId": "111",
+                "ownerId": "111",
+                "aspects": [
+                  "cunning",
+                  "heroism"
+                ],
+                "zone": "groundArena",
+                "name": "Cal Kestis",
+                "power": 3,
+                "hp": 4,
+                "type": "nonTokenLeaderUnit",
+                "uuid": "Card-cal-kestis#i-cant-keep-hiding-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "damage": 0,
+                "sentinel": false,
+                "cannotBeAttacked": false,
+                "isAttacker": false,
+                "isDefender": false,
+                "epicDeployActionSpent": true
+              }
+            ],
+            "base": {
+              "id": "0461841375",
+              "setId": {
+                "set": "SOR",
+                "number": 27
+              },
+              "controllerId": "111",
+              "ownerId": "111",
+              "aspects": [
+                "aggression"
+              ],
+              "zone": "base",
+              "name": "Kestro City",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-kestro-city-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "111",
+            "left": false,
+            "name": "player1",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "111",
+              "username": "player1"
+            },
+            "promptState": {
+              "selectOrder": false,
+              "dropdownListOptions": [],
+              "menuTitle": "You may trigger this ability",
+              "promptTitle": "Sneaking Suspicion",
+              "buttons": [
+                {
+                  "text": "Trigger",
+                  "arg": "trigger",
+                  "sourceCard": {
+                    "id": "6015383018",
+                    "name": "Sneaking Suspicion",
+                    "uuid": "Card-sneaking-suspicion-1",
+                    "controllerId": "111",
+                    "setId": {
+                      "set": "SEC",
+                      "number": 226
+                    },
+                    "type": "basicUpgrade",
+                    "printedType": "basicUpgrade"
+                  },
+                  "label": "Play Sneaking Suspicion using Plot",
+                  "command": "menuButton",
+                  "uuid": "uuid-4"
+                },
+                {
+                  "text": "Pass",
+                  "arg": "pass",
+                  "command": "menuButton",
+                  "uuid": "uuid-4"
+                }
+              ],
+              "promptUuid": "uuid-4",
+              "promptType": "optionalTrigger",
+              "displayCards": [],
+              "perCardButtons": [],
+              "playerIsNewlyActive": false
+            },
+            "isActionPhaseActivePlayer": true,
+            "aspects": [
+              "cunning",
+              "heroism",
+              "aggression"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          },
+          "222": {
+            "cardPiles": {
+              "hand": [],
+              "outsideTheGame": [
+                {
+                  "id": "4571900905",
+                  "setId": {
+                    "set": "LOF"
+                  },
+                  "controllerId": "222",
+                  "ownerId": "222",
+                  "aspects": [],
+                  "zone": "outsideTheGame",
+                  "name": "The Force",
+                  "type": "tokenCard",
+                  "uuid": "Card-the-force-2",
+                  "printedType": "tokenCard",
+                  "isBlanked": false,
+                  "selectable": false
+                }
+              ],
+              "capturedZone": [],
+              "resources": [],
+              "groundArena": [],
+              "spaceArena": [],
+              "discard": [],
+              "credits": []
+            },
+            "disconnected": false,
+            "hasInitiative": false,
+            "availableResources": 0,
+            "leaders": [
+              {
+                "id": "2579145458",
+                "setId": {
+                  "set": "SOR",
+                  "number": 5
+                },
+                "controllerId": "222",
+                "ownerId": "222",
+                "aspects": [
+                  "vigilance",
+                  "heroism"
+                ],
+                "zone": "base",
+                "name": "Luke Skywalker",
+                "power": 4,
+                "hp": 7,
+                "type": "leader",
+                "uuid": "Card-luke-skywalker#faithful-friend-1",
+                "printedType": "leader",
+                "isBlanked": false,
+                "selectable": false,
+                "exhausted": false,
+                "epicDeployActionSpent": false
+              }
+            ],
+            "base": {
+              "id": "8129465864",
+              "setId": {
+                "set": "SOR",
+                "number": 29
+              },
+              "controllerId": "222",
+              "ownerId": "222",
+              "aspects": [
+                "cunning"
+              ],
+              "zone": "base",
+              "name": "Administrator's Tower",
+              "hp": 30,
+              "type": "base",
+              "uuid": "Card-administrators-tower-1",
+              "printedType": "base",
+              "isBlanked": false,
+              "selectable": false,
+              "damage": 0,
+              "epicActionSpent": false,
+              "isDefender": false,
+              "upgrades": []
+            },
+            "id": "222",
+            "left": false,
+            "name": "player2",
+            "phase": "action",
+            "promptedActionWindows": {
+              "setup": true,
+              "action": true,
+              "regroup": true
+            },
+            "user": {
+              "id": "222",
+              "username": "player2"
+            },
+            "promptState": {},
+            "isActionPhaseActivePlayer": false,
+            "aspects": [
+              "vigilance",
+              "heroism",
+              "cunning"
+            ],
+            "forceToken": {
+              "active": false
+            },
+            "credits": [],
+            "mainTimeRemainingSeconds": 120,
+            "timeRemainingStatus": "NoAlert",
+            "timerIsRunning": false,
+            "numCardsInDeck": 8
+          }
+        },
+        "phase": "action",
+        "initiativeClaimed": false,
+        "clientUIProperties": {},
+        "spectators": [],
+        "started": true,
+        "format": "premier",
+        "winners": [],
+        "undoEnabled": false,
+        "ongoingEffects": [],
+        "newAnimations": [],
+        "animationOffset": 0,
+        "totalAnimations": 0,
+        "animationEpoch": 0,
+        "animationsTruncated": false
+      },
+      "send": []
+    }
+  ]
+}

@@ -31,6 +31,15 @@ interface ICardCheckData {
     maxCopiesOfCardOverride?: number;
 }
 
+/** The copies of one card in a decklist, totalled across its deck, its sideboard and the card's printings. */
+interface ICardCopies {
+
+    /** The set code of the card's first entry, which a copy-limit failure names it by. */
+    setCode: string;
+    cardData: ICardCheckData;
+    count: number;
+}
+
 export class DeckValidator {
     private readonly cardData: Map<string, ICardCheckData>;
     private readonly setCodeToId: Map<string, string>;
@@ -501,6 +510,10 @@ export class DeckValidator {
                 this.checkFormatLegality(baseData, format, legalSets, failures);
             }
 
+            // The copy limit applies to each card, not each entry: a card's copies may be split between the deck
+            // and the sideboard, and between its printings, each of which is listed under its own set code.
+            const copiesPerCard = new Map<string, ICardCopies>();
+
             // Validate each card in the deck (and sideboard).
             for (const card of deckCards) {
                 const cardData = this.getCardCheckData(card.id);
@@ -513,7 +526,17 @@ export class DeckValidator {
                 this.checkCardLocation(card, cardData, DecklistLocation.Deck, failures);
                 this.checkFormatLegality(cardData, format, legalSets, failures);
 
-                this.checkMaxCopiesOfCard(card, cardData, format, failures);
+                const cardId = this.setCodeToId.get(card.id);
+                const copies = copiesPerCard.get(cardId);
+                if (copies) {
+                    copies.count += card.count;
+                } else {
+                    copiesPerCard.set(cardId, { setCode: card.id, cardData, count: card.count });
+                }
+            }
+
+            for (const copies of copiesPerCard.values()) {
+                this.checkMaxCopiesOfCard(copies, format, failures);
             }
 
             // Remove any failure entries that are empty arrays.
@@ -634,25 +657,20 @@ export class DeckValidator {
         }
     }
 
-    protected checkMaxCopiesOfCard(
-        card: ISwuDbFormatCardEntry,
-        cardData: ICardCheckData,
-        format: SwuGameFormat,
-        failures: IDeckValidationFailures
-    ) {
+    protected checkMaxCopiesOfCard(copies: ICardCopies, format: SwuGameFormat, failures: IDeckValidationFailures) {
         const rules = formatRules.get(format);
 
         if (!rules.maxCardCopies) {
             return;
         }
 
-        const maxCount = cardData.maxCopiesOfCardOverride ?? rules.maxCardCopies;
+        const maxCount = copies.cardData.maxCopiesOfCardOverride ?? rules.maxCardCopies;
 
-        if (card.count > maxCount) {
+        if (copies.count > maxCount) {
             failures[DeckValidationFailureReason.TooManyCopiesOfCard].push({
-                card: { id: card.id, name: cardData.titleAndSubtitle },
+                card: { id: copies.setCode, name: copies.cardData.titleAndSubtitle },
                 maxCopies: maxCount,
-                actualCopies: card.count
+                actualCopies: copies.count
             });
         }
     }
@@ -683,9 +701,10 @@ export class DeckValidator {
     }
 
     /**
-     * True if the same card id appears more than once in a single list. The game keeps only the last
+     * True if the same card id (set code) appears more than once in a single list. The game keeps only the last
      * duplicate (Deck.convertCardListToMap), so duplicates would let the summed validator count exceed the
-     * number of cards actually built. A well-formed decklist has each card id at most once per list.
+     * number of cards actually built. A well-formed decklist has each set code at most once per list, though it
+     * may list one card under several printings, whose copies the copy limit totals.
      */
     private hasDuplicateCardIds(cardList: ISwuDbFormatCardEntry[]): boolean {
         const seen = new Set<string>();

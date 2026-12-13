@@ -1,4 +1,5 @@
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { PlayerOptionSetting } from '../../../../server/game/core/Constants';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -54,7 +55,7 @@ describe('Action timer pauses', function () {
                 await harness.clock.advanceAsync(10_000);
                 await waiting.clickButtonAsync('Allow');
 
-                expect(waiting.gameChat.map((entry) => entry.text)).toContain(`${active.username} has rolled back to their previous action`);
+                expect(waiting.gameChatLines).toContain(`${active.username} has rolled back to their previous action`);
                 expect(waiting.timerOf(active)).withContext('on the main time it had, with the 30 s spent still spent')
                     .toEqual({ turnTimeRemainingSeconds: null, mainTimeRemainingSeconds: 90, timeRemainingStatus: PlayerTimeRemainingStatus.NoAlert, isRunning: true });
             });
@@ -70,7 +71,7 @@ describe('Action timer pauses', function () {
                 await active.sendGameChatAsync('one moment');
                 await active.sendChatMessageAsync('still here');
                 await active.typingStateAsync(true);
-                await active.toggleOptionSettingAsync('autoSingleTarget', true);
+                await active.toggleOptionSettingAsync(PlayerOptionSetting.AutoSingleTarget, true);
                 await active.reportScreenResolutionAsync(1920, 1080);
                 await active.retransmitGameMessagesAsync(0, 1);
                 await active.clickCardAsync(active.gameState.players[waiting.id].base.uuid);
@@ -108,7 +109,7 @@ describe('Action timer pauses', function () {
                 }, { undoMode: UndoMode.Request, actionTimers: true });
                 await harness.clock.advanceAsync(5_000);
 
-                await player1.clickCardAsync(player1.cardNamed('The Marauder').uuid);
+                await player1.playFromHandAsync('The Marauder');
                 await player1.clickCardAsync(player1.cardNamed('Queen Amidala').uuid);
                 await player1.clickButtonAsync('Done');
                 await player1.clickButtonAsync('Trigger');

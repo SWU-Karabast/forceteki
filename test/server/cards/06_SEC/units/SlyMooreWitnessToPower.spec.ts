@@ -174,6 +174,7 @@ describe('Sly Moore, Witness to Power', function() {
                 // Deploy Jabba
                 context.player1.clickCard(context.jabbaTheHutt);
                 context.player1.clickPrompt('Deploy Jabba the Hutt');
+                context.player1.revealPlotCards([context.slyMoore]);
 
                 // Sly Moore's Plot ability should trigger
                 expect(context.player1).toHavePassAbilityPrompt('Play Sly Moore using Plot');

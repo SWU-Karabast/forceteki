@@ -65,16 +65,50 @@ describe('Quick-lobby countdown', function () {
             expect(second.gameState).toBeDefined();
         });
 
-        describe('a player who drops during the countdown and does not come back', function () {
-            /** Matches two players, then drops the first and waits out the queue's grace window, which is when the penalty starts. */
-            async function dropOutAsync(harness: ServerTestHarness): Promise<{ dropped: TestClient; opponent: TestClient }> {
-                const { first, second } = await matchTwoPlayersAsync(harness);
-                await harness.clock.advanceAsync(2 * tickMs);
-                await first.disconnectTransportAsync();
-                await harness.clock.advanceAsync(queueGraceMs);
-                return { dropped: first, opponent: second };
-            }
+        for (const reconnectedFirst of [false, true]) {
+            describe(`a player who drops during the countdown${reconnectedFirst ? ', having refreshed once,' : ''} and does not come back`, function () {
+                /** Matches two players, then drops the first and waits out the queue's grace window, which is when the penalty starts. */
+                async function dropOutAsync(harness: ServerTestHarness): Promise<{ dropped: TestClient; opponent: TestClient }> {
+                    const { first, second } = await matchTwoPlayersAsync(harness);
+                    await harness.clock.advanceAsync(tickMs);
+                    if (reconnectedFirst) {
+                        await first.connectAsync();
+                    }
+                    await harness.clock.advanceAsync(tickMs);
+                    await first.disconnectTransportAsync();
+                    await harness.clock.advanceAsync(queueGraceMs);
+                    return { dropped: first, opponent: second };
+                }
 
+                defineDropOutSpecs(dropOutAsync);
+            });
+        }
+
+        it('sends the player who stayed back to the queue, told why, when the countdown ends without the other', async function () {
+            const { harness } = contextRef;
+            const { first: leaver, second: stayer } = await matchTwoPlayersAsync(harness);
+
+            // leaving on purpose takes the player out of the lobby with no grace window; the countdown then waits three
+            // ticks past its end for a second player who never comes
+            await harness.clock.advanceAsync(2 * tickMs);
+            await leaver.manualDisconnectAsync();
+            await harness.clock.advanceAsync(Lobby.QuickLobbyCountdownMs + tickMs);
+            const textAtEnd = stayer.lobbyState.matchingCountdownText;
+            await harness.clock.advanceAsync(2000);
+
+            const newcomer = harness.createClient();
+            expect((await newcomer.enterQueueAsync({ deck: harness.decklists.validDecklist(), ...premierBestOfOne })).status).toBe(200);
+            await newcomer.connectAsync();
+
+            expect(textAtEnd).toBe('Opponent has disconnected, re-entering queue');
+            expect(stayer.connectionErrors).toEqual([]);
+            expect(stayer.receivedEvents('matchmakingFailed').map((event) => event.args[0])).toEqual(['Player disconnected']);
+            expect(stayer.lobbyState.users.map((user: { id: string }) => user.id)).withContext('matched again from the queue')
+                .toEqual([stayer.id, newcomer.id]);
+        });
+
+        /** The specs of a player who dropped out of the countdown (`dropOutAsync`) and of the opponent they left. */
+        function defineDropOutSpecs(dropOutAsync: (harness: ServerTestHarness) => Promise<{ dropped: TestClient; opponent: TestClient }>): void {
             it('is kept out of the queue for 20 seconds', async function () {
                 const { harness } = contextRef;
                 const { dropped } = await dropOutAsync(harness);
@@ -104,7 +138,7 @@ describe('Quick-lobby countdown', function () {
                 expect(elsewhere.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([elsewhere.id]);
             });
 
-            it('sends their opponent back to the queue', async function () {
+            it('sends their opponent back to the queue, told why', async function () {
                 const { harness } = contextRef;
                 const { opponent } = await dropOutAsync(harness);
 
@@ -114,11 +148,12 @@ describe('Quick-lobby countdown', function () {
                 expect((await newcomer.enterQueueAsync({ deck: harness.decklists.validDecklist(), ...premierBestOfOne })).status).toBe(200);
                 await newcomer.connectAsync();
 
+                expect(opponent.connectionErrors).toEqual([]);
                 expect(opponent.receivedEvents('matchmakingFailed').map((event) => event.args[0])).toEqual(['Player disconnected']);
                 expect(opponent.lobbyState.users.map((user: { id: string }) => user.id)).withContext('matched again from the queue')
                     .toEqual([opponent.id, newcomer.id]);
             });
-        });
+        }
     });
 
     describe('asking to be queued again while games are switched off', function () {

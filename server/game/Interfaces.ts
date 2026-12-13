@@ -391,6 +391,7 @@ export type IEpicActionProps<
 
 export type IKeywordProperties =
   | IAmbushKeywordProperties
+  | IBolsterKeywordProperties
   | IBountyKeywordProperties
   | ICoordinateKeywordProperties
   | IExploitKeywordProperties
@@ -730,6 +731,10 @@ interface IPlotKeywordProperties extends IKeywordPropertiesBase {
     keyword: KeywordName.Plot;
 }
 
+interface IBolsterKeywordProperties extends INumericKeywordProperties {
+    keyword: KeywordName.Bolster;
+}
+
 interface IRaidKeywordProperties extends INumericKeywordProperties {
     keyword: KeywordName.Raid;
 }
@@ -788,6 +793,7 @@ export type NonNumericKeywordName =
   | KeywordName.Support;
 
 export type NumericKeywordName =
+  | KeywordName.Bolster
   | KeywordName.Raid
   | KeywordName.Restore
   | KeywordName.Exploit;

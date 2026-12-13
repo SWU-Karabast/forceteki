@@ -12,6 +12,7 @@ import type { Game } from '../../Game';
 import { TriggeredAbilityResolutionPrompt } from '../prompts/TriggeredAbilityResolutionPrompt';
 import { BatchTriggerResolutionPrompt } from '../prompts/BatchTriggerResolutionPrompt';
 import type { IResolutionChoice, ITriggerWindowSourceCard } from '../PromptInterfaces';
+import { getGameObjectNumber } from '../../snapshot/GameStateManager';
 
 /** Builds the lightweight card summary attached to trigger-style prompt buttons. */
 export function getTriggerSourceCardSummary(card: Card): ITriggerWindowSourceCard {
@@ -118,6 +119,11 @@ export abstract class TriggerWindowBase extends BaseStep {
     public override continue() {
         if (this.shouldCleanUpTriggers()) {
             this.cleanUpTriggers();
+
+            if (this.queueStepsBeforeResolution()) {
+                return false;
+            }
+
             // if no abilities trigged, continue with game flow
             if (this.unresolved.size === 0) {
                 return true;
@@ -148,6 +154,29 @@ export abstract class TriggerWindowBase extends BaseStep {
         return false;
     }
 
+    /**
+     * Queues any steps that must happen once this window's triggers are known but before any of them resolves (e.g. the
+     * reveal of the cards a player may play using Plot). Called each time the window cleans up its triggers, until the
+     * order of resolution is chosen, so an override that queues steps must queue them only once.
+     * @returns true if it queued any step, in which case the window waits for them before going on
+     */
+    protected queueStepsBeforeResolution(): boolean {
+        return false;
+    }
+
+    /** Takes the given triggers out of the window, as though they had never triggered */
+    protected removeUnresolvedTriggers(triggers: TriggeredAbilityContext[]) {
+        for (const [player, unresolvedTriggers] of Array.from(this.unresolved)) {
+            const remainingTriggers = unresolvedTriggers.filter((context) => !triggers.includes(context));
+
+            if (remainingTriggers.length > 0) {
+                this.unresolved.set(player, remainingTriggers);
+            } else {
+                this.unresolved.delete(player);
+            }
+        }
+    }
+
     /** Record that `ability` was inactive when `event` was emitted, so it cannot trigger on a later emit of the same event */
     public markTriggerMissed(ability: TriggeredAbilityBase, event: GameEvent) {
         const events = this.missedTriggers.get(ability) ?? [];
@@ -173,13 +202,42 @@ export abstract class TriggerWindowBase extends BaseStep {
             existingEvents.push(context.event);
             this.triggeredAbilityEvents.set(context.ability, existingEvents);
 
-            const orderingPlayer = this.getOrderingPlayer(context);
-            if (!this.unresolved.has(orderingPlayer)) {
-                this.unresolved.set(orderingPlayer, [context]);
-            } else {
-                this.unresolved.get(orderingPlayer).push(context);
-            }
+            this.addUnresolvedTrigger(context);
         }
+    }
+
+    /** Puts a trigger in its ordering player's list of unresolved triggers, at its place in the order {@link compareTriggers} keeps */
+    protected addUnresolvedTrigger(context: TriggeredAbilityContext) {
+        const orderingPlayer = this.getOrderingPlayer(context);
+        const triggers = this.unresolved.get(orderingPlayer) ?? [];
+
+        const laterTriggerIndex = triggers.findIndex((trigger) => this.compareTriggers(context, trigger) < 0);
+        triggers.splice(laterTriggerIndex === -1 ? triggers.length : laterTriggerIndex, 0, context);
+
+        this.unresolved.set(orderingPlayer, triggers);
+    }
+
+    /**
+     * The order each player's triggers are kept in: by the event that triggered them, in the order of the window's events;
+     * then by the card whose ability it is, in the order of the game's list of its cards; then by the ability, in the order
+     * the game made the card's abilities. So the same triggers come in the same order every time they trigger together,
+     * which the order the window hears of them in does not: that follows the order their abilities last started listening
+     * for events, which changes as cards move between zones and when the game is rolled back.
+     */
+    private compareTriggers(trigger1: TriggeredAbilityContext, trigger2: TriggeredAbilityContext): number {
+        return this.getTriggeringEventPosition(trigger1) - this.getTriggeringEventPosition(trigger2) ||
+          this.getSourceCardPosition(trigger1) - this.getSourceCardPosition(trigger2) ||
+          getGameObjectNumber(trigger1.ability) - getGameObjectNumber(trigger2.ability);
+    }
+
+    private getTriggeringEventPosition(trigger: TriggeredAbilityContext): number {
+        const position = this.triggeringEvents.indexOf(trigger.event);
+        return position === -1 ? Number.MAX_SAFE_INTEGER : position;
+    }
+
+    private getSourceCardPosition(trigger: TriggeredAbilityContext): number {
+        const position = trigger.source?.isCard?.() ? this.game.getCardListPosition(trigger.source) : -1;
+        return position === -1 ? Number.MAX_SAFE_INTEGER : position;
     }
 
     /** The player who chooses when this ability resolves relative to the others in the window */

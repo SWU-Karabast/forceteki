@@ -307,12 +307,51 @@ describe('Han Solo, Never Tell Me the Odds', function() {
             // replaces it from the deck enter play at the same time, so the resource count stays
             // consistent while resolving Plots — and Han's "ready a resource per odd-cost unit/upgrade"
             // can be sequenced with Plot resolution to ready resources for subsequent Plots.
-            xit('interacts with Plot: resources readied by Han\'s deploy can be sequenced with Plot cards', function () {
-                pending('Not yet implemented');
-                // Deploy Han (Never Tell Me The Odds) as a pilot upgrade with one or more Plot cards
-                // available. The Plot cards are revealed on deploy and played one at a time; Han's
-                // "ready a resource for each friendly odd-cost unit or upgrade" trigger readies resources
-                // that can be used to pay for subsequent Plot cards when sequenced appropriately.
+            it('interacts with Plot: resources readied by Han\'s deploy can be sequenced with Plot cards', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'han-solo#never-tell-me-the-odds',
+                        hand: ['republic-attack-pod'],
+                        spaceArena: ['concord-dawn-interceptors'],
+                        resources: ['sneaking-suspicion', 'atst', 'atst', 'atst', 'atst', 'atst'],
+                        deck: ['moisture-farmer']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Spend all 6 resources
+                context.player1.clickCard(context.republicAttackPod);
+                expect(context.player1.readyResourceCount).toBe(0);
+                context.player2.passAction();
+
+                context.player1.clickCard(context.hanSolo);
+                context.player1.clickPrompt('Deploy Han Solo as a Pilot');
+                context.player1.clickCard(context.concordDawnInterceptors);
+
+                // Sneaking Suspicion can't be paid for yet, but can still be revealed
+                expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.sneakingSuspicion]);
+                context.player1.revealPlotCards([context.sneakingSuspicion]);
+
+                expect(context.player1).toHaveExactTriggerResolutionPrompt([
+                    'For each friendly unit or upgrade that has an odd cost, ready a resource.',
+                    { title: 'Play Sneaking Suspicion using Plot', optional: true, hasEffect: false },
+                ]);
+
+                // Han readies a resource for himself and one for Concord Dawn Interceptors...
+                context.player1.clickPrompt('For each friendly unit or upgrade that has an odd cost, ready a resource.');
+                expect(context.player1.readyResourceCount).toBe(2);
+
+                // ...which pay for Sneaking Suspicion
+                expect(context.player1).toHavePassAbilityPrompt('Play Sneaking Suspicion using Plot');
+                context.player1.clickPrompt('Trigger');
+                expect(context.player1).toBeAbleToSelectExactly([context.concordDawnInterceptors, context.republicAttackPod]);
+                context.player1.clickCard(context.republicAttackPod);
+
+                expect(context.sneakingSuspicion).toBeAttachedTo(context.republicAttackPod);
+                expect(context.moistureFarmer).toBeInZone('resource');
+                expect(context.player2).toBeActivePlayer();
             });
         });
     });

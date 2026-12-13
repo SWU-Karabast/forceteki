@@ -61,6 +61,34 @@ export function getDeckFiller(cardDataGetter: UnitTestCardDataGetter, count: num
     return result;
 }
 
+/**
+ * Returns two single-copy entries for one non-leader/non-base/non-token card under two of its printings (set codes),
+ * both from legalSets, or throws if no such card has been reprinted within them.
+ */
+export function getReprintedCardEntries(cardDataGetter: UnitTestCardDataGetter, legalSets: Set<string> = RELEASED_SETS): [IInternalCardEntry, IInternalCardEntry] {
+    const printingsByCardId = new Map<string, string[]>();
+    for (const [setCode, cardId] of cardDataGetter.setCodeMap) {
+        if (legalSets.has(setCode.split('_')[0])) {
+            printingsByCardId.set(cardId, [...(printingsByCardId.get(cardId) ?? []), setCode]);
+        }
+    }
+
+    for (const cardId of cardDataGetter.cardIds) {
+        const printings = printingsByCardId.get(cardId) ?? [];
+        const card = cardDataGetter.getCardSync(cardId);
+        if (printings.length < 2 || !isPlayableType(card) || card.internalName.startsWith('__')) {
+            continue;
+        }
+
+        const [first, second] = printings.sort();
+        return [
+            { id: first, count: 1, internalName: card.internalName },
+            { id: second, count: 1, internalName: card.internalName },
+        ];
+    }
+    throw new Error('No playable card has been reprinted within the given sets');
+}
+
 /** Returns the first non-leader/non-base/non-token card entry from the given set, or throws if none found. */
 export function getFirstCardInSet(cardDataGetter: UnitTestCardDataGetter, set: string): IInternalCardEntry {
     for (const cardId of cardDataGetter.cardIds) {
@@ -273,8 +301,8 @@ export const TEST_SET_CATALOG: ISetCatalog = {
         const sets = block.sets.map(withoutRealNextSet);
         return i === rotationBlocks.length - 1
             ? { ...block, sets: [...sets,
-                { id: TEST_PREVIEW_SET_ID as SwuSetId, releaseStage: ReleaseStage.Next, mainline: true },
-                { id: TEST_FUTURE_SET_ID as SwuSetId, releaseStage: ReleaseStage.Future, mainline: false },
+                { id: TEST_PREVIEW_SET_ID as SwuSetId, releaseStage: ReleaseStage.Next, mainline: true, cardCount: 101 },
+                { id: TEST_FUTURE_SET_ID as SwuSetId, releaseStage: ReleaseStage.Future, mainline: false, cardCount: 3 },
             ] }
             : { ...block, sets };
     }),

@@ -3,6 +3,7 @@ import {
     MatchmakingCompetitivenessPreferenceSearchStage
 } from '../../../../server/game/core/Constants';
 import { Lobby } from '../../../../server/gamenode/Lobby';
+import { QueueHandler } from '../../../../server/gamenode/QueueHandler';
 import { enterQueueAsync, expectMatched, queueClientAsync } from '../../../helpers/server/QueueClients';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 
@@ -122,6 +123,28 @@ describe('Queue connections', function () {
                 expect(competitive.lobbyState).toBeUndefined();
                 await harness.clock.advanceAsync(1);
                 expectMatched(competitive, noPreference);
+            });
+
+            it(`queues a player whose socket connects up to ${QueueHandler.ConnectWindowMs / 1000} seconds after they entered`, async function () {
+                const { harness } = contextRef;
+                const client = harness.createClient();
+                await enterQueueAsync(harness, client);
+
+                await harness.clock.advanceAsync(QueueHandler.ConnectWindowMs - 1);
+                await client.connectAsync();
+
+                expect(client.isConnected).toBeTrue();
+                expect(client.queueMatchmakingStatus.searchStartedAt).toBe(harness.clock.now());
+            });
+
+            it('lets go of an entry whose socket has not connected by then', async function () {
+                const { harness } = contextRef;
+                const client = harness.createClient();
+                await enterQueueAsync(harness, client);
+
+                await harness.clock.advanceAsync(QueueHandler.ConnectWindowMs);
+
+                expect(await client.hasNoPlaceAsync()).toBeTrue();
             });
 
             it('removes an unreconnected queue entry at the end of the three-second grace window', async function () {

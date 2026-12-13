@@ -1,6 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import { mintSessionToken, sessionCookie, signInClaims } from '../../../helpers/server/AuthTokens';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -110,6 +111,41 @@ describe('Database-backed development test games', function () {
         db.seedAccount({ id: 'existing-order-account', provider: 'dev-user', providerId: 'order66', username: 'RenamedOrder' });
         db.seedAccount({ id: 'existing-way-account', provider: 'dev-user', providerId: 'this-is-the-way', username: 'RenamedWay' });
     } });
+
+    serverIntegration(function (contextRef) {
+        it('runs request mode, in the lobby and its game, for a setup file that asks for undo confirmation', async function () {
+            const { harness } = contextRef;
+            const order66 = harness.db.seedAccount({ provider: 'dev-user', providerId: 'order66', username: 'Order66' });
+            harness.db.seedAccount({ provider: 'dev-user', providerId: 'this-is-the-way', username: 'ThisIsTheWay' });
+
+            // setup files other than the template are not committed; `wx` never overwrites a developer's own
+            const filename = 'spec-undo-confirmation.json';
+            const setupFile = path.join(gameSetupsDir, filename);
+            fs.writeFileSync(setupFile, JSON.stringify({
+                phase: 'action',
+                enableConfirmationToUndo: true,
+                player1: { hand: ['battlefield-marine'], resources: 20 },
+                player2: { hand: ['atst'] },
+            }), { flag: 'wx' });
+            try {
+                const response = await harness.api.post('/api/start-test-game').set('Cookie', devCookie)
+                    .send({ filename });
+                expect(response.status).toBe(200);
+            } finally {
+                fs.rmSync(setupFile);
+            }
+
+            const player1 = harness.createAccountClient(order66);
+            await player1.connectAsync();
+            await player1.playFromHandAsync('Battlefield Marine');
+            await player1.quickUndoAsync();
+            await player1.playFromHandAsync('Battlefield Marine');
+
+            expect(player1.lobbyState.settings.requestUndo).toBeTrue();
+            expect(player1.availableUndo?.quickSnapshotAvailable).withContext('the free undo spent, the next is a request')
+                .toBe(QuickUndoAvailableState.RequestUndoAvailable);
+        });
+    });
 
     serverIntegration(function (contextRef) {
         it('honors the games-disabled maintenance switch', async function () {

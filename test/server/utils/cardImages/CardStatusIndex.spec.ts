@@ -120,19 +120,19 @@ describe('CardStatusIndex', function() {
             );
         });
 
-        it('when a card number is above the set scan limit', function() {
-            expect(checkCardStatusIndex(index([card(200)]), { setCode: 'IC27' }).valid).toBeTrue();
+        it('when a card number is above the set\'s card count', function() {
+            expect(checkCardStatusIndex(index([card(194)]), { setCode: 'IC27' }).valid).toBeTrue();
             expectProblem(
-                checkCardStatusIndex(index([card(201)]), { setCode: 'IC27' }),
+                checkCardStatusIndex(index([card(195)]), { setCode: 'IC27' }),
                 CardStatusIndexProblem.CardNumberOutOfRange,
-                /201.*200/
+                /Card 195 is above IC27's card count of 194/
             );
         });
 
-        it('when a card number is above the default scan limit, for a set without its own', function() {
-            expect(checkCardStatusIndex(index([card(265)], { set: 'ZZZ' }), { setCode: 'ZZZ' }).valid).toBeTrue();
+        it('only when it is above that set\'s own card count, however large', function() {
+            expect(checkCardStatusIndex(index([card(266), card(267)], { set: 'SKY' }), { setCode: 'SKY' }).valid).toBeTrue();
             expectProblem(
-                checkCardStatusIndex(index([card(266)], { set: 'ZZZ' }), { setCode: 'ZZZ' }),
+                checkCardStatusIndex(index([card(268)], { set: 'SKY' }), { setCode: 'SKY' }),
                 CardStatusIndexProblem.CardNumberOutOfRange
             );
         });

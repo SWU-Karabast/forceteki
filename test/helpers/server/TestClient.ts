@@ -3,10 +3,11 @@ import type { Response as SupertestResponse } from 'supertest';
 
 import type { IByoyomiTimer, IMainTimeGrant } from '../../../server/game/core/actionTimer/IByoyomiTimer';
 import type { CardPool, GamesToWinMode, MatchmakingCompetitivenessPreference, RematchMode, SwuGameFormat } from '../../../server/game/core/Constants';
+import type { PhaseName, PlayerOptionSetting, UndoRequestAnswer } from '../../../server/game/core/Constants';
 import { SnapshotType } from '../../../server/game/core/Constants';
 import type { IButton, IStatefulPromptResults } from '../../../server/game/core/gameSteps/PromptInterfaces';
 import type { PlayerPromptState } from '../../../server/game/core/PlayerPromptState';
-import type { IGetSnapshotSettings, IQuickSnapshotSettings } from '../../../server/game/core/snapshot/SnapshotInterfaces';
+import type { IAvailableSnapshotsState, IGetSnapshotSettings, IPhaseSnapshotSettings, IQuickSnapshotSettings } from '../../../server/game/core/snapshot/SnapshotInterfaces';
 import type { PlayerReportType } from '../../../server/game/Interfaces';
 import type { IQueueMatchmakingStatus } from '../../../server/gamenode/MatchmakingRules';
 import type { IUserProfileDataEntity } from '../../../server/services/DynamoDBInterfaces';
@@ -54,6 +55,12 @@ export interface IConnectOptions {
 
     /** Joins via a lobby link, matching `query.lobby` in the real client - omit to connect without one. */
     lobbyId?: string;
+
+    /**
+     * Presents this `lobby` field in the handshake query exactly as given, in place of the one the real client builds from
+     * `lobbyId`; null leaves the field out. For a malformed handshake.
+     */
+    lobby?: string | null;
     spectator?: boolean;
 
     /** Presents this token in the handshake instead of the client's own. For a bad-credential scenario. */
@@ -337,12 +344,13 @@ export class TestClient {
     public async attemptConnectAsync(options: IConnectOptions = {}): Promise<IConnectResult> {
         const token = options.token ?? this.authToken;
         const handshakeUser = options.user ?? (this.isAuthenticated ? undefined : this.userPayload());
+        const lobbyField = options.lobby !== undefined ? options.lobby : JSON.stringify({ lobbyId: options.lobbyId ?? null });
 
         const fakeSocket = new FakeIoSocket({
             auth: token ? { token } : {},
             query: {
                 ...(handshakeUser ? { user: typeof handshakeUser === 'string' ? handshakeUser : JSON.stringify(handshakeUser) } : {}),
-                lobby: JSON.stringify({ lobbyId: options.lobbyId ?? null }),
+                ...(lobbyField !== null ? { lobby: lobbyField } : {}),
                 spectator: options.spectator ? 'true' : 'false',
             },
         });
@@ -493,6 +501,15 @@ export class TestClient {
         await this.sendGameMessageAsync(GameCommand.CardClicked, cardUuid);
     }
 
+    /** Clicks the first card named `name` in this player's hand, as a player does to play it. Throws if there is none. */
+    public async playFromHandAsync(name: string): Promise<void> {
+        const card = this.hand.find((candidate) => candidate.name === name);
+        if (!card) {
+            throw new Error(`TestClient: user ${this.id} has no '${name}' in hand; they have ${JSON.stringify(this.hand.map((inHand) => inHand.name))}`);
+        }
+        await this.clickCardAsync(card.uuid);
+    }
+
     /**
      * A prompt button from the game state, sent the way the real client's popups send one:
      * `[button.command, button.arg, button.uuid]` (`DefaultPopup`, `CardActionTray` and others).
@@ -549,8 +566,22 @@ export class TestClient {
         await this.rollbackToSnapshotAsync(settings);
     }
 
+    /**
+     * `rollbackToSnapshot` as "Advanced Undo" sends it (`CurrentGameTab`, offered in private lobbies): back to the start of
+     * the most recent action or regroup phase.
+     */
+    public async phaseUndoAsync(phaseName: PhaseName.Action | PhaseName.Regroup): Promise<void> {
+        const settings: IPhaseSnapshotSettings = { type: SnapshotType.Phase, phaseName };
+        await this.rollbackToSnapshotAsync(settings);
+    }
+
+    /** Answers the opponent's undo request with one of the prompt's buttons (`menuButton`, through {@link clickButtonAsync}). */
+    public async answerUndoRequestAsync(answer: UndoRequestAnswer): Promise<void> {
+        await this.clickButtonAsync(answer);
+    }
+
     /** `toggleOptionSetting`: an in-game option, such as `autoSingleTarget` (`GameOptionsTab`). */
-    public async toggleOptionSettingAsync(settingName: string, enabled: boolean): Promise<void> {
+    public async toggleOptionSettingAsync(settingName: PlayerOptionSetting, enabled: boolean): Promise<void> {
         await this.sendGameMessageAsync(GameCommand.ToggleOptionSetting, settingName, enabled);
     }
 
@@ -619,20 +650,41 @@ export class TestClient {
     }
 
     /**
+     * What this player is shown of the undo they can make, from their latest `gamestate` (`availableSnapshots`): `null` when
+     * undo is off. Throws if they have not been sent a game state.
+     */
+    public get availableUndo(): IAvailableSnapshotsState | null {
+        const self = this.gameState?.players?.[this.id];
+        if (!self) {
+            throw new Error(`TestClient: user ${this.id} has not been sent a game state with themselves in it`);
+        }
+        return self.availableSnapshots ?? null;
+    }
+
+    /**
      * A card of `owner`'s by name, as this client was last sent it: in their hand, in an arena, or their base or leader. For
      * clicking a card on a board a spec wrote (`ServerTestHarness.startScriptedGameAsync`). Throws if there is none, naming
      * the cards there are.
      */
     public cardNamed(name: string, owner: TestClient = this): IHandCard {
         const state = this.playerStateOf(owner);
-        const piles = state.cardPiles ?? {};
-        const cards: IHandCard[] = [...(piles.hand ?? []), ...(piles.groundArena ?? []), ...(piles.spaceArena ?? []), state.base, state.leader]
+        const cards: IHandCard[] = [...(state.cardPiles?.hand ?? []), ...this.unitCardsOf(owner), state.base, state.leader]
             .filter((card) => card != null);
         const card = cards.find((candidate) => candidate.name === name);
         if (!card) {
             throw new Error(`TestClient: user ${owner.id} has no '${name}' in hand, in play, or as their base or leader; they have ${JSON.stringify(cards.map((candidate) => candidate.name))}`);
         }
         return card;
+    }
+
+    /** The names of `owner`'s units in the ground and space arenas, as this client was last sent them. */
+    public unitsInPlayOf(owner: TestClient = this): string[] {
+        return this.unitCardsOf(owner).map((card) => card.name);
+    }
+
+    private unitCardsOf(owner: TestClient): IHandCard[] {
+        const piles = this.playerStateOf(owner).cardPiles ?? {};
+        return [...(piles.groundArena ?? []), ...(piles.spaceArena ?? [])];
     }
 
     /**
@@ -728,6 +780,11 @@ export class TestClient {
      */
     public get gameChat(): IChatEntry[] {
         return this.receivedEvents('gamestate').flatMap((e) => toChatEntries(e.args[0]?.newMessages));
+    }
+
+    /** The text of each line of {@link gameChat}, in order. */
+    public get gameChatLines(): string[] {
+        return this.gameChat.map((entry) => entry.text);
     }
 
     /** The game chat lines this client has been sent again on request ({@link retransmitGameMessagesAsync}), in order. */

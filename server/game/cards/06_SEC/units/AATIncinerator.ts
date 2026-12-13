@@ -25,7 +25,7 @@ export default class AATIncinerator extends NonLeaderUnitCard {
             }),
             then: (thenContext) => ({
                 title: 'If no friendly units were damaged, deal 2 damage to your base',
-                thenCondition: (context) => !thenContext.events.some((event) => event.lastKnownInformation.controller === context.source.controller),
+                thenCondition: (context) => !thenContext.events.some((event) => event.isResolved && event.lastKnownInformation.controller === context.source.controller),
                 immediateEffect: AbilityHelper.immediateEffects.damage({ amount: 2, target: thenContext.player.base }),
             }),
         });

@@ -1,6 +1,6 @@
 # 3. Card Types
 
-> Source: Star Wars Unlimited Comprehensive Rules v7.0 (3/6/26)
+> Source: Star Wars Unlimited Comprehensive Rules v9.0 (10/9/26)
 
 ---
 
@@ -18,7 +18,7 @@
 - 3.2.2 Each deck must have exactly 1 base. Each base begins in its owner's base zone.
 - 3.2.3 Bases can be dealt damage through abilities and enemy attacks. Any unit can attack an enemy base directly unless prevented. When a unit attacks a base, it remains in its arena.
 - 3.2.4 Some abilities heal damage from a base (e.g., Restore keyword). A base cannot be healed beyond its HP.
-- 3.2.5 When a base is defeated (damage ≥ HP), its owner immediately loses the game. A player cannot resolve actions or abilities/effects once their base reaches 0 remaining HP.
+- 3.2.5 When a base is defeated (damage ≥ HP), its owner immediately loses the game and its opponent immediately wins. (Multiplayer: see 11.3.) A player cannot resolve actions or abilities/effects once their base reaches 0 remaining HP.
 
 ---
 
@@ -45,8 +45,8 @@
   - a. Some leaders deploy as upgrades: flip to Leader Unit side and attach to an eligible unit in either arena. Simultaneously, Leader side leaves play and Leader Upgrade enters play.
   - b. If a leader flips via a non-deploy ability, it is not considered deployed or played, but it is still a Leader Unit/Upgrade while in play.
 - 3.4.5 When a Leader Unit or Leader Upgrade is defeated: flip to Leader side, move to base zone exhausted. Leader Unit side leaves play; Leader side enters play simultaneously. If Epic Action was previously used to deploy, place an epic action counter on it (can't be used again). Other Leader side abilities can still be used.
-- 3.4.6 If an ability would cause a Leader Unit to move to an out-of-play zone or change control, it is defeated instead.
-- 3.4.7 Some upgrades give the attached unit the "Leader Unit" designation. That unit is treated as a Leader Unit for all "leader"/"non-leader" ability references, but does not provide aspect icons. When defeated, it goes to the discard pile.
+- 3.4.6 If an ability would cause a Leader Unit or Leader Upgrade to move to an out-of-play zone or change control for any reason, it is defeated instead. This is a replacement effect.
+- 3.4.7 Some abilities make non-leader units leader units. Such a unit is treated as a leader unit for all "leader"/"non-leader" ability references, but doesn't follow 3.4.1–3.4.6: it doesn't provide aspect icons, it can change control or move to an out-of-play zone, and when defeated it goes to the discard pile, not the base zone.
 
 ---
 
@@ -64,13 +64,14 @@
 ## 3.6 Upgrade
 
 - 3.6.1 An upgrade attaches to a unit. Has name, cost, trait(s), power modifier, and HP modifier. May also have aspect icons, abilities, and a unique icon.
+  - a. The Fortify keyword lets upgrades attach to bases instead of units. See 7.5.21.
 - 3.6.2 To play an upgrade: pay its cost, attach it to a unit in play (tuck it halfway under the unit, showing ability and modifiers). See 6.2.
 - 3.6.3 All upgrades have attachment restrictions. Default: "Attach to a unit." If no eligible unit is in play, the upgrade can't be played.
   - a. A unit is "eligible" only when the upgrade is played or attached; eligibility isn't rechecked after.
-  - b. While a non-upgrade card is attached as an upgrade, it has the attachment restriction from the original ability.
-  - c. Some unit abilities may override an upgrade's attachment restriction.
+  - b. While a non-upgrade card is attached as an upgrade, it has an attachment restriction including any attributes the attaching ability specified (lost if it stops being an upgrade). Another unit is "eligible" for it only if the original ability could have attached it there. *(Piloting: "Attach to a friendly Vehicle unit without a Pilot on it." Phantom II: "Attach to The Ghost.")*
+  - c. Some unit abilities may override an upgrade's attachment restriction for that unit. *(Millennium Falcon, Get Out and Push: one additional Pilot.)*
 - 3.6.4 No limit to the number of upgrades attached to a unit. An upgrade can only attach to one unit at a time.
-- 3.6.5 Upgrades may be played on friendly or enemy units. The player who plays the upgrade remains its controller.
+- 3.6.5 Upgrades may be played on friendly or enemy units. The player who plays the upgrade remains its controller. If the upgrade gives abilities to the attached unit, the unit's controller resolves them.
 - 3.6.6 If an upgrade detaches from a unit, the unit also detaches from that upgrade (and vice versa).
 - 3.6.7 Each upgrade has a power modifier and HP modifier, applied cumulatively to the attached unit.
 - 3.6.8 If an upgrade says "attached unit gains X," that text is an ability the unit has while the upgrade is attached; it can be lost, ignored, or affected by other abilities.
@@ -86,9 +87,10 @@
 ## 3.7 Token
 
 - 3.7.1 A token doesn't start in a player's deck. If it has a second type (e.g., "token upgrade," "token unit"), it follows the rules of that type. If not, it has a subtype indicating special rules.
-- 3.7.2 Tokens are set aside at the start of the game. They are "created" not "played" (no "When Played" triggers), but are considered to enter play when created. Tokens have a cost of 0.
+- 3.7.2 Tokens are set aside at the start of the game. They cannot be shuffled into decks, discarded, or enter out-of-play zones. They are "created" not "played" (no "When Played" triggers), but are considered to enter play when created and leave play when defeated. Tokens have a cost of 0.
   - a. Keywords on token units apply as normal, but "When Played" style triggers fire like "When Created" instead.
-- 3.7.3 Tokens can't enter out-of-play zones (hand, discard, deck). When they leave play, set them aside. They are still considered to have left play.
+  - b. "Give" N token upgrades to a unit: attach N set-aside tokens to it. "Distribute" N token upgrades among units: attach each to any eligible unit. Either way the tokens are "created" and enter play simultaneously.
+- 3.7.3 Tokens can't enter out-of-play zones (hand, discard, deck). If a token would leave play for any reason, set it aside instead (it still left play). This is a replacement effect. *(Anakin Skywalker, Prescient Podracer returning a token unit to hand: it is set aside, and the base is still healed.)*
 - 3.7.4 No limit on available tokens. A player may substitute any object for a token.
 
 ### Specific Token Types
@@ -99,6 +101,10 @@
 - **3.7.8 Clone Trooper token**: Token unit. Ground. REPUBLIC, CLONE, TROOPER traits. Heroism aspect. 2 power / 2 HP.
 - **3.7.9 TIE Fighter token**: Token unit. Space. VEHICLE, FIGHTER traits. Villainy aspect. 1 power / 1 HP.
 - **3.7.10 X-Wing token**: Token unit. Space. VEHICLE, FIGHTER traits. Heroism aspect. 2 power / 2 HP.
-- **3.7.11 Force token**: Token. Name "The Force." Subtype "Force Token." No traits. Created in a player's base zone. A player can't control more than one Force token. See 8.38.
+- **3.7.11 Force token**: Token. Name "The Force." Subtype "Force Token." No traits. Created in a player's base zone. A player can't control more than one Force token. See 8.37.
 - **3.7.12 Spy token**: Token unit. Ground. OFFICIAL trait. No aspects. 0 power / 2 HP. Has Raid 2.
 - **3.7.13 Credit token**: Token. Name "Credit." Subtype "Credit Token." SUPPLY trait. Text: "While paying resources, you may defeat this token. If you do, pay 1 less." Created in a player's resource zone, but are NOT resources.
+- **3.7.14 Mandalorian token**: Token unit. Ground. MANDALORIAN trait. Vigilance aspect. 2 power / 2 HP. Has Shielded.
+- **3.7.15 Advantage token**: Token upgrade. INNATE trait. +1/+0. Text: "When attached unit's attack or defense ends: Defeat this upgrade."
+- **3.7.16 Weakness token**: Token upgrade. CONDITION trait. −1/−1. Multiple Weakness tokens each apply.
+- **3.7.17 Beast token**: Token unit. Ground. CREATURE trait. No aspects. 3 power / 3 HP.

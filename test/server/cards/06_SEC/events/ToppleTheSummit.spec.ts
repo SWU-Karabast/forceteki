@@ -52,6 +52,7 @@ describe('Topple The Summit', function() {
 
                 context.player1.clickCard(context.bobaFett);
                 context.player1.clickPrompt('Deploy Boba Fett');
+                context.player1.revealPlotCards([context.toppleTheSummit]);
                 expect(context.player1).toHavePassAbilityPrompt('Play Topple The Summit using Plot');
                 context.player1.clickPrompt('Trigger');
 
@@ -88,6 +89,7 @@ describe('Topple The Summit', function() {
                 // Deploying the first leader opens a Plot window; decline it
                 context.player1.clickCard(context.bobaFett);
                 context.player1.clickPrompt('Deploy Boba Fett');
+                context.player1.revealPlotCards([context.toppleTheSummit]);
                 expect(context.player1).toHavePassAbilityPrompt('Play Topple The Summit using Plot');
                 context.player1.clickPrompt('Pass');
                 expect(context.toppleTheSummit).toBeInZone('resource');
@@ -98,6 +100,7 @@ describe('Topple The Summit', function() {
                 // Deploying the second leader opens the Plot window again; play Topple this time
                 context.player1.clickCard(context.sawGerrera);
                 context.player1.clickPrompt('Deploy Saw Gerrera');
+                context.player1.revealPlotCards([context.toppleTheSummit]);
                 expect(context.player1).toHavePassAbilityPrompt('Play Topple The Summit using Plot');
                 context.player1.clickPrompt('Trigger');
 

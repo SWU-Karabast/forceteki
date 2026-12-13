@@ -422,6 +422,7 @@ export enum Aspect {
 
 export enum KeywordName {
     Ambush = 'ambush',
+    Bolster = 'bolster',
     Bounty = 'bounty',
     Coordinate = 'coordinate',
     Exploit = 'exploit',
@@ -438,6 +439,19 @@ export enum KeywordName {
     Shielded = 'shielded',
     Smuggle = 'smuggle',
     Support = 'support',
+}
+
+/**
+ * Where a card revealed to be played using Plot stands. It stays revealed in its controller's resources until the
+ * triggers of the leader's deploy are all done.
+ */
+export enum PlotRevealStatus {
+
+    /** Its controller has yet to play it or pass on it */
+    Pending = 'pending',
+
+    /** Its controller passed on it, or could not play it */
+    Passed = 'passed',
 }
 
 export enum Trait {
@@ -673,6 +687,18 @@ export enum SubStepCheck {
     /** ifYouDoNot is a special case which needs to ignore SubStep checks, but then and ifYouDo will do this check. */
     ThenIfYouDo = 'thenIfYouDo',
     All = 'all'
+}
+
+/** The options a player can turn on or off during a game (`toggleOptionSetting`), kept in `Player.optionSettings`. */
+export enum PlayerOptionSetting {
+    AutoSingleTarget = 'autoSingleTarget',
+}
+
+/** The answers to an undo request, as the opponent's prompt names its buttons (`UndoConfirmationPrompt`). */
+export enum UndoRequestAnswer {
+    Allow = 'Allow',
+    Deny = 'Deny',
+    DenyAndBlock = 'Deny and Block Requests',
 }
 
 export enum AlertType {

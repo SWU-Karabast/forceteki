@@ -119,6 +119,7 @@ export interface ISpectatorLobbyState extends ISpectatedLobbyState {
  * What a spectator is sent, built from what the players are sent. A spectator sees each player by seat ("Player 1",
  * "Player 2"), never by name, user id or cosmetics, so that nobody can link a game they watched to an account. The
  * players' chat with each other is theirs alone: a spectator is sent a {@link ISpectatorRedactedMessage} in its place.
+ * A spectator who joins a game under way is sent only the end of its log ({@link logStartForJoiningSpectator}).
  *
  * The Lobby sends a spectator nothing that has not been through here, and the state captures record the spectator's
  * state through here too, so the captures stay the record of what a spectator receives.
@@ -126,6 +127,12 @@ export interface ISpectatorLobbyState extends ISpectatedLobbyState {
  * Every value is copied, never changed in place: the game's messages are shared with the players' states.
  */
 export class SpectatorView {
+    /**
+     * How many game log entries from before they joined a spectator is shown, besides the players' chat
+     * ({@link logStartForJoiningSpectator}). Nothing logged earlier is sent to them.
+     */
+    public static readonly LogEntriesBeforeJoin = 10;
+
     private readonly seatsByPlayerId = new Map<string, ISpectatorSeat>();
     private readonly seatsByName = new Map<string, ISpectatorSeat>();
 
@@ -141,6 +148,25 @@ export class SpectatorView {
                 this.seatsByName.set(player.name, seat);
             }
         });
+    }
+
+    /**
+     * Where the game log starts for a spectator who joins a game already under way: far enough back to show them the last
+     * {@link LogEntriesBeforeJoin} entries they can see, or at the start of the log if it has fewer. The players' chat does
+     * not count toward them, since a spectator sees nothing of it, but any inside that stretch is still sent, redacted,
+     * so the spectator's copy of the log stays in step with the server's.
+     */
+    public static logStartForJoiningSpectator(messages: readonly ISerializedMessage[]): number {
+        let visibleEntries = 0;
+        for (let index = messages.length - 1; index >= 0; index--) {
+            if (!GameChat.isPlayerChatMessage(messages[index])) {
+                visibleEntries++;
+                if (visibleEntries === SpectatorView.LogEntriesBeforeJoin) {
+                    return index;
+                }
+            }
+        }
+        return 0;
     }
 
     /** The seat of the player at `index` (from 0) in the order the game lists its players. */

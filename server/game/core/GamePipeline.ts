@@ -22,6 +22,21 @@ export class GamePipeline {
         return this.pipeline[this.pipeline.length - 1];
     }
 
+    /** Every step now in the pipeline, including the steps of each step that has a pipeline of its own */
+    public *allSteps(): Generator<IStep> {
+        for (const item of [...this.pipeline, ...this.stepsQueuedDuringCurrentStep]) {
+            if (typeof item === 'function') {
+                continue;
+            }
+
+            yield item;
+
+            if (item.pipeline) {
+                yield* item.pipeline.allSteps();
+            }
+        }
+    }
+
     public initialise(steps: StepItem[]): void {
         this.addStepsToPipeline(steps);
     }
