@@ -402,7 +402,7 @@ export function cardStatesInScopeAt(node: Node): boolean {
 /**
  * Whether an expression is cards that card code takes from a zone itself (F2): a zone's cards (`zone.cards`,
  * `player.getArenaUnits()`, …), some of them (`filter`, `slice`, `sort`, …), or a constant or a helper's parameter that
- * holds them.
+ * holds them. An event's cards (`events[0].cards`) are not: D-40 makes them references, read through the getter.
  */
 function isZoneSource(expression: Node, depth = 0): boolean {
     if (depth > 4) {
@@ -414,7 +414,7 @@ function isZoneSource(expression: Node, depth = 0): boolean {
           (SAME_CARDS_CALLS.has(callee.getName()) && isZoneSource(callee.getExpression(), depth + 1)));
     }
     if (Node.isPropertyAccessExpression(expression)) {
-        return ZONE_SOURCE_PROPERTIES.has(expression.getName());
+        return ZONE_SOURCE_PROPERTIES.has(expression.getName()) && !EVENT_NAME.test(nameOf(expression.getExpression()) ?? '');
     }
     return holds(expression, (value) => isZoneSource(value, depth + 1));
 }
@@ -599,29 +599,15 @@ export function currentViewName(name: string): string | null {
 /** Zone queries that give one card, besides one picked out of a zone's cards. */
 const ONE_CARD_ZONE_QUERIES = new Set(['getTopCardOfDeck']);
 
-/**
- * Whether an expression is an event's cards (`events[0].cards`), or some of them (`filter`, `slice`, …), which D-40
- * makes references: {@link isZoneSource} takes any `cards` for a zone's.
- */
-function isEventCards(expression: Node): boolean {
-    const inner = insideCasts(expression);
-    if (Node.isCallExpression(inner)) {
-        const callee = inner.getExpression();
-        return Node.isPropertyAccessExpression(callee) && SAME_CARDS_CALLS.has(callee.getName()) && isEventCards(callee.getExpression());
-    }
-    return Node.isPropertyAccessExpression(inner) && inner.getName() === 'cards' && EVENT_NAME.test(nameOf(inner.getExpression()) ?? '');
-}
-
 /** Whether an expression is a card a zone query gives: `getTopCardOfDeck()`'s, or one picked out of a zone's cards (`hand[0]`). */
 function isZoneQueryCard(expression: Node): boolean {
     const inner = insideCasts(expression);
-    const fromZone = (cards: Node) => isZoneSource(cards) && !isEventCards(cards);
     if (Node.isElementAccessExpression(inner)) {
-        return fromZone(inner.getExpression());
+        return isZoneSource(inner.getExpression());
     }
     const callee = Node.isCallExpression(inner) ? inner.getExpression() : null;
     return Node.isPropertyAccessExpression(callee) && (ONE_CARD_ZONE_QUERIES.has(callee.getName()) ||
-      (ONE_CARD_CALLS.has(callee.getName()) && fromZone(callee.getExpression())));
+      (ONE_CARD_CALLS.has(callee.getName()) && isZoneSource(callee.getExpression())));
 }
 
 /**

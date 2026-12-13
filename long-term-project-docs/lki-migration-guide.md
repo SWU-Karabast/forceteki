@@ -85,7 +85,8 @@ adjuster's `match` and the other five), the card an upgrade's attach condition i
 (`context.attachTarget`), a card a multi-select has selected, and a card that card code takes from a zone
 itself (the parameter of a zone helper's `condition`, or the element of a callback or a `for … of` loop
 over a zone's cards or some of them: the parameter of `filter`, `some` and the like, a `reduce`'s second,
-both of a `sort`'s) is read directly, as the card it is now (D-38). So is a helper method's parameter that
+both of a `sort`'s, but not over an event's `cards`, which are references) is read directly, as the card it
+is now (D-38). So is a helper method's parameter that
 every call passes one, or passes the cards, as U-Wing Reinforcement's `costSum(selectedCards.concat(card))`
 does. The codemod leaves these reads as they are:
 

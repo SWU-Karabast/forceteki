@@ -1,7 +1,8 @@
 // A card that card code takes from a zone itself is a candidate too (F2), read directly, so the codemod leaves it as it
 // is: in a zone helper's `condition`; in a callback over a zone's cards or over some of them (`filter`, `slice`, `sort`,
 // …), as Doctor Aphra's is; and in a loop over a constant or a helper's parameter that holds them, as For A Cause I
-// Believe In's is.
+// Believe In's is. An event's cards are not a zone's: D-40 makes them references, so a callback over them reads its card
+// through the getter, as Scanning Officer's does.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import type { Card } from '../../core/card/Card';
@@ -20,6 +21,16 @@ export default class ZoneFilter extends NonLeaderUnitCard {
                 amount: context.player.getArenaUnits({ condition: (unit) => unit.hasSomeTrait(Trait.Rebel) }).length +
                   context.player.discardZone.cards.filter((card) => card.isUnit()).length
             }))
+        });
+
+        registrar.addWhenDefeatedAbility({
+            title: 'Draw a card. If it is a unit, draw another',
+            immediateEffect: AbilityHelper.immediateEffects.draw(),
+            then: (thenContext) => ({
+                title: 'Draw a card',
+                thenCondition: () => thenContext.events[0].cards.some((card) => card.isUnit()),
+                immediateEffect: AbilityHelper.immediateEffects.draw()
+            })
         });
 
         registrar.addOnAttackAbility({

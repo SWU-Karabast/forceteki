@@ -49,7 +49,8 @@ from a zone, after which those are views rather than candidates. A candidate is:
 - until the present switch (D-40), a card that card code takes from a zone itself (F2): the parameter of a zone
   helper's `condition`, or the element of a callback over a zone's cards (the first parameter, a `reduce`'s second,
   both of a `sort`'s) or of a `for … of` loop over them, where the cards are the zone's, some of them (`filter`,
-  `slice`, `sort`, …), or a constant that holds them;
+  `slice`, `sort`, …), or a constant that holds them. An event's cards (`events[0].cards`) are not a zone's: D-40
+  makes them references, so a callback over them reads its card through the getter (Scanning Officer);
 - a parameter of one of the card's own methods that every `this.method(…)` call passes a candidate to, or the
   selection or a zone's cards, for a parameter that holds them.
 
