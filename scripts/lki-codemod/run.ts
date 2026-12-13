@@ -24,7 +24,7 @@ import type { IFileAnalysis } from './analysis';
 import { analyzeFile, SkipReason } from './analysis';
 import type { IFileState } from './check';
 import { checkLoop } from './check';
-import { withDelayedEffectNote } from './notes';
+import { notesWithoutFinalForm, withDelayedEffectNote } from './notes';
 import { planFile } from './plan';
 import { writeReport, writeSwitchReport, writeTransformReport } from './report';
 import sweptSets from './sweptSets.json';
@@ -195,6 +195,26 @@ function switchToViews(project: Project, files: SourceFile[], mode: Mode, log: (
     return mode === 'report' ? null : new Map(changed.map((result) => [result.path, result.text]));
 }
 
+/**
+ * Fails, naming each note, when a note in the swept sets' card files has no final-form line after its line pointing
+ * to the guide. A rerun never adds the line to a note already there, so the sweep's check above cannot see one written
+ * by hand without it. Reads the files as they are on disk: the sweep has left its own text in the project.
+ */
+function checkFinalForms(files: SourceFile[], log: (line: string) => void): void {
+    const missing = files.flatMap((file) => notesWithoutFinalForm(fs.readFileSync(file.getFilePath(), 'utf8'))
+        .map((line) => `${path.relative(ROOT, file.getFilePath()).replace(/\\/g, '/')}:${line}`));
+    if (missing.length === 0) {
+        log('[lki-codemod] every note in the swept sets ends with its final-form line');
+        return;
+    }
+    log(`[lki-codemod] FAIL: ${missing.length} notes in the swept sets have no final-form line after the line that points to the guide ` +
+      '(scripts/lki-codemod/README.md, "Swept sets stay swept"):');
+    for (const where of missing) {
+        log(`  ${where}`);
+    }
+    process.exitCode = 1;
+}
+
 function main() {
     const options = parseArgs(process.argv.slice(2));
     const started = Date.now();
@@ -242,6 +262,9 @@ function main() {
         process.exitCode = 1;
     } else if (options.swept) {
         log(`[lki-codemod] the swept sets (${SWEPT_SETS.join(', ')}) are swept: the codemod changes none of their files`);
+    }
+    if (options.swept) {
+        checkFinalForms(files, log);
     }
     log(`[lki-codemod] done in ${Math.round((Date.now() - started) / 1000)}s; report: ` +
       `${path.relative(ROOT, path.join(OUT_DIR, options.switch ? 'switch-report.md' : 'report.md'))}`);

@@ -7,7 +7,10 @@ codemod, D-37 for which view a read goes to, D-38 for the candidates a selector 
 codemod itself is described in [scripts/lki-codemod/README.md](../scripts/lki-codemod/README.md).
 
 Comments in card code marked `LKI migration, temporary:` point here. Each marks something left on the old
-pattern on purpose, and names the section that says when it goes.
+pattern on purpose, and names the section that says when it goes. Each then ends with a line showing
+roughly what the code becomes once the migration is complete (`// Final form, roughly: …`), or saying
+that this is not known yet, and why (`// Final form: not known yet: …`). That line is a guide, not a
+rewrite to apply as it is: nothing type-checks it.
 
 ## Where this applies
 
@@ -335,8 +338,10 @@ its own; the card handed to a function gets none:
 ```ts
 // LKI migration, temporary: `context.source.isUpgrade()` stays on the live card to narrow it for `context.source.parentCard`.
 // D-40 moves it onto the view with the use it narrows for (long-term-project-docs/lki-migration-guide.md, "Checks kept on the live card").
+// Final form, roughly: `cardStates.getLastKnownProperties(context.source).isUpgrade()`.
 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is compared with cards, which a reference never equals, so the card-valued member read on `context.source` elsewhere in the same function stays with it.
 // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+// Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
 shouldCardHaveDamageModification: (card, context) => context.source.isUpgrade() && card === context.source.parentCard && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Boba Fett'
 ```
 
@@ -366,6 +371,7 @@ first in a function says that the card-valued members read on the same card else
 ```ts
 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+// Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
 target: context.source.parentCard
 ```
 
@@ -381,7 +387,16 @@ reach, moves it onto the view, and what takes its value then takes a reference.
 
 - **Cards that create a delayed effect** (`delayedCardEffect`, `delayedPlayerEffect`,
   `whenSourceLeavesPlayDelayedCardEffect`). The effect runs in a later action, and some deliberately read
-  live state then (SC-20), so each needs a decision. The codemod writes a note above the class.
+  live state then (SC-20), so each needs a decision. The codemod writes a note above the class. Its
+  fourth line, the final form, is the same in every such file, since phase 4 decides each read's moment:
+
+  ```ts
+  // LKI migration, temporary: this card creates a delayed effect, which runs in a later action (SC-20), so the
+  // codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand
+  // (long-term-project-docs/lki-migration-guide.md, "Files the codemod skips").
+  // Final form, roughly: each read goes through the getter: `cardStates.getLastKnownProperties(card)` for the card as it was when the effect was created, `cardStates.getCurrentProperties(card)` for the card as it is when the effect runs; phase 4 decides which for each read (SC-20).
+  ```
+
   **Goes when** phase 4 migrates each by hand; before that, D-40 converts their reads of cards by hand as it
   types each channel (C5, C6), changing nothing.
 - **The cards that have opted in** (`usesLkiRegistry = true`), migrated by hand already.
@@ -394,11 +409,15 @@ call of the member it reads as `()`, without its arguments) and saying why it st
 ```ts
 // LKI migration, temporary: `card.activeAttack?.getSingleTarget().isUnit()` stays on the live card: the rewrite cannot keep its optional chaining.
 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+// Final form, roughly: `cardStates.getLastKnownProperties(cardCurrent.activeAttack.getSingleTarget()).isUnit()`, after a test that `cardCurrent.activeAttack` is there.
 matchTarget: (card, context) => card.isUnit() && card.isAttacking() && card.controller === context.player && card.cost <= 3 && card.activeAttack?.getSingleTarget().isUnit(),
 ```
 
 (The read left is `isUnit()` on the attack's target, a card that `getSingleTarget()` returns. The other
-reads are of the candidate, which is read directly.) The reasons:
+reads are of the candidate, which is read directly. The final form drops the `?.` and names the test the
+read then needs first, and names the candidate as the switch will, `cardCurrent`. A card card code will hold
+as its current view is read directly there and keeps its `?.`: C-3PO's `topCardOfDeck?.printedCost`, a card
+a zone query gives, becomes `topCardOfDeckCurrent?.asCosted().printedCost`.) The reasons:
 
 - **Optional chaining the rewrite cannot keep**: a `?.` inside the read (`event.card?.parentCard.title`,
   `topCard?.printedCost` where the card cannot have a local), or an optional call. The getter would be
@@ -422,6 +441,7 @@ getter call before its flip, as for the ability queries under [Coming next](#com
 ```ts
 // LKI migration, temporary: `context.target.getBountyKeywords()` stays on the live card: the views do not have it.
 // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+// Final form: not known yet: D-40 has not decided its member or getter call.
 bountyProperties: context.target.getBountyKeywords().map((bountyKeyword) => bountyKeyword.abilityProps),
 ```
 
@@ -435,6 +455,7 @@ others that are not of cards (`event.type`), which get no note.
 ```ts
 // LKI migration, temporary: `context.targets.friendlyUnit.damage` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+// Final form, roughly: `cardStates.getLastKnownProperties(context.targets.friendlyUnit).asDamageable().damage`.
 amount: context.targets.friendlyUnit.damage + 1,
 ```
 
@@ -453,6 +474,7 @@ a state watcher's entry, or a helper that returns it, such as `CostHelpers.getEx
 ```ts
 // LKI migration, temporary: `event.lastKnownInformation.type` reads the legacy last-known information, which the getter replaces.
 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+// Final form, roughly: `cardStates.getLastKnownProperties(event.card).type`.
 onCardDefeated: (event, context) => EnumHelpers.isUnit(event.lastKnownInformation.type) && …
 ```
 
@@ -469,6 +491,7 @@ which the views do not have. The codemod writes a note above each:
 ```ts
 // LKI migration, temporary: `context.source.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
 // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+// Final form, roughly: `cardPlay.card !== context.source`.
 ```
 
 **Goes when** D-40's flip makes `context.source` and the watcher entries references (C8): the pair of
@@ -507,11 +530,27 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    `context.targets.chooseUpgrade.parentCard`).
    A member the views do not have or an in-play id gets the note the codemod writes for that kind
    (Evidence of the Crime's `context.targets.upgrade.canAttach()`), and a raw `printedPower` or `printedHp`
-   the one for the value before overrides. Each kind keeps its own last line, in a note of its own, as the
-   codemod's notes do. Put each note above the property or statement the read is in, after any comment
-   already there but above an `eslint-disable-next-line` directive, as the codemod puts its own. The
-   codemod writes every other note itself (kept checks, card-valued members used as cards, other reads left
-   on the live card, members the views do not have, the legacy last-known information and in-play ids).
+   the one for the value before overrides. A note has three parts, as the codemod's do: it quotes the read
+   and says why it stays, on the line marked `LKI migration, temporary:`; then a line says what changes it
+   and points to this guide's section; and a last line gives the final form. Notes of two kinds are never
+   merged: each keeps its own line saying what changes it, and its own final-form line. Put each note above
+   the property or statement the read is in, after any comment already there but above an
+   `eslint-disable-next-line` directive, as the codemod puts its own. The codemod writes every other note
+   itself (kept checks, card-valued members used as cards, other reads left on the live card, members the
+   views do not have, the legacy last-known information and in-play ids).
+   For the final-form line, start from the report's last column, "Final form, roughly", which gives each
+   read's final form as the codemod would write it on a card (the codemod's
+   [README](../scripts/lki-codemod/README.md) says how, under "A note's final form"). The column already
+   reads a card-valued member of another card off that card's view, since the card holding it becomes a
+   reference, which has no such member (`context.targets.upgrade.parentCard.title` becomes
+   `cardStates.getLastKnownProperties(cardStates.getLastKnownProperties(context.targets.upgrade).asUpgrade().asInPlay().parentCard).title`),
+   and reads a candidate or a card a zone query gives directly, as the current view card code will hold
+   (`topCardOfDeckCurrent?.asCosted().printedCost`). A note on several reads gives their forms in the order
+   it quotes the reads, and names a test they all need first once, after them all. Correct the column for a
+   card D-40 hands card code as its current view that the column does not recognize (see
+   [Coming next](#coming-next)): a dynamic effect's target (the parameter of `modifyStats((target) => …)` or
+   `gainKeyword((target) => …)`), or the card of a system's or a cost adjuster's `amount` callback. It is
+   read directly too, with no getter, and named `…Current`: `targetCurrent.controller`.
 4. Read a card once where the codemod left two getter calls on it in one function. It makes a local only
    for a parameter or a chain of properties from one, and for a card that may be missing only where every
    run of the function reads it (see [A card that may be missing](#a-card-that-may-be-missing)). A hand
@@ -531,9 +570,12 @@ nothing it did before, so it carries a change that makes it rewrite more. A chan
 read, or one that makes it rewrite less, has to regenerate those sets from before their sweep, and redo
 their hand fixes. CI's `npm run lki-codemod-swept` fails any PR after which the codemod would change a
 swept set's file, whether the change is to the codemod, to the engine or to the card. A change to a note's
-wording does not reach the swept sets: a rerun finds a note by the read it quotes and leaves its text as it
-is, so that check passes with the old wording. Reword those sets' notes in the same PR, the hand-written
-ones with them.
+wording, its final-form line included, does not reach the swept sets: a rerun finds a note by the read it
+quotes and leaves its text as it is, so that check passes with the old wording. Reword those sets' notes
+in the same PR, the hand-written ones with them. Nor does a rerun add a final-form line to a note already
+there, so `npm run lki-codemod-swept` also fails, naming the file and line, when a note in a swept set has
+no final-form line right after its line pointing to this guide. Add the line by hand, as the codemod
+writes it for that kind of note.
 
 ## Coming next
 

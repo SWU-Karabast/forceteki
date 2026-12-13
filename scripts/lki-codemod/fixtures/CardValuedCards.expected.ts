@@ -25,6 +25,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.defeat((context) => ({
                 // LKI migration, temporary: `context.source.upgrades` stays on the live card: it is handed to a system, which takes cards.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
                 target: context.source.upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).isShield())
             }))
         });
@@ -34,6 +35,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.returnToHand((context) => ({
                 // LKI migration, temporary: `context.source.upgrades` and `context.source.capturedUnits` stay on the live card: they are handed to a system, which takes cards.
                 // D-40 lets systems take a reference and moves them onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades` and `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().capturedUnits`.
                 target: [...context.source.upgrades, ...context.source.capturedUnits]
             }))
         });
@@ -44,6 +46,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.defeat((context) => ({
                 // LKI migration, temporary: `context.source.upgrades` and `context.source.capturedUnits` stay on the live card: they are handed to a system, which takes cards.
                 // D-40 lets systems take a reference and moves them onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades` and `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().capturedUnits`.
                 target: context.source.upgrades.concat(context.source.capturedUnits)
             }))
         });
@@ -56,6 +59,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand((context) => ({
                     // LKI migration, temporary: `context.target.upgrades` stays on the live card: it is handed to a system, which takes cards.
                     // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.target).asUnit().asInPlay().upgrades`.
                     target: context.target.upgrades
                 }))
             }
@@ -66,6 +70,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             when: {
                 // LKI migration, temporary: `context.source.upgrades` stays on the live card: its cards are compared with a card, which a reference never equals.
                 // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
                 onCardMoved: (event, context) =>
                     context.source.upgrades.includes(event.card) &&
                     event.destination === ZoneName.Hand &&
@@ -78,6 +83,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             when: {
                 // LKI migration, temporary: `context.source.upgrades` stays on the live card: its cards are compared with a card, which a reference never equals, so the card-valued member read on `context.source` elsewhere in the same function stays with it.
                 // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
                 onCardDefeated: (event, context) =>
                     context.source.upgrades.some((upgrade) => cardStates.getLastKnownProperties(upgrade).isShield()) &&
                     context.source.upgrades.includes(event.card) &&
@@ -91,6 +97,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
                 // LKI migration, temporary: `context.source.upgrades` stays on the live card: it is kept in a local, which the codemod does not follow.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
                 const upgrades = context.source.upgrades;
                 return { target: context.event.attack.getSingleTarget(), amount: upgrades.length };
             })
@@ -102,6 +109,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
                 condition: context.source.upgrades.some((upgrade) => cardStates.getLastKnownProperties(upgrade).isShield()),
                 // LKI migration, temporary: `context.source.upgrades` stays on the live card: it is handed to a system, which takes a card, so the card-valued member read on `context.source` elsewhere in the same function stays with it.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
                 onTrue: AbilityHelper.immediateEffects.defeat({ target: context.source.upgrades.find((upgrade) => cardStates.getLastKnownProperties(upgrade).isShield()) })
             }))
         });
@@ -112,6 +120,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.returnToHand((context) => ({
                 // LKI migration, temporary: `context.source.upgrades` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
                 target: context.source.upgrades[0]
             }))
         });
@@ -123,6 +132,7 @@ export default class CardValuedCards extends NonLeaderUnitCard {
                     const friendly = context.source.upgrades.filter((upgrade) => cardStates.getLastKnownProperties(upgrade).controller === context.player).length;
                     // LKI migration, temporary: `context.source.upgrades` and `context.source.capturedUnits` stay on the live card: their cards are compared with cards, which a reference never equals, so the card-valued member read on `context.source` elsewhere in the same function stays with them.
                     // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades` and `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().capturedUnits`.
                     return friendly === 1 && (context.source.upgrades.includes(event.card) || context.source.capturedUnits.includes(event.card));
                 }
             },

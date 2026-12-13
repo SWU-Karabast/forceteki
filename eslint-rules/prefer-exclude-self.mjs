@@ -29,6 +29,7 @@
  * "Sweeping a set" in long-term-project-docs/lki-migration-guide.md. The codemod is deleted once the migration is
  * complete; the rule then applies to every set and is the only one of the two that makes this change (see "Coming
  * next" there).
+ * Final form: deleted at C13, with the two sentences above on the codemod's switch; eslint.config.mjs then turns the rule on for every file under server/game/cards.
  */
 
 const NOT_EQUAL = new Set(['!==', '!=']);

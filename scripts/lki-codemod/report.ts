@@ -4,10 +4,17 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { Node } from 'ts-morph';
 import type { ICardRead, IFileAnalysis, IUntypedRead } from './analysis';
-import { ViewKind } from './cardMembers';
+import { insideCasts } from './analysis';
+import { cardMembers, ViewKind } from './cardMembers';
 import type { ICheckOutcome, IFileState } from './check';
-import { NoteKind } from './notes';
+import type { FinalForm } from './notes';
+import { finalFormText, NoteKind, onOneLine } from './notes';
+import type { IRange } from './plan';
+import { argumentsOf, callbackArgumentsOf, cardValuedAccessesOf, finalViewsOf, inPlayIdUseOf, optionalTestOf } from './plan';
+import type { IFinalFormWriter } from './render';
+import { finalFormWriter, inPlayIdForm, missingMemberForm } from './render';
 import type { ISwitchError, ISwitchResult } from './switch';
 
 type Counts = Record<string, number>;
@@ -33,6 +40,38 @@ function cell(text: string): string {
 function table(title: string, counts: Counts, limit = 100, counted = 'Reads'): string[] {
     const rows = sorted(counts).slice(0, limit);
     return [`### ${title}`, '', `| | ${counted} |`, '|---|---:|', ...rows.map(([key, n]) => `| ${cell(key)} | ${n} |`), ''];
+}
+
+/**
+ * Roughly what a read on an untyped receiver becomes once D-40 is done, where the receiver is a card: the final form
+ * a note on it would give (`render.ts`), for the sweep's note by hand (the migration guide's "Sweeping a set", step
+ * 3). Its card is any card, as far as the narrowing goes. Given the file's in-play ids read on cards, and how a final
+ * form writes the file's code.
+ */
+function untypedFinalForm(read: IUntypedRead, cardIds: ReadonlySet<Node>, finalForms: IFinalFormWriter): FinalForm {
+    const node = (of: Node): IRange => ({ start: of.getStart(), end: of.getEnd() });
+
+    const receiver = node(insideCasts(read.node.getExpression()));
+    const call = read.node.getParent();
+    const called = read.called && Node.isCallExpression(call);
+    const args = called ? argumentsOf(call) : null;
+    const test = optionalTestOf(called ? call : read.node);
+    const tested = test ? node(test) : null;
+    switch (read.kind) {
+        case NoteKind.MissingMember:
+            return missingMemberForm(read.member, finalForms.card(receiver), args ? finalForms.code(args) : null, (code) => finalForms.form(code, tested),
+                finalForms.isView(receiver));
+        case NoteKind.InPlayId:
+            return inPlayIdForm(inPlayIdUseOf(read.node, cardIds), finalForms.shortened, `${onOneLine(read.receiverText)}.${read.member}`);
+        default:
+            return finalForms.form(finalForms.read({
+                view: cardMembers.get(read.member)?.presence ? ViewKind.Current : ViewKind.LastKnown,
+                receiver,
+                member: read.member,
+                receiverKind: 'card',
+                args
+            }), tested);
+    }
 }
 
 /** Writes report.md and report.json, and returns a short summary for the console. */
@@ -91,10 +130,26 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
     }
 
     // members of `Card` read on other `any` receivers, which the codemod does not treat as cards, and `name` on the fixed
-    // set's, each with the kind of note the read would get on a card
+    // set's, each with the kind of note the read would get on a card, and its final form
     const untypedRead = (read: IUntypedRead) => `${read.receiverText}.${read.member}${read.called ? '()' : ''}`;
-    const untypedRows = analyses.flatMap((analysis) => analysis.untypedReads.map((read) =>
-        `| ${relative(analysis)}:${read.node.getStartLineNumber()} | \`${cell(untypedRead(read))}\` | ${read.kind} |`));
+    const untypedReads = analyses.flatMap((analysis) => {
+        if (analysis.untypedReads.length === 0) {
+            return [];
+        }
+        const cardIds = new Set<Node>([...analysis.otherLiveReads, ...analysis.untypedReads].filter((read) => read.kind === NoteKind.InPlayId)
+            .map((read) => read.node));
+        const sourceFile = analysis.sourceFile;
+        const finalForms = finalFormWriter(sourceFile.getFullText(), () => [], callbackArgumentsOf(sourceFile), cardValuedAccessesOf(sourceFile),
+            finalViewsOf(sourceFile), sourceFile.getFilePath());
+        return analysis.untypedReads.map((read) => ({
+            file: relative(analysis),
+            line: read.node.getStartLineNumber(),
+            read: untypedRead(read),
+            kind: read.kind,
+            final: finalFormText(untypedFinalForm(read, cardIds, finalForms))
+        }));
+    });
+    const untypedRows = untypedReads.map((read) => `| ${read.file}:${read.line} | \`${cell(read.read)}\` | ${read.kind} | ${cell(read.final)} |`);
 
     const swept = analyses.filter((analysis) => !analysis.skipped);
     const touched = perFile.length;
@@ -135,10 +190,12 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         '"Sweeping a set", step 3): other read left on the live card for a member the views have, card-valued member used as a ' +
         'card for one handed to a system, compared with a card or whose cards are searched for one, member the views do not ' +
         'have, or in-play id compared by hand. A raw `printedPower` or `printedHp` is listed as a member the views do not have; ' +
-        'its note says it is the value before overrides.',
+        'its note says it is the value before overrides. The last column is the line the note ends with where it is a card: ' +
+        'roughly what the read becomes once D-40 is done, as the codemod writes it in its own notes, narrowed as for any card ' +
+        'and not type-checked, or what it is not known yet for.',
         '',
-        '| Where | Read | Note a card would get |',
-        '|---|---|---|',
+        '| Where | Read | Note a card would get | Final form, roughly |',
+        '|---|---|---|---|',
         ...untypedRows,
         ''
     ];
@@ -147,9 +204,7 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         files: analyses.length, swept: swept.length, touched, reads: readCount,
         skipped, byView, candidateReads, byTyping, withoutCardStates, byMember, cardValuedUses, liveReads, missingMembers, perFile,
         skippedFiles: analyses.filter((a) => a.skipped).map((a) => ({ file: relative(a), reason: a.skipped })),
-        untypedReads: analyses.flatMap((analysis) => analysis.untypedReads.map((read) => ({
-            file: relative(analysis), line: read.node.getStartLineNumber(), read: untypedRead(read), kind: read.kind
-        })))
+        untypedReads
     }, null, 1));
 
     return [

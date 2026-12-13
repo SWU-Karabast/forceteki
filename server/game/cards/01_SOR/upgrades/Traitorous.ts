@@ -17,6 +17,7 @@ export default class Traitorous extends UpgradeCard {
             when: {
                 // LKI migration, temporary: `event.parentCard.isNonLeaderUnit()` and `event.parentCard.cost` stay on the live card: the codemod cannot tell that `event.parentCard` is a card.
                 // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getLastKnownProperties(event.parentCard).isNonLeaderUnit()` and `cardStates.getLastKnownProperties(event.parentCard).asCosted().cost`.
                 onUpgradeAttached: (event, context) => event.upgradeCard === context.source &&
                   event.parentCard.isNonLeaderUnit() &&
                   event.parentCard.cost <= 3,
@@ -36,6 +37,7 @@ export default class Traitorous extends UpgradeCard {
                 target: context.event.parentCard,
                 // LKI migration, temporary: `context.event.parentCard.owner` stays on the live card: the codemod cannot tell that `context.event.parentCard` is a card.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.event.parentCard).owner`.
                 newController: context.event.parentCard.owner,
                 excludeLeaderUnit: false
             }))

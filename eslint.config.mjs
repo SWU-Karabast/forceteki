@@ -31,6 +31,7 @@ const forcetekiPlugin = {
 // The card sets the LKI sweep has rewritten, as the codemod's `--sets` takes them (`SOR` is the folder `01_SOR`).
 // LKI migration, temporary: goes, with the block below that reads it, once every set is swept and the codemod is
 // deleted (when the migration is complete); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+// Final form: deleted at C13, with the block below that reads it and the `readFileSync` import; `'forceteki/prefer-exclude-self': 'error',` then joins the rules for `server/game/cards/**/*.ts`.
 const lkiSweptSets = JSON.parse(readFileSync(new URL('./scripts/lki-codemod/sweptSets.json', import.meta.url), 'utf8'));
 
 export default tseslint.config(
@@ -309,6 +310,7 @@ export default tseslint.config(
             // LKI migration, temporary: off until the PR after the SOR and SHD sweep hands every selector callback
             // its candidate's current view (D-38). That PR renames the candidates and turns both rules on; see
             // "Coming next" in long-term-project-docs/lki-migration-guide.md.
+            // Final form, roughly: `'forceteki/lki-candidate-name': 'error',` and `'forceteki/no-lki-view-identity': 'error',`.
             'forceteki/lki-candidate-name': 'off',
             'forceteki/no-lki-view-identity': 'off',
         }
@@ -320,6 +322,7 @@ export default tseslint.config(
         // formatted as card code by its tests.
         // LKI migration, temporary: the fixtures' glob goes with the codemod, which is deleted once the migration is
         // complete; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+        // Final form, roughly: `files: ["server/game/cards/**/*.ts"],`, without the sentence above on the fixtures.
         files: ["server/game/cards/**/*.ts", "scripts/lki-codemod/fixtures/**/*.ts"],
         rules: {
             '@stylistic/newline-per-chained-call': ['error', { ignoreChainWithDepth: 4 }],
@@ -329,6 +332,7 @@ export default tseslint.config(
         // LKI migration, temporary: only in the sets the sweep has rewritten, until it has rewritten every set. The PR
         // that sweeps a set adds it to scripts/lki-codemod/sweptSets.json, which turns these on there; see "Sweeping
         // a set" in long-term-project-docs/lki-migration-guide.md.
+        // Final form: deleted at C13 with this block; `'forceteki/prefer-exclude-self': 'error',` then joins the rules for `server/game/cards/**/*.ts` above.
         files: lkiSweptSets.map((set) => `server/game/cards/*_${set}/**/*.ts`),
         plugins: {
             forceteki: forcetekiPlugin

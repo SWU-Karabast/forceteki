@@ -28,9 +28,9 @@ import { Node, SyntaxKind } from 'ts-morph';
 import type { ArrowFunction, BinaryExpression, CallExpression, FunctionExpression, Identifier, MethodDeclaration, ParameterDeclaration, Project,
     PropertyAccessExpression, PropertyAssignment, SourceFile, Type } from 'ts-morph';
 import type { ITruthTest } from './analysis';
-import { cardStatesInScopeAt, insideCasts, isAttachConditionContext, isCardType, isGetterCall, isTransparentWrapper, isTruthTested, passesOn, SkipReason,
-    skipReasonFor, unparenthesized } from './analysis';
-import { arrayCallbackElements, cardMembers, selectorCallbacks, viewGetters, ViewKind, VIEWS_FILE } from './cardMembers';
+import { cardStatesInScopeAt, currentViewName, insideCasts, isAttachConditionContext, isCardType, isGetterCall, isTransparentWrapper, isTruthTested,
+    passesOn, SkipReason, skipReasonFor, unparenthesized } from './analysis';
+import { abilityListMembers, arrayCallbackElements, cardMembers, selectorCallbacks, viewGetters, ViewKind, VIEWS_FILE } from './cardMembers';
 import { messageOf } from './check';
 import type { IFilePlan, IRange } from './plan';
 import { planFile, SETUP_METHODS } from './plan';
@@ -111,10 +111,6 @@ const ROOT = path.resolve(__dirname, '..', '..');
  * so one called on an untyped receiver is a view's.
  */
 const COMPARING_MEMBERS = new Set(['is', 'isOneOf', 'isAttachedTo', 'hasUpgrade']);
-
-/** `Card`'s lists of a card's abilities, which the views answer as questions instead. */
-const ABILITY_LISTS = new Set(['canRegisterTriggeredAbilities', 'getTriggeredAbilities', 'getWhenDefeatedAbilities', 'getActionAbilities',
-    'getConstantAbilities']);
 
 /** Why the rewrite of `getTriggeredAbilities().some((ability) => ability.isWhenDefeated)` is listed for review. */
 const WHEN_DEFEATED_NOTE = '`getTriggeredAbilities().some((ability) => ability.isWhenDefeated)` became `hasWhenDefeatedAbility()`, which ' +
@@ -559,10 +555,10 @@ class FileSwitch {
 
     /** The name and `Current`, as the lint rule for selector callbacks asks; `null` to keep it (`_card`, `cardCurrent`). */
     private newNameFor(name: string, callback: Callback): string | null {
-        if (name.startsWith('_') || (/^[a-z]\w*Current\d*$/).test(name)) {
+        const newName = currentViewName(name);
+        if (newName === null) {
             return null;
         }
-        const newName = `${name}Current`;
         if (callback.getDescendantsOfKind(SyntaxKind.Identifier).some((identifier) => identifier.getText() === newName)) {
             this.note(callback, `\`${newName}\` is taken in the callback, so the candidate keeps the name \`${name}\`: rename it by hand`);
             return null;
@@ -747,7 +743,7 @@ class FileSwitch {
             this.attached(candidate, access, site);
         } else if (name === 'inPlayId') {
             this.note(access, 'reads the candidate\'s `inPlayId`: the view names the copy with `ref` instead');
-        } else if (ABILITY_LISTS.has(name)) {
+        } else if (abilityListMembers.has(name)) {
             this.note(access, `reads \`${name}()\`, which the views have only as \`hasWhenDefeatedAbility()\`, \`hasWhenPlayedAbility()\` and \`hasAnyAbility()\``);
         }
     }

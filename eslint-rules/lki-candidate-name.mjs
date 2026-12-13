@@ -15,6 +15,7 @@
  *
  * LKI migration, temporary: the codemod is deleted once the migration is complete, and this list is then the only
  * one; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+ * Final form: deleted at C13, with the sentence above that names the codemod's list; `SELECTOR_CALLBACKS` is then the only list.
  */
 
 const SELECTOR_CALLBACKS = new Set([

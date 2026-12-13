@@ -46,6 +46,7 @@ export interface ICardStateGetter {
      * waits neither for phase 4 nor for the codemod's deletion. The parameter then narrows to
      * {@link ICardReference}; a base's reference keeps its base view through the generic signature D-40 adds
      * when it types the base. See "Coming next" in long-term-project-docs/lki-migration-guide.md.
+     * Final form, roughly: `getLastKnownProperties<TRef extends ICardReference>(ref: TRef): TRef extends IBaseReference ? ILastKnownBaseProperties : ILastKnownCardProperties;`, the only signature.
      *
      * The reference overload comes first, so that an untyped argument (an `any` event's card) gets the
      * general view.
@@ -59,6 +60,7 @@ export interface ICardStateGetter {
     // reference overload, it would sit either before the base overload, which a base would then never reach, or after
     // it, where an untyped argument would reach the base overload first.
     // It goes with the other card overloads, once no channel hands card code a Card (D-40; long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form: deleted at C12, with the directive below; the generic `getLastKnownProperties<TRef extends ICardReference>(ref: TRef)` takes its place.
     // eslint-disable-next-line @typescript-eslint/unified-signatures
     getLastKnownProperties(refOrCard: ICardReference | Card): ILastKnownCardProperties;
 
@@ -90,6 +92,7 @@ export interface ICardStateGetter {
      * switch (D-38) and the present switch hand out current views, and the flip makes contexts, events,
      * attacks and watchers hold references. It does not wait for phase 4; see "Coming next" in
      * long-term-project-docs/lki-migration-guide.md.
+     * Final form: deleted at C12; `getCurrentProperties<TRef extends ICardReference>(ref: TRef): TRef extends IBaseReference ? ICurrentBaseProperties : ICurrentRefProperties;` takes its place.
      */
     getCurrentProperties(card: Card): ICurrentCardProperties;
 
@@ -106,6 +109,7 @@ export interface ICardStateGetter {
      * since a reference passed here would build a key no card has; it moves to {@link ICardStateInternal}
      * with the card overloads, once no channel hands card code a card (D-40). See "Coming next" in
      * long-term-project-docs/lki-migration-guide.md.
+     * Final form, roughly: `getIdentity(card: Card): ICardReference;` on `ICardStateInternal` only, from C12.
      */
     getIdentity(card: Card): ICardReference;
 }
@@ -162,6 +166,7 @@ export function viewOf(card: Card): ICurrentCardProperties {
  * as well, following the card, and the step after D-40's flip keys the watchers by identity, which lets them
  * answer about an earlier copy too; then this function goes. See "Coming next" in
  * long-term-project-docs/lki-migration-guide.md.
+ * Final form: deleted at C9; the queries take `Card | ICardReference | ICardView`, the watchers matching it by identity and `canAttach` following the card.
  *
  * The caller names the kind of card it expects, which a reference does not carry.
  */
@@ -189,6 +194,7 @@ export function currentCardOf<TCard extends Card>(cardOrRef: TCard | ICardRefere
  *
  * LKI migration, temporary: removed together with `Card.usesLkiRegistry` once every card has opted in
  * (phase 4); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+ * Final form: deleted at phase 4's end, with `Card.usesLkiRegistry`; every card then gets the registry-backed `CardStateGetter`.
  */
 export class LiveOnlyCardStateGetter implements ICardStateGetter {
     public constructor(private readonly getRegistry: () => LkiRegistry) {}

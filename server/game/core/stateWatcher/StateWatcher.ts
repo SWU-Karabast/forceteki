@@ -99,6 +99,7 @@ export abstract class StateWatcher<TState = any> extends GameObjectBase {
     // LKI migration, temporary: the entries hand out live Cards, tracked by card, and by in-play id in the watchers that
     // store one: watchers convert with the other channels at D-40's flip.
     // D-40 stores (id, identity) pairs, hands out references and records values at the event (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `card: exposeCardAtIdentity(this.game.getFromId(x.card), x.identityId)` in each `mapCurrentValue`; not known yet for `lastKnownInformation`: the record that replaces `IStateWatcherLKIEntry` is not designed.
     public getCurrentValue(): UnwrapRef<TState>[] {
         return this.mapCurrentValue(this.state.entries);
     }

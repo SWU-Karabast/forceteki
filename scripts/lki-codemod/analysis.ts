@@ -132,16 +132,27 @@ export interface IMissingMemberRead extends IOtherLiveReadBase {
     readonly reason: MissingMemberReason;
 }
 
-/** The legacy last-known information, or an in-play id. */
-export interface ILegacyOrInPlayIdRead extends IOtherLiveReadBase {
-    readonly kind: NoteKind.LegacyLki | NoteKind.InPlayId;
+/** The legacy last-known information. */
+export interface ILegacyLkiRead extends IOtherLiveReadBase {
+    readonly kind: NoteKind.LegacyLki;
+
+    /**
+     * The member that holds it (`event.lastKnownInformation`), for the note's final form, which reads the card that
+     * member's event is about instead. `null` where only its type says so (`exploited` in `exploited.power`).
+     */
+    readonly holding: PropertyAccessExpression | null;
+}
+
+/** An in-play id. */
+export interface IInPlayIdRead extends IOtherLiveReadBase {
+    readonly kind: NoteKind.InPlayId;
 }
 
 /**
  * A read the codemod leaves on the live card, other than of the members it maps onto the views, that gets a note of its
  * own kind: a member of `Card` the views do not have, the legacy last-known information, or an in-play id.
  */
-export type IOtherLiveRead = IMissingMemberRead | ILegacyOrInPlayIdRead;
+export type IOtherLiveRead = IMissingMemberRead | ILegacyLkiRead | IInPlayIdRead;
 
 export interface IFileAnalysis {
     readonly sourceFile: SourceFile;
@@ -174,10 +185,23 @@ const UNTYPED_RECEIVER = /^(?:\w*[cC]ontext\.target|(?:\w*[cC]ontext\.)?event\.c
  * The legacy last-known information, which the getter replaces, by the member that holds it: an event's struct, and an
  * attack event's for its attacker and for its defenders.
  */
-const LEGACY_LKI_MEMBERS = new Set(['lastKnownInformation', 'attackerLastKnownInformation', 'defendersLastKnownInformation']);
+export enum LegacyLkiMember {
+    LastKnown = 'lastKnownInformation',
+    Attacker = 'attackerLastKnownInformation',
+    Defenders = 'defendersLastKnownInformation'
+}
+
+/** {@link LegacyLkiMember} by name. */
+const LEGACY_LKI_MEMBERS: ReadonlyMap<string, LegacyLkiMember> = new Map(Object.values(LegacyLkiMember)
+    .map((member): [string, LegacyLkiMember] => [member, member]));
 
 /** Of {@link LEGACY_LKI_MEMBERS}, those that hold an array of it, one for each defender. */
-const LEGACY_LKI_ARRAY_MEMBERS = new Set(['defendersLastKnownInformation']);
+const LEGACY_LKI_ARRAY_MEMBERS: ReadonlySet<string> = new Set<string>([LegacyLkiMember.Defenders]);
+
+/** The member that holds the legacy last-known information, by its name; `undefined` for any other. */
+export function legacyLkiMemberNamed(name: string): LegacyLkiMember | undefined {
+    return LEGACY_LKI_MEMBERS.get(name);
+}
 
 /**
  * The legacy last-known information by its type, for a value of it that no such member holds: the struct, as the
@@ -272,6 +296,66 @@ export function receiverKindOf(type: Type): ReceiverKind {
         return 'base';
     }
     return 'card';
+}
+
+/**
+ * The names of an event, which has card-valued members of its own: the event of an upgrade attached has the card it is
+ * attached to (`event.parentCard`).
+ */
+const EVENT_NAME = /(?:^e|E)vents?$/;
+
+/**
+ * The name an expression goes by: its identifier's, or its last member's, through casts, an index and a card picked out
+ * of it (`events[0]` and `events.find(…)` go by `events`). `null` for anything else, such as a call.
+ */
+function nameOf(expression: Node): string | null {
+    const inner = insideCasts(expression);
+    if (Node.isIdentifier(inner)) {
+        return inner.getText();
+    }
+    if (Node.isPropertyAccessExpression(inner)) {
+        return inner.getName();
+    }
+    if (Node.isElementAccessExpression(inner)) {
+        return nameOf(inner.getExpression());
+    }
+    if (!Node.isCallExpression(inner)) {
+        return null;
+    }
+    const callee = inner.getExpression();
+    return Node.isPropertyAccessExpression(callee) && ONE_CARD_CALLS.has(callee.getName()) ? nameOf(callee.getExpression()) : null;
+}
+
+/**
+ * One of the cards picked out of an array of them, through the casts and parentheses around the array: `upgrades[0]`,
+ * `upgrades.find(…)`, `upgrades.at(…)`. `null` where none is.
+ */
+export function cardPickedOutOf(cards: Node): Node | null {
+    const array = outsideCasts(cards);
+    const parent = array.getParent();
+    if (Node.isElementAccessExpression(parent) && parent.getExpression() === array) {
+        return parent;
+    }
+    const call = parent?.getParent();
+    return Node.isPropertyAccessExpression(parent) && parent.getExpression() === array && ONE_CARD_CALLS.has(parent.getName()) &&
+      Node.isCallExpression(call) && call.getExpression() === parent ? call : null;
+}
+
+/**
+ * What a card-valued member is read on (`context.source` in `context.source.parentCard`), where a note's final form reads
+ * the member off its view instead (`render.ts`): what its type says the card is, or `null` where it is not a card. An
+ * untyped one is taken for a card, as the member it has says, unless it goes by the name of something else that has
+ * such members: an event (`event.parentCard`, the card an upgrade is attached to) or the legacy last-known information
+ * (`lastKnownInformation.parentCard`).
+ */
+export function cardKindOf(expression: Node): ReceiverKind | null {
+    const type = expression.getType();
+    if (type.isAny()) {
+        const name = nameOf(expression);
+        return name !== null && (EVENT_NAME.test(name) || LEGACY_LKI_MEMBERS.has(name)) ? null : 'card';
+    }
+    const card = type.getNonNullableType();
+    return isCardType(card) ? receiverKindOf(card) : null;
 }
 
 export function skipReasonFor(sourceFile: SourceFile): SkipReason | null {
@@ -502,6 +586,57 @@ function candidateOf(expression: Node, depth = 0): CandidateKind | null {
     }
     const kinds = passed.map((argument) => (argument ? candidateOf(argument, depth + 1) : null));
     return kinds.every((kind) => kind !== null) ? kinds[0] : null;
+}
+
+/**
+ * The name D-38 gives a card that card code receives as its current view: its own and `Current` (`card` becomes
+ * `cardCurrent`), as the lint rule for selector callbacks asks. `null` where it keeps its own (`_card`, `cardCurrent`).
+ */
+export function currentViewName(name: string): string | null {
+    return name.startsWith('_') || (/^[a-z]\w*Current\d*$/).test(name) ? null : `${name}Current`;
+}
+
+/** Zone queries that give one card, besides one picked out of a zone's cards. */
+const ONE_CARD_ZONE_QUERIES = new Set(['getTopCardOfDeck']);
+
+/**
+ * Whether an expression is an event's cards (`events[0].cards`), or some of them (`filter`, `slice`, …), which D-40
+ * makes references: {@link isZoneSource} takes any `cards` for a zone's.
+ */
+function isEventCards(expression: Node): boolean {
+    const inner = insideCasts(expression);
+    if (Node.isCallExpression(inner)) {
+        const callee = inner.getExpression();
+        return Node.isPropertyAccessExpression(callee) && SAME_CARDS_CALLS.has(callee.getName()) && isEventCards(callee.getExpression());
+    }
+    return Node.isPropertyAccessExpression(inner) && inner.getName() === 'cards' && EVENT_NAME.test(nameOf(inner.getExpression()) ?? '');
+}
+
+/** Whether an expression is a card a zone query gives: `getTopCardOfDeck()`'s, or one picked out of a zone's cards (`hand[0]`). */
+function isZoneQueryCard(expression: Node): boolean {
+    const inner = insideCasts(expression);
+    const fromZone = (cards: Node) => isZoneSource(cards) && !isEventCards(cards);
+    if (Node.isElementAccessExpression(inner)) {
+        return fromZone(inner.getExpression());
+    }
+    const callee = Node.isCallExpression(inner) ? inner.getExpression() : null;
+    return Node.isPropertyAccessExpression(callee) && (ONE_CARD_ZONE_QUERIES.has(callee.getName()) ||
+      (ONE_CARD_CALLS.has(callee.getName()) && fromZone(callee.getExpression())));
+}
+
+/**
+ * Whether an expression is a card D-40 hands card code as its current view, which a note's final form reads directly
+ * (`render.ts`), and if so the name the switches give it where the code names it (`null` keeps the code as it is): a
+ * candidate (D-38, F2), or a card a zone query gives (C5), or a constant made from one (`topCardOfDeck` becomes
+ * `topCardOfDeckCurrent`). `undefined` where it is neither. The engine callbacks' cards, which C5 hands over as views too,
+ * are mostly untyped, and the sweep's hand notes give their final forms.
+ */
+export function currentViewOf(expression: Node): { readonly name: string | null } | undefined {
+    const named = Node.isIdentifier(expression);
+    if (candidateOf(expression) !== null || isZoneQueryCard(expression) || (named && holds(expression, isZoneQueryCard))) {
+        return { name: named ? currentViewName(expression.getText()) : null };
+    }
+    return undefined;
 }
 
 const EQUALITY = new Set([SyntaxKind.EqualsEqualsToken, SyntaxKind.ExclamationEqualsToken, SyntaxKind.EqualsEqualsEqualsToken,
@@ -914,7 +1049,7 @@ function legacyLkiHolding(node: PropertyAccessExpression): LegacyLkiHolding | nu
  * holds it where nothing is read off the struct, as where a method of the array of it is called
  * (`event.defendersLastKnownInformation.map(…)`).
  */
-function legacyLkiRead(access: PropertyAccessExpression): IOtherLiveRead {
+function legacyLkiRead(access: PropertyAccessExpression): ILegacyLkiRead {
     let struct = outsideCasts(access);
     let indexed = false;
     for (let parent = struct.getParent(); Node.isElementAccessExpression(parent) && parent.getExpression() === struct; parent = struct.getParent()) {
@@ -926,7 +1061,7 @@ function legacyLkiRead(access: PropertyAccessExpression): IOtherLiveRead {
       (indexed || !LEGACY_LKI_ARRAY_MEMBERS.has(access.getName()));
     const node = readOffStruct ? parent : access;
     const call = node.getParent();
-    return { kind: NoteKind.LegacyLki, node, member: node.getName(), called: Node.isCallExpression(call) && call.getExpression() === node };
+    return { kind: NoteKind.LegacyLki, node, member: node.getName(), called: Node.isCallExpression(call) && call.getExpression() === node, holding: access };
 }
 
 /** An assignment to the member, `++` or `--` on it, or `delete`: not a read. */
@@ -970,7 +1105,7 @@ export function analyzeFile(sourceFile: SourceFile): IFileAnalysis {
         const legacy = legacyLkiHolding(node);
         if (legacy !== null) {
             if (legacy === LegacyLkiHolding.Type && !isWrite(node)) {
-                otherLiveReads.push({ kind: NoteKind.LegacyLki, node, member, called });
+                otherLiveReads.push({ kind: NoteKind.LegacyLki, node, member, called, holding: null });
             }
             continue;
         }

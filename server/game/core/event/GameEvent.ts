@@ -31,6 +31,7 @@ export class GameEvent {
      * LKI migration, temporary: a second field beside `card`, which holds the live Card: events carry cards
      * until D-40's flip.
      * The flip makes `card` this reference, and the cleanup after it removes `cardRef` (long-term-project-docs/lki-migration-guide.md, "Coming next").
+     * Final form: deleted at C9; `event.card`, a reference from C8, takes its place, as in `cardStates.getLastKnownProperties(event.card)`.
      */
     public get cardRef(): ICardReference | undefined {
         return this._cardRef;
@@ -165,7 +166,8 @@ export class GameEvent {
 
         // LKI migration, temporary: card fields copied from the params (card, parentCard, attacker, …), and those systems
         // assign later, hold live Cards: events carry cards until D-40's flip.
-        // Phase 2 makes each card field an accessor writing through exposeCard, which returns references from the flip (long-term-project-docs/lki-migration-guide.md, "Coming next").
+        // D-40's C4 (phase 2, widened) makes each card field an accessor writing through exposeCard, which returns references from the flip (long-term-project-docs/lki-migration-guide.md, "Coming next").
+        // Final form, roughly: `public set card(card) { this._card = exposeCard(card); }` and the like for every card field, so this loop assigns through them unchanged.
         for (const key in params) {
             if (key in params) {
                 this[key] = params[key];

@@ -29,6 +29,7 @@ export default class FinnThisIsARescue extends LeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.giveShield({
                     // LKI migration, temporary: `ifYouDoContext.events[0].lastKnownInformation.parentCard` reads the legacy last-known information, which the getter replaces.
                     // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(ifYouDoContext.events[0].card).asUpgrade().asInPlay().parentCard`.
                     target: ifYouDoContext.events[0].lastKnownInformation.parentCard
                 }),
             })
@@ -52,6 +53,7 @@ export default class FinnThisIsARescue extends LeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.giveShield({
                     // LKI migration, temporary: `ifYouDoContext.events[0].lastKnownInformation.parentCard` reads the legacy last-known information, which the getter replaces.
                     // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(ifYouDoContext.events[0].card).asUpgrade().asInPlay().parentCard`.
                     target: ifYouDoContext.events[0].lastKnownInformation.parentCard
                 }),
             })

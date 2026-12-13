@@ -23,6 +23,7 @@ export default class GreedoSlowOnTheDraw extends NonLeaderUnitCard {
                 title: 'Deal 2 damage to a ground unit',
                 // LKI migration, temporary: `context.events[0].card.isUnit()` stays on the live card: the codemod cannot tell that `context.events[0].card` is a card.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.events[0].card).isUnit()`.
                 ifYouDoCondition: () => !context.events[0].card.isUnit(),
                 targetResolver: {
                     zoneFilter: ZoneName.GroundArena,

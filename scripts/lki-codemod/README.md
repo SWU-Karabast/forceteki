@@ -19,7 +19,7 @@ npm run lki-codemod -- --files Wampa.ts     # limit to some card files (paths or
 npm run lki-codemod -- --check              # transform in memory and type-check, writing nothing; previews in build/lki-codemod/preview/
 npm run lki-codemod -- --write              # transform and save, then run eslint --fix on the changed files
 npm run lki-codemod -- --switch             # the switch of selector candidates to views (D-38), with the options above: build/lki-codemod/switch-report.md
-npm run lki-codemod-swept                   # --check over the swept sets (sweptSets.json): fails, naming the files, if it would change any
+npm run lki-codemod-swept                   # --check over the swept sets (sweptSets.json): fails, naming the files, if it would change any or a note there has no final-form line
 npm run lki-codemod-test                    # the codemod's own tests (fixtures/)
 npm run lki-codemod-test -- --update        # rewrite the fixtures' expected outputs; review the diff
 ```
@@ -141,13 +141,14 @@ Exceptions:
 The report (`build/lki-codemod/report.md`) lists every read it leaves and why; the candidate reads, which it leaves by
 design, are only counted. Above each read it leaves it writes a note, marked `LKI migration, temporary:`, that quotes
 the read as the code below has it, on one line, without the comments inside it and with a call of the member it reads
-shown as `()`, without its arguments, and says why it stays and what changes that (`notes.ts`); a guard kept on the
-live card gets the note described above. The note goes above the statement or object property the read is in, after
-any comment already there, but above an `// eslint-disable-next-line` directly above it, which applies to the line
-after it. A rerun finds a note whose subject is the read (the code a line of the note starts with, up to what the line
-says of it: `stays on the live card`, `reads the legacy last-known information`, …), on its statement or one around
-it, and does not write another; a read a note only mentions, as a kept guard's note names the use it narrows for, is
-not noted by it.
+shown as `()`, without its arguments, says why it stays and what changes that (`notes.ts`), and ends with its final
+form, roughly what the code reads once D-40 is done ("A note's final form", below); a guard kept on the live card gets
+the note described above. The note goes above the statement or object property the read is in, after any comment
+already there, but above an `// eslint-disable-next-line` directly above it, which applies to the line after it. A
+rerun finds a note whose subject is the read (the code a line of the note starts with, up to what the line says of it:
+`stays on the live card`, `reads the legacy last-known information`, …), on its statement or one around it, and does
+not write another; a read a note only mentions, as a kept guard's note names the use it narrows for, is not noted by
+it. A rerun never reads a note's final-form line.
 
 - Files that create a delayed effect, which spans an action boundary (SC-20), and the cards that have already opted
   in: both are migrated by hand in phase 4, and the codemod writes a note above the class of each delayed-effect file
@@ -201,10 +202,10 @@ not noted by it.
 Above one statement or property, the notes one run writes go in the order of the migration guide's sections: kept
 guards, card-valued members (by what ends the use: systems that take a reference, then D-40's flip, then the move onto
 the view before it), the other reads left on the live card, members the views do not have, the legacy last-known
-information, and in-play ids. Each note keeps its own last line, which says what changes it, so notes of two kinds are
-never merged; reads of one kind that change the same way share a note, with a line for each reason. A rerun that adds
-a note puts it below the notes already there. A candidate is read directly, so none of its reads gets a note, nor does
-anything in a skipped file but the note on a delayed effect.
+information, and in-play ids. Each note keeps its own line saying what changes it, then its own final-form line, so
+notes of two kinds are never merged; reads of one kind that change the same way share a note, with a line for each
+reason. A rerun that adds a note puts it below the notes already there. A candidate is read directly, so none of its
+reads gets a note, nor does anything in a skipped file but the note on a delayed effect.
 
 The report also lists, without changing them, the members of `Card` read on an `any` receiver outside the fixed set
 (`context.targets.friendlyUnit.damage`): those the views have (apart from `name`, which every game object has), those
@@ -213,10 +214,89 @@ the legacy last-known information, which get the codemod's own note. It lists `n
 the fixed set as well (`context.target.name`), which it leaves as it is there, since a player has a `name` too
 (`everyObjectHasIt` in `cardMembers.ts`); on a typed card it becomes the view's `title`. Some of those receivers are
 cards and some are not, which only a reader can tell, so the codemod writes no note for them: the sweep writes one by
-hand above each that is a card, in the form of the codemod's (the migration guide's "Sweeping a set", step 3). Every
-other note the codemod writes itself, and it leaves a hand-written note as it is. The report also lists the reads it
-asserted with `asCosted()`, `asDamageable()` or `asExhaustable()` where today's read is `undefined` on a card without
-the member (above), so that a reader can confirm the card always has it.
+hand above each that is a card, in the form of the codemod's, its final-form line included (the migration guide's
+"Sweeping a set", step 3). The report's last column gives the final form the codemod would write for the read on a
+card (`untypedFinalForm` in `report.ts`), to start from; where the receiver is not a card (`event.parentCard` on an
+event), it means nothing. Every other note the codemod writes itself, and it leaves a hand-written note as it is. The
+report also lists the reads it asserted with `asCosted()`, `asDamageable()` or `asExhaustable()` where today's read is
+`undefined` on a card without the member (above), so that a reader can confirm the card always has it.
+
+### A note's final form
+
+The last line of each note, right after the one that points to the guide, shows roughly what the code reads once
+D-40 is done, in code (`finalFormLine` in `notes.ts`). Shield's two notes, for example:
+
+```ts
+// LKI migration, temporary: `context.source.isUpgrade()` stays on the live card to narrow it for `context.source.parentCard`.
+// D-40 moves it onto the view with the use it narrows for (long-term-project-docs/lki-migration-guide.md, "Checks kept on the live card").
+// Final form, roughly: `cardStates.getLastKnownProperties(context.source).isUpgrade()`.
+// LKI migration, temporary: `context.source.parentCard` stays on the live card: it is compared with cards, which a reference never equals.
+// D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+// Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
+```
+
+`render.ts` works it out for each kind of note:
+
+- A kept guard, a card-valued member used as a card (whatever the use, which the note's first line names), and a read
+  left for its optional chaining or because its rewrite does not compile: the read through the getter, as the rewrite
+  writes it on a view nothing has narrowed (`getterRead` in `narrowing.ts`). That is the getter of the read's view;
+  the receiver without its casts, since card files stop importing card types at D-40's C11; the narrowing the
+  type-check loop adds before the member (`narrowingFor`, which `check.ts` shares), with a check written as its
+  assertion (`asCosted()` where the loop adds `hasCost()`); and the view's name for the member (`getPower()` is
+  `power`, `parentCard.controller` is `parentCardController`). In the code it quotes, a member of a card's zone is
+  the view's (`card.zone.captor` is `card.captor`, `zone.name` is `zoneName`; `finalCode` in `notes.ts`), and each
+  `?.` becomes `.`, so the form ends with the test it needs first:
+  `` `cardStates.getLastKnownProperties(cardCurrent.activeAttack.getSingleTarget()).isUnit()`, after a test that `cardCurrent.activeAttack` is there ``.
+- A member the views do not have: what D-40 gives card code in its place (`missingMemberFinals` in `cardMembers.ts`).
+  For `internalName` and `printedType`, the last-known view's member of that name; for `uuid`, the card itself, a
+  reference used as the key; for a list of abilities, a question on the current view (`hasWhenDefeatedAbility()`, or
+  `has…Ability()` for a list with no question yet); and the current view's `canAttach(…)`, whose home (a member of
+  the view or a call of the getter) is open. Not known yet for the others, a raw printed field among them.
+- The legacy last-known information: the read, through the getter, of the card it is about, the event's `card` or,
+  roughly, since which reference it is bound to is not settled, the attack's attacker (`event.attack.attacker`); for
+  `lastKnownInformation.card`, the card itself; for the struct on its own, the card's last-known view. Not known yet
+  for `defendersLastKnownInformation`, which is to be deleted, nor where only a type says the value is the struct (an
+  exploit cost's units, a watcher's entry).
+- An in-play id: the comparison of references D-40's flip leaves in its place. That is the comparison of the cards
+  beside it under the same `&&` or `||` (`cardPlay.card !== context.source`), or of the two cards whose ids it
+  compares; otherwise `` `<the comparison>` goes, and the cards compare as references ``.
+- A read `cardStates` cannot reach: not known yet, since no decision gives that code the getter.
+- The note on a delayed effect: the same line in every such file, since phase 4 decides each read's view (SC-20).
+
+A card that a form hands to the getter, or tests is there, is written as it can be once D-40 has made the card that
+holds it a reference, which has no members of its own (`card` in `finalFormWriter`, `render.ts`). Where it is a
+card-valued member read on a card (`context.source.parentCard`, `context.targets.x.parentCard`), or one of the cards
+picked out of one with `[i]`, `find(…)` or `at(…)` (`event.card.upgrades[0]`), the member is read off that card's
+last-known view, with its narrowing, and so in turn is the card it is read on, where that is one too:
+`context.source.parentCard.title` is
+`cardStates.getLastKnownProperties(cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard).title`.
+Where the test a form needs first would be that an upgrade's `parentCard` or `parentUnit` is there, the form starts
+instead with the guard the codemod writes for an upgrade, which asks whether it is attached now (the ruling on Darth
+Maul's Lightsaber):
+`` `cardStates.getCurrentProperties(context.source).isAttached() && cardStates.getLastKnownProperties(…).hasSomeTrait(Trait.Force)` ``.
+`<x>.parentCard.controller` stays the upgrade's own member,
+`cardStates.getLastKnownProperties(<x>).asUpgrade().asInPlay().parentCardController`. Those members read on cards
+are the plan's (`cardValuedAccessesOf` in `plan.ts`), where an untyped card counts as one unless it goes by the name
+of an event (`event.parentCard`, the card an upgrade is attached to) or of the legacy last-known information
+(`cardKindOf` in `analysis.ts`). Such a member anywhere else in a form, such as in a call's arguments, is left as the
+code has it. The report's last column is written the same way.
+
+A card that card code holds as its current view once D-40 is done is read directly, with no getter, and named as the
+switches name it (`currentViewOf` in `analysis.ts`, `isView` in `finalFormWriter`): a candidate, which D-38's switch
+names for the view (`card` becomes `cardCurrent`), and a card a zone query gives, which C5's present switch hands
+over as a current view: `getTopCardOfDeck()`'s, one picked out of a zone's cards (`hand[0]`,
+`getArenaUnits().find(…)`), or a constant made from one, named the same way. Its `?.` stays, so the form needs no
+test: `` `topCardOfDeckCurrent?.asCosted().printedCost` `` (C-3PO). The cards of engine callbacks, which C5 hands over
+as current views too (a dynamic effect's target, an `amount` callback's card), are not recognized: their reads are
+mostly on untyped receivers, whose notes the sweep writes by hand (the guide's "Sweeping a set", step 3).
+
+A note on several reads gives their forms in the order it quotes the reads, each once, naming a test they all need
+first once, after them all (`` `a` and `b`, after a test that `x` is there ``), and then, for each reason a
+final form is not known yet, the reads it applies to and why (`` not known yet for `<read>`: <why> ``); where no form is
+known and there is one reason, the line is `// Final form: not known yet: <why>.`. The arguments of a call handed a
+function are `…` (`context.events.find(…).card`), so that it stays one line. It is rough: nothing type-checks it, and
+it shows where the code goes rather than a rewrite to apply as it is. A rerun never reads it, so a change to what the
+codemod writes there reaches the notes already written only by hand (see "Swept sets stay swept").
 
 ## Swept sets stay swept
 
@@ -232,8 +312,13 @@ reads differently, a change to the codemod) fails in the PR that makes it rather
 fails, look at the new text under `build/lki-codemod/preview/`. If it is right, run
 `npm run lki-codemod -- --sets SOR SHD --write` (the sets it names), review the change and commit it with the change
 that caused it; if it is wrong, fix the codemod. It does not catch a change to a note's wording: a rerun finds a note
-by the read it quotes and leaves its text as it is, so the PR that rewords a note rewords it in the swept sets too,
-the hand-written notes with them.
+by the read it quotes and leaves its text as it is, so the PR that rewords a note, its final-form line included,
+rewords it in the swept sets too, the hand-written notes with them. Nor would that check see a note without its
+final-form line, since a rerun does not add the line to a note already there. So, after it, `--swept` reads each card
+file of those sets as it is on disk and fails, naming the file and line, for each note marked
+`LKI migration, temporary:` that has no `// Final form` line right after its line pointing to the guide
+(`notesWithoutFinalForm` in `notes.ts`). Add the line by hand, as the codemod writes it for that kind of note ("A
+note's final form", above).
 
 ## The switch to views (`--switch`)
 
@@ -298,10 +383,11 @@ The sweep still classes an argument of `is()`, `isOneOf()`, `isAttachedTo()` or 
 the switch PR teaches it that one on a view goes through the view, as a reference. The notes the sweep wrote on those
 members as compared with cards (Shield, Boba Fett's Armor) are then stale, and so are both files' notes on
 `context.source.isUpgrade()`, a check kept only to narrow the card for that member, which the sweep then moves onto
-the view. The codemod only adds notes, so that PR removes them. The switch also leaves a note quoting the candidate by
-its old name: Moff Gideon's quotes `card.activeAttack?.getSingleTarget().isUnit()`, the switched code reads
-`cardCurrent.activeAttack?…`, and the sweep, which finds a note by the read it quotes, writes a second note above it
-(the only such file in SOR and SHD). That PR renames the candidate in the quote.
+the view. The codemod only adds notes, so that PR removes them, their final-form lines with them. The switch also
+leaves a note quoting the candidate by its old name: Moff Gideon's quotes `card.activeAttack?.getSingleTarget().isUnit()`,
+the switched code reads `cardCurrent.activeAttack?…`, and the sweep, which finds a note by the read it quotes, writes a
+second note above it (the only such file in SOR and SHD). That PR renames the candidate in the quote and in the note's
+final-form line.
 
 ## Tests
 

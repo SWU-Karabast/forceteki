@@ -24,6 +24,7 @@ export default class KylosTieSilencerRuthlesslyEfficient extends NonLeaderUnitCa
             title: 'Play Kylo\'s TIE Silencer from your discard pile',
             // LKI migration, temporary: `context.source.mostRecentInPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
             // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+            // Final form, roughly: `entry.card === context.source`.
             condition: (context) => this.cardsDiscardedThisPhaseWatcher.getCurrentValue().some((entry) =>
                 entry.discardedFromPlayer === context.player &&
                 entry.card === context.source &&

@@ -20,6 +20,7 @@ export default class TechSourceOfInsight extends NonLeaderUnitCard {
             targetCardTypeFilter: WildcardCardType.Any,
             // LKI migration, temporary: `target.cost` and `target.aspects` stay on the live card: the codemod cannot tell that `target` is a card.
             // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // Final form, roughly: `targetCurrent.asCosted().cost` and `targetCurrent.aspects`.
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword((target) => ({
                 keyword: KeywordName.Smuggle,
                 cost: target.cost + 2,

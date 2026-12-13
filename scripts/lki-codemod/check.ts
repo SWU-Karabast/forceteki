@@ -8,8 +8,10 @@
 import { Node, SyntaxKind } from 'ts-morph';
 import type { Diagnostic, SourceFile } from 'ts-morph';
 import { narrowingChecks } from './cardMembers';
+import type { GuardCheck } from './narrowing';
+import { ASSERTION_FOR, narrowingFor } from './narrowing';
 import type { IFilePlan, IReadPlan } from './plan';
-import type { GuardCheck, IReadHint, IRenderResult } from './render';
+import type { IReadHint, IRenderResult } from './render';
 import { renderFile, SENTINEL } from './render';
 
 export interface IFileState {
@@ -42,9 +44,6 @@ export interface ICheckOutcome {
     /** Errors still there after the last pass, which the loop could not attribute: a bug in the codemod. */
     readonly unresolved: { file: string; message: string }[];
 }
-
-const UNIT_NARROWED = /Unit(InPlay)?Properties/;
-const UPGRADE_NARROWED = /Upgrade(InPlay)?Properties/;
 
 export function messageOf(diagnostic: Diagnostic): string {
     const text = diagnostic.getMessageText();
@@ -107,13 +106,6 @@ function innermostSpanAt(spans: Map<number, { start: number; end: number }>, pos
     return best;
 }
 
-/** The assertion that narrows a view to what each guard checks for. */
-const ASSERTION_FOR: Readonly<Record<GuardCheck, string>> = {
-    hasCost: '.asCosted()',
-    canBeExhausted: '.asExhaustable()',
-    canBeDamaged: '.asDamageable()'
-};
-
 /**
  * The narrowing for a member that only some kinds of card have, on a card the original code did not narrow, where
  * today's read is `undefined` on a card without it. Where only its truth matters, a guard keeps that answer: inside a
@@ -133,59 +125,16 @@ function capabilityFor(read: IReadPlan, check: GuardCheck): IReadHint {
     return { chain: ASSERTION_FOR[check], asserted: true };
 }
 
-/** The narrowing a rewritten read needs, from the member the compiler cannot find and the type it looked on. */
+/**
+ * The narrowing a rewritten read needs, from the member the compiler cannot find and the type it looked on
+ * (`narrowing.ts`), with a check written as {@link capabilityFor} writes it there.
+ */
 function repairFor(read: IReadPlan, member: string, type: string): IReadHint | null {
-    // Narrowing to a kind: empty when the view is already narrowed; an assertion when the original code's type said
-    // the card is that kind, so today's read would throw on any other; `null` when neither holds.
-    const asUnit = UNIT_NARROWED.test(type) ? '' : (read.receiverKind === 'unit' ? '.asUnit()' : null);
-    const asUpgrade = UPGRADE_NARROWED.test(type) ? '' : (read.receiverKind === 'upgrade' ? '.asUpgrade()' : null);
-    switch (member) {
-        // only a unit has these, and only in play: today's read throws on anything else
-        case 'power':
-        case 'hasShield':
-        case 'hasExperience':
-        case 'hasWeakness':
-            return { chain: `${asUnit ?? '.asUnit()'}.asInPlay()` };
-        case 'printedPower':
-        case 'printedHp':
-        case 'defaultArena':
-        case 'isAttacking':
-            return { chain: asUnit ?? '.asUnit()' };
-        case 'printedUpgradePower':
-        case 'printedUpgradeHp':
-            return { chain: asUpgrade ?? '.asUpgrade()' };
-
-        // a unit in play has these, and so does a base
-        case 'isUpgraded':
-        case 'damage':
-        case 'hp':
-        case 'remainingHp':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : capabilityFor(read, 'canBeDamaged');
-        case 'isDefending':
-        case 'activeAttack':
-            return asUnit !== null ? { chain: asUnit } : capabilityFor(read, 'canBeDamaged');
-        case 'exhausted':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : capabilityFor(read, 'canBeExhausted');
-
-        // a card with no cost reads `undefined` today
-        case 'cost':
-        case 'printedCost':
-            if (asUnit !== null || asUpgrade !== null) {
-                return { chain: asUnit ?? asUpgrade };
-            }
-            return capabilityFor(read, 'hasCost');
-
-        // card-valued: on `Card`, `parentCard` fails unless the card is attached and in play, which on the views means
-        // an upgrade in play; a unit's `upgrades` and `capturedUnits` fail unless it is in play
-        case 'parentCard':
-        case 'parentUnit':
-            return { chain: `${UPGRADE_NARROWED.test(type) ? '' : '.asUpgrade()'}.asInPlay()` };
-        case 'upgrades':
-        case 'capturedUnits':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : null;
-        default:
-            return null;
+    const narrowing = narrowingFor(member, read.receiverKind, type);
+    if (narrowing === null) {
+        return null;
     }
+    return 'check' in narrowing ? capabilityFor(read, narrowing.check) : { chain: narrowing.chain };
 }
 
 /** The reads in the innermost function around a position that has any, as a fallback for an error elsewhere. */

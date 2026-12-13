@@ -19,6 +19,7 @@ export default class StateWatcherRead extends NonLeaderUnitCard {
         this.cardsDefeatedThisPhaseWatcher = AbilityHelper.stateWatchers.cardsDefeatedThisPhase();
         // LKI migration, temporary: `this.title` stays on the live card: `setupStateWatchers` does not receive `cardStates`.
         // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+        // Final form: not known yet: no decision gives this code the getter (the decisions doc's open decision on the codemod's note on a read in engine code in a card file).
         this.printedTitle = this.title;
     }
 

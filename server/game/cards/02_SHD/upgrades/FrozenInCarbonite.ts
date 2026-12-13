@@ -19,6 +19,7 @@ export default class FrozenInCarbonite extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.exhaust((context) => ({
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 target: context.source.parentCard
             }))
         });

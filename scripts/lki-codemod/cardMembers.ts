@@ -127,6 +127,41 @@ export const inPlayIdMembers: ReadonlySet<string> = new Set(['inPlayId', 'mostRe
  */
 export const rawPrintedMembers: ReadonlySet<string> = new Set(['printedPower', 'printedHp']);
 
+/** `Card`'s lists of a card's abilities, which the views answer as questions instead. */
+export const abilityListMembers: ReadonlySet<string> = new Set(['canRegisterTriggeredAbilities', 'getTriggeredAbilities', 'getWhenDefeatedAbilities',
+    'getActionAbilities', 'getConstantAbilities']);
+
+/** What D-40 gives card code in place of a member of `Card` the views do not have, where it has decided (§7, "Card code changes"). */
+export enum MissingMemberFinal {
+
+    /** A member of the views of the same name (`printedType`, `internalName`), read through the getter like any other. */
+    ViewMember = 'a member of the views',
+
+    /** The card's reference itself, used as the key (`uuid`). */
+    Reference = 'the reference itself',
+
+    /** A question on the current view (the ability lists: `hasWhenDefeatedAbility()` and the like). */
+    AbilityQuestion = 'a question on the current view',
+
+    /** A question that takes a reference (`canAttach()`), whose home is still open: roughly the current view's. */
+    ReferenceQuestion = 'a question that takes a reference'
+}
+
+/**
+ * {@link MissingMemberFinal} by member. A member not here, such as `getBountyKeywords()`, `printedKeywords` or a raw
+ * printed field ({@link rawPrintedMembers}), has no decided member or getter call yet.
+ */
+export const missingMemberFinals: ReadonlyMap<string, MissingMemberFinal> = new Map([
+    ['internalName', MissingMemberFinal.ViewMember],
+    ['printedType', MissingMemberFinal.ViewMember],
+    ['uuid', MissingMemberFinal.Reference],
+    ...[...abilityListMembers].map((member): [string, MissingMemberFinal] => [member, MissingMemberFinal.AbilityQuestion]),
+    ['canAttach', MissingMemberFinal.ReferenceQuestion]
+]);
+
+/** The question on the current view an ability list becomes, where one answers what the list is asked. */
+export const abilityQuestions: ReadonlyMap<string, string> = new Map([['getWhenDefeatedAbilities', 'hasWhenDefeatedAbility']]);
+
 /**
  * Checks on `Card` that narrow its type (each is a type guard there), so a guard written with one can be what a later
  * live access relies on, and be kept on the live card for it.

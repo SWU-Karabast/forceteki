@@ -25,10 +25,12 @@ export default class GuardianOfTheWhills extends NonLeaderUnitCard {
     private isFirstUpgradePlayedOnThisCopy(card: Card, adjusterSource: Card, cardStates: ICardStateGetter): boolean {
         // LKI migration, temporary: `adjusterSource.isUnit()` stays on the live card to narrow it for `adjusterSource.inPlayId`.
         // D-40 moves it onto the view with the use it narrows for (long-term-project-docs/lki-migration-guide.md, "Checks kept on the live card").
+        // Final form, roughly: `cardStates.getLastKnownProperties(adjusterSource).isUnit()`.
         Contract.assertTrue(adjusterSource.isUnit());
 
         // LKI migration, temporary: `adjusterSource.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
         // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+        // Final form, roughly: `playedCardEntry.parentCard === adjusterSource`.
         return !this.cardsPlayedThisPhaseWatcher.someCardPlayed((playedCardEntry) =>
             cardStates.getLastKnownProperties(playedCardEntry.card).isUpgrade() &&
             playedCardEntry.parentCard === adjusterSource &&

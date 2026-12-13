@@ -22,6 +22,7 @@ export default class HardpointHeavyBlaster extends UpgradeCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 // LKI migration, temporary: `context.event.attack.getSingleTarget().zoneName` stays on the live card: the codemod cannot tell that `context.event.attack.getSingleTarget()` is a card.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getCurrentProperties(context.event.attack.getSingleTarget()).zoneName`.
                 cardCondition: (card, context) => card.zoneName === context.event.attack.getSingleTarget().zoneName,
                 immediateEffect: AbilityHelper.immediateEffects.conditional({
                     condition: (context) => context.event.attack.targetIsUnit(),

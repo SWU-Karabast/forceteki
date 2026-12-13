@@ -6,10 +6,10 @@
 
 import * as path from 'path';
 import { Node, SyntaxKind, ts } from 'ts-morph';
-import type { ClassDeclaration, MethodDeclaration, PropertyAccessExpression, SourceFile } from 'ts-morph';
-import type { FunctionLike, ICardRead, IFileAnalysis, ReceiverKind } from './analysis';
-import { isCardType, outsideCasts, unparenthesized } from './analysis';
-import { cardMembers, selectorCallbacks, ViewKind } from './cardMembers';
+import type { CallExpression, ClassDeclaration, MethodDeclaration, PropertyAccessExpression, SourceFile } from 'ts-morph';
+import type { FunctionLike, ICardRead, IFileAnalysis, ILegacyLkiRead, LegacyLkiMember, ReceiverKind } from './analysis';
+import { cardKindOf, cardPickedOutOf, currentViewOf, insideCasts, isCardType, legacyLkiMemberNamed, outsideCasts, unparenthesized } from './analysis';
+import { cardArrayMembers, cardMembers, cardValuedMembers, selectorCallbacks, ViewKind } from './cardMembers';
 import type { MissingMemberReason } from './notes';
 import { CardValuedUse, NOTE_MARKER, NoteKind } from './notes';
 
@@ -104,6 +104,18 @@ export interface IReadPlan {
     readonly getterArgument: IRange;
     readonly getterArgumentText: string;
 
+    /**
+     * The receiver as the getter's argument in the note's final form, without the casts and parentheses around it:
+     * card files stop importing card types at D-40's C11.
+     */
+    readonly finalArgument: IRange;
+
+    /**
+     * What the last `?.` in the read tests, without casts: the receiver of `receiver?.member`, `card.activeAttack` in
+     * `card.activeAttack?.getSingleTarget().isUnit()`. The note's final form tests it first. `null` without one.
+     */
+    readonly optionalTest: IRange | null;
+
     /** Reads with the same group are excluded together: the function they are grouped in, and the receiver. */
     readonly groupKey: string;
 
@@ -137,6 +149,9 @@ interface ILiveReadPlanBase {
     readonly read: IRange;
     readonly called: boolean;
 
+    /** The text between the call's parentheses, where the member is called. */
+    readonly callArgs: IRange | null;
+
     /**
      * The read's value, with any parentheses, cast or `!` around it, as another read's receiver has it. For a card-valued
      * member, where it is used, after what hands it on ({@link ICardValuedUse.usedAs}): one of its cards picked out of
@@ -146,6 +161,15 @@ interface ILiveReadPlanBase {
 
     /** The receiver of the member read. */
     readonly receiver: IRange;
+
+    /** The receiver without the casts and parentheses around it, as the note's final form has it ({@link IReadPlan.finalArgument}). */
+    readonly finalArgument: IRange;
+
+    /**
+     * What the last `?.` in the read tests ({@link IReadPlan.optionalTest}); for the legacy last-known information, the
+     * last in what holds it, since the final form reads the card instead of the struct.
+     */
+    readonly optionalTest: IRange | null;
     readonly noteAnchor: INoteAnchor | null;
 }
 
@@ -171,6 +195,9 @@ export interface ICardValuedReadPlan extends ILiveReadPlanBase {
      * that are the getter's argument already, as a rerun finds them.
      */
     readonly companions: number;
+
+    /** What the original code's type says the receiver is, which decides the narrowing in the note's final form. */
+    readonly receiverKind: ReceiverKind;
 }
 
 /** A member of `Card` the views do not have, and why. */
@@ -179,16 +206,65 @@ export interface IMissingMemberReadPlan extends ILiveReadPlanBase {
     readonly reason: MissingMemberReason;
 }
 
-/** The legacy last-known information, or an in-play id. */
-export interface ILegacyOrInPlayIdReadPlan extends ILiveReadPlanBase {
-    readonly kind: NoteKind.LegacyLki | NoteKind.InPlayId;
+/** Where a read of the legacy last-known information gets it, for the note's final form, which reads the card instead. */
+export interface ILegacyHolding {
+
+    /** What has the member that holds it, without casts: the event, `event` in `event.lastKnownInformation`. */
+    readonly holder: IRange;
+
+    /** The member that holds it, which says which card it is about: the event's, or the attack's attacker or defenders. */
+    readonly member: LegacyLkiMember;
+
+    /** The field read off it (`type`, `card`); `null` where nothing is, for the struct itself or the defenders' array. */
+    readonly field: string | null;
+}
+
+/** The legacy last-known information. */
+export interface ILegacyLkiReadPlan extends ILiveReadPlanBase {
+    readonly kind: NoteKind.LegacyLki;
+
+    /** Where it gets it; `null` where only its type says it is the struct (`CostHelpers.getExploitedUnits(…)`). */
+    readonly legacy: ILegacyHolding | null;
+}
+
+/** Two cards compared, an in-play id's and the other id's, in place of the comparison of their in-play ids. */
+export interface IComparedCards {
+    readonly left: IRange;
+    readonly operator: string;
+    readonly right: IRange;
+}
+
+/**
+ * How an in-play id is compared, for the note's final form: the comparison of references that D-40's flip leaves in
+ * place of it (register §E), which card code often writes beside it already.
+ */
+export interface IInPlayIdUse {
+
+    /** The equality (`===`, `!==`, `==`, `!=`) the id is an operand of. */
+    readonly comparison: IRange | null;
+
+    /** Where the other operand is a card's in-play id too: the two cards, compared as the ids are. */
+    readonly cards: IComparedCards | null;
+
+    /**
+     * Where the other operand is a member of something else (a watcher's entry): the comparison of the card with a
+     * member of that, which is an operand of the same `&&` or `||` (`cardPlay.card !== context.source` beside
+     * `cardPlay.inPlayId !== context.source.inPlayId`).
+     */
+    readonly partner: IRange | null;
+}
+
+/** An in-play id. */
+export interface IInPlayIdReadPlan extends ILiveReadPlanBase {
+    readonly kind: NoteKind.InPlayId;
+    readonly use: IInPlayIdUse;
 }
 
 /**
  * A read the codemod leaves on the live card with a note of its own kind: a card-valued member used as a card, a
  * member the views do not have, the legacy last-known information, or an in-play id. Nothing rewrites it.
  */
-export type ILiveReadPlan = ICardValuedReadPlan | IMissingMemberReadPlan | ILegacyOrInPlayIdReadPlan;
+export type ILiveReadPlan = ICardValuedReadPlan | IMissingMemberReadPlan | ILegacyLkiReadPlan | IInPlayIdReadPlan;
 
 export interface IMethodPlan {
     readonly key: string;
@@ -223,9 +299,178 @@ export interface IFilePlan {
 
     /** The comments in the file, in order, which a note's quote of the code leaves out. */
     readonly comments: readonly IRange[];
+
+    /** The argument lists of the calls handed a function, which a note's final form shortens to `…`. */
+    readonly callbackArguments: readonly IRange[];
+
+    /** The card-valued members read on cards, which a note's final form reads off the card's view where it hands one to the getter. */
+    readonly cardValuedAccesses: readonly ICardValuedAccess[];
+
+    /** The cards D-40 hands card code as current views, which a note's final form reads directly. */
+    readonly finalViews: readonly IFinalView[];
+}
+
+/**
+ * A card-valued member read on a card (`context.source.parentCard`, `event.card.upgrades`). Once D-40 is done the card
+ * is a reference, which has no such member, so where a note's final form hands the member's value, or one of its cards,
+ * to the getter, it reads the member off the card's last-known view instead (`render.ts`).
+ */
+export interface ICardValuedAccess {
+
+    /** The member read, with any parentheses or casts around the card. */
+    readonly access: IRange;
+
+    /** For an array of cards, the card picked out of it, if one is (`upgrades[0]`, `upgrades.find(…)`). */
+    readonly picked: IRange | null;
+
+    /** The card, without the casts and parentheses around it. */
+    readonly card: IRange;
+    readonly member: string;
+
+    /** What the card's type says it is (`cardKindOf` in `analysis.ts`), which decides the narrowing. */
+    readonly cardKind: ReceiverKind;
+}
+
+/**
+ * A card D-40 hands card code as its current view (`currentViewOf` in `analysis.ts`), which a note's final form reads
+ * directly rather than through the getter (`render.ts`).
+ */
+export interface IFinalView {
+    readonly view: IRange;
+
+    /** The name the switches give it where the code names it (`cardCurrent`); `null` keeps the code as it is. */
+    readonly name: string | null;
 }
 
 const range = (node: Node): IRange => ({ start: node.getStart(), end: node.getEnd() });
+
+/** The cards in a file that D-40 hands card code as current views ({@link IFinalView}). */
+export function finalViewsOf(sourceFile: SourceFile): IFinalView[] {
+    const views: IFinalView[] = [];
+    sourceFile.forEachDescendant((node) => {
+        const view = currentViewOf(node);
+        if (view) {
+            views.push({ view: range(node), name: view.name });
+        }
+    });
+    return views;
+}
+
+/**
+ * The card-valued members read on cards in a file ({@link ICardValuedAccess}), which a note's final form reads off the
+ * card's view where it hands one to the getter.
+ */
+export function cardValuedAccessesOf(sourceFile: SourceFile): ICardValuedAccess[] {
+    return sourceFile.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression)
+        .filter((access) => cardValuedMembers.has(access.getName()))
+        .flatMap((access): ICardValuedAccess[] => {
+            const card = insideCasts(access.getExpression());
+            const cardKind = cardKindOf(card);
+            const picked = cardArrayMembers.has(access.getName()) ? cardPickedOutOf(access) : null;
+            return cardKind ? [{ access: range(access), picked: picked ? range(picked) : null, card: range(card), member: access.getName(), cardKind }] : [];
+        });
+}
+
+/** The text between a call's parentheses. */
+export function argumentsOf(call: CallExpression): IRange {
+    return { start: call.getFirstChildByKindOrThrow(SyntaxKind.OpenParenToken).getEnd(), end: call.getLastChildByKindOrThrow(SyntaxKind.CloseParenToken).getStart() };
+}
+
+/** The argument lists of the calls in a node that are handed a function (`find(…)`), which a note's final form shortens to `…`. */
+export function callbackArgumentsOf(node: Node): IRange[] {
+    return node.getDescendantsOfKind(SyntaxKind.CallExpression)
+        .filter((call) => call.getArguments().some((argument) => Node.isArrowFunction(argument) || Node.isFunctionExpression(argument)))
+        .map(argumentsOf);
+}
+
+/**
+ * What the last `?.` in a chain of member reads, element reads and calls tests, through casts and parentheses: `a.b`
+ * in `a.b?.c.d()`, and `a` in `a?.b`. `null` where the chain has none.
+ */
+export function optionalTestOf(node: Node): Node | null {
+    for (let at: Node = node; Node.isPropertyAccessExpression(at) || Node.isElementAccessExpression(at) || Node.isCallExpression(at);
+        at = insideCasts(at.getExpression())) {
+        if (at.hasQuestionDotToken()) {
+            return insideCasts(at.getExpression());
+        }
+    }
+    return null;
+}
+
+const EQUALITY = new Set([SyntaxKind.EqualsEqualsEqualsToken, SyntaxKind.ExclamationEqualsEqualsToken, SyntaxKind.EqualsEqualsToken,
+    SyntaxKind.ExclamationEqualsToken]);
+const LOGICAL = new Set([SyntaxKind.AmpersandAmpersandToken, SyntaxKind.BarBarToken]);
+
+/** The operands of a chain of `&&` and `||`, through parentheses: the node itself where it is none. */
+function logicalOperandsOf(node: Node): Node[] {
+    const inner = unparenthesized(node);
+    return Node.isBinaryExpression(inner) && LOGICAL.has(inner.getOperatorToken().getKind())
+        ? [...logicalOperandsOf(inner.getLeft()), ...logicalOperandsOf(inner.getRight())]
+        : [inner];
+}
+
+/**
+ * The comparison of a card with a member of what holds the other in-play id, among the operands of the `&&` and `||`
+ * around an in-play id's comparison, the nearest first: `cardPlay.card !== context.source` beside
+ * `cardPlay.inPlayId !== context.source.inPlayId`, where `card` is `context.source` and `holder` is `cardPlay`.
+ */
+function partnerOf(comparison: Node, card: string, holder: string): Node | null {
+    const comparesCard = (operand: Node) => {
+        if (!Node.isBinaryExpression(operand) || !EQUALITY.has(operand.getOperatorToken().getKind())) {
+            return false;
+        }
+        const sides = [operand.getLeft(), operand.getRight()].map((side) => insideCasts(side).getText());
+        return sides.some((side, index) => side === card && sides[1 - index].startsWith(`${holder}.`));
+    };
+    for (let at: Node = comparison, parent = at.getParent(); parent; at = parent, parent = parent.getParent()) {
+        if (Node.isParenthesizedExpression(parent)) {
+            continue;
+        }
+        if (!Node.isBinaryExpression(parent) || !LOGICAL.has(parent.getOperatorToken().getKind())) {
+            return null;
+        }
+        const partner = logicalOperandsOf(parent.getLeft() === at ? parent.getRight() : parent.getLeft()).find(comparesCard);
+        if (partner) {
+            return partner;
+        }
+    }
+    return null;
+}
+
+/**
+ * How an in-play id is compared ({@link IInPlayIdUse}), given the in-play ids read on cards in the file, which tell
+ * one compared with another card's from one compared with a member of something else.
+ */
+export function inPlayIdUseOf(node: PropertyAccessExpression, cardIds: ReadonlySet<Node>): IInPlayIdUse {
+    const value = outsideCasts(node);
+    const comparison = value.getParent();
+    if (!Node.isBinaryExpression(comparison) || !EQUALITY.has(comparison.getOperatorToken().getKind())) {
+        return { comparison: null, cards: null, partner: null };
+    }
+    const isLeft = comparison.getLeft() === value;
+    const other = insideCasts(isLeft ? comparison.getRight() : comparison.getLeft());
+    const card = insideCasts(node.getExpression());
+    if (Node.isPropertyAccessExpression(other) && cardIds.has(other)) {
+        const otherCard = insideCasts(other.getExpression());
+        return {
+            comparison: range(comparison),
+            cards: { left: range(isLeft ? card : otherCard), operator: comparison.getOperatorToken().getText(), right: range(isLeft ? otherCard : card) },
+            partner: null
+        };
+    }
+    const partner = Node.isPropertyAccessExpression(other) ? partnerOf(comparison, card.getText(), insideCasts(other.getExpression()).getText()) : null;
+    return { comparison: range(comparison), cards: null, partner: partner ? range(partner) : null };
+}
+
+/** Where a read of the legacy last-known information gets it ({@link ILegacyHolding}); `null` where only its type says so. */
+function legacyHoldingOf(read: ILegacyLkiRead): ILegacyHolding | null {
+    const holding = read.holding;
+    const member = holding ? legacyLkiMemberNamed(holding.getName()) : undefined;
+    if (!holding || !member) {
+        return null;
+    }
+    return { holder: range(insideCasts(holding.getExpression())), member, field: read.node === holding ? null : read.member };
+}
 
 function methodKeyOf(method: MethodDeclaration): string {
     return `${method.getName()}@${method.getStart()}`;
@@ -667,9 +912,8 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         const known = cardMembers.get(read.member);
         const parent = read.node.getParent();
         const call = read.called && Node.isCallExpression(parent) ? range(parent) : null;
-        const callArgs = read.called && Node.isCallExpression(parent)
-            ? { start: parent.getFirstChildByKindOrThrow(SyntaxKind.OpenParenToken).getEnd(), end: parent.getLastChildByKindOrThrow(SyntaxKind.CloseParenToken).getStart() }
-            : null;
+        const callArgs = read.called && Node.isCallExpression(parent) ? argumentsOf(parent) : null;
+        const optionalTest = optionalTestOf(outermostOf(read));
         const local = localOwnerOf(read, legacyReads);
         const method = read.node.getFirstAncestor((ancestor) => Node.isMethodDeclaration(ancestor) && ancestor.getParent() === cardClass) as MethodDeclaration | undefined;
 
@@ -691,6 +935,8 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             receiverKind: read.receiverKind,
             getterArgument: range(getterArgumentOf(read.node.getExpression())),
             getterArgumentText: getterArgumentOf(read.node.getExpression()).getText(),
+            finalArgument: range(insideCasts(read.node.getExpression())),
+            optionalTest: optionalTest ? range(optionalTest) : null,
             groupKey,
             localOwner: local
                 ? {
@@ -736,14 +982,23 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             companions.set(groupKey, (companions.get(groupKey) ?? 0) + 1);
         }
     }
-    const liveRead = (read: { node: PropertyAccessExpression; member: string; called: boolean }) => ({
-        member: read.member,
-        read: range(read.node),
-        called: read.called,
-        value: range(outsideCasts(read.node)),
-        receiver: range(read.node.getExpression()),
-        noteAnchor: noteAnchorOf(read.node)
-    });
+    // what the last `?.` tests: in the read itself, or in what holds the legacy last-known information read off it
+    const liveRead = (read: { node: PropertyAccessExpression; member: string; called: boolean }, tested: Node = read.node) => {
+        const parent = read.node.getParent();
+        const optionalTest = optionalTestOf(read.called && Node.isCallExpression(parent) && tested === read.node ? parent : tested);
+        return {
+            member: read.member,
+            read: range(read.node),
+            called: read.called,
+            callArgs: read.called && Node.isCallExpression(parent) ? argumentsOf(parent) : null,
+            value: range(outsideCasts(read.node)),
+            receiver: range(read.node.getExpression()),
+            finalArgument: range(insideCasts(read.node.getExpression())),
+            optionalTest: optionalTest ? range(optionalTest) : null,
+            noteAnchor: noteAnchorOf(read.node)
+        };
+    };
+    const cardIds = new Set<Node>(analysis.otherLiveReads.filter((read) => read.kind === NoteKind.InPlayId).map((read) => read.node));
     const liveReads: ILiveReadPlan[] = [
         ...analysis.reads.flatMap((read): ILiveReadPlan[] => (read.valueUse
             ? [{
@@ -754,12 +1009,20 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
                 system: read.valueUse.system,
                 value: read.valueUse.usedAs,
                 groupKey: groupKeys.get(read),
-                companions: companions.get(groupKeys.get(read)) ?? 0
+                companions: companions.get(groupKeys.get(read)) ?? 0,
+                receiverKind: read.receiverKind
             }]
             : [])),
-        ...analysis.otherLiveReads.map((read): ILiveReadPlan => (read.kind === NoteKind.MissingMember
-            ? { ...liveRead(read), kind: read.kind, reason: read.reason }
-            : { ...liveRead(read), kind: read.kind }))
+        ...analysis.otherLiveReads.map((read): ILiveReadPlan => {
+            switch (read.kind) {
+                case NoteKind.MissingMember:
+                    return { ...liveRead(read), kind: read.kind, reason: read.reason };
+                case NoteKind.LegacyLki:
+                    return { ...liveRead(read, read.holding ?? read.node), kind: read.kind, legacy: legacyHoldingOf(read) };
+                default:
+                    return { ...liveRead(read), kind: read.kind, use: inPlayIdUseOf(read.node, cardIds) };
+            }
+        })
     ].sort((a, b) => a.read.start - b.read.start);
 
     const imports = sourceFile.getImportDeclarations();
@@ -775,7 +1038,10 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         hasCardStateGetterImport: importsName('lki/CardStateGetter', 'ICardStateGetter'),
         cardStateGetterModule: moduleFor(sourceFile, 'game/core/lki/CardStateGetter'),
         usedNames,
-        comments: commentsOf(sourceFile)
+        comments: commentsOf(sourceFile),
+        callbackArguments: callbackArgumentsOf(sourceFile),
+        cardValuedAccesses: cardValuedAccessesOf(sourceFile),
+        finalViews: finalViewsOf(sourceFile)
     };
 }
 

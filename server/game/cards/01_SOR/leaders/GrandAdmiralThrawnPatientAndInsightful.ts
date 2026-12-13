@@ -35,6 +35,7 @@ export default class GrandAdmiralThrawnPatientAndInsightful extends LeaderUnitCa
                 targetResolver: {
                     // LKI migration, temporary: `ifYouDoContext.events[0].card[0].cost` stays on the live card: the codemod cannot tell that `ifYouDoContext.events[0].card[0]` is a card.
                     // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(ifYouDoContext.events[0].cards[0]).asCosted().cost`.
                     cardCondition: (card) => card.isUnit() && card.cost <= ifYouDoContext.events[0].card[0].cost,
                     immediateEffect: AbilityHelper.immediateEffects.exhaust()
                 }
@@ -65,6 +66,7 @@ export default class GrandAdmiralThrawnPatientAndInsightful extends LeaderUnitCa
                 targetResolver: {
                     // LKI migration, temporary: `ifYouDoContext.events[0].card[0].cost` stays on the live card: the codemod cannot tell that `ifYouDoContext.events[0].card[0]` is a card.
                     // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(ifYouDoContext.events[0].cards[0]).asCosted().cost`.
                     cardCondition: (card) => card.isUnit() && card.cost <= ifYouDoContext.events[0].card[0].cost,
                     immediateEffect: AbilityHelper.immediateEffects.exhaust()
                 }

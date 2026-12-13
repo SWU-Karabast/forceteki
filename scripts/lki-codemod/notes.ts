@@ -1,14 +1,78 @@
 /**
  * The comments the codemod writes where it leaves something on the old pattern on purpose (plan, working agreement
  * "An exemption made during the migration says that it is temporary"). Each says so, what will change it, and
- * points to the migration guide. A rerun finds a note above a read by its subject, the read it quotes at the start of
- * a line ({@link isNotedIn}), and the note above a delayed effect's class by its text, and does not write either twice.
+ * points to the migration guide, and then shows roughly what the code reads once D-40 is done (its final form), or
+ * says that this is not known yet. A rerun finds a note above a read by its subject, the read it quotes at the start
+ * of a line ({@link isNotedIn}), and the note above a delayed effect's class by its first line, and does not write
+ * either twice; it never reads the final-form line.
  */
 
 import type { SourceFile } from 'ts-morph';
 
 export const NOTE_MARKER = 'LKI migration, temporary:';
 export const MIGRATION_GUIDE = 'long-term-project-docs/lki-migration-guide.md';
+
+/** The start of a note's final-form line where the final form is known. */
+export const FINAL_FORM = 'Final form, roughly:';
+
+/** The start of a note's final-form line where what the code becomes hangs on a decision not made yet. */
+export const FINAL_FORM_UNKNOWN = 'Final form: not known yet:';
+
+/** A note's final-form line, in a file. */
+export const FINAL_FORM_LINE = /^\s*\/\/ Final form\b/;
+
+/** The end of a note's line that points to the migration guide, which its final-form line comes right after. */
+export const GUIDE_POINTER = new RegExp(String.raw`\(${MIGRATION_GUIDE.replace(/[./]/g, '\\$&')}, "[^"]+"\)\.$`);
+
+/** Why the final form of a read is not known yet: the decision it hangs on. */
+export enum FinalFormUnknown {
+
+    /** A read out of reach of `cardStates`, as in `setupStateWatchers` or an override of an engine method. */
+    OutOfReach = 'no decision gives this code the getter (the decisions doc\'s open decision on the codemod\'s note on a read in engine code in a card file)',
+
+    /** A member of `Card` the views do not have, for which D-40 names no member or getter call (`getBountyKeywords()`). */
+    MemberOrGetterCall = 'D-40 has not decided its member or getter call',
+
+    /** An attack event's `defendersLastKnownInformation`, which nothing in the engine reads. */
+    Defenders = '`defendersLastKnownInformation` is to be deleted (register §D), and no decision says what reads a defender as it was',
+
+    /** The legacy last-known information only its type says is the struct. */
+    TypeHeld = 'no decision says how card code reads what replaces this struct (the exploit cost\'s units, register §C; a watcher\'s entry, C9)'
+}
+
+/**
+ * What a read a note is about becomes once D-40 is done, for the note's final-form line: roughly the code (`form`,
+ * with code in backticks, and `tested`, the code it tests is there first, where the read has optional chaining), or the
+ * decision that is not made yet (`unknown`).
+ */
+export type FinalForm = { readonly form: string; readonly tested?: string } | { readonly unknown: FinalFormUnknown };
+
+/** A final form in code, and the test it needs first where the read has optional chaining. */
+export function codeForm(code: string, tested: string | null = null): FinalForm {
+    return tested !== null ? { form: `\`${code}\``, tested } : { form: `\`${code}\`` };
+}
+
+/** The clause after a final form that names the test it needs first. */
+function testClause(tested: string | undefined): string {
+    return tested !== undefined ? `, after a test that \`${tested}\` is there` : '';
+}
+
+/** A final form on its own, as the report lists it. */
+export function finalFormText(final: FinalForm): string {
+    return 'form' in final ? `${final.form}${testClause(final.tested)}` : `not known yet: ${final.unknown}`;
+}
+
+/** The members of a card's zone that the views have as their own (C5), by their names on the views. */
+const ZONE_MEMBERS_ON_VIEWS: Readonly<Record<string, string>> = { name: 'zoneName', captor: 'captor' };
+
+/**
+ * Code as a final form writes it: its optional chaining as member access, `a?.b?.[0]` as `a.b[0]`, since the final form
+ * tests it first, and a member of a card's zone as the views have it, `card.zone.captor` as `card.captor`.
+ */
+export function finalCode(code: string): string {
+    return code.replace(/\?\.(?=[[(])/g, '').replace(/\?\./g, '.')
+        .replace(/\.zone\.(name|captor)\b/g, (_read: string, member: string) => `.${ZONE_MEMBERS_ON_VIEWS[member]}`);
+}
 
 /**
  * The kinds of note above a read left on the live card, each from a section of the migration guide (a member the views
@@ -93,18 +157,22 @@ interface ICompanions {
     readonly count: number;
 }
 
-interface IKeptGuardEntry {
-    readonly kind: NoteKind.KeptGuard;
+/** What every entry has: the read, as the note quotes it, and its final form. */
+interface IEntryBase {
     readonly read: string;
+    readonly final: FinalForm;
+}
+
+interface IKeptGuardEntry extends IEntryBase {
+    readonly kind: NoteKind.KeptGuard;
 
     /** The live uses the check narrows the card for. */
     readonly uses: readonly string[];
 }
 
 /** A card-valued member used as a card, for its note. */
-interface ICardValuedEntry {
+interface ICardValuedEntry extends IEntryBase {
     readonly kind: NoteKind.CardValued;
-    readonly read: string;
     readonly use: CardValuedUse.System | CardValuedUse.Compared | CardValuedUse.Searched | CardValuedUse.Kept | CardValuedUse.Other;
 
     /**
@@ -118,31 +186,28 @@ interface ICardValuedEntry {
     readonly companions: ICompanions | null;
 }
 
-interface ILeftReadEntry {
+interface ILeftReadEntry extends IEntryBase {
     readonly kind: NoteKind.LeftRead;
-    readonly read: string;
     readonly why: string;
 }
 
-interface IMissingMemberEntry {
+interface IMissingMemberEntry extends IEntryBase {
     readonly kind: NoteKind.MissingMember;
-    readonly read: string;
     readonly reason: MissingMemberReason;
 }
 
-interface ILegacyLkiEntry {
+interface ILegacyLkiEntry extends IEntryBase {
     readonly kind: NoteKind.LegacyLki;
-    readonly read: string;
 }
 
-interface IInPlayIdEntry {
+interface IInPlayIdEntry extends IEntryBase {
     readonly kind: NoteKind.InPlayId;
-    readonly read: string;
 }
 
 /**
  * One read left on the live card above a statement or property, for its note. Each quotes the read as the code below
- * has it, with a call of the member it reads as `()`, without its arguments.
+ * has it, with a call of the member it reads as `()`, without its arguments, and gives its final form, which
+ * `render.ts` works out for each kind.
  */
 export type NoteEntry = IKeptGuardEntry | ICardValuedEntry | ILeftReadEntry | IMissingMemberEntry | ILegacyLkiEntry | IInPlayIdEntry;
 
@@ -164,9 +229,35 @@ function quoted(reads: readonly string[]): string[] {
     return [...new Set(reads)].map((read) => `\`${read}\``);
 }
 
-/** A note's lines: the first after the marker, then the last, which says what changes it and where the guide says so. */
-function noteLines(lines: string[], last: string): string[] {
-    return [`// ${NOTE_MARKER} ${lines[0]}`, ...lines.slice(1).map((line) => `// ${line}`), `// ${last}`];
+/**
+ * The final-form line of a note on some reads, without `//`: their final forms in the order the note quotes the reads,
+ * each once, then for the reads whose final form is not known yet, why. Where every form needs the same test first, the
+ * line names it once, after them all. Not type-checked, hence "roughly".
+ */
+function finalFormLine(entries: readonly IEntryBase[]): string {
+    const finals = entries.flatMap(({ final }) => ('form' in final ? [final] : []));
+    const tests = new Set(finals.map((final) => final.tested));
+    const shared = finals.length > 1 && tests.size === 1 ? [...tests][0] : undefined;
+    const forms = [...new Set(finals.map((final) => (shared !== undefined ? final.form : finalFormText(final))))];
+    const unknown = new Map<FinalFormUnknown, string[]>();
+    for (const { read, final } of entries) {
+        if ('unknown' in final) {
+            unknown.set(final.unknown, [...(unknown.get(final.unknown) ?? []), read]);
+        }
+    }
+    if (forms.length === 0 && unknown.size === 1) {
+        return `${FINAL_FORM_UNKNOWN} ${[...unknown.keys()][0]}.`;
+    }
+    const unknowns = [...unknown].map(([reason, reads]) => `not known yet for ${list(quoted(reads))}: ${reason}`);
+    return forms.length === 0 ? `Final form: ${unknowns.join('; ')}.` : `${FINAL_FORM} ${[`${list(forms)}${testClause(shared)}`, ...unknowns].join('; ')}.`;
+}
+
+/**
+ * A note's lines: the first after the marker; then the one that says what changes it and where the guide says so,
+ * which ends with the guide's section; then the final-form line of its reads ({@link finalFormLine}).
+ */
+function noteLines(lines: string[], last: string, entries: readonly IEntryBase[]): string[] {
+    return [`// ${NOTE_MARKER} ${lines[0]}`, ...lines.slice(1).map((line) => `// ${line}`), `// ${last}`, `// ${finalFormLine(entries)}`];
 }
 
 /**
@@ -213,7 +304,8 @@ function keptGuardNote(entries: IKeptGuardEntry[]): string[] {
     return noteLines(
         [`${list(checks)} ${plural ? 'stay' : 'stays'} on the live card to narrow it for ${list(uses) || 'a use that needs a card'}.`],
         `D-40 moves ${plural ? 'them onto the view with the uses they narrow for' : 'it onto the view with the use it narrows for'} ` +
-        `(${MIGRATION_GUIDE}, "Checks kept on the live card").`
+        `(${MIGRATION_GUIDE}, "Checks kept on the live card").`,
+        entries
     );
 }
 
@@ -223,14 +315,15 @@ function keptGuardNote(entries: IKeptGuardEntry[]): string[] {
  * comment's lines, without indentation.
  */
 function leftReadNote(entries: ILeftReadEntry[]): string[] {
-    const reasons = new Map<string, string[]>();
-    for (const { read, why } of entries) {
-        reasons.set(why, [...(reasons.get(why) ?? []), read]);
+    const reasons = new Map<string, ILeftReadEntry[]>();
+    for (const entry of entries) {
+        reasons.set(entry.why, [...(reasons.get(entry.why) ?? []), entry]);
     }
-    const subjects = [...reasons].map(([why, same]) => ({ why, same: quoted(same) }));
+    const subjects = [...reasons].map(([why, same]) => ({ why, same: quoted(same.map((entry) => entry.read)) }));
     const lines = subjects.map(({ why, same }) => `${list(same)} ${same.length > 1 ? 'stay' : 'stays'} on the live card: ${why}.`);
     const plural = subjects.flatMap(({ same }) => same).length > 1;
-    return noteLines(lines, `D-40 moves ${plural ? 'them' : 'it'} onto the view before its flip (${MIGRATION_GUIDE}, "Other reads left on the live card").`);
+    return noteLines(lines, `D-40 moves ${plural ? 'them' : 'it'} onto the view before its flip (${MIGRATION_GUIDE}, "Other reads left on the live card").`,
+        [...reasons.values()].flat());
 }
 
 /** Why card-valued members used the same way, above one statement or property, stay on the live card. */
@@ -294,19 +387,19 @@ function cardValuedNotes(entries: ICardValuedEntry[]): string[][] {
             return `${list(subjects)} ${plural ? 'stay' : 'stays'} on the live card: ${cardValuedReason(line)}${staying}.`;
         });
         const plural = quoted(same.map((entry) => entry.read)).length > 1;
-        notes.push(noteLines(text, `${change.last(plural)} (${MIGRATION_GUIDE}, "Card-valued members used as cards").`));
+        notes.push(noteLines(text, `${change.last(plural)} (${MIGRATION_GUIDE}, "Card-valued members used as cards").`, [...lines.values()].flat()));
     }
     return notes;
 }
 
 /** The note above members the views do not have, as the ability queries under "Coming next" in the guide, with a line for each reason. */
 function missingMemberNote(entries: IMissingMemberEntry[]): string[] {
-    const reasons = new Map<MissingMemberReason, string[]>();
-    for (const { read, reason } of entries) {
-        reasons.set(reason, [...(reasons.get(reason) ?? []), read]);
+    const reasons = new Map<MissingMemberReason, IMissingMemberEntry[]>();
+    for (const entry of entries) {
+        reasons.set(entry.reason, [...(reasons.get(entry.reason) ?? []), entry]);
     }
-    const lines = [...reasons].map(([reason, reads]) => {
-        const subjects = quoted(reads);
+    const lines = [...reasons].map(([reason, same]) => {
+        const subjects = quoted(same.map((entry) => entry.read));
         const plural = subjects.length > 1;
         const why = reason === MissingMemberReason.BeforeOverrides
             ? `${plural ? 'they are the values' : 'it is the value'} before overrides, which the views do not have`
@@ -314,7 +407,8 @@ function missingMemberNote(entries: IMissingMemberEntry[]): string[] {
         return `${list(subjects)} ${plural ? 'stay' : 'stays'} on the live card: ${why}.`;
     });
     const plural = quoted(entries.map((entry) => entry.read)).length > 1;
-    return noteLines(lines, `D-40 gives ${plural ? 'each' : 'it'} a member or a getter call before its flip (${MIGRATION_GUIDE}, "Other reads left on the live card").`);
+    return noteLines(lines, `D-40 gives ${plural ? 'each' : 'it'} a member or a getter call before its flip (${MIGRATION_GUIDE}, "Other reads left on the live card").`,
+        [...reasons.values()].flat());
 }
 
 /** The note above reads of the legacy last-known information, which the getter replaces. */
@@ -323,7 +417,8 @@ function legacyLkiNote(entries: ILegacyLkiEntry[]): string[] {
     const plural = subjects.length > 1;
     return noteLines(
         [`${list(subjects)} ${plural ? 'read' : 'reads'} the legacy last-known information, which the getter replaces.`],
-        `Phase 4 reads ${plural ? 'them' : 'it'} through the getter instead (${MIGRATION_GUIDE}, "The legacy last-known information").`
+        `Phase 4 reads ${plural ? 'them' : 'it'} through the getter instead (${MIGRATION_GUIDE}, "The legacy last-known information").`,
+        entries
     );
 }
 
@@ -333,7 +428,8 @@ function inPlayIdNote(entries: IInPlayIdEntry[]): string[] {
     const plural = subjects.length > 1;
     return noteLines(
         [`${list(subjects)} ${plural ? 'stay' : 'stays'} on the live card: ${plural ? 'they tell' : 'it tells'} copies apart by hand, and the views have no in-play id.`],
-        `D-40's flip compares references instead (${MIGRATION_GUIDE}, "In-play ids compared by hand").`
+        `D-40's flip compares references instead (${MIGRATION_GUIDE}, "In-play ids compared by hand").`,
+        entries
     );
 }
 
@@ -355,7 +451,7 @@ function notesOfKind<K extends NoteKind>(kind: K, entries: readonly NoteEntry[])
 /**
  * The notes above one statement or property, for the reads in it left on the live card: one for each kind, in the
  * order of {@link NoteKind}, and for card-valued members one for each change that ends their use. Each kind keeps its
- * own last line, so notes of two kinds are never merged.
+ * own line saying what changes it, then its own final-form line, so notes of two kinds are never merged.
  */
 export function notesFor(entries: readonly NoteEntry[]): INote[] {
     return Object.values(NoteKind).flatMap((kind) => notesOfKind(kind, entries));
@@ -364,13 +460,42 @@ export function notesFor(entries: readonly NoteEntry[]): INote[] {
 /**
  * The note above the class of a card file the codemod skips because it creates a delayed effect. A selector in it
  * reads its candidate directly, as everywhere else (D-38). D-40 converts its reads of cards by hand as it types each
- * channel (C5, C6), changing nothing, and phase 4 migrates the card by hand, as the note says.
+ * channel (C5, C6), changing nothing, and phase 4 migrates the card by hand, as the note says. A rerun finds the note
+ * by its first line, which must not change; its last is the final-form line, the same for every such file, since
+ * phase 4 decides each read's moment.
  */
 export const DELAYED_EFFECT_NOTE = [
     `// ${NOTE_MARKER} this card creates a delayed effect, which runs in a later action (SC-20), so the`,
     '// codemod skips it and its reads of cards stay on the live card. Phase 4 migrates them by hand',
-    `// (${MIGRATION_GUIDE}, "Files the codemod skips").`
+    `// (${MIGRATION_GUIDE}, "Files the codemod skips").`,
+    `// ${FINAL_FORM} each read goes through the getter: \`cardStates.getLastKnownProperties(card)\` for the card as it was when the effect ` +
+    'was created, `cardStates.getCurrentProperties(card)` for the card as it is when the effect runs; phase 4 decides which for each read (SC-20).'
 ];
+
+/**
+ * The notes in a file's text without a final-form line right after the line that points to the guide, each by the
+ * number of the line that holds its marker. That line starts a note, which goes on to the first `//` line after it
+ * that ends with the guide's section. A rerun never adds the line to a note that is there, so this is what finds one
+ * written by hand without it.
+ */
+export function notesWithoutFinalForm(text: string): number[] {
+    const lines = text.split(/\r?\n/);
+    const missing: number[] = [];
+    lines.forEach((line, index) => {
+        if (!line.trimStart().startsWith(`// ${NOTE_MARKER}`)) {
+            return;
+        }
+        let pointer = index;
+        while (pointer < lines.length && lines[pointer].trimStart().startsWith('//') && !GUIDE_POINTER.test(lines[pointer].trimEnd())) {
+            pointer++;
+        }
+        const ended = pointer < lines.length && GUIDE_POINTER.test(lines[pointer].trimEnd());
+        if (!ended || !FINAL_FORM_LINE.test(lines[pointer + 1] ?? '')) {
+            missing.push(index + 1);
+        }
+    });
+    return missing;
+}
 
 /**
  * The text of a delayed-effect file with its note above the card class, or `null` when it already has one or has no

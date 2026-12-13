@@ -34,6 +34,7 @@ export type DefaultZoneFilter = WildcardZoneName.AnyAttackable;
  */
 // LKI migration, temporary: the filters go unused until the switch to views maps them to a view (D-38), which
 // removes this exemption; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+// Final form, roughly: `export type Candidate<TType …, TZone …> = [Element<TType>] extends [UnitTypes] ? ([Element<TZone>] extends [InPlayZones] ? ICurrentUnitInPlayProperties : ICurrentUnitProperties) : … : [Element<TZone>] extends [InPlayZones] ? ICurrentInPlayCardProperties : ICurrentCardProperties;`, upgrades alike (`VIEW_CANDIDATE` in scripts/lki-codemod/switch.ts), with no `eslint-disable`.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export type Candidate<TType extends CardTypeFilterValue = CardTypeFilterValue, TZone extends ZoneFilterValue = ZoneFilterValue> = Card;
 
@@ -157,6 +158,7 @@ interface ICardTargetResolverBase<TContext extends AbilityContext, TType extends
     // LKI migration, temporary: its selectedCards parameter is typed Card[]: the switch (D-38) converts only the selector
     // callbacks' selections, multiSelectCardCondition's among them.
     // D-40's present switch types it as current views (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `activePromptTitle?: ((context: TContext, selectedCards?: Candidate<TType, TZone>[]) => string) | string;`.
     activePromptTitle?: ((context: TContext, selectedCards?: Card[]) => string) | string;
     cardTypeFilter?: TType;
     zoneFilter?: TZone;
@@ -177,6 +179,7 @@ interface ICardTargetResolverBase<TContext extends AbilityContext, TType extends
     // LKI migration, temporary: its selectedCards parameter is typed Card[]: the switch (D-38) converts only the selector
     // callbacks' selections, multiSelectCardCondition's among them.
     // D-40's present switch types it as current views (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `onSelectionSetChanged?: (selectedCards: Candidate<TType, TZone>[], context: TContext) => void;`.
     onSelectionSetChanged?: (selectedCards: Card[], context: TContext) => void;
 }
 
@@ -194,6 +197,7 @@ interface ICardExactlyUpToVariableTargetResolver<TContext extends AbilityContext
     // LKI migration, temporary: its selectedCards parameter is typed Card[]: the switch (D-38) converts only the selector
     // callbacks' selections, multiSelectCardCondition's among them.
     // D-40's present switch types it as current views (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `numCardsFunc: (context: TContext, selectedCards?: Candidate<TType, TZone>[]) => number;`.
     numCardsFunc: (context: TContext, selectedCards?: Card[]) => number;
     canChooseNoCards?: boolean;
     multiSelectCardCondition?: (card: Candidate<TType, TZone>, selectedCards: Card[], context?: TContext) => boolean;
@@ -205,11 +209,13 @@ interface ICardBetweenVariableTargetResolver<TContext extends AbilityContext, TT
     // LKI migration, temporary: their selectedCards parameters are typed Card[]: the switch (D-38) converts only the
     // selector callbacks' selections, multiSelectCardCondition's among them.
     // D-40's present switch types them as current views (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `minNumCardsFunc?: (context: TContext, selectedCards?: Candidate<TType, TZone>[]) => number;` and `maxNumCardsFunc?: (context: TContext, selectedCards?: Candidate<TType, TZone>[]) => number;`.
     minNumCardsFunc?: (context: TContext, selectedCards?: Card[]) => number;
     maxNumCardsFunc?: (context: TContext, selectedCards?: Card[]) => number;
     // LKI migration, temporary: its card and selectedCards parameters are typed Card: it is not a selector callback, so the
     // switch (D-38) does not reach it.
     // D-40's present switch types them as current views (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `useSingleSelectModeFunc?: (cardCurrent: ICurrentCardProperties, selectedCards: Candidate<TType, TZone>[], context?: TContext) => boolean;`.
     useSingleSelectModeFunc?: (card: Card, selectedCards: Card[], context?: TContext) => boolean;
     multiSelectCardCondition?: (card: Candidate<TType, TZone>, selectedCards: Card[], context?: TContext) => boolean;
 }
@@ -221,6 +227,7 @@ interface ICardMaxStatTargetResolver<TContext extends AbilityContext, TType exte
     // LKI migration, temporary: its card parameter is typed Card: it is not a selector callback, so the switch (D-38)
     // does not reach it.
     // D-40's present switch types it as a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `cardStat: (cardCurrent: Candidate<TType, TZone>) => number;`.
     cardStat: (card: Card) => number;
     maxStat: () => number;
     canChooseNoCards?: boolean;

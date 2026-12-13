@@ -23,6 +23,7 @@ export interface ICardView {
  * LKI migration, temporary: a live {@link Card} is accepted while card code can still hold one, as the
  * card state getter accepts one. It goes with the getter's card overloads, once no channel hands card code
  * a card (D-40), not with phase 4; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+ * Final form, roughly: `export type CardCopy = ICardReference | ICardView;`.
  */
 export type CardCopy = ICardReference | ICardView | Card;
 
@@ -429,6 +430,7 @@ export interface ICurrentRefProperties extends ICopyComparison {
      * LKI migration, temporary: the live zone, whose cards are live Cards: of D-37's presence members, this one stays
      * on the views only until D-40's present switch.
      * The present switch removes it, tentatively (open question 10 in the decisions doc); zoneName stays and the current view gains captor, a reference (long-term-project-docs/lki-migration-guide.md, "Coming next").
+     * Final form: deleted at C5, tentatively (open question 10); `readonly captor: ICardReference | null;` takes its place, and `zone.name` is read as `zoneName`.
      */
     readonly zone: Zone | null;
 

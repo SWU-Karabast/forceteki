@@ -38,6 +38,7 @@ export default class IdenVersioInfernoSquadCommander extends LeaderUnitCard {
             when: {
                 // LKI migration, temporary: `event.lastKnownInformation.type` and `event.lastKnownInformation.controller` read the legacy last-known information, which the getter replaces.
                 // Phase 4 reads them through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(event.card).type` and `cardStates.getLastKnownProperties(event.card).controller`.
                 onCardDefeated: (event, context) => EnumHelpers.isUnit(event.lastKnownInformation.type) && event.lastKnownInformation.controller !== context.player
             },
             immediateEffect: AbilityHelper.immediateEffects.heal((context) => {

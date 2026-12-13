@@ -24,6 +24,7 @@ export default class UntypedZoneFilter extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
                     // LKI migration, temporary: `context.target.zoneName` stays on the live card: the rewrite does not compile here.
                     // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getCurrentProperties(context.target).zoneName`.
                     const arenaName = context.target.zoneName;
                     return {
                         amount: this.countExhaustedUnits(context) +

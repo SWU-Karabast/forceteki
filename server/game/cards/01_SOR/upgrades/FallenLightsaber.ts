@@ -21,6 +21,7 @@ export default class FallenLightsaber extends UpgradeCard {
             ),
             // LKI migration, temporary: `context.source.parentCard?.hasSomeTrait()` stays on the live card: the rewrite cannot keep its optional chaining.
             // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // Final form, roughly: `cardStates.getCurrentProperties(context.source).isAttached() && cardStates.getLastKnownProperties(cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard).hasSomeTrait(Trait.Force)`.
             gainCondition: (context) => context.source.parentCard?.hasSomeTrait(Trait.Force)
         });
     }

@@ -31,6 +31,7 @@ export default class MaximumFirePower extends EventCard {
                     immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
                         // LKI migration, temporary: `context.targets.firstImperial.getPower()` stays on the live card: the codemod cannot tell that `context.targets.firstImperial` is a card.
                         // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                        // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.firstImperial).asUnit().asInPlay().power`.
                         amount: context.targets.firstImperial.getPower(),
                         source: context.targets.firstImperial,
                     })),

@@ -20,6 +20,7 @@ export default class AdmiralAckbarBrilliantStrategist extends NonLeaderUnitCard 
     private getDamageFromContext(context: AbilityContext): number {
         // LKI migration, temporary: `context.target.zoneName` stays on the live card: the rewrite does not compile here.
         // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+        // Final form, roughly: `cardStates.getCurrentProperties(context.target).zoneName`.
         const arenaName = context.target.zoneName;
         const arena = context.player.getArenaUnits({ arena: arenaName });
         return arena.length;

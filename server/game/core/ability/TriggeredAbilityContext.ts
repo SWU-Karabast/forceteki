@@ -19,6 +19,7 @@ export class TriggeredAbilityContext<TSource extends Card = Card> extends Abilit
     // LKI migration, temporary: the triggering event is untyped, and its card fields hold live Cards: D-28 left events
     // untyped, and events carry cards until D-40's flip.
     // D-40 types it as the card-facing event, whose card fields the flip makes references (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public readonly event: ICardFacingEvent;`.
     public readonly event: any;
     public declare readonly ability: TriggeredAbilityBase;
     public readonly retriggeredByAbility: boolean;

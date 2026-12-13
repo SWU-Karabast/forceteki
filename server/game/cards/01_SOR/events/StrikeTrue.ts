@@ -28,6 +28,7 @@ export default class StrikeTrue extends EventCard {
                     immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
                         // LKI migration, temporary: `context.targets.friendlyUnit.getPower()` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
                         // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                        // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.friendlyUnit).asUnit().asInPlay().power`.
                         amount: context.targets.friendlyUnit.getPower(),
                         source: context.targets.friendlyUnit
                     })),

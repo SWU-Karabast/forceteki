@@ -26,6 +26,7 @@ export default class LegalAuthority extends UpgradeCard {
                 immediateEffect: AbilityHelper.immediateEffects.capture((context) => ({
                     // LKI migration, temporary: `context.source.parentUnit` stays on the live card: it is handed to a system, which takes a card.
                     // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentUnit`.
                     captor: context.source.parentUnit
                 }))
             }

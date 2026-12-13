@@ -25,6 +25,7 @@ export default class IAmYourFather extends EventCard {
                     choosingPlayer: RelativePlayer.Opponent,
                     // LKI migration, temporary: `context.targets.targetUnit.title` stays on the live card: the codemod cannot tell that `context.targets.targetUnit` is a card.
                     // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.targetUnit).title`.
                     activePromptTitle: (context) => `${context.targets.targetUnit.title} takes 7 [Damage] or opponent [Draws] 3 cards`,
                     unlessEffect: {
                         effect: AbilityHelper.immediateEffects.draw({ amount: 3 }),

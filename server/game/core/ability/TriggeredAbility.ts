@@ -247,7 +247,8 @@ export abstract class TriggeredAbilityBase extends CardAbility {
 
     // LKI migration, temporary: the context's source is the card's current copy, also where the triggering event names
     // an earlier copy of it: contexts hold the card itself until D-40's flip, so the copy does not matter yet.
-    // Phase 2 binds it to the event's reference when the event names this card (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // D-40's C4 (phase 2, widened) binds it to the event's reference when the event names this card (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `source: this.eventRefToOwnCard(event) ?? exposeCard(this.card),` among the new context's properties, `eventRefToOwnCard` returning the event's reference from `card` (`upgradeCard` for an upgrade's event), the attacker or an attack target when that names this card (open question 2).
     public override createContext(player = this.card.controller, event) {
         return new TriggeredAbilityContext({
             ...super.getContextProperties(player, event),

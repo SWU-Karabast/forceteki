@@ -105,6 +105,11 @@ These are the conventions the work so far followed. Keep to them so that the evi
   2026-12-03). Wherever the migration leaves something on the old pattern on purpose, such as a lint
   rule's allowance, an `eslint-disable` comment or a read kept on the live card, a comment there says
   that it is temporary, what will change it, and points to the migration guide (step 3.4).
+  *Added 2026-12-13 (the maintainer's request):* the comment also shows, on a line of its own, roughly
+  what the code becomes once the migration is complete (`Final form, roughly: …`), or, where that hangs
+  on a decision not made yet, says that it is not known yet and why (`Final form: not known yet: …`). The
+  line need not be exact: ideally it shows the affected code itself, and where that is hard, a generic
+  example will do.
 - **Every new test is mutation-verified.** Break the production line the test covers, confirm the test
   fails for the expected reason, and restore the line. Several phase-1 tests passed under their first
   mutation, which showed they were not testing what they claimed.
@@ -2946,7 +2951,11 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   hand notes of those four kinds removed, it wrote 25 of the 27 back word for word, put one in two
   (Hotshot DL-44 Blaster's, one per system), reworded one ("elsewhere in the same function" for "below",
   Luke's Lightsaber), and added three the audit had missed (Shield, Boba Fett's Armor, Guardian of the
-  Whills).
+  Whills). *Revised 2026-12-13 (the maintainer's request, under the same working agreement):* every
+  note, the codemod's and the hand-written ones, ends with a line showing roughly what the code becomes
+  once the migration is complete, or that this is not known yet (`// Final form, roughly: …`,
+  `// Final form: not known yet: …`). The codemod writes it for its own notes, and
+  `npm run lki-codemod-swept` fails on a note in a swept set without one.
 - **Add the selector lint rule** with the codemod (D-38): in the nine kinds of selector callback and
   in card code's own zone filters, a read of the candidate must go through `getCurrentProperties`. It is
   switched on for each set as the sweep reaches it, because before the sweep every callback reads its

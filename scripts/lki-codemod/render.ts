@@ -4,14 +4,16 @@
  * applied. The type-check loop re-renders from the original as hints and exclusions accumulate.
  */
 
-import { inPlayMembers, viewGetters, ViewKind } from './cardMembers';
-import type { INote, NoteEntry } from './notes';
-import { CardValuedUse, isNotedIn, NoteKind, notesFor, onOneLine } from './notes';
-import type { ICardValuedReadPlan, IFilePlan, ILocalOwner, IMethodPlan, INoteAnchor, IRange, IReadPlan } from './plan';
+import type { ReceiverKind } from './analysis';
+import { LegacyLkiMember } from './analysis';
+import { abilityQuestions, inPlayMembers, MissingMemberFinal, missingMemberFinals, viewGetters, ViewKind } from './cardMembers';
+import type { GuardCheck, IGetterRead } from './narrowing';
+import { getterRead, viewRead } from './narrowing';
+import type { FinalForm, INote, NoteEntry } from './notes';
+import { CardValuedUse, codeForm, finalCode, FinalFormUnknown, isNotedIn, NoteKind, notesFor, onOneLine } from './notes';
+import type { ICardValuedAccess, ICardValuedReadPlan, IFilePlan, IFinalView, IInPlayIdUse, ILiveReadPlan, ILocalOwner, IMethodPlan, INoteAnchor, IRange,
+    IReadPlan } from './plan';
 import { localName } from './plan';
-
-/** A check that makes a member reachable where today's read gives `undefined` on a card without it. */
-export type GuardCheck = 'hasCost' | 'canBeExhausted' | 'canBeDamaged';
 
 export interface IReadHint {
 
@@ -55,8 +57,31 @@ export interface IExcludedRead {
     readonly reason: string;
 }
 
-/** Why a read stays on the live card: for the report, and for the note above it, which kept guards have their own of. */
+/** Why a read stays on the live card, as its note's final form needs to know it. */
+enum ExclusionKind {
+
+    /** Optional chaining the rewrite cannot keep: the final form tests what the `?.` tests first. */
+    OptionalChaining = 'optional chaining',
+
+    /** A rewrite that does not compile: the final form is the rewrite, which a hand fix completes. */
+    DoesNotCompile = 'does not compile',
+
+    /** A method `cardStates` cannot reach: no decision gives it the getter, so the final form is not known yet. */
+    OutOfReach = 'out of reach',
+
+    /** A guard kept on the live card to narrow it for a live use after it. */
+    KeptGuard = 'kept guard',
+
+    /** A card-valued member whose value a read left on the live card reads, which that read's note quotes. */
+    CardValuedLive = 'card-valued, read on the live card'
+}
+
+/**
+ * Why a read stays on the live card: for the report, and for the note above it, which kept guards have their own of,
+ * and of what kind, for its final form.
+ */
 interface IExclusion {
+    readonly kind: ExclusionKind;
     readonly reason: string;
     readonly note: string | null;
 }
@@ -271,29 +296,248 @@ function usesOf(options: IRenderOptions, id: number): string[] {
 function exclusionOf(read: IReadPlan, options: IRenderOptions, threadable: Map<string, string | null>): IExclusion | null {
     if (read.optional === 'elsewhere' || (read.optional === 'self' && !read.localOwner)) {
         return {
+            kind: ExclusionKind.OptionalChaining,
             reason: 'optional chaining that the rewrite cannot keep: the getter would be called on a missing card',
             note: 'the rewrite cannot keep its optional chaining'
         };
     }
     if (options.excludedReads.has(read.id)) {
         const uses = usesOf(options, read.id);
-        return { reason: `kept on the live card: a guard that narrows it for ${uses.length > 0 ? uses.join(', ') : 'a live access after it'}`, note: null };
+        return {
+            kind: ExclusionKind.KeptGuard,
+            reason: `kept on the live card: a guard that narrows it for ${uses.length > 0 ? uses.join(', ') : 'a live access after it'}`,
+            note: null
+        };
     }
     if (read.cardValued && options.cardValuedReverted.has(read.id)) {
-        return { reason: 'card-valued: the view cannot give it here', note: 'the rewrite does not compile here' };
+        return { kind: ExclusionKind.DoesNotCompile, reason: 'card-valued: the view cannot give it here', note: 'the rewrite does not compile here' };
     }
     if (options.excludedGroups.has(read.groupKey)) {
-        return { reason: `would not compile after the rewrite: ${options.excludedGroups.get(read.groupKey)}`, note: 'the rewrite does not compile here' };
+        return {
+            kind: ExclusionKind.DoesNotCompile,
+            reason: `would not compile after the rewrite: ${options.excludedGroups.get(read.groupKey)}`,
+            note: 'the rewrite does not compile here'
+        };
     }
     if (!read.cardStatesInScope && read.methodKey === null) {
         const reason = 'it is outside the card class\'s methods, where `cardStates` cannot be brought into scope';
-        return { reason, note: reason };
+        return { kind: ExclusionKind.OutOfReach, reason, note: reason };
     }
     if (!read.cardStatesInScope && threadable.get(read.methodKey) !== null) {
         const reason = threadable.get(read.methodKey) ?? 'its method cannot receive `cardStates`';
-        return { reason, note: reason };
+        return { kind: ExclusionKind.OutOfReach, reason, note: reason };
     }
     return null;
+}
+
+/** The kind of card each field of the legacy last-known information is a member of, where that decides its narrowing. */
+const LEGACY_FIELD_KINDS: ReadonlyMap<string, ReceiverKind> = new Map(['power', 'hp', 'damage', 'exhausted', 'upgrades']
+    .map((field): [string, ReceiverKind] => [field, 'unit']));
+
+/**
+ * The final form of a member of `Card` the views do not have, by what D-40 gives card code in its place
+ * (`missingMemberFinals`): a member of the views, the reference itself, or a question on the current view. Not known
+ * yet for any other, a raw printed field among them. `receiver` is the card as the final form hands it to the getter
+ * ({@link IFinalFormWriter.card}), `args` code as it writes it, and `form` gives the final form of a read in code, with
+ * the test it needs first ({@link IFinalFormWriter.form}). `onView` where the card is a current view card code holds
+ * ({@link IFinalFormWriter.isView}), which the final form reads directly.
+ */
+export function missingMemberForm(member: string, receiver: string, args: string | null, form: (code: string) => FinalForm, onView = false): FinalForm {
+    // where the receiver is a current view card code holds (`onView`), the view is read directly
+    const read = (view: ViewKind, viewMember: string, viewArgs?: string) =>
+        (onView ? viewRead : getterRead)({ view, argument: receiver, member: viewMember, receiverKind: 'card', args: viewArgs });
+    switch (missingMemberFinals.get(member)) {
+        case MissingMemberFinal.ViewMember:
+            return form(read(ViewKind.LastKnown, member));
+        case MissingMemberFinal.Reference:
+            return { form: onView ? `\`${receiver}.ref\`, the view's reference, used as the key` : `\`${receiver}\` itself, a reference used as the key` };
+        case MissingMemberFinal.AbilityQuestion:
+            return form(read(ViewKind.Current, abilityQuestions.get(member) ?? 'has…Ability', ''));
+        case MissingMemberFinal.ReferenceQuestion:
+            return form(read(ViewKind.Current, member, args ?? ''));
+        default:
+            return { unknown: FinalFormUnknown.MemberOrGetterCall };
+    }
+}
+
+/**
+ * The final form of a read of the legacy last-known information: the getter's read of the card it is about, the
+ * event's card or, roughly, the attack's attacker (which reference the attacker is bound to is not settled). `holder`
+ * is code as the final form writes it, and `form` gives the final form of a read in code, with the test it needs first
+ * ({@link IFinalFormWriter.form}). Not known yet for the defenders' struct, which is to be deleted, nor for one only
+ * its type holds (`null`).
+ */
+function legacyForm(legacy: { readonly holder: string; readonly member: LegacyLkiMember; readonly field: string | null } | null,
+    form: (code: string) => FinalForm): FinalForm {
+    if (legacy === null) {
+        return { unknown: FinalFormUnknown.TypeHeld };
+    }
+    if (legacy.member === LegacyLkiMember.Defenders) {
+        return { unknown: FinalFormUnknown.Defenders };
+    }
+    const card = legacy.member === LegacyLkiMember.Attacker ? `${legacy.holder}.attack.attacker` : `${legacy.holder}.card`;
+    if (legacy.field === 'card') {
+        return form(card);
+    }
+    if (legacy.field === null) {
+        return form(`cardStates.getLastKnownProperties(${card})`);
+    }
+    return form(getterRead({ view: ViewKind.LastKnown, argument: card, member: legacy.field, receiverKind: LEGACY_FIELD_KINDS.get(legacy.field) ?? 'card' }));
+}
+
+/**
+ * The final form of an in-play id: the comparison of references D-40's flip leaves in place of the comparison of ids
+ * (register §E), which is the card comparison beside it (`partner`) or the two cards whose ids it compares (`cards`).
+ * Otherwise it says that the comparison, or the read, goes. `quote` gives a range's code as the final form writes it,
+ * and `read` is the read as the note quotes it.
+ */
+export function inPlayIdForm(use: IInPlayIdUse, quote: (range: IRange) => string, read: string): FinalForm {
+    if (use.partner) {
+        return codeForm(quote(use.partner));
+    }
+    if (use.cards) {
+        return codeForm(`${quote(use.cards.left)} ${use.cards.operator} ${quote(use.cards.right)}`);
+    }
+    return { form: `\`${use.comparison ? quote(use.comparison) : read}\` goes, and the cards compare as references` };
+}
+
+/**
+ * Code as a final form quotes it: the new text of a range, with the edits inside it applied, on one line, and with the
+ * arguments of each call handed a function as `…` (`context.events.find(…).card`).
+ */
+function shortenedQuote(original: string, edits: IEdit[], callbackArguments: readonly IRange[], range: IRange, filePath: string): string {
+    const elisions = callbackArguments.map((args): IEdit => ({ start: args.start, end: args.end, build: () => '…' }));
+    return onOneLine(renderSlice(original, [...edits, ...elisions], range, filePath));
+}
+
+const rangeKey = (range: IRange) => `${range.start}:${range.end}`;
+
+/** An upgrade's card-valued members, the card it is attached to: whether one is there is whether the upgrade is attached. */
+const ATTACHED_TO: ReadonlySet<string> = new Set(['parentCard', 'parentUnit']);
+
+/** A read through the getter in a final form, of code in the original text ({@link IFinalFormWriter.read}). */
+export interface IFinalRead {
+    readonly view: ViewKind;
+
+    /** The card, without the casts and parentheses around it. */
+    readonly receiver: IRange;
+
+    /** The member, by its name on `Card` (`getPower`). */
+    readonly member: string;
+
+    /** What the original code's type says the card is, which decides the narrowing. */
+    readonly receiverKind: ReceiverKind;
+
+    /** The text between the call's parentheses, where the member is called. */
+    readonly args: IRange | null;
+}
+
+/** How a note's final form writes the code of a file ({@link finalFormWriter}). */
+export interface IFinalFormWriter {
+
+    /** Code with the arguments of each call handed a function as `…`, on one line ({@link shortenedQuote}). */
+    readonly shortened: (range: IRange) => string;
+
+    /** Code as a final form writes it (`finalCode` in `notes.ts`). */
+    readonly code: (range: IRange) => string;
+
+    /**
+     * A card as a final form hands it to the getter, or tests that it is there: its code ({@link code}), where it is a
+     * card-valued member read on a card, or one of the cards picked out of such a member, read off that card's
+     * last-known view, and so in turn for that card. Once D-40 is done the card is a reference, which has no such
+     * member: `context.source.parentCard` is `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
+     */
+    readonly card: (range: IRange) => string;
+
+    /**
+     * Whether a card is one card code holds as its current view once D-40 is done (`IFinalView` in `plan.ts`): a
+     * candidate, or a card a zone query gives. A final form reads it directly, under the name the switches give it.
+     */
+    readonly isView: (range: IRange) => boolean;
+
+    /**
+     * A read of a card ({@link card}): through the getter (`getterRead`), or directly where the card is a current view
+     * card code holds ({@link isView}; `viewRead`), with `parentCard.controller` read as the upgrade's
+     * `parentCardController`.
+     */
+    readonly read: (read: IFinalRead) => string;
+
+    /**
+     * A final form in code, with the test it needs first where the read has optional chaining, of what its last `?.`
+     * tests: of an upgrade's `parentCard` or `parentUnit`, the guard the codemod writes for an upgrade, which asks
+     * whether it is attached now (the ruling on Darth Maul's Lightsaber, 2025-09-29), before the code; of a current
+     * view card code holds, read directly, none, since the `?.` stays on the view; of anything else, a clause after it.
+     */
+    readonly form: (code: string, test: IRange | null) => FinalForm;
+}
+
+/**
+ * How a note's final form writes the code of a file, from its original text: the edits that make a range of it read
+ * as the code below the note has it (`editsFor`: the rewrite's, and those that take its comments out), the argument
+ * lists of its calls handed a function, the card-valued members read on cards that the code below still reads on
+ * the card (`accesses`), which a card the final form hands to the getter is read off the card's view through, and the
+ * cards card code will hold as current views (`views`), which it reads directly, under the names the switches give them.
+ */
+export function finalFormWriter(original: string, editsFor: (range: IRange) => IEdit[], callbackArguments: readonly IRange[],
+    accesses: readonly ICardValuedAccess[], views: readonly IFinalView[], filePath: string): IFinalFormWriter {
+    // each access by the card it gives: its value, or a card picked out of it
+    const accessAt = new Map<string, ICardValuedAccess>();
+    for (const access of accesses) {
+        accessAt.set(rangeKey(access.access), access);
+        if (access.picked) {
+            accessAt.set(rangeKey(access.picked), access);
+        }
+    }
+
+    // the current views, by where they are, and the edits that give them the switches' names (`cardCurrent`)
+    const viewAt = new Set(views.map((view) => rangeKey(view.view)));
+    const isView = (range: IRange) => viewAt.has(rangeKey(range));
+    const renames = views.flatMap(({ view, name }): IEdit[] => (name === null ? [] : [{ start: view.start, end: view.end, build: () => name }]));
+    const withRenames = (range: IRange) => [...renames, ...editsFor(range)];
+
+    // a read of a member of a card: directly where the card is a current view, otherwise through the getter
+    const readOf = (read: IGetterRead, cardRange: IRange) => (isView(cardRange) ? viewRead(read) : getterRead(read));
+
+    // the edits that read a card that is a card-valued member off its card's view, and so on down to a card that is not
+    const throughViews = (range: IRange): IEdit[] => {
+        const access = accessAt.get(rangeKey(range));
+        return access ? [{
+            start: access.access.start,
+            end: access.access.end,
+            build: (renderRange) => readOf({ view: ViewKind.LastKnown, argument: renderRange(access.card.start, access.card.end), member: access.member,
+                receiverKind: access.cardKind }, access.card)
+        }, ...throughViews(access.card)] : [];
+    };
+    const shortened = (range: IRange) => shortenedQuote(original, withRenames(range), callbackArguments, range, filePath);
+    const code = (range: IRange) => finalCode(shortened(range));
+    const card = (range: IRange) => finalCode(shortenedQuote(original, [...withRenames(range), ...throughViews(range)], callbackArguments, range, filePath));
+    return {
+        shortened,
+        code,
+        card,
+        isView,
+        read: ({ view, receiver, member, receiverKind, args }) => {
+            const parent = accessAt.get(rangeKey(receiver));
+            if (member === 'controller' && parent?.member === 'parentCard') {
+                return readOf({ view: ViewKind.LastKnown, argument: card(parent.card), member: 'parentCardController', receiverKind: parent.cardKind }, parent.card);
+            }
+            return readOf({ view, argument: card(receiver), member, receiverKind, args: args ? code(args) : null }, receiver);
+        },
+        form: (text, test) => {
+            const attached = test ? accessAt.get(rangeKey(test)) : undefined;
+            if (attached && ATTACHED_TO.has(attached.member)) {
+                const guard = readOf({ view: ViewKind.Current, argument: card(attached.card), member: 'isAttached', receiverKind: attached.cardKind }, attached.card);
+                return codeForm(`${guard} && ${text}`);
+            }
+
+            // a current view read directly keeps the `?.` after it, which needs no test
+            const tested = test && isView(test) ? code(test) : null;
+            if (tested !== null && text.startsWith(`${tested}.`)) {
+                return codeForm(`${tested}?${text.slice(tested.length)}`);
+            }
+            return codeForm(text, test ? card(test) : null);
+        }
+    };
 }
 
 /**
@@ -333,7 +577,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         changed = false;
         for (const read of plan.reads) {
             if (read.cardValued && !exclusions.has(read.id) && read.dependents.some((id) => exclusions.has(id))) {
-                exclusions.set(read.id, { reason: 'card-valued: a read of its value is left on the live card', note: null });
+                exclusions.set(read.id, { kind: ExclusionKind.CardValuedLive, reason: 'card-valued: a read of its value is left on the live card', note: null });
                 changed = true;
             }
         }
@@ -464,10 +708,44 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
 
     // ----- notes above the reads left on the live card, one set per statement or property, in the order of their
     // kinds (notes.ts), unless the read is noted there already: for the guards kept there, which live uses they narrow
-    // the card for; for every other read, why it stays and what changes that. Each quotes the read as the code below it
-    // has it, once the reads around it are rewritten, without its comments: a note a rerun finds inside it would change
-    // the quote, and with it the note.
+    // the card for; for every other read, why it stays and what changes that; and for each, its final form, roughly
+    // what the code reads once D-40 is done. Each quotes the read as the code below it has it, once the reads around
+    // it are rewritten, without its comments: a note a rerun finds inside it would change the quote, and with it the
+    // note.
     const quote = (range: IRange) => onOneLine(renderSlice(original, [...edits, ...commentRemovals(original, plan.comments, range)], range, plan.path));
+
+    // What a final form quotes (`finalFormWriter`): the code as a note quotes it, with the arguments of a call handed a
+    // function as `…` (`context.events.find(…).card`), and as the final form writes code (`finalCode`): with its
+    // optional chaining as member access, where the final form tests what the `?.` tests first, a member of a card's
+    // zone as the views have it, a card card code will hold as its current view under the name the switches give it,
+    // read directly, and, in a card it hands to the getter or tests, a card-valued member read on a card, which the
+    // code below still reads on the card, read off the card's view. A card-valued member read through the view is
+    // written as the code below has it. None of it changes a note's other lines, whose quotes a rerun matches.
+    const throughView = new Set(reads.filter((read) => read.cardValued).map((read) => rangeKey(read.access)));
+    const finalForms = finalFormWriter(original, (range) => [...edits, ...commentRemovals(original, plan.comments, range)], plan.callbackArguments,
+        plan.cardValuedAccesses.filter((access) => !throughView.has(rangeKey(access.access))), plan.finalViews, plan.path);
+
+    // a read through the getter, as the rewrite would write it on a view nothing narrows
+    const getterForm = (read: IReadPlan) => finalForms.form(finalForms.read({
+        view: read.view,
+        receiver: read.finalArgument,
+        member: read.member,
+        receiverKind: read.receiverKind,
+        args: read.callArgs
+    }), read.optionalTest);
+    const liveFinalForm = (live: Exclude<ILiveReadPlan, ICardValuedReadPlan>, read: string): FinalForm => {
+        const form = (code: string) => finalForms.form(code, live.optionalTest);
+        switch (live.kind) {
+            case NoteKind.MissingMember:
+                return missingMemberForm(live.member, finalForms.card(live.finalArgument), live.callArgs ? finalForms.code(live.callArgs) : null, form,
+                    finalForms.isView(live.finalArgument));
+            case NoteKind.LegacyLki:
+                return legacyForm(live.legacy ? { ...live.legacy, holder: finalForms.code(live.legacy.holder) } : null, form);
+            default:
+                return inPlayIdForm(live.use, finalForms.shortened, read);
+        }
+    };
+
     const entriesAt = new Map<number, { anchor: INoteAnchor; entries: { entry: NoteEntry; member: string }[] }>();
     const note = (anchor: INoteAnchor | null, entry: NoteEntry, member: string) => {
         if (!anchor || anchor.notes.some((existing) => isNotedIn(existing, entry.read))) {
@@ -487,9 +765,10 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
             continue;
         }
         const receiver = quote(read.receiver);
+        const final: FinalForm = exclusion.kind === ExclusionKind.OutOfReach ? { unknown: FinalFormUnknown.OutOfReach } : getterForm(read);
         note(read.noteAnchor, kept
-            ? { kind: NoteKind.KeptGuard, read: `${receiver}.${read.member}()`, uses: usesOf(options, read.id) }
-            : { kind: NoteKind.LeftRead, read: `${receiver}${read.optional === 'self' ? '?.' : '.'}${read.member}${read.call ? '()' : ''}`, why: exclusion.note },
+            ? { kind: NoteKind.KeptGuard, read: `${receiver}.${read.member}()`, uses: usesOf(options, read.id), final }
+            : { kind: NoteKind.LeftRead, read: `${receiver}${read.optional === 'self' ? '?.' : '.'}${read.member}${read.call ? '()' : ''}`, why: exclusion.note, final },
         `${read.member}${read.call ? '()' : ''}`);
     }
 
@@ -497,7 +776,6 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
     // on the same card in the same function whose values go through the getter, which stay live with it: on that read's
     // line, which the group's reads above the same statement or property and used the same way share. One whose value a
     // rewritten read reads is among them, as the getter's argument now.
-    const rangeKey = (range: IRange) => `${range.start}:${range.end}`;
     const readValues = new Set([...plan.reads, ...plan.liveReads].map((other) => rangeKey(other.receiver)));
     const throughGetter = new Set(reads.map((other) => rangeKey(other.receiver)));
     const cardValued = plan.liveReads.filter((live): live is ICardValuedReadPlan => live.kind === NoteKind.CardValued);
@@ -520,7 +798,11 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
             use: live.use,
             cards: live.cards,
             system: live.system,
-            companions: named ? { receiver: quote(live.receiver), count: companions } : null
+            companions: named ? { receiver: quote(live.receiver), count: companions } : null,
+
+            // whatever the use, which the note says: the member read off the last-known view
+            final: finalForms.form(finalForms.read({ view: ViewKind.LastKnown, receiver: live.finalArgument, member: live.member, receiverKind: live.receiverKind,
+                args: null }), live.optionalTest)
         }, live.member);
     }
     for (const live of plan.liveReads) {
@@ -528,7 +810,8 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
             continue;
         }
         const read = `${quote(live.read)}${live.called ? '()' : ''}`;
-        note(live.noteAnchor, live.kind === NoteKind.MissingMember ? { kind: live.kind, read, reason: live.reason } : { kind: live.kind, read },
+        const final = liveFinalForm(live, read);
+        note(live.noteAnchor, live.kind === NoteKind.MissingMember ? { kind: live.kind, read, reason: live.reason, final } : { kind: live.kind, read, final },
             `${live.member}${live.called ? '()' : ''}`);
     }
 

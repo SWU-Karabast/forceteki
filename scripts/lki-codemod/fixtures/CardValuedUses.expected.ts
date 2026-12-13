@@ -29,6 +29,7 @@ export default class CardValuedUses extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.attack((context) => ({
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 attacker: context.source.parentCard
             }))
         });
@@ -39,6 +40,7 @@ export default class CardValuedUses extends UpgradeCard {
                 condition: cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker' && cardStates.getLastKnownProperties(context.source.parentUnit).asUnit().asInPlay().damage === 0,
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to systems, which take a card, so the card-valued members read on `context.source` elsewhere in the same function stay with it.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 onTrue: AbilityHelper.immediateEffects.simultaneous([AbilityHelper.immediateEffects.exhaust({ target: context.source.parentCard }), AbilityHelper.immediateEffects.giveShield({ target: context.source.parentCard })])
             }))
         });
@@ -50,6 +52,7 @@ export default class CardValuedUses extends UpgradeCard {
                 immediateEffect: AbilityHelper.immediateEffects.exhaust((context) => ({
                     // LKI migration, temporary: `context.source.parentCard` and `context.target.parentCard` stay on the live card: they are handed to a system, which takes cards.
                     // D-40 lets systems take a reference and moves them onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard` and `cardStates.getLastKnownProperties(context.target).asUpgrade().asInPlay().parentCard`.
                     target: [context.source.parentCard, context.target.parentCard]
                 }))
             }
@@ -60,6 +63,7 @@ export default class CardValuedUses extends UpgradeCard {
             targetController: RelativePlayer.Opponent,
             // LKI migration, temporary: `context.source.parentUnit` stays on the live card: it is compared with cards, which a reference never equals.
             // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+            // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentUnit`.
             matchTarget: (card, context) => card.isUnit() && card.isAttacking() && card.activeAttack.getAllTargets().includes(context.source.parentUnit),
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: -1, hp: 0 })
         });
@@ -69,6 +73,7 @@ export default class CardValuedUses extends UpgradeCard {
             contextTitle: (context) => {
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is kept in a local, which the codemod does not follow.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 const parent = context.source.parentCard;
                 return `Deal damage to ${cardStates.getLastKnownProperties(parent).title}`;
             },
@@ -76,8 +81,10 @@ export default class CardValuedUses extends UpgradeCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is compared with cards, which a reference never equals.
                 // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({ target: context.source.parentCard, amount: context.target === context.source.parentCard ? 2 : 1 }))
             }
         });
@@ -87,9 +94,11 @@ export default class CardValuedUses extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.conditional((context) => ({
                 // LKI migration, temporary: `context.source.parentCard?.hasSomeTrait()` stays on the live card: the rewrite cannot keep its optional chaining.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getCurrentProperties(context.source).isAttached() && cardStates.getLastKnownProperties(cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard).hasSomeTrait(Trait.Mandalorian)`.
                 condition: context.source.parentCard?.hasSomeTrait(Trait.Mandalorian),
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 onTrue: AbilityHelper.immediateEffects.giveShield({ target: context.source.parentCard })
             }))
         });
@@ -98,6 +107,7 @@ export default class CardValuedUses extends UpgradeCard {
             title: 'While attached unit has 4 or more upgrades on it, it gets +1/+1',
             // LKI migration, temporary: `context.source.parentCard.upgrades` stays on the live card: the rewrite does not compile here.
             // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // Final form, roughly: `cardStates.getLastKnownProperties(cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard).asUnit().asInPlay().upgrades`.
             condition: (context) => context.source.parentCard.upgrades.length >= 4,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 1 })
         });
@@ -109,6 +119,7 @@ export default class CardValuedUses extends UpgradeCard {
                 amount: 2,
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 target: context.source.parentCard ?? context.player.base
             }))
         });
@@ -118,6 +129,7 @@ export default class CardValuedUses extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.giveExperience((context) => {
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 return { target: context.player.hasInitiative() ? context.source.parentCard : [] };
             })
         });
@@ -127,6 +139,7 @@ export default class CardValuedUses extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.exhaust((context) => ({
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
                 // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 target: context.source.parentCard as any
             }))
@@ -149,6 +162,7 @@ export default class CardValuedUses extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.draw((context) => ({
                 // LKI migration, temporary: `context.source.parentCard` stays on the live card: the rewrite does not compile here.
                 // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard`.
                 amount: (context.source.parentCard as IUnitCard) ? 1 : 0
             }))
         });
@@ -170,6 +184,7 @@ export default class CardValuedUses extends UpgradeCard {
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
                     // LKI migration, temporary: `context.source.parentCard` and `context.source.parentUnit` stay on the live card: they are compared with cards, which a reference never equals.
                     // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard` and `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentUnit`.
                     amount: context.target !== context.source.parentCard && context.target !== context.source.parentUnit ? 1 : 0
                 }))
             }
@@ -185,6 +200,7 @@ export default class CardValuedUses extends UpgradeCard {
     private attachedCards(context: AbilityContext<UpgradeCard>) {
         // LKI migration, temporary: `context.source.parentCard` and `context.source.parentCard.upgrades` stay on the live card: they are used as cards, where the views give references.
         // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+        // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard` and `cardStates.getLastKnownProperties(cardStates.getLastKnownProperties(context.source).asUpgrade().asInPlay().parentCard).asUnit().asInPlay().upgrades`.
         return [context.source.parentCard, ...context.source.parentCard.upgrades];
     }
 }

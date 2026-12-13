@@ -29,6 +29,7 @@ export default class MissingMember extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.collectBounty((context) => ({
                     // LKI migration, temporary: `context.target.getBountyKeywords()` stays on the live card: the views do not have it.
                     // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form: not known yet: D-40 has not decided its member or getter call.
                     bountyProperties: context.target.isCard() ? context.target.getBountyKeywords().map((bountyKeyword) => bountyKeyword.abilityProps) : [],
                     bountySource: context.target
                 }))
@@ -41,6 +42,7 @@ export default class MissingMember extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.conditional({
                 // LKI migration, temporary: `context.source.internalName` and `context.source.printedKeywords` stay on the live card: the views do not have them.
                 // D-40 gives each a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).internalName`; not known yet for `context.source.printedKeywords`: D-40 has not decided its member or getter call.
                 condition: (context) => context.source.internalName === 'fixture-missing-member' && context.source.printedKeywords.some((keyword) => keyword.name === KeywordName.Ambush),
                 onTrue: AbilityHelper.immediateEffects.draw()
             })
@@ -61,6 +63,7 @@ export default class MissingMember extends NonLeaderUnitCard {
                 target: context.player.opponent.base,
                 // LKI migration, temporary: `context.source.printedPower` stays on the live card: it is the value before overrides, which the views do not have.
                 // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form: not known yet: D-40 has not decided its member or getter call.
                 amount: context.source.printedPower
             }))
         });

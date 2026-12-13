@@ -40,6 +40,7 @@ export interface IAbilityDamageProperties extends IDamagePropertiesBase {
     // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
     // present switch.
     // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `amount: number | ((unitCurrent: ICurrentUnitInPlayProperties) => number);`.
     amount: number | ((card: IUnitCard) => number);
 
     /** The source of the damage, if different from the card that triggered the ability */

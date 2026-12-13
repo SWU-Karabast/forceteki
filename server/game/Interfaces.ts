@@ -443,6 +443,7 @@ export type EffectArg =
 
 // LKI migration, temporary: a when handler gets the event untyped: D-28 left events untyped.
 // D-40 types it as the card-facing event, whose card fields are references (long-term-project-docs/lki-migration-guide.md, "Coming next").
+// Final form, roughly: `export type WhenType<TSource extends Card = Card> = Partial<Record<EventName, (event: ICardFacingEvent, context?: TriggeredAbilityContext<TSource>) => boolean>>;`.
 export type WhenType<TSource extends Card = Card> = Partial<Record<EventName, (event: any, context?: TriggeredAbilityContext<TSource>) => boolean>>;
 
 export type WhenTypeOrStandard<TSource extends Card = Card> = WhenType<TSource> & Partial<Record<StandardTriggeredAbilityType, true>>;
@@ -477,6 +478,7 @@ export interface IAttachCardContext<TSource extends IInPlayCard> {
      *
      * LKI migration, temporary: the upgrade is the live Card: it converts with context.source.
      * D-40's flip makes it a reference (long-term-project-docs/lki-migration-guide.md, "Coming next").
+     * Final form, roughly: `source: ICardReference;`.
      */
     source: TSource;
 
@@ -491,6 +493,7 @@ export interface IAttachCardContext<TSource extends IInPlayCard> {
      * LKI migration, temporary: the card itself, read directly as a selector's candidate is. The switch to views
      * (D-38) makes it the current view of a unit in play or a base, keeping its name; see "Coming next" in
      * long-term-project-docs/lki-migration-guide.md.
+     * Final form, roughly: `attachTarget: ICurrentInPlayCardProperties;`.
      */
     attachTarget: Card;
 }

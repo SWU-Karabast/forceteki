@@ -18,6 +18,7 @@ export default class ArquitensAssaultCruiser extends NonLeaderUnitCard {
             when: {
                 // LKI migration, temporary: `event.lastKnownInformation.type` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(event.card).type`.
                 onCardDefeated: (event, context) =>
                     event.isDefeatedByAttacker &&
                     EnumHelpers.isNonLeaderUnit(event.lastKnownInformation.type) &&

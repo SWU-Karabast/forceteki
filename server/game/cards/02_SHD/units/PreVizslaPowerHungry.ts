@@ -41,12 +41,14 @@ export default class PreVizslaPowerHungry extends NonLeaderUnitCard {
                 return {
                     // LKI migration, temporary: `ifYouDoContext.target.canAttach()` stays on the live card: the views do not have it.
                     // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getCurrentProperties(ifYouDoContext.target).canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player)`.
                     title: ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player)
                         ? `Take control of ${targetCardLki.title} and attach it to this unit`
                         : `Defeat ${targetCardLki.title}`,
                     immediateEffect: AbilityHelper.immediateEffects.conditional({
                         // LKI migration, temporary: `ifYouDoContext.target.canAttach()` stays on the live card: the views do not have it.
                         // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                        // Final form, roughly: `cardStates.getCurrentProperties(ifYouDoContext.target).canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player)`.
                         condition: () => ifYouDoContext.target.canAttach(ifYouDoContext.source, ifYouDoContext, ifYouDoContext.player),
                         onTrue: AbilityHelper.immediateEffects.attachUpgrade({
                             newController: RelativePlayer.Self,

@@ -32,6 +32,7 @@ export default class C3POProtocolDroid extends NonLeaderUnitCard {
                     return {
                         // LKI migration, temporary: `topCardOfDeck?.printedCost` stays on the live card: the rewrite cannot keep its optional chaining.
                         // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                        // Final form, roughly: `topCardOfDeckCurrent?.asCosted().printedCost`.
                         condition: parseInt(thenContext.select) === topCardOfDeck?.printedCost,
                         onTrue: AbilityHelper.immediateEffects.lookAtAndChooseOption({
                             target: topCardOfDeck,

@@ -881,6 +881,7 @@ export class Game extends EventEmitter {
     // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
     // needs systems to accept views first.
     // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getArenaCards(filter: IAllArenasZoneCardFilterProperties = {}): ICurrentInPlayCardProperties[]`, returning `this.allArenas.getCards(filter).map(viewOf)`.
     public getArenaCards(filter: IAllArenasZoneCardFilterProperties = {}) {
         return this.allArenas.getCards(filter);
     }
@@ -888,6 +889,7 @@ export class Game extends EventEmitter {
     // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
     // needs systems to accept views first.
     // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getArenaUnits(filter: IAllArenasSpecificTypeCardFilterProperties = {}): ICurrentUnitInPlayProperties[]`, returning `this.allArenas.getUnitCards(filter).map(viewOf)`.
     public getArenaUnits(filter: IAllArenasSpecificTypeCardFilterProperties = {}) {
         return this.allArenas.getUnitCards(filter);
     }
@@ -895,6 +897,7 @@ export class Game extends EventEmitter {
     // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
     // needs systems to accept views first.
     // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getArenaUpgrades(filter: IAllArenasSpecificTypeCardFilterProperties = {}): ICurrentUpgradeInPlayProperties[]`, returning `this.allArenas.getUpgradeCards(filter).map(viewOf)`.
     public getArenaUpgrades(filter: IAllArenasSpecificTypeCardFilterProperties = {}) {
         return this.allArenas.getUpgradeCards(filter);
     }

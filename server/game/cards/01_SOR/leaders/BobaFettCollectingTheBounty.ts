@@ -26,6 +26,7 @@ export default class BobaFettCollectingTheBounty extends LeaderUnitCard {
             when: {
                 // LKI migration, temporary: `event.lastKnownInformation.type` and `event.lastKnownInformation.controller` read the legacy last-known information, which the getter replaces.
                 // Phase 4 reads them through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(event.card).type` and `cardStates.getLastKnownProperties(event.card).controller`.
                 onCardLeavesPlay: (event, context) =>
                     EnumHelpers.isUnit(event.lastKnownInformation.type) && event.lastKnownInformation.controller !== context.player
             },

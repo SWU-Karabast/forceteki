@@ -15,6 +15,7 @@ export interface RestrictionProperties {
     // LKI migration, temporary: source, the restricting effect's card, is the live Card: it converts with
     // context.source.
     // D-40's flip makes it a reference, bound at each call (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `restrictedActionCondition?: (context: AbilityContext, source: ICardReference) => boolean;`, called with `exposeCard(cardOf(this.context.source))`.
     restrictedActionCondition?: (context: AbilityContext, source: Card) => boolean;
 }
 

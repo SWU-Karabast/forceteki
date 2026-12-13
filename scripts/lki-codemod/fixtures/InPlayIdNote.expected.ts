@@ -29,6 +29,7 @@ export default class InPlayIdNote extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.giveExperience((context) => {
                 // LKI migration, temporary: `context.source.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
                 // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+                // Final form, roughly: `cardPlay.card !== context.source`.
                 const otherCardsPlayed = this.cardsPlayedThisPhaseWatcher.getCardsPlayed((cardPlay) =>
                     cardPlay.playedBy === context.player &&
                     (cardPlay.card !== context.source || cardPlay.inPlayId !== context.source.inPlayId)
@@ -41,6 +42,7 @@ export default class InPlayIdNote extends NonLeaderUnitCard {
             title: `This unit gains ${KeywordName.Ambush} if it was played from hand or discarded from hand this phase`,
             // LKI migration, temporary: `context.source.inPlayId` and `context.source.mostRecentInPlayId` stay on the live card: they tell copies apart by hand, and the views have no in-play id.
             // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+            // Final form, roughly: `entry.card === context.source`.
             condition: (context) => this.cardsPlayedThisPhaseWatcher.someCardPlayed((entry) => entry.card === context.source && entry.inPlayId === context.source.inPlayId) ||
               this.cardsDiscardedThisPhaseWatcher.getCurrentValue().some((entry) => entry.card === context.source && entry.discardedPlayId === context.source.mostRecentInPlayId &&
                 entry.discardedFromZone === ZoneName.Hand),
@@ -58,6 +60,7 @@ export default class InPlayIdNote extends NonLeaderUnitCard {
             title: 'This unit gets +0/+1 while it is the copy you played this phase',
             // LKI migration, temporary: `context.source.identityId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
             // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+            // Final form, roughly: `entry.card === context.source`.
             condition: (context) => this.cardsPlayedThisPhaseWatcher.someCardPlayed((entry) => entry.card === context.source && entry.inPlayId === context.source.identityId),
             matchTarget: (card, context) => card === context.source,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 0, hp: 1 })

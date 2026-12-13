@@ -31,6 +31,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
             when: {
                 // LKI migration, temporary: `event.lastKnownInformation.type` and `event.lastKnownInformation.controller` read the legacy last-known information, which the getter replaces.
                 // Phase 4 reads them through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(event.card).type` and `cardStates.getLastKnownProperties(event.card).controller`.
                 onCardLeavesPlay: (event, context) => EnumHelpers.isUnit(event.lastKnownInformation.type) && event.lastKnownInformation.controller !== context.player
             },
             immediateEffect: AbilityHelper.immediateEffects.draw()
@@ -44,6 +45,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
             targetResolver: {
                 // LKI migration, temporary: `context.event.attackerLastKnownInformation.arena` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.event.attack.attacker).arena`.
                 cardCondition: (card, context) => card.controller === context.player && card.zoneName === context.event.attackerLastKnownInformation.arena,
                 immediateEffect: AbilityHelper.immediateEffects.giveShield()
             }
@@ -57,6 +59,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
                 controller: WildcardRelativePlayer.Any,
                 // LKI migration, temporary: `context.event?.lastKnownInformation?.upgrades` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.event.card).asUnit().asInPlay().upgrades`, after a test that `context.event` is there.
                 cardCondition: (card, context) => context.event?.lastKnownInformation?.upgrades.includes(card),
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
             }
@@ -67,6 +70,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
                 // LKI migration, temporary: `context.event.lastKnownInformation` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.event.card)`.
                 const lastKnown = context.event.lastKnownInformation;
                 return { target: context.player.opponent.base, amount: lastKnown.power };
             })
@@ -112,6 +116,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
                 target: context.player.opponent.base,
                 // LKI migration, temporary: `exploited.power` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form: not known yet: no decision says how card code reads what replaces this struct (the exploit cost's units, register §C; a watcher's entry, C9).
                 amount: CostHelpers.getExploitedUnits(context.event).reduce((sum, exploited) => sum + exploited.power, 0)
             }))
         });
@@ -121,6 +126,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.conditional({
                 // LKI migration, temporary: `context.event.defendersLastKnownInformation?.[0]?.power` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form: not known yet: `defendersLastKnownInformation` is to be deleted (register §D), and no decision says what reads a defender as it was.
                 condition: (context) => context.event.defendersLastKnownInformation?.[0]?.power > cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().power,
                 onTrue: AbilityHelper.immediateEffects.giveShield()
             })
@@ -132,6 +138,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
                 target: context.player.opponent.base,
                 // LKI migration, temporary: `context.event.defendersLastKnownInformation` reads the legacy last-known information, which the getter replaces.
                 // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                // Final form: not known yet: `defendersLastKnownInformation` is to be deleted (register §D), and no decision says what reads a defender as it was.
                 amount: context.event.defendersLastKnownInformation.filter((defender) => defender.power >= 4).length
             }))
         });
@@ -143,6 +150,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
                     target: context.player.opponent.base,
                     // LKI migration, temporary: `exploited.card` reads the legacy last-known information, which the getter replaces.
                     // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                    // Final form: not known yet: no decision says how card code reads what replaces this struct (the exploit cost's units, register §C; a watcher's entry, C9).
                     amount: cardStates.getLastKnownProperties(exploited.card).isUnit() ? cardStates.getLastKnownProperties(exploited.card).asUnit().cost : 0
                 })
             ))
@@ -155,8 +163,10 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
                     target: context.player.opponent.base,
                     // LKI migration, temporary: `exploited.card.hasCost()` and `exploited.card.cost` stay on the live card: the rewrite does not compile here.
                     // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(exploited.card).hasCost()` and `cardStates.getLastKnownProperties(exploited.card).asCosted().cost`.
                     // LKI migration, temporary: `exploited.card` reads the legacy last-known information, which the getter replaces.
                     // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+                    // Final form: not known yet: no decision says how card code reads what replaces this struct (the exploit cost's units, register §C; a watcher's entry, C9).
                     amount: exploited.card.hasCost() && exploited.card.cost <= 3 ? 1 : 0
                 })
             ))
@@ -174,12 +184,14 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
     private defeatedCost(event: GameEvent, cardStates: ICardStateGetter): number {
         // LKI migration, temporary: `event.lastKnownInformation.card` reads the legacy last-known information, which the getter replaces.
         // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+        // Final form, roughly: `event.card`.
         return cardStates.getLastKnownProperties(event.lastKnownInformation.card).isUnit() ? cardStates.getLastKnownProperties(event.lastKnownInformation.card).asUnit().cost : 0;
     }
 
     private returnedUnitCost(context: AbilityContext): number {
         // LKI migration, temporary: `context.events.find((event) => event.name === EventName.OnCardMoved && event.card === context.target)?.lastKnownInformation?.cost` reads the legacy last-known information, which the getter replaces.
         // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+        // Final form, roughly: `cardStates.getLastKnownProperties(context.events.find(…).card).asCosted().cost`, after a test that `context.events.find(…)` is there.
         return context.events.find(
             (event) => event.name === EventName.OnCardMoved && event.card === context.target
         )?.lastKnownInformation?.cost ?? 0;
@@ -188,6 +200,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
     private defeatedUpgradeCost(context: AbilityContext<NonLeaderUnitCard>): number {
         // LKI migration, temporary: `context.events.find((event) => { if (event.name !== EventName.OnCardDefeated) { return false; } return context.source.upgrades.includes(event.card); })?.lastKnownInformation?.cost` reads the legacy last-known information, which the getter replaces.
         // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+        // Final form, roughly: `cardStates.getLastKnownProperties(context.events.find(…).card).asCosted().cost`, after a test that `context.events.find(…)` is there.
         return context.events.find((event) => { // the first `onCardDefeated` of one
             // an upgrade that was on this unit, not `context.target`
             if (event.name !== EventName.OnCardDefeated) { /* `return false` skips it */
@@ -195,6 +208,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
             }
             // LKI migration, temporary: `context.source.upgrades` stays on the live card: its cards are compared with a card, which a reference never equals.
             // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+            // Final form, roughly: `cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().upgrades`.
             return context.source.upgrades.includes(event.card);
         })?.lastKnownInformation?.cost ?? 0;
     }
@@ -202,6 +216,7 @@ export default class LegacyLastKnown extends NonLeaderUnitCard {
     private movedCardTitle(context: AbilityContext): string {
         // LKI migration, temporary: `(context.events.find((event) => `${event.name}` === `${EventName.OnCardMoved}`)?.lastKnownInformation as ILastKnownInformation)?.title` reads the legacy last-known information, which the getter replaces.
         // Phase 4 reads it through the getter instead (long-term-project-docs/lki-migration-guide.md, "The legacy last-known information").
+        // Final form, roughly: `cardStates.getLastKnownProperties(context.events.find(…).card).title`, after a test that `context.events.find(…)` is there.
         return (context.events.find((event) => `${/* its name */ event.name}` === `${EventName.OnCardMoved}`)?.lastKnownInformation as ILastKnownInformation)?.title;
     }
 }

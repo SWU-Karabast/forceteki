@@ -618,8 +618,9 @@ describe('Last known information properties', function () {
                 // half of this test.
                 const cardStates: ICardStateGetter = context.game.cardStates;
                 // LKI migration, temporary: a live Card names its current copy, and the getter takes one, until
-                // events, contexts and selectors hand card code references and views (phase 4 and the switch). The
+                // D-40 removes the getter's Card overloads (C12), once no channel hands card code a Card. The
                 // checks that hand one in go with them; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+                // Final form, roughly: `const ref = (context.game.cardStates as ICardStateInternal).getIdentity(context.wampa);` in place of `wampaCard`, read as `cardStates.getCurrentProperties(ref)` and `cardStates.getLastKnownProperties(ref)`, with no check that hands in a `Card`.
                 const wampaCard: Card = context.wampa;
 
                 const now = cardStates.getCurrentProperties(wampaCard);
@@ -904,8 +905,9 @@ describe('Last known information properties', function () {
                 // half of this test.
                 const cardStates: ICardStateGetter = context.game.cardStates;
                 // LKI migration, temporary: a live Card names its current copy, and the getter takes one, until
-                // events, contexts and selectors hand card code references and views (phase 4 and the switch). The
+                // D-40 removes the getter's Card overloads (C12), once no channel hands card code a Card. The
                 // checks that hand one in go with them; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+                // Final form, roughly: `const wampaRef = (context.game.cardStates as ICardStateInternal).getIdentity(context.wampa);` in place of `wampaCard`, and the same for `trainingCard`, `landingPadCard` and `baseCard`, with no check that hands in a `Card`.
                 const wampaCard: Card = context.wampa;
                 const trainingCard: Card = context.academyTraining;
                 const landingPadCard: Card = context.landingPad;
