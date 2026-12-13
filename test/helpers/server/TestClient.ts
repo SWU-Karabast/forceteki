@@ -2,7 +2,8 @@ import { randomUUID } from 'crypto';
 import type { Response as SupertestResponse } from 'supertest';
 
 import type { IByoyomiTimer, IMainTimeGrant } from '../../../server/game/core/actionTimer/IByoyomiTimer';
-import type { CardPool, GamesToWinMode, MatchmakingCompetitivenessPreference, RematchMode, SwuGameFormat } from '../../../server/game/core/Constants';
+import type { CardPool, MatchmakingCompetitivenessPreference, RematchMode, SwuGameFormat } from '../../../server/game/core/Constants';
+import { GamesToWinMode } from '../../../server/game/core/Constants';
 import type { PhaseName, PlayerOptionSetting, UndoRequestAnswer } from '../../../server/game/core/Constants';
 import { SnapshotType } from '../../../server/game/core/Constants';
 import type { IButton, IStatefulPromptResults } from '../../../server/game/core/gameSteps/PromptInterfaces';
@@ -20,6 +21,7 @@ import { FakeIoSocket } from './FakeIoSocket';
 import type { RouteMethod } from './RouteRecorder';
 import type { ITestUserPayload, ServerTestHarness } from './ServerTestHarness';
 import { isSuccessfulSocketAuth } from '../../../server/gamenode/GameServer';
+import type { IBestOfThreeClientWinHistory, IClientWinHistory } from '../../../server/gamenode/Lobby';
 import type { ICommandRejection, LobbySettingKeys } from '../../../server/gamenode/SocketCommands';
 import { commandRejectedEvent, GameCommand, LobbyCommand } from '../../../server/gamenode/SocketCommands';
 import type { ISpectatorSeat } from '../../../server/gamenode/SpectatorView';
@@ -629,6 +631,19 @@ export class TestClient {
         return this.lobbyState?.users?.find((user: { id: string }) => user.id === this.id);
     }
 
+    /**
+     * The best-of-three set this client's latest lobby state reports: the game number, each player's wins and name, and
+     * how the set ended. Throws if the client has no lobby state, or the lobby is not playing a set.
+     */
+    public get setHistory(): IBestOfThreeClientWinHistory {
+        const winHistory: IClientWinHistory | undefined = this.lobbyState?.winHistory;
+        if (winHistory?.gamesToWinMode !== GamesToWinMode.BestOfThree) {
+            throw new Error(`user ${this.id} has not been sent a best-of-three set's lobby state (win history: ${JSON.stringify(winHistory)})`);
+        }
+
+        return winHistory;
+    }
+
     /** The most recent `gamestate` payload received, or `undefined` if none yet. */
     public get gameState(): any | undefined {
         return this.lastPayload('gamestate');
@@ -771,6 +786,11 @@ export class TestClient {
     /** The lobby chat as of this client's latest `lobbystate`, oldest line first: chat messages, alerts and log lines. */
     public get lobbyChat(): IChatEntry[] {
         return toChatEntries(this.lobbyState?.gameChat?.messages);
+    }
+
+    /** The text of each line of {@link lobbyChat}, in order. */
+    public get lobbyChatLines(): string[] {
+        return this.lobbyChat.map((entry) => entry.text);
     }
 
     /**

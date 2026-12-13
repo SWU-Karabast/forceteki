@@ -103,6 +103,13 @@ async function endedGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
     return players;
 }
 
+/** A private best-of-three set that the guest conceded during its first game. */
+async function concededSetAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await harness.startLiveGameAsync({}, {}, { isPrivate: true, config: premierBestOfThree });
+    await players.guest.concedeBo3Async();
+    return players;
+}
+
 /** {@link endedGameAsync}, after which the owner has asked for a rematch of this kind. */
 function rematchAskedForAsync(mode: RematchMode): (harness: ServerTestHarness) => Promise<IPlayers> {
     return async (harness) => {
@@ -254,6 +261,14 @@ const refusedCommands: IRefusedCommand[] = [
         sendAsync: (sender) => sender.requestRematchAsync(RematchMode.NewBo3),
         read: ({ guest }) => guest.lobbyState.rematchRequest,
     },
+    ...[RematchMode.Regular, RematchMode.Reset, RematchMode.Bo1ConvertToBo3].map((mode): IRefusedCommand => ({
+        sent: `requestRematch for a rematch other than a new set after a best-of-three set (${mode})`,
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: concededSetAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(mode),
+        read: ({ guest }) => guest.lobbyState.rematchRequest,
+    })),
     {
         sent: 'requestRematch while a game is being played',
         command: LobbyCommand.RequestRematch,

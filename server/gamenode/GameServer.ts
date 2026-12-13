@@ -3173,9 +3173,9 @@ export class GameServer {
     /**
      * Builds a lobby whose game is set up from `setupData` (a board in the `setupTestAsync` schema), with `player1` and
      * `player2` seated in it, ready for their sockets to connect. `start-test-game` uses it with a file and the
-     * development accounts; the server test harness, with a board written in a spec. A test game runs free undo and has no
-     * action timers unless `options` say otherwise; a setup with `enableConfirmationToUndo` and no `options.undoMode` runs
-     * request mode.
+     * development accounts; the server test harness, with a board written in a spec. A test game runs free undo, has no
+     * action timers and is a best-of-one unless `options` say otherwise; a setup with `enableConfirmationToUndo` and no
+     * `options.undoMode` runs request mode.
      */
     protected async startScriptedGameAsync(setupData: any, player1: User, player2: User, options: IScriptedGameOptions = {}): Promise<Lobby> {
         // A setup may pin a format and card pool so format-dependent behavior (e.g. "name a card" options) can be
@@ -3191,7 +3191,7 @@ export class GameServer {
             'Test Game',
             MatchmakingType.PublicLobby,
             format,
-            GamesToWinMode.BestOfOne,
+            options.gamesToWinMode ?? GamesToWinMode.BestOfOne,
             cardPool,
             this.cardDataGetter,
             this.deckValidator,

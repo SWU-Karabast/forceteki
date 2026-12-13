@@ -18,7 +18,8 @@ async function gameWithRequestToMakeAsync(harness: ServerTestHarness) {
 /**
  * Undo after a game has ended (the undo area's rows U13 and U14, and U15's game over): a game ended by its rules can be
  * taken back past its end, and one ended by a concession cannot. A player leaving or running out of time is the game-timer area's (`TimedGames`),
- * and the timers after an undo past the end are its row T11. Best of three is the best-of-three area's.
+ * and the timers after an undo past the end are its row T11. A best-of-three set's game taken back past its end is the
+ * best-of-three area's row S17, here too.
  */
 describe('Undo past the end of a game', function () {
     serverIntegration(function (contextRef) {
@@ -97,5 +98,52 @@ describe('Undo past the end of a game', function () {
                     .toEqual(['Battlefield Marine']);
             });
         });
+    });
+
+    describe('of a best-of-three set\'s game', function () {
+        serverIntegration(function (contextRef) {
+            it('takes it back past a base-damage win: its result leaves the score, the transition timer stops and confirmations are cleared', async function () {
+                const { harness } = contextRef;
+                // a Wampa's attack defeats a 30-HP base with 26 damage on it, in a timed set's first game
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                    player2: { base: { card: 'kestro-city', damage: 26 } },
+                }, { undoMode: UndoMode.Request, gamesToWinMode: GamesToWinMode.BestOfThree, actionTimers: true });
+                await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
+                await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+                await player2.proceedToNextBo3GameAsync();
+                expect(player1.setHistory.winsPerPlayer[player1.id]).withContext('the game won')
+                    .toBe(1);
+                expect(player2.lobbyState.hasConfirmedNextGame).withContext('going on confirmed')
+                    .toBeTrue();
+
+                await player1.quickUndoAsync();
+                await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
+
+                for (const client of [player1, player2]) {
+                    expect(client.gameState.winners).withContext(client.id)
+                        .toEqual([]);
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual({
+                            gamesToWinMode: GamesToWinMode.BestOfThree,
+                            currentGameNumber: 1,
+                            winsPerPlayer: { [player1.id]: 0, [player2.id]: 0 },
+                            playerNames: { [player1.id]: player1.username, [player2.id]: player2.username },
+                        });
+                }
+                expect(player2.lobbyState.hasConfirmedNextGame).withContext('the confirmation cleared')
+                    .toBeFalse();
+
+                await harness.clock.advanceAsync(30_000);
+
+                expect(player1.lobbyChatLines).not.toContain('Time expired. Proceeding to game 2.');
+                expect(player1.setHistory.currentGameNumber).toBe(1);
+                expect(player1.prompt.menuTitle).withContext('the game goes on, at the attack undone')
+                    .toBe('Choose an action');
+                // TODO (open finding #21): add that going on to the next game is refused while the game goes on after the
+                // undo, once an undo past the end leaves the game unfinished.
+            });
+        }, { config: { actionTimersEnabled: true } });
     });
 });

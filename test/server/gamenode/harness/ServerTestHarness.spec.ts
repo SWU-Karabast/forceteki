@@ -1,7 +1,9 @@
+import { GamesToWinMode } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
-import { Lobby } from '../../../../server/gamenode/Lobby';
+import { Bo3SetEndedReason, Lobby } from '../../../../server/gamenode/Lobby';
+import type { IBestOfThreeClientWinHistory } from '../../../../server/gamenode/Lobby';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
@@ -380,6 +382,49 @@ describe('ServerTestHarness', function () {
                 expect(player2.receivedEvents('gamestate').length).withContext('pushed with no command sent')
                     .toBeGreaterThan(statesSent);
                 expect(player2.timerOf(player1)).toEqual(jasmine.objectContaining({ turnTimeRemainingSeconds: null, isRunning: true }));
+            });
+
+            it('plays a scripted game as the first of a best-of-three set when asked, its result counting towards the set', async function () {
+                const { harness } = contextRef;
+
+                // a Wampa's attack defeats a 30-HP base with 26 damage on it
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                    player2: { base: { card: 'kestro-city', damage: 26 } },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree });
+                const setOf = (player1Wins: number): IBestOfThreeClientWinHistory => ({
+                    gamesToWinMode: GamesToWinMode.BestOfThree,
+                    currentGameNumber: 1,
+                    winsPerPlayer: { [player1.id]: player1Wins, [player2.id]: 0 },
+                    playerNames: { [player1.id]: player1.username, [player2.id]: player2.username },
+                });
+
+                expect(player2.setHistory).withContext('the set\'s players, recorded as its first game starts')
+                    .toEqual(setOf(0));
+
+                await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
+                await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+
+                for (const client of [player1, player2]) {
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual(setOf(1));
+                }
+            });
+
+            it('has a player who runs out of time in a timed scripted set game forfeit the set, as in a live set', async function () {
+                const { harness } = contextRef;
+                const { turnTimeMs, mainTimeMs } = actionTimerLimits;
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { hand: ['battlefield-marine'] },
+                    player2: { hand: ['atst'] },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree, actionTimers: true });
+
+                await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
+
+                expect(player2.gameState.winners).toEqual([player2.username]);
+                expect(player2.setHistory.setEndResult).toEqual({ endedReason: Bo3SetEndedReason.Concede, concedingPlayerId: player1.id });
             });
         });
     });

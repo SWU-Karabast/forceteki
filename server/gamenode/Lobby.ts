@@ -86,6 +86,14 @@ export interface IScriptedGameOptions {
      * players as a live game does. Default false: a test game is never timed and pushes nothing on its own.
      */
     actionTimers?: boolean;
+
+    /**
+     * The lobby's best-of mode. Best of three makes the game the first of a set, kept as a live set's first game is: its
+     * players are recorded as the set's, its result counts towards the set's score, and, with action timers, a player who
+     * runs out of time forfeits the set. The set's later games start from the players' decks, as in a live set, so they
+     * are refused when the board's decks are too small to start a game. Default best of one.
+     */
+    gamesToWinMode?: GamesToWinMode;
 }
 
 /**
@@ -98,7 +106,8 @@ export interface ISpectatorSummary {
     count: number;
 }
 
-enum Bo3SetEndedReason {
+/** How a best-of-three set ended, as its `setEndResult` says. */
+export enum Bo3SetEndedReason {
     Concede = 'concede',
     OnePlayerLobbyTimeout = 'onePlayerLobbyTimeout',
     BothPlayersLobbyTimeout = 'bothPlayersLobbyTimeout',
@@ -1626,12 +1635,14 @@ export class Lobby {
                             this.sendGameState(this.game);
                         }
                     },
+                    onBo3SetForfeit: this.buildBo3SetForfeitHandler(),
                 }
                 : undefined
         );
 
         this.undoMode = undoMode;
         this.replaceGame(game);
+        this.recordSetPlayersAtFirstGame();
 
         for (const player of this.game.getPlayers()) {
             const userWrapper = this.getUser(player.user.id);
@@ -1664,6 +1675,35 @@ export class Lobby {
         await this.startNewGameAsync();
     }
 
+    /**
+     * As a set's first game starts, records its players, so the set's score names both of them even after one has left.
+     * Both ways a lobby's game starts call it: {@link startNewGameAsync} and a scripted game's {@link startTestGameAsync}.
+     */
+    private recordSetPlayersAtFirstGame(): void {
+        if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber === 1) {
+            this.winHistory.playerNames = {};
+            for (const user of this.users) {
+                this.winHistory.playerNames[user.id] = user.username;
+            }
+        }
+    }
+
+    /**
+     * What a game calls when one of its players runs out of time, in a set: that player forfeits the set. None in best
+     * of one. Only the lobby's current game decides anything; a stale one's call changes nothing.
+     */
+    private buildBo3SetForfeitHandler(): ((losingPlayerId: string, game: Game) => void) | undefined {
+        if (this.gamesToWinMode !== GamesToWinMode.BestOfThree) {
+            return undefined;
+        }
+
+        return (losingPlayerId: string, game: Game) => {
+            if (game === this.game) {
+                this.concedeBo3ByUserId(losingPlayerId);
+            }
+        };
+    }
+
     /** Starts a new game in the lobby, in place of any it had. Every way a game starts comes through here. */
     private async startNewGameAsync() {
         // Authoritative deck-size gate. Various flows allow an undersized/oversized deck to be held
@@ -1685,13 +1725,7 @@ export class Lobby {
 
             logger.info(`Lobby: starting game id: ${game.id}`, { lobbyId: this.id });
 
-            // Initialize playerNames for Bo3 when game 1 starts (captures players before anyone can leave)
-            if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber === 1) {
-                this.winHistory.playerNames = {};
-                for (const user of this.users) {
-                    this.winHistory.playerNames[user.id] = user.username;
-                }
-            }
+            this.recordSetPlayersAtFirstGame();
 
             // Give each user the standard disconnect handler (longer timeout than during matchmaking)
             this.users.forEach((user) => {
@@ -1902,13 +1936,7 @@ export class Lobby {
             preselectedFirstPlayerId: this.determineFirstPlayer(),
             pushUpdate: () => this.sendGameState(this.game),
             scheduler: this.scheduler,
-            onBo3SetForfeit: this.gamesToWinMode === GamesToWinMode.BestOfThree
-                ? (losingPlayerId: string, game: Game) => {
-                    if (game === this.game) {
-                        this.concedeBo3ByUserId(losingPlayerId);
-                    }
-                }
-                : undefined,
+            onBo3SetForfeit: this.buildBo3SetForfeitHandler(),
         };
     }
 
