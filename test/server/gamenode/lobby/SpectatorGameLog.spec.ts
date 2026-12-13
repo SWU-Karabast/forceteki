@@ -2,6 +2,7 @@ import { RematchMode } from '../../../../server/game/core/Constants';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { SpectatorView } from '../../../../server/gamenode/SpectatorView';
 import type { IChatEntry } from '../../../helpers/server/ChatEntries';
+import { aboutToWinOnBaseDamageAsync, winOnBaseDamageAsync } from '../../../helpers/server/GameEndSteps';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ILobbyWithGuest, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { ITestClientOptions, TestClient } from '../../../helpers/server/TestClient';
@@ -168,16 +169,11 @@ describe('A spectator\'s game log', function () {
 
         it('stays in step with the game log through an undo back past the end of the game', async function () {
             const { harness } = contextRef;
-            // a Wampa's attack defeats a 30-HP base with 26 damage on it, an end an undo can go back past
-            const { lobbyId, player1, player2 } = await harness.startScriptedGameAsync({
-                phase: 'action',
-                player1: { groundArena: ['wampa'] },
-                player2: { base: { card: 'kestro-city', damage: 26 } },
-            }, { undoMode: UndoMode.Request });
+            const game = await aboutToWinOnBaseDamageAsync(harness, { undoMode: UndoMode.Request });
+            const { lobbyId, player1, player2 } = game;
             const spectator = await connectedSpectatorAsync(harness, lobbyId);
 
-            await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
-            await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+            await winOnBaseDamageAsync(game);
             const winnersAtTheEnd = spectator.gameState.winners;
             await player1.quickUndoAsync();
             await player2.clickButtonAsync('Allow');

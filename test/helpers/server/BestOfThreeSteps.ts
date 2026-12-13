@@ -1,9 +1,34 @@
 import { GamesToWinMode } from '../../../server/game/core/Constants';
 import type { IBestOfThreeClientWinHistory } from '../../../server/gamenode/Lobby';
+import { Bo3SetEndedReason } from '../../../server/gamenode/Lobby';
 import { actionTimerLimits } from './ActionTimerLimits';
 import { premierBestOfThree } from './MatchConfigs';
 import type { ILobbyWithGuest, ServerTestHarness } from './ServerTestHarness';
 import { initiativeChooserOf } from './ServerTestHarness';
+import type { TestClient } from './TestClient';
+
+/** A set's result once a player has won two of its games. */
+export const wonTwoGames = { endedReason: Bo3SetEndedReason.WonTwoGames as const };
+
+/** A set's result once `player` has conceded it, or forfeited it by leaving or running out of time in a game. */
+export function concededBy(player: TestClient) {
+    return { endedReason: Bo3SetEndedReason.Concede as const, concedingPlayerId: player.id };
+}
+
+/** The game chat line for a set `player` concedes or forfeits while the lobby has a game. */
+export function setConcededLine(player: TestClient): string {
+    return `${player.username} concedes the best-of-three set`;
+}
+
+/** The lobby alert for the move to a set's game `gameNumber` that both players confirmed. */
+export function movedOnConfirmedLine(gameNumber: number): string {
+    return `Both players confirmed. Proceeding to game ${gameNumber}.`;
+}
+
+/** The lobby alert for the move to a timed set's game `gameNumber` that the transition timer made. */
+export function movedOnTimeExpiredLine(gameNumber: number): string {
+    return `Time expired. Proceeding to game ${gameNumber}.`;
+}
 
 /** A private best-of-three lobby, which is never timed, with its first game started by the owner. */
 export async function startPrivateSetAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
@@ -60,7 +85,7 @@ export async function drawGameAsync(harness: ServerTestHarness, { owner, guest }
  * games won, both players' names, and how the set ended if it has.
  */
 export function setHistoryOf(
-    { owner, guest }: ILobbyWithGuest,
+    { owner, guest }: Pick<ILobbyWithGuest, 'owner' | 'guest'>,
     currentGameNumber: number,
     [ownerWins, guestWins]: [number, number],
     setEndResult?: IBestOfThreeClientWinHistory['setEndResult']

@@ -12,7 +12,8 @@ import type { IAvailableSnapshotsState, IGetSnapshotSettings, IPhaseSnapshotSett
 import type { PlayerReportType } from '../../../server/game/Interfaces';
 import type { IQueueMatchmakingStatus } from '../../../server/gamenode/MatchmakingRules';
 import type { IUserProfileDataEntity } from '../../../server/services/DynamoDBInterfaces';
-import type { DecklistSection, ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
+import type { ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
+import { DecklistSection } from '../../../server/utils/deck/DeckInterfaces';
 import { mintSessionToken, sessionCookie, signInClaims } from './AuthTokens';
 import type { IChatEntry } from './ChatEntries';
 import { toChatEntries } from './ChatEntries';
@@ -629,6 +630,18 @@ export class TestClient {
     /** This player's own entry in their latest lobby state: the one that carries their full deck and its errors. */
     public get ownLobbyEntry(): any | undefined {
         return this.lobbyState?.users?.find((user: { id: string }) => user.id === this.id);
+    }
+
+    /** Each player's ready status in the latest lobby state, in the lobby's order. */
+    public get readyStatuses(): boolean[] {
+        return this.lobbyState.users.map((user: { ready: boolean }) => user.ready);
+    }
+
+    /** How many copies of the card with `cardId` are in one section of this player's deck, as their lobby state shows it. */
+    public copiesInDeck(section: DecklistSection, cardId: string): number {
+        const { deck, sideboard } = this.ownLobbyEntry.deck;
+        const cards: { id: string; count: number }[] | undefined = section === DecklistSection.Deck ? deck : sideboard;
+        return cards?.find((entry) => entry.id === cardId)?.count ?? 0;
     }
 
     /**

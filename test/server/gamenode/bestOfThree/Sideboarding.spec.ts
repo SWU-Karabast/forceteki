@@ -1,12 +1,6 @@
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
 import { moveOnAsync, startPrivateSetAsync } from '../../../helpers/server/BestOfThreeSteps';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
-import type { TestClient } from '../../../helpers/server/TestClient';
-
-/** How many copies of the card with `cardId` are in one list of `client`'s deck, as their lobby state shows it. */
-function copiesIn(client: TestClient, list: 'deck' | 'sideboard', cardId: string): number {
-    return client.ownLobbyEntry.deck[list]?.find((entry: { id: string }) => entry.id === cardId)?.count ?? 0;
-}
 
 /**
  * Sideboarding between the games of a best-of-three set (part of the best-of-three area's row S4): from the set's second
@@ -22,7 +16,7 @@ describe('Sideboarding in a best-of-three set', function () {
             await guest.concedeAsync();
             await moveOnAsync(lobby);
             const [card] = owner.ownLobbyEntry.deck.deck;
-            const copies = () => [copiesIn(owner, 'deck', card.id), copiesIn(owner, 'sideboard', card.id)];
+            const copies = () => [DecklistSection.Deck, DecklistSection.Sideboard].map((section) => owner.copiesInDeck(section, card.id));
             const [inDeck, inSideboard] = copies();
 
             await owner.updateDeckAsync(DecklistSection.Deck, card.id);

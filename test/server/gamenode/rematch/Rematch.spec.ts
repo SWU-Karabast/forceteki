@@ -1,6 +1,7 @@
 import { GamesToWinMode, RematchMode } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { MatchmakingType } from '../../../../server/gamenode/Lobby';
+import { CommandRejectionReason, LobbyCommand } from '../../../../server/gamenode/SocketCommands';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
 import { drawGameAsync, moveOnAsync, setHistoryOf, startNextGameAsync, startPrivateSetAsync } from '../../../helpers/server/BestOfThreeSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
@@ -11,11 +12,6 @@ import type { TestClient } from '../../../helpers/server/TestClient';
 
 const loserChooses = 'You lost the previous game. Choose the player to start with initiative:';
 const flipWinnerChooses = 'You won the flip. Choose the player to start with initiative:';
-
-/** How many copies of the card with `cardId` are in one list of `client`'s deck, as their lobby state shows it. */
-function copiesIn(client: TestClient, list: 'deck' | 'sideboard', cardId: string): number {
-    return client.ownLobbyEntry.deck[list]?.find((entry: { id: string }) => entry.id === cardId)?.count ?? 0;
-}
 
 /**
  * A quick match whose first game `first` has conceded, after which `first` asked for a rematch and `second` accepted it.
@@ -30,18 +26,26 @@ async function quickRematchAsync(harness: ServerTestHarness): Promise<{ first: T
     return { first, second, owner, guest: owner === first ? second : first };
 }
 
-/** Both players of a lobby between games mark themselves ready and its owner starts the next game. */
+/**
+ * Both players of a lobby between games mark themselves ready and its owner starts the next game.
+ *
+ * Throws, rather than failing an expectation, if no game starts.
+ */
 async function startRematchGameAsync(owner: TestClient, guest: TestClient): Promise<void> {
     await owner.setReadyStatusAsync(true);
     await guest.setReadyStatusAsync(true);
     await owner.startGameAsync();
+    if (!owner.lobbyState?.gameOngoing) {
+        throw new Error(`startRematchGameAsync: no game started in lobby ${owner.lobbyId}`);
+    }
 }
 
 /**
  * Rematches (the best-of-three area's rows R1, R2 and R4 to R6): a player asks for one once a game has ended and the
- * other accepts it, in each of its modes, and what the lobby is then, including who chooses the initiative in its next
- * game. The rematch commands' refusals are `protocol/CommandRejections`', and a lobby between games refusing a newcomer
- * is `lobby/GameServerLobbyApi`'s and `lobby/SocketConnectionRouting`'s.
+ * other accepts it, in each of its modes but the quick one, and what the lobby is then, including who chooses the
+ * initiative in its next game. A quick rematch (row R3), accepted by the other player starting the game, is
+ * `protocol/SocketCommands`'. The rematch commands' refusals are `protocol/CommandRejections`', and a lobby between games
+ * refusing a newcomer is `lobby/GameServerLobbyApi`'s and `lobby/SocketConnectionRouting`'s.
  */
 describe('Rematches', function () {
     serverIntegration(function (contextRef) {
@@ -68,12 +72,32 @@ describe('Rematches', function () {
                         .toBeFalse();
                     expect(lobbyState.rematchRequest).withContext(client.id)
                         .toBeNull();
-                    expect(lobbyState.users.map((user: { ready: boolean }) => user.ready)).withContext(client.id)
+                    expect(client.readyStatuses).withContext(client.id)
                         .toEqual([false, false]);
                     expect(lobbyState.winHistory).withContext(client.id)
                         .toEqual({ gamesToWinMode: GamesToWinMode.BestOfOne, lastWinnerId: owner.id });
                 }
             });
+
+            for (const leaving of ['asked for it', 'was asked']) {
+                it(`withdraws a rematch asked for when the player who ${leaving} leaves, so there is none to accept`, async function () {
+                    const { owner, guest } = await contextRef.harness.startLiveGameAsync();
+                    await guest.concedeAsync();
+                    const [leaver, stayer] = [guest, owner];
+                    const asker = leaving === 'asked for it' ? leaver : stayer;
+                    await asker.requestRematchAsync(RematchMode.Regular);
+                    expect(stayer.lobbyState.rematchRequest).withContext('asked for')
+                        .toEqual({ initiator: asker.id, mode: RematchMode.Regular });
+
+                    await leaver.manualDisconnectAsync();
+
+                    expect(stayer.lobbyState.rematchRequest).toBeNull();
+
+                    await stayer.rematchAsync();
+
+                    expect(stayer.rejections).toEqual([{ command: LobbyCommand.Rematch, reason: CommandRejectionReason.NotAllowed }]);
+                });
+            }
 
             it('makes a quick match\'s lobby a public one', async function () {
                 const { harness } = contextRef;
@@ -140,9 +164,9 @@ describe('Rematches', function () {
 
                 // the deck is the minimum size, so a card sideboarded out goes back in for the next game to start
                 const [card] = owner.ownLobbyEntry.deck.deck;
-                const inSideboard = copiesIn(owner, 'sideboard', card.id);
+                const inSideboard = owner.copiesInDeck(DecklistSection.Sideboard, card.id);
                 await owner.updateDeckAsync(DecklistSection.Deck, card.id);
-                expect(copiesIn(owner, 'sideboard', card.id)).withContext('sideboarding is open')
+                expect(owner.copiesInDeck(DecklistSection.Sideboard, card.id)).withContext('sideboarding is open')
                     .toBe(inSideboard + 1);
                 await owner.updateDeckAsync(DecklistSection.Sideboard, card.id);
                 expect((await guest.changeDeckAsync(lobbyId, harness.decklists.validDecklist({ name: 'Another deck' }))).status)
@@ -192,7 +216,7 @@ describe('Rematches', function () {
                 // the guest swaps a card of their deck for the one in their sideboard
                 const [out] = guest.ownLobbyEntry.deck.deck;
                 const [spare] = guest.ownLobbyEntry.deck.sideboard;
-                const copies = () => [out.id, spare.id].map((id) => [copiesIn(guest, 'deck', id), copiesIn(guest, 'sideboard', id)]);
+                const copies = () => [out.id, spare.id].map((id) => [guest.copiesInDeck(DecklistSection.Deck, id), guest.copiesInDeck(DecklistSection.Sideboard, id)]);
                 const asBuilt = copies();
                 await guest.updateDeckAsync(DecklistSection.Deck, out.id);
                 await guest.updateDeckAsync(DecklistSection.Sideboard, spare.id);
@@ -216,12 +240,14 @@ describe('Rematches', function () {
                 expect(chooser.prompt.menuTitle).toBe(flipWinnerChooses);
             });
 
-            it('asks for a new set in the lobby chat when the set ended between games, and on its acceptance starts it', async function () {
+            it('asks for a new set in the lobby chat when the set ended between games, and on its acceptance starts it, with neither player ready', async function () {
                 const { harness } = contextRef;
                 const lobby = await startPrivateSetAsync(harness);
                 const { owner, guest } = lobby;
                 await guest.concedeAsync();
                 await moveOnAsync(lobby);
+                // ready for the set's next game, which the concession means is never played
+                await owner.setReadyStatusAsync(true);
                 await guest.concedeBo3Async();
 
                 await guest.requestRematchAsync(RematchMode.NewBo3);
@@ -238,6 +264,8 @@ describe('Rematches', function () {
                 for (const client of [owner, guest]) {
                     expect(client.setHistory).withContext(client.id)
                         .toEqual({ gamesToWinMode: GamesToWinMode.BestOfThree, currentGameNumber: 1, winsPerPlayer: {} });
+                    expect(client.readyStatuses).withContext(client.id)
+                        .toEqual([false, false]);
                 }
             });
         });

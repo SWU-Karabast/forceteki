@@ -166,11 +166,6 @@ async function wonSetAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest>
     return players;
 }
 
-/** Each player's ready status, in the lobby's order, as `client` is sent them. */
-function readyStatuses(client: TestClient): boolean[] {
-    return client.lobbyState.users.map((user: { ready: boolean }) => user.ready);
-}
-
 /** A public best-of-one lobby whose game has just ended, the guest having conceded. Both players are anonymous. */
 async function endedPublicGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
     const players = await harness.startLiveGameAsync();
@@ -192,6 +187,13 @@ function rematchAskedForAsync(mode: RematchMode): (harness: ServerTestHarness) =
         await players.owner.requestRematchAsync(mode);
         return players;
     };
+}
+
+/** {@link endedGameAsync}, after which the guest accepted the rematch the owner asked for: the lobby before its next game. */
+async function rematchAcceptedAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await rematchAskedForAsync(RematchMode.Regular)(harness);
+    await players.guest.rematchAsync();
+    return players;
 }
 
 /** `rollbackToSnapshot`, during a game, with `settings` the game cannot use; the opponent is sent nothing. */
@@ -244,7 +246,7 @@ const refusedCommands: IRefusedCommand[] = [
         reason: CommandRejectionReason.NotAllowed,
         setUpAsync: setSecondGameAsync,
         sendAsync: (sender) => sender.setReadyStatusAsync(true),
-        read: ({ guest }) => [guest.gameState.id, readyStatuses(guest)],
+        read: ({ guest }) => [guest.gameState.id, guest.readyStatuses],
     },
     {
         sent: 'setReadyStatus after a game, before the players have gone on',
@@ -252,7 +254,7 @@ const refusedCommands: IRefusedCommand[] = [
         reason: CommandRejectionReason.NotAllowed,
         setUpAsync: endedSetGameAsync,
         sendAsync: (sender) => sender.setReadyStatusAsync(true),
-        read: ({ guest }) => [guest.gameState.id, readyStatuses(guest)],
+        read: ({ guest }) => [guest.gameState.id, guest.readyStatuses],
     },
     {
         sent: 'setReadyStatus between games once the set has ended',
@@ -260,7 +262,7 @@ const refusedCommands: IRefusedCommand[] = [
         reason: CommandRejectionReason.NotAllowed,
         setUpAsync: setConcededBetweenGamesAsync,
         sendAsync: (sender) => sender.setReadyStatusAsync(true),
-        read: ({ guest }) => [guest.lobbyState.gameOngoing, readyStatuses(guest)],
+        read: ({ guest }) => [guest.lobbyState.gameOngoing, guest.readyStatuses],
     },
     {
         sent: 'sendChatMessage with something other than a string',
@@ -480,6 +482,14 @@ const refusedCommands: IRefusedCommand[] = [
         setUpAsync: privateLobbyAsync,
         sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Bo1ConvertToBo3),
         read: ({ guest }) => guest.lobbyState.rematchRequest,
+    },
+    {
+        sent: 'requestRematch once a rematch has been accepted, before the game it starts',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: rematchAcceptedAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Bo1ConvertToBo3),
+        read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.lobbyChatLines],
     },
     {
         sent: 'requestRematch while a rematch asked for is open',

@@ -1,18 +1,18 @@
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
-import { Bo3SetEndedReason } from '../../../../server/gamenode/Lobby';
 import {
     drawGameAsync,
+    movedOnConfirmedLine,
     moveOnAsync,
+    setConcededLine,
     setHistoryOf,
     startNextGameAsync,
     startPrivateSetAsync,
-    startPublicSetAsync
+    startPublicSetAsync,
+    wonTwoGames
 } from '../../../helpers/server/BestOfThreeSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import { initiativeChooserOf } from '../../../helpers/server/ServerTestHarness';
-
-const wonTwoGames = { endedReason: Bo3SetEndedReason.WonTwoGames as const };
 
 /**
  * A best-of-three set from game to game (the best-of-three area's rows S1 to S5 and S7): its first game, the score both
@@ -88,12 +88,12 @@ describe('Best-of-three set progress', function () {
 
             for (const client of [owner, guest]) {
                 expect(client.lobbyChatLines).withContext(client.id)
-                    .toContain('Both players confirmed. Proceeding to game 2.');
+                    .toContain(movedOnConfirmedLine(2));
                 expect(client.setHistory.currentGameNumber).withContext(client.id)
                     .toBe(2);
                 expect(client.lobbyState.gameOngoing).withContext(client.id)
                     .toBeFalse();
-                expect(client.lobbyState.users.map((user: { ready: boolean }) => user.ready)).withContext(client.id)
+                expect(client.readyStatuses).withContext(client.id)
                     .toEqual([false, false]);
                 expect(client.lobbyState.hasConfirmedNextGame).withContext(client.id)
                     .toBeFalse();
@@ -119,7 +119,7 @@ describe('Best-of-three set progress', function () {
                     .toBeTrue();
                 expect(client.gameState.winners).withContext(client.id)
                     .toEqual([]);
-                expect(client.lobbyState.users.map((user: { ready: boolean }) => user.ready)).withContext(`${client.id}: the ready statuses, spent on the game they started`)
+                expect(client.readyStatuses).withContext(`${client.id}: the ready statuses, spent on the game they started`)
                     .toEqual([false, false]);
             }
             expect(guest.prompt).toEqual(jasmine.objectContaining({
@@ -157,7 +157,7 @@ describe('Best-of-three set progress', function () {
             await guest.manualDisconnectAsync();
 
             expect(owner.gameChatLines).toContain(`${guest.username} has left the game`);
-            expect(owner.gameChatLines).not.toContain(`${guest.username} concedes the best-of-three set`);
+            expect(owner.gameChatLines).not.toContain(setConcededLine(guest));
             expect(owner.setHistory).toEqual(setHistoryOf(lobby, 2, [2, 0], wonTwoGames));
         });
     });

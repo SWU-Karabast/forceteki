@@ -1335,6 +1335,130 @@ V-9, V-12, V-13, V-28, V-36 and V-41. Each went in with the specs held for it, o
   at game start (`Lobby.startBlockingFailures`): every deck reaches a lobby through the same check, and moving cards
   between the lists leaves each card's total as it was, so that check could never refuse one.
 
+### Best-of-three and rematch — steps a to c (2026-12-13)
+
+On branch `ammayberry1/gameserver-bo3-rematch-tests`, cut from `main` once #3263 and #3269 had merged.
+
+- *a:* read the set and rematch code in `Lobby` (the win history each player is sent, going on between games,
+  sideboarding, a set's end and its two timers, the rematch modes and the conversion to best of three), the client's
+  end-of-game and lobby screens and the local security documents, and checked the reading with throwaway probe specs
+  (since deleted). Wrote the plan (rows S1 to S17 and R1 to R9). The owner took nine decisions, decision 3 (the games
+  after a draw, and who chooses the initiative after one) from the official rules. Found open findings #25 to #28, and
+  two security items, held privately, which the owner acknowledged.
+- *b:* the scripted game's `gamesToWinMode` (decision 8). Behaviour-neutral: recording a set's players at its first game
+  and the handler that has a player who runs out of time forfeit the set moved into methods both start paths call, and
+  the engine harness's `GameFlowWrapper` passes the handler to a timed scripted game. `TestClient.setHistory` reads a
+  set's win history. The `bestOfThree/` and `rematch/` areas, with their first specs and their bullets in `CLAUDE.md`.
+  1,695 → 1,699 non-game specs.
+- *c:* 35 specs: `SetProgress`, `Sideboarding`, `SetForfeits` and `SetTimers` in `bestOfThree/`, `Rematch` in
+  `rematch/`, and additions to `UndoPastTheEnd`, `CommandRejections`, `SocketConnectionRouting` and
+  `GameServerLobbyApi`. `TODO`s marked open findings #21, #25 and #27 to #30. Harness: `BestOfThreeSteps` (a private or
+  public set with its first game started, both players going on, the next game started by both readying, a timed set's
+  game drawn), `DecklistFixtures.validDecklistWithSideboard` and `TestClient.lobbyChatLines` (which replaced three copies
+  of a local helper). Of 43 deliberate breaks, 41 failed at least one spec; the plan names the two that did not. Found
+  open findings #29 and #30, and a security item, held privately, which the owner chose to fix in this area's PR. The
+  coverage run found no unlisted gap. 1,699 → 1,734 non-game specs.
+
+Steps b and c were committed together as `e45d90b59`.
+
+### Best-of-three and rematch step d — resolve what it found (2026-12-13)
+
+One commit, `4d12fdb89`, by the owner's choice. Each fix came with the spec that was waiting on it (its `TODO`
+replaced) or new specs, and was checked against a deliberate break in the compiled server:
+
+- **Decision 1, #15:** "has the lobby had a game" is a flag set as its first game starts (`hasStartedGame`, was
+  `hasOngoingGame`), not a read of the game field.
+- **The set commands refuse rather than assert** (S15, decisions 2 and 4, #26): `proceedToNextBo3Game` and `concedeBo3`
+  are refused with `notAllowed` in best of one, before the set's first game, while the game goes on (going on), and once
+  the set has a result. A game that decides the set starts no transition timer.
+- **#27:** the game that gives a player a second win stores `wonTwoGames` as it ends, timed or not; `isMatchComplete`
+  no longer writes.
+- **A set's result is final** (S9): storing it stops both timers, and their handlers do nothing once the set has a
+  result. A concession during a game is stored before the game is conceded.
+- **The ready status and the deck commands** (S16, S18): `setReadyStatus` is refused while the lobby has a game, once
+  the set has ended, and (when ready) with a deck that cannot start a game; each game's start clears both ready flags;
+  `updateDeck` is refused from a ready player and in a matched lobby before its first game.
+- **The rematch requests** (decisions 5 to 7, R3, R7): refused before the lobby's first game, while one is open, a quick
+  rematch after a quick match, and a new set until the set has ended. An undo past the end of a game withdraws a
+  request made after it.
+- **The conversion** (decision 9, R9): refused outside a private lobby when neither player is signed in, unless the
+  server allows anonymous sets. The client's half is forceteki-client's `ammayberry1/bo3-button-fix`: the button is
+  disabled for two anonymous players, with a description, and the check for a development server is a helper the
+  format selection shares.
+- **#29:** the conversion records the set's players and when its lobby opened. **#25:** each game's start clears
+  `deckChangedSinceLastGame`.
+- **#28, decision 3:** `GameConfiguration.initiativeChooser` (a player and an `InitiativeChoiceReason`) replaces
+  `preselectedFirstPlayerId`. The game records who chose the initiative, the lobby keeps it as each game ends, and the
+  player who chose it before a drawn game chooses again, told why. A best-of-one rematch after a draw flips a coin.
+- **#30:** the first confirmation to go on sends the game state, so the other player sees it.
+- **#21:** a rollback past the end clears `Game.finishedAt`, and the lobby reads whether its game has ended from
+  `isEnded` alone.
+- **Decision 8's seam:** `IScriptedGameOptions.earlierSetGames` starts a scripted set game as a later one, refusing
+  results that decide the set, so `UndoPastTheEnd` can take back a set's deciding game (S17).
+- **Dead code removed:** the ready timer's branches for both players ready and for neither, with
+  `bothPlayersLobbyTimeout`.
+
+Of 45 deliberate breaks, run against 32 spec files (503 specs), 40 fail at least one spec; the plan names the five that
+do not, three of which fail as pairs. The repeated coverage run finds no unlisted gap. Found open findings #31 (a quick
+lobby's game that fails to start) and #32 (stats).
+The engine's specs that start in setup pass (183), and the captured states are unchanged. 1,734 → 1,770 non-game specs.
+
+### Best-of-three and rematch step e — independent review (2026-12-13)
+
+A separate agent (Claude Opus 5.5, extra-high effort) reviewed the branch against `main`, read-only, with throwaway
+probes of the built output. It found no regression and no gap in the coverage lists, raised one security item, held
+privately, and put three questions about behaviour to the owner, who took its recommendation on each.
+
+**Decided by the owner and fixed:**
+
+- *A set conceded after a game has ended stays conceded* (decision 10). A game ended by its rules could still be undone
+  past its end after a player had conceded the set, which cleared the set's result and sent the players back into play
+  although the chat had announced the end. `Lobby.concedeBo3ByUserId` now has the game refuse that undo
+  (`Game.blockUndoPastEnd`), and with it an undo request that was already open. Rows S9 and S17.
+- *A rematch request is withdrawn when either player leaves* (decision 11). The player left behind could accept it, and
+  the lobby was reset, or became a set, with one player in it. Row R1.
+- *A best-of-one rematch request needs a game to follow* (decision 12). It was still taken between a rematch's acceptance
+  and the game that starts. A new set can be asked for with no game, since a set can end in the lobby. Row R7.
+
+**Also fixed:**
+
+- `proceedToNextBo3Game` refuses a player who has already confirmed. Row S15.
+- The client's half of S18: between a set's games the ready button stayed enabled for a deck the server refuses, so a
+  click did nothing. forceteki-client's `ammayberry1/bo3-button-fix` disables it with the message the lobby before
+  game 1 shows, beside decision 9's button.
+- *Dead code:* the ready statuses cleared as a set moves to its next game, since every game's start has cleared them
+  from step d on, and `isBo3SetDecided`'s second reading of two wins. `rematch`'s own clear looked as dead, but it is
+  reached when a player has readied before the opponent concedes the set in the lobby, and R5's spec now covers it.
+
+**Security items.** This area's PR fixes V-49, V-50, V-51 and V-52. The scan of the local security documents before the
+PR found no other open item that fits it.
+
+**Specs:** six, in `UndoPastTheEnd` (the undo refused after a set concession, and the open request with it), `Rematch`
+(the request withdrawn, whoever leaves) and `CommandRejections` (the two refusals). `GameEndSteps` holds the game won on
+base damage that five spec files each built, and its step throws when the attack does not win the game, where the copies
+went on. `BestOfThreeSteps` and `TestClient` took in the results, chat lines and reads the area's specs repeated.
+
+**Documents:** what no spec can see, listed in the plan's step e; the fragility register (the ready status
+`CommandRejections` and `Sideboarding` use to have the lobby state sent again, the initiative prompt's titles, the
+base-damage board, the sideboard fixture); the scripted game's options recorded as an accepted seam; and
+`earlierSetGames` and `GameEndSteps` in `CLAUDE.md`.
+
+**The breaks**, each made in the compiled server and run against the final specs:
+
+| Break | Failures |
+|---|---|
+| A set concession not blocking the undo past the game's end | 2 |
+| The game ignoring that block | 2 |
+| A rematch request kept when a player leaves | 2 |
+| A best-of-one rematch request taken with no game to follow | 2 |
+| A new set taken before the set has ended | 1 |
+| An accepted rematch keeping the ready statuses | 1 |
+| A repeated confirmation taken | 1 |
+| A set with a result counted as still going on | 10 |
+
+The engine's undo scenarios pass (209 specs, one of them pending as before), and the captured states are unchanged.
+1,770 → 1,776 non-game specs.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)

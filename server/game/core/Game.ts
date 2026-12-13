@@ -345,15 +345,26 @@ export class Game extends EventEmitter {
 
     /**
      * True once the game has ended by a concession, a player leaving or a player running out of time, after which it can
-     * no longer be rolled back. Only a game ended by the game rules (a base being defeated) can be undone past its end.
+     * no longer be rolled back. Only a game ended by the game rules (a base being defeated) can be undone past its end,
+     * and only until {@link blockUndoPastEnd} rules it out.
      */
     public get isUndoBlockedByGameEnd(): boolean {
         // gameEndReason is not part of the game state, so it is only trusted while the game is still over
         return this.isEnded && (
+            this.undoPastEndBlocked ||
             this.gameEndReason === GameEndReason.Concede ||
             this.gameEndReason === GameEndReason.PlayerLeft ||
             this.gameEndReason === GameEndReason.Timeout
         );
+    }
+
+    /**
+     * Keeps a game that has ended from being undone past its end, however it ended, once something final has followed from
+     * the end (a best-of-three set conceded after it).
+     */
+    public blockUndoPastEnd(): void {
+        Contract.assertTrue(this.isEnded, 'Cannot block undoing past the end of a game that has not ended');
+        this.undoPastEndBlocked = true;
     }
 
     public get gameObjectManager(): IGameObjectRegistrar {
@@ -481,6 +492,9 @@ export class Game extends EventEmitter {
     public startedAt?: Date;
     public finishedAt?: Date;
     public gameEndReason?: GameEndReason;
+
+    /** Set by {@link blockUndoPastEnd}. Not part of the game state: once set, the game is never rolled back again. */
+    private undoPastEndBlocked = false;
     private _actionsSinceLastUndo?: number;
 
     // #endregion

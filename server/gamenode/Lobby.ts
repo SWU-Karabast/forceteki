@@ -437,14 +437,11 @@ export class Lobby {
     }
 
     /**
-     * Whether the lobby's best-of-three set has ended: its result is recorded, or a player has won two games, which
-     * the game that gives it records. False in best of one.
+     * Whether the lobby's best-of-three set has ended: its result is recorded, which the game that gives a player a
+     * second win does as it ends. False in best of one.
      */
     private get isBo3SetDecided(): boolean {
-        if (this.winHistory.gamesToWinMode !== GamesToWinMode.BestOfThree) {
-            return false;
-        }
-        return this.winHistory.setEndResult != null || this.hasBo3PlayerWithTwoWins();
+        return this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.setEndResult != null;
     }
 
     /**
@@ -1095,7 +1092,6 @@ export class Lobby {
         rejectCommandUnless(args.length === 1 && EnumHelpers.isEnumValue(args[0], RematchMode), CommandRejectionReason.InvalidArguments, 'not a rematch mode');
         const mode: RematchMode = args[0];
         rejectCommandUnless(!this.hasGameInProgress, CommandRejectionReason.NotAllowed, 'a game is in progress');
-        rejectCommandUnless(this.hasStartedGame(), CommandRejectionReason.NotAllowed, 'no game has been played in the lobby');
         rejectCommandUnless(this.rematchRequest == null, CommandRejectionReason.NotAllowed, 'a rematch has already been asked for');
 
         // Validate mode transitions based on current game mode
@@ -1106,6 +1102,8 @@ export class Lobby {
                     CommandRejectionReason.NotAllowed,
                     'that kind of rematch is not offered after a best-of-one game'
                 );
+                // the lobby has none before its first game, and between a rematch's acceptance and the game it starts
+                rejectCommandUnless(this.game != null, CommandRejectionReason.NotAllowed, 'the lobby has no game to follow');
                 // a quick rematch keeps the lobby as it is, where every other rematch makes a matched lobby a public one
                 rejectCommandUnless(
                     mode !== RematchMode.Reset || this.matchmakingType !== MatchmakingType.Quick,
@@ -1121,6 +1119,7 @@ export class Lobby {
             case GamesToWinMode.BestOfThree:
                 // Bo3 mode - only NewBo3 is allowed for rematch (regular/reset should use proceedToNextBo3Game)
                 rejectCommandUnless(mode === RematchMode.NewBo3, CommandRejectionReason.NotAllowed, 'only a new set is offered after a best-of-three set');
+                // a set can end in the lobby between its games, where there is no game
                 rejectCommandUnless(this.isBo3SetDecided, CommandRejectionReason.NotAllowed, 'a new set is offered once the set has ended');
                 break;
             default:
@@ -1208,7 +1207,7 @@ export class Lobby {
                 Contract.fail(`Unknown rematch mode: ${mode}`);
         }
 
-        // Clear the 'ready' state for all users.
+        // a player can still be ready here: one who readied between a set's games, before the set was conceded there
         this.users.forEach((user) => {
             user.ready = false;
         });
@@ -1278,9 +1277,12 @@ export class Lobby {
         // so that the game's end finds the set over.
         this.recordBo3SetEnd({ endedReason: Bo3SetEndedReason.Concede, concedingPlayerId: userId });
 
-        // a game being played is conceded too, including one an undo past its end has taken back into play
-        if (this.game && !this.game.isEnded) {
+        // a game being played is conceded too, including one an undo past its end has taken back into play; one that has
+        // ended cannot be taken back any more, since the set would go on after its result
+        if (this.hasGameInProgress) {
             this.game.concede(userId);
+        } else {
+            this.game?.blockUndoPastEnd();
         }
 
         // Add message to game chat if game exists
@@ -1583,6 +1585,10 @@ export class Lobby {
             this.lobbyOwnerId = newOwner?.id;
         }
         this.users = this.users.filter((u) => u.id !== id);
+
+        // a rematch is between the two players who were here when it was asked for
+        this.rematchRequest = null;
+
         logger.info(`Lobby: removing user ${user.username}, id: ${user.id}. User list size = ${this.users.length}`, { lobbyId: this.id, userName: user.username, userId: user.id });
 
         if (this.game) {
@@ -2831,7 +2837,7 @@ export class Lobby {
                     logger.info(`Lobby: Bo3 game end undone, removed winner ${removedWinnerId} from history`, { lobbyId: this.id });
                 }
 
-                // Clear set end result (the undone game may have been the deciding game)
+                // Clear set end result: the undone game may have won the set, the only result an undo can take back
                 this.winHistory.setEndResult = undefined;
 
                 // Clear the transition timer since we're back to an active game
@@ -2912,11 +2918,6 @@ export class Lobby {
         // Reset for next game (winner was already recorded in handleGameEnd)
         this.replaceGame(null);
         this.bo3NextGameConfirmedBy?.clear();
-
-        // Clear the 'ready' state for all users
-        this.users.forEach((u) => {
-            u.ready = false;
-        });
 
         // Track when lobby was loaded for timer calculation
         this.bo3LobbyLoadedAt = this.scheduler.currentDate();

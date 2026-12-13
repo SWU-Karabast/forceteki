@@ -1,20 +1,23 @@
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
 import { RematchMode } from '../../../../server/game/core/Constants';
 import { Bo3SetEndedReason } from '../../../../server/gamenode/Lobby';
-import { moveOnAsync, startNextGameAsync, startPrivateSetAsync, startPublicSetAsync } from '../../../helpers/server/BestOfThreeSteps';
+import {
+    concededBy,
+    movedOnConfirmedLine,
+    movedOnTimeExpiredLine,
+    moveOnAsync,
+    startNextGameAsync,
+    startPrivateSetAsync,
+    startPublicSetAsync,
+    wonTwoGames
+} from '../../../helpers/server/BestOfThreeSteps';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ILobbyWithGuest, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
-import type { TestClient } from '../../../helpers/server/TestClient';
 
 const transitionAnnounced = 'The game will be ended and moved to the next lobby in 30 seconds.';
 const warningAnnounced = '20 seconds remaining to sideboard and ready up.';
 const dangerAnnounced = '10 seconds remaining to sideboard and ready up.';
 const timerStopped = 'Timer stopped. It will be reset when a player is ready.';
-
-/** The set's result when `player` has conceded it. */
-function concededBy(player: TestClient) {
-    return { endedReason: Bo3SetEndedReason.Concede as const, concedingPlayerId: player.id };
-}
 
 /** The ready timer's announcement as the first player readies, giving the other `seconds` to ready too. */
 function readyTimerStarted(seconds: number): string {
@@ -57,7 +60,7 @@ describe('The timers between the games of a best-of-three set', function () {
                     atDeadline: () => {
                         for (const client of [owner, guest]) {
                             expect(client.lobbyChatLines).withContext(client.id)
-                                .toContain('Time expired. Proceeding to game 2.');
+                                .toContain(movedOnTimeExpiredLine(2));
                             expect(client.setHistory.currentGameNumber).withContext(client.id)
                                 .toBe(2);
                             expect(client.lobbyState.gameOngoing).withContext(client.id)
@@ -74,8 +77,8 @@ describe('The timers between the games of a best-of-three set', function () {
 
                 await harness.clock.advanceAsync(30_000);
 
-                expect(owner.lobbyChatLines).toContain('Both players confirmed. Proceeding to game 2.');
-                expect(owner.lobbyChatLines.filter((line) => line.startsWith('Time expired'))).toEqual([]);
+                expect(owner.lobbyChatLines).toContain(movedOnConfirmedLine(2));
+                expect(owner.lobbyChatLines).not.toContain(movedOnTimeExpiredLine(3));
                 expect(owner.setHistory.currentGameNumber).toBe(2);
             });
 
@@ -88,7 +91,7 @@ describe('The timers between the games of a best-of-three set', function () {
                 await guest.concedeAsync();
                 await harness.clock.advanceAsync(30_000);
 
-                expect(owner.setHistory.setEndResult).toEqual({ endedReason: Bo3SetEndedReason.WonTwoGames });
+                expect(owner.setHistory.setEndResult).toEqual(wonTwoGames);
                 expect(owner.lobbyChatLines.filter((line) => line === transitionAnnounced).length).withContext('only after game 1')
                     .toBe(1);
                 expect(owner.setHistory.currentGameNumber).toBe(2);
@@ -119,7 +122,7 @@ describe('The timers between the games of a best-of-three set', function () {
 
                 for (const client of [owner, guest]) {
                     expect(client.lobbyChatLines).withContext(client.id)
-                        .not.toContain('Time expired. Proceeding to game 2.');
+                        .not.toContain(movedOnTimeExpiredLine(2));
                     expect(client.setHistory.currentGameNumber).withContext(client.id)
                         .toBe(1);
                     expect(client.setHistory.setEndResult).withContext(client.id)

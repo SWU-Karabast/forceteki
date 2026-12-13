@@ -1,16 +1,9 @@
-import { Bo3SetEndedReason } from '../../../../server/gamenode/Lobby';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
-import { moveOnAsync, setHistoryOf, startPrivateSetAsync, startPublicSetAsync } from '../../../helpers/server/BestOfThreeSteps';
+import { concededBy, moveOnAsync, setConcededLine, setHistoryOf, startPrivateSetAsync, startPublicSetAsync } from '../../../helpers/server/BestOfThreeSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
-import type { TestClient } from '../../../helpers/server/TestClient';
 
 const disconnectGraceMs = 20_000;
-
-/** The set's result when `player` has conceded it, or forfeited it by leaving or running out of time. */
-function concededBy(player: TestClient) {
-    return { endedReason: Bo3SetEndedReason.Concede as const, concedingPlayerId: player.id };
-}
 
 /**
  * A best-of-three set ended before a player has won two games (the best-of-three area's rows S8, S10 and S14): conceding
@@ -33,7 +26,7 @@ describe('Forfeiting a best-of-three set', function () {
                     expect(client.gameChatLines).withContext(client.id)
                         .toEqual(jasmine.arrayContaining([
                             `${guest.username} concedes the game`,
-                            `${guest.username} concedes the best-of-three set`,
+                            setConcededLine(guest),
                         ]));
                     expect(client.setHistory).withContext(client.id)
                         .toEqual(setHistoryOf(lobby, 1, [1, 0], concededBy(guest)));
@@ -78,7 +71,7 @@ describe('Forfeiting a best-of-three set', function () {
 
                 expect(owner.gameState.winners).toEqual([owner.username]);
                 expect(owner.gameChatLines).toEqual(jasmine.arrayContaining([
-                    `${guest.username} concedes the best-of-three set`,
+                    setConcededLine(guest),
                     `${guest.username} has left the game`,
                 ]));
                 expect(owner.setHistory).toEqual(setHistoryOf(lobby, 1, [1, 0], concededBy(guest)));
@@ -135,7 +128,7 @@ describe('Forfeiting a best-of-three set', function () {
                     expect(client.gameChatLines).withContext(client.id)
                         .toEqual(jasmine.arrayContaining([
                             `Game ended due to ${active.username} timing out.`,
-                            `${active.username} concedes the best-of-three set`,
+                            setConcededLine(active),
                         ]));
                     expect(client.setHistory.setEndResult).withContext(client.id)
                         .toEqual(concededBy(active));
