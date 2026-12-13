@@ -12,6 +12,9 @@
  *
  * The selector callbacks are the ones the LKI codemod treats as such (`selectorCallbacks` in
  * `scripts/lki-codemod/cardMembers.ts`); keep the two lists the same.
+ *
+ * LKI migration, temporary: the codemod is deleted once the migration is complete, and this list is then the only
+ * one; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
  */
 
 const SELECTOR_CALLBACKS = new Set([

@@ -26,7 +26,9 @@
  * `scripts/lki-codemod/switch.ts`). Keep the comparisons and props the two recognize in step.
  *
  * LKI migration, temporary: on only in the sets the sweep has rewritten (`scripts/lki-codemod/sweptSets.json`); see
- * "Sweeping a set" in long-term-project-docs/lki-migration-guide.md.
+ * "Sweeping a set" in long-term-project-docs/lki-migration-guide.md. The codemod is deleted once the migration is
+ * complete; the rule then applies to every set and is the only one of the two that makes this change (see "Coming
+ * next" there).
  */
 
 const NOT_EQUAL = new Set(['!==', '!=']);

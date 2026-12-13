@@ -29,6 +29,8 @@ const forcetekiPlugin = {
 };
 
 // The card sets the LKI sweep has rewritten, as the codemod's `--sets` takes them (`SOR` is the folder `01_SOR`).
+// LKI migration, temporary: goes, with the block below that reads it, once every set is swept and the codemod is
+// deleted (when the migration is complete); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
 const lkiSweptSets = JSON.parse(readFileSync(new URL('./scripts/lki-codemod/sweptSets.json', import.meta.url), 'utf8'));
 
 export default tseslint.config(
@@ -316,6 +318,8 @@ export default tseslint.config(
         // `cardStates.getLastKnownProperties(card).asUnit().asInPlay().isUpgraded()`, so card code keeps a chain of up
         // to four calls on one line, where the default breaks it after two. The LKI codemod's fixtures are card code,
         // formatted as card code by its tests.
+        // LKI migration, temporary: the fixtures' glob goes with the codemod, which is deleted once the migration is
+        // complete; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
         files: ["server/game/cards/**/*.ts", "scripts/lki-codemod/fixtures/**/*.ts"],
         rules: {
             '@stylistic/newline-per-chained-call': ['error', { ignoreChainWithDepth: 4 }],
