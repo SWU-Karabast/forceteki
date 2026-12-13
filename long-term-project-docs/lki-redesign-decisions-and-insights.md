@@ -88,7 +88,7 @@ start beside the sweeps.
 | D-40, open question 7. `this.game` in a card class: refuse it? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: refuse it, with the setup-time catalogs on `AbilityHelper`, so that authors get one rule with no exception |
 | D-40, open question 8. A current view kept past a change of copy: guard it? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: a test-mode assertion first, measured over both suites, before deciding whether such a view answers as a former copy |
 | D-40, open question 9. `context.target`, `targets` and `costs` stay `any`? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: yes, with their card member reads converted by hand in C6, and a typed union only if the typed guard's report shows misses |
-| D-40, open question 10. The views' `zone`: remove it, or keep a narrow card-facing zone? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: remove it, since `zoneName`, a `captor` reference and a few `Player` queries replace it |
+| D-40, open question 10. The views' `zone`: remove it, or keep a narrow card-facing zone? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Decided tentatively** 2026-12-13: remove it, since `zoneName`, a `captor` reference and a few `Player` queries replace every read in the tree today. The maintainer doubts that no card will ever need a zone, so the choice stays open to revision at any point of the sweeps or of C5: if a read of a card's `zone` turns up that those cannot replace, stop and raise it with the maintainer, explaining the case, before going on (the migration guide's "Sweeping a set", step 2). The fallback is the other option, a narrow card-facing zone whose members give views or references, never a live card; only the maintainer switches to it |
 | D-40, open question 11. Real identity counters for event cards, bases and tokens (D-8): in phase 4, or a behavior step of their own after the flip? | D-8, [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open** (deferred to phase 4 before D-40); recommendation: a behavior step of their own after the flip, with C7's audit run again |
 | D-40, open question 12. The typed guard as a script | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: a ts-morph script with its temporary allowances as comments at the site, since typed ESLint is off for speed |
 | D-40, open question 13. A context's card after its own ability moves it: follow the card, or require the read before the move? | [§7, "Card code holds no `Card`"](#card-code-holds-no-card-d-40) | **Open**; recommendation: follow the card, derived from the arrivals recorded on the context's own events, so that the selection stays the field's one writer |
@@ -2901,7 +2901,14 @@ re-measured. Together that is roughly **800** files, not all 2,000.
   stats are read from: `wasInPlay()` when they go to the last-known view. *Revised 2026-12-07:* the same
   holds for the card-valued in-play members (an upgrade's `parentCard`), and for `isAttached()` on a
   card that can only be an upgrade, which is attached exactly while it is in play. A unit that can be a
-  pilot is also in play unattached, so its `isAttached()` stays a presence read. A selector's candidate is
+  pilot is also in play unattached, so its `isAttached()` stays a presence read. *Revised 2026-12-13
+  (the review of the SOR and SHD sweep):* `isAttached()` stays a presence read on an upgrade too. "If
+  attached unit is …" asks about the card the upgrade is attached to when the ability resolves, and one
+  that has left play by then is attached to nothing (the ruling on Darth Maul's Lightsaber, 2025-09-29,
+  register §F.1, D-37's exception for an ability asking about its own source's attachment), where
+  `wasInPlay()` answered about the moment it left play. Nothing changes until a card opts in. Vader's
+  Lightsaber and The Mandalorian's Rifle are regenerated; an `isInPlay()` guarding an upgrade's
+  `parentCard` (Shield's prompt title) still becomes `wasInPlay()`. A selector's candidate is
   left as it is, read directly (D-38, revised 2026-12-10; from 2026-12-03 it went to the current view,
   `getCurrentProperties(card)`), and so are its identity comparisons and the calls that pass it on. The
   same goes for a card that card code takes from a zone itself (F2): the parameter of a
@@ -3130,6 +3137,18 @@ that watcher records them (C9).
   gives them one before its flip ([§7](#card-code-holds-no-card-d-40), "Card code changes").
 - The 12 card files that still hand-roll `inPlayId` comparisons (register §E): D-40's flip rewrites them
   (§7, "Identity", C8, C9).
+- **A trigger added only at an event window's second emission.** `EventWindow` emits a window's events to the
+  triggers before its handlers and again after them, for abilities that came online during resolution
+  (`core/event/EventWindow.ts:282-284, 332-342`). A `when` condition that checks whether another card is in
+  play fails at the second emission for a card that left play in the window; once it reads last-known
+  information it passes there. `TriggerWindowBase.addTriggeredAbilityToWindow` lets an ability trigger once
+  per event, and an ability that was blanked at the first emission is marked missed, so an ability can
+  newly trigger at the second only if it was registered after the first, or its `when` or requirements did
+  not hold at the first and the window's handlers changed that (each emission checks them afresh,
+  `core/ability/TriggeredAbility.ts:131-138`). Punishing One (Dengar's Jumpmaster), whose `onCardDefeated`
+  reads `wasInPlay()` since the SOR and SHD sweep, is the first kind when it enters play in the same window
+  as an enemy unit's defeat. Whether such an ability may trigger on that defeat is one decision for every
+  trigger on another card leaving play, made when the first of them opts in (found 2026-12-13).
 - **49 card files** still mention `lastKnownInformation` (re-measured 2026-11-01). Each is a migration.
 - **Upgrade records carry no `parentCard`.** `LkiRegistry.buildRecord` records nothing upgrade-specific,
   but five cards read `lastKnownInformation.parentCard`:
@@ -3238,7 +3257,7 @@ Census rows (files).
 | Card-valued members read off a live card (`parentCard`, `upgrades`, `parentUnit`, `capturedUnits`) | 217 (126) | no longer a channel: no live card is left to read them from, and on the views they are references already | — |
 | `this` in a card class | 648 (270); 31 (23) as a card | stays the card, fenced to the class's own members | — |
 | A card's own helpers, results, mixed and unclassified rows | 51 (12), 13 (10), 8 (3), 10 (4) | follow their sources; mixed and unclassified by hand | — |
-| The views' `zone` (`core/lki/CardPropertiesInterfaces.ts:428`) | 26 reads | removed: `zoneName` stays, and the current view gains `captor`, a reference | — |
+| The views' `zone` (`core/lki/CardPropertiesInterfaces.ts:428`) | 26 reads | removed, tentatively (open question 10): `zoneName` stays, and the current view gains `captor`, a reference | — |
 
 Everything card code hands a card to is an input, and takes a reference or a view: system targets (`target:`
 on 864 lines), `otherThan` (54 lines in 48 files), `isTraitInPlay`, `isAspectInPlay` and `isKeywordInPlay`
@@ -3357,7 +3376,8 @@ arguments.
    `p1Base` and `p2Base`, and every spec and capture spec, keep live cards. Specs read `p1Base`/`p2Base`
    members about 2,340 times and `player1|2.hand|discard|resources|deck` 1,107 times; none of them changes.
 8. **Views.** `zone` leaves the card-facing interfaces (`CardPropertiesInterfaces.ts:428`,
-   `core/lki/CurrentFromCard.ts:132-134`); the current view gains `captor`, a reference.
+   `core/lki/CurrentFromCard.ts:132-134`); the current view gains `captor`, a reference. Decided
+   tentatively: open question 10 says when to stop and ask the maintainer instead.
 9. **Inputs.** Each takes a `Card`, an `ICardReference` or an `ICardView`, and resolves it by following the
    card, as it treats a card today (D-34): system targets, normalized once in
    `GameSystem.generatePropertiesFromContext` (`core/gameSystem/GameSystem.ts:122-136`), and each system's
@@ -3495,7 +3515,7 @@ log-first before it lands. C10 carries one card fix, The Wrong Ride's, in a comm
 | **C2. The sweeps finish (phase 3)** | C1 | as planned, two sets at a time; `10_SKY` (5 files) is swept with them | every card directory in `sweptSets.json` |
 | **C3. Inputs** | none: engine only, may land at any time; needed before C5 and C6 | engine change 9 | each input family accepts a reference, a view, and a former copy's reference, which acts on the physical card as today, and still a `Card`: a spec or a compiled probe per family |
 | **C4. Phase 2, widened** | C2 (phase 2 runs after phase 3) | phase 2's items 1-5: item 1 as an accessor for every card field of an event (engine change 4); item 2's arrival step also recording each arrival, a move into a hidden zone included. New item 6: the writers of contexts, attacks and watcher entries through `exposeCard`; the triggered-source rule; the own-moves rule for contexts and `generatedTokens`, derived from the recorded arrivals | phase 2's "done when"; every card field of an event, a context, an attack and a watcher entry is written through `exposeCard`, which C7's checks test |
-| **C5. The present switch** | C2, C3 | `Player`, `Game`, zone filters and engine callbacks (`matchCondition` among them) hand out views; the views lose `zone` and gain `captor`; the test harness reads the zone objects; `--switch` extended and run over every set; the skipped files' reads on these channels converted by hand, with notes; the name lints extended. F2's direct read ends here | suites unchanged, with no spec edited; the guard reports no `Card`-typed zone card or callback parameter, and no view compared by `===`, `!==`, `includes`, `indexOf` or `has` |
+| **C5. The present switch** | C2, C3 | `Player`, `Game`, zone filters and engine callbacks (`matchCondition` among them) hand out views; the views lose `zone` (tentatively: open question 10 says when to stop and ask the maintainer instead) and gain `captor`; the test harness reads the zone objects; `--switch` extended and run over every set; the skipped files' reads on these channels converted by hand, with notes; the name lints extended. F2's direct read ends here | suites unchanged, with no spec edited; the guard reports no `Card`-typed zone card or callback parameter, and no view compared by `===`, `!==`, `includes`, `indexOf` or `has` |
 | **C6. Type the reference channels** | C2, C3, C4; may run beside C5 | First, one engine-only PR per channel (contexts; events; the attack; watchers; the base; the single-card channels `adjusterSource`, the restriction's `source`, `defeatSourceCard`, `generatedTokens`): the engine's reads go through `cardOf` and its getter calls through `ICardStateInternal`, and every engine comparison between channel values is listed for C7. Then one card-facing PR across every set, since card code compares these channels with each other: `ICardFacingEvent` (with `ILastKnownInformation` and the nested sources), the context fields, the attack's cards, watcher entries, `IBaseReference` with the generic getter signature, the single-card channels, and the harness's base read. Card errors go to the residue rule, or by hand: the untyped context fields' reads, the skipped files, the in-play-id reads and the card-valued members compared with a channel value (`AnakinsSkywalkerIllTrySpinning.ts:28`, `GravCharge.ts:18`, `Advantage.ts:44`, `InDebtToCrimsonDawn.ts:21`, …), with the kind checks kept to narrow either (`GuardianOfTheWhills.ts:28`), which stay on the live card through a cast under a site suppression until C8's PR rewrites them. D-28's rule against direct reads goes on for these channels | suites unchanged, with no spec edited; the guard reports no `Card`-typed expression from these channels |
 | **C7. The identity audit** | C4, C5, C6 | On a throwaway branch, `exposeCard` returns references and the event and context checks are on. Every comparison in card code between channel values (`===`, `!==`, `includes`, `indexOf`, `has`, and `is()`/`isOneOf()` given a channel value; the census counts 908 compared rows), and every engine comparison C6 listed, the 20 with `event.card` among them, and `Attack.targetIsUnit`'s test of the declared copy, goes through a helper that returns today's answer and logs the site and spec where the copy-aware answer differs. Both suites. Each logged site and each check failure is triaged: (a) a binding the engine got wrong, fixed in C4's writers; (b) a rules-correct change, given a spec that cites the rule and is mutation-verified; (c) a spec asserting the old answer, corrected with the rule cited; (d) card code that relied on the old binding where the new one is right, fixed in the card with a spec. The own-moves rule gets specs for Major Vonreg, Galactic Ambition, Baylan Skoll and Covering the Wing; Qui-Gon Jinn and Purrgil Ultra are known (d)s, which find the move's event by name | every logged site and check failure triaged; the flip's spec and card changes written down |
 | **C8. The flip** | C7 | One PR: `exposeCard` and `exposeCardAtIdentity` return interned references; `cardOf` asserts it gets a reference or a view (the inputs' resolver still takes the engine's cards); `getIdentity` asserts a `Card`; `targetIsUnit` tests the declared copy; the event and context checks go on; the `toRef` log starts; the audit's spec and card changes land, with the in-play-id reads, the compared card-valued members kept on the live card in C6 and the kind checks kept with both, and Mon Mothma's `getIdentity(context.target)` rewritten to reference comparisons, and `.ref` allowed into collections of channel values; the opted-in cards' reads are checked against their specs; systems follow the card (D-34) | both suites green with exactly the audit's changes; `capture-states --check` passes, or `--update` changes only what C7 listed; no card field of an event or a context holds a `Card` |

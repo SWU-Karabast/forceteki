@@ -174,10 +174,14 @@ amount: cardStates.getLastKnownProperties(context.event.card).asCosted().cost,
 
 On the last-known view the guard for its own in-play members (a unit's stats, an upgrade's `parentCard`,
 `upgrades`, …) is `wasInPlay()`. Guarding them with the current view's `isInPlay()` would answer that a
-unit which has just left play is not in play, so its last-known stats would never be read. On a card that
-can only be an upgrade, `isAttached()` is the same guard, since an upgrade is attached exactly while it is
-in play. A unit that can be a pilot is also in play unattached, so its `isAttached()` stays the current
-view's.
+unit which has just left play is not in play, so its last-known stats would never be read.
+
+`isAttached()` is not such a guard, even on a card that can only be an upgrade, and stays the current
+view's. "If attached unit is …" asks about the card the upgrade is attached to when the ability resolves,
+and an upgrade that has left play by then is attached to nothing (the ruling on Darth Maul's Lightsaber,
+2025-09-29, which `DarthMaulsLightsaber.spec.ts` pins). `wasInPlay()` would answer about the moment it left
+play instead. The `parentCard` read after the check still comes from the last-known view, which, while the
+upgrade is attached, is the card as it is now.
 
 ```ts
 // before
@@ -188,12 +192,12 @@ const sourceCardLki = cardStates.getLastKnownProperties(context.source);
 … amount: sourceCardLki.wasInPlay() ? sourceCardLki.asUnit().asInPlay().power : 0
 condition: (context) => {
     const sourceCardLki = cardStates.getLastKnownProperties(context.source);
-    return sourceCardLki.wasInPlay() && cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
+    return cardStates.getCurrentProperties(context.source).isAttached() && cardStates.getLastKnownProperties(sourceCardLki.asUpgrade().asInPlay().parentCard).title === 'Darth Vader';
 },
 ```
 
 Where the function reads none of those members from the last-known view, the check is about where the card
-is now, and stays the current view's `isInPlay()` or `isAttached()`.
+is now, and stays the current view's `isInPlay()`.
 
 ### A card that may be missing
 
@@ -487,11 +491,21 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    which of those are cards, so it changes none of them, and step 3 notes those that are. Look over its
    list of reads asserted where today's read is `undefined` (see
    [Members a card may not have](#members-a-card-may-not-have)), and confirm that each card always has the
-   member.
+   member. Look over the sets' reads of a card's `zone` (`grep -rn '\.zone\b'` over their folders): D-40
+   removes `zone` from the views, tentatively (open question 10), for `zoneName`, a `captor` reference and
+   `Player` queries. If one of them cannot be written that way, stop and raise it with the maintainer,
+   explaining the case, before going on: the fallback is a narrow card-facing zone, and the maintainer
+   decides whether to take it.
 3. Write the one kind of note the codemod does not, in its form: above each read of a card on a receiver
    it cannot type (under [Other reads left on the live card](#other-reads-left-on-the-live-card)). The
    report's list gives the kind of note each gets. A member the views have gets the note in the example
-   there; a member the views do not have or an in-play id gets the note the codemod writes for that kind
+   there. A card-valued member used as a card (handed to a system, compared with a card, or its cards
+   searched for one) gets the note the codemod writes for that use under
+   [Card-valued members used as cards](#card-valued-members-used-as-cards), since it stays on the live card
+   whatever its receiver: on the view it is a reference, which a system does not take yet and which never
+   equals a card (Power Failure's `context.targets.selectedUnit.upgrades`, Survivors' Gauntlet's
+   `context.targets.chooseUpgrade.parentCard`).
+   A member the views do not have or an in-play id gets the note the codemod writes for that kind
    (Evidence of the Crime's `context.targets.upgrade.canAttach()`), and a raw `printedPower` or `printedHp`
    the one for the value before overrides. Each kind keeps its own last line, in a note of its own, as the
    codemod's notes do. Put each note above the property or statement the read is in, after any comment
@@ -505,7 +519,9 @@ Each sweep PR takes two sets (the small ones ride along with a neighbor):
    follow a guard, the guard becomes an early return with the local after it, so the getter still runs only
    where the card was read before (Tarfful, and Tobias Beckett and Pre Vizsla with a candidate's check as
    the guard). Where every read of a local starts with the same assertion (`asUnit()`) and one of them runs
-   every time the function does, the assertion moves into the local's declaration (Strafing Gunship).
+   every time the function does, the assertion moves into the local's declaration. No file in SOR or SHD
+   needs this: Strafing Gunship, the earlier example, reads only attack members on its local, which the
+   current view answers for every card without `asUnit()`.
 5. Verify as the plan's step 3.3 says: the normal and undo suites unchanged, `tsc`, `eslint`,
    `validate-cards`, `validate-specs`, `npm run lki-codemod-test`, `npm run lki-codemod-swept`, and
    `npm run lki-audit`, whose section J lists any read where a view answered differently from the card.
@@ -554,7 +570,9 @@ ones with them.
   `.ref`. So reading a card taken from a zone directly, as this guide shows today, is interim. Until the
   engine hands out references, compare a card it gave you only with `===` against another card it gave you,
   or with `is()` and `isOneOf()`: a reference you make with `.ref` or `getIdentity()` never equals one.
-  Systems, messages and the other inputs accept references and views first. The codemod makes the changes,
+  The current view loses `zone`, whose cards are live: `zoneName`, a captured card's `captor` (a
+  reference) and `Player` queries replace it (decided tentatively; see open question 10 in the decisions
+  doc). Systems, messages and the other inputs accept references and views first. The codemod makes the changes,
   and nothing changes in behavior until one PR makes every reference channel hold references at once. A
   lint rule keeps `this` in a card class to the class's own members. At the plan's gate (C11) card files
   stop importing card types, so a cast to one goes. The getter's `Card` overloads go last.

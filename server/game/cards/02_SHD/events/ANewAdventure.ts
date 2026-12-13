@@ -27,7 +27,7 @@ export default class ANewAdventure extends EventCard {
                     title: `Play ${targetCardLki?.title} for free`,
                     optional: true,
                     // TODO: Update this to use a GameSystem that lets the opponent play a card
-                    canBeTriggeredBy: EnumHelpers.asRelativePlayer(thenContext.player, targetCardLki?.controller),
+                    canBeTriggeredBy: EnumHelpers.asRelativePlayer(thenContext.player, targetCardLki?.owner),
                     immediateEffect: AbilityHelper.immediateEffects.playCardFromHand({
                         target: thenContext.target,
                         playAsType: WildcardCardType.Unit,

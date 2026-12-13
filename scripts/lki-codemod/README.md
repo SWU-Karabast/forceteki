@@ -61,9 +61,10 @@ Exceptions:
 
 - An `isInPlay()` on a receiver whose in-play members (a unit's stats, an upgrade's `parentCard`, …) the same function
   reads from the last-known view is the guard for those reads, so it becomes that view's `wasInPlay()` (plan,
-  step 3.2). So does `isAttached()` on a card that can only be an upgrade, which is attached exactly while it is in
-  play; a unit that can be a pilot is not, and keeps the current view's. It stays the current view's presence read
-  where none of those reads is rewritten.
+  step 3.2). It stays the current view's presence read where none of those reads is rewritten. `isAttached()` always
+  stays the current view's, on an upgrade too: "if attached unit is …" asks about the card it is attached to when
+  the ability resolves, and one that has left play by then is attached to nothing (the ruling on Darth Maul's
+  Lightsaber, 2025-09-29), where `wasInPlay()` would answer about the moment it left play (revised 2026-12-13).
 - `getPower()`, `getHp()`, `getPrintedPower()`, `getPrintedHp()` and `getType()` become `power`, `hp`,
   `printedPower`, `printedHp` and `type`, and a card's `name`, deprecated on `Card`, becomes `title`.
 - Card-valued members (`upgrades`, `capturedUnits`, `parentCard`, `parentUnit`) are references on the views. One

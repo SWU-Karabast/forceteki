@@ -35,11 +35,15 @@ export default class SurvivorsGauntlet extends NonLeaderUnitCard {
                     dependsOn: 'chooseUpgrade',
                     cardTypeFilter: WildcardCardType.Unit,
                     zoneFilter: WildcardZoneName.AnyArena,
-                    // LKI migration, temporary: `context.targets.chooseUpgrade.parentCard.controller`, `context.targets.chooseUpgrade.isUpgrade()` and `context.targets.chooseUpgrade.parentCard` stay on the live card: the codemod cannot tell that `context.targets.chooseUpgrade` is a card.
+                    // LKI migration, temporary: `context.targets.chooseUpgrade.parentCard.controller` stays on the live card: the codemod cannot tell that `context.targets.chooseUpgrade` is a card.
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    controller: (context) => EnumHelpers.asRelativePlayer(context.player, context.targets.chooseUpgrade.parentCard.controller),
+                    // LKI migration, temporary: `context.targets.chooseUpgrade.parentCard` stays on the live card: it is compared with cards, which a reference never equals.
+                    // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // LKI migration, temporary: `context.targets.chooseUpgrade.isUpgrade()` and `context.targets.chooseUpgrade.parentCard.controller` stay on the live card: the codemod cannot tell that `context.targets.chooseUpgrade` is a card.
                     // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     // LKI migration, temporary: `context.targets.chooseUpgrade.canAttach()` stays on the live card: the views do not have it.
                     // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
-                    controller: (context) => EnumHelpers.asRelativePlayer(context.player, context.targets.chooseUpgrade.parentCard.controller),
                     cardCondition: (card, context) =>
                         context.targets.chooseUpgrade.isUpgrade() &&
                         context.targets.chooseUpgrade.parentCard !== card &&

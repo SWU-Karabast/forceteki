@@ -78,9 +78,11 @@ export interface IReadPlan {
     readonly noteAnchor: INoteAnchor | null;
 
     /**
-     * An in-play guard: `isInPlay()`, or `isAttached()` on a card that can only be an upgrade, which answers as
-     * `isInPlay()` does for one. Where the same group reads in-play members from the last-known view, it guards them,
-     * so it becomes that view's `wasInPlay()` (plan, step 3.2). Decided when rendering, from the reads rewritten.
+     * An in-play guard: `isInPlay()`. Where the same group reads in-play members from the last-known view, it guards
+     * them, so it becomes that view's `wasInPlay()` (plan, step 3.2). Decided when rendering, from the reads rewritten.
+     * `isAttached()` is never one, even on a card that can only be an upgrade: it asks whether the card is attached
+     * now, which is what "if attached unit is …" asks (the ruling on Darth Maul's Lightsaber, 2025-09-29), so it stays
+     * the current view's presence read (revised 2026-12-13).
      */
     readonly inPlayGuard: boolean;
 
@@ -678,7 +680,7 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
             cardValued: read.cardValued,
             dependents: [],
             noteAnchor: noteAnchorOf(read.node),
-            inPlayGuard: read.member === 'isInPlay' || (read.member === 'isAttached' && read.receiverKind === 'upgrade'),
+            inPlayGuard: read.member === 'isInPlay',
             calledOnView: known?.calledOnView ?? false,
             view: read.view,
             access: range(read.node),

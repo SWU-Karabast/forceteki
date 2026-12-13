@@ -428,7 +428,7 @@ export interface ICurrentRefProperties extends ICopyComparison {
      *
      * LKI migration, temporary: the live zone, whose cards are live Cards: of D-37's presence members, this one stays
      * on the views only until D-40's present switch.
-     * The present switch removes it; zoneName stays and the current view gains captor, a reference (long-term-project-docs/lki-migration-guide.md, "Coming next").
+     * The present switch removes it, tentatively (open question 10 in the decisions doc); zoneName stays and the current view gains captor, a reference (long-term-project-docs/lki-migration-guide.md, "Coming next").
      */
     readonly zone: Zone | null;
 

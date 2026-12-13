@@ -25,8 +25,8 @@ export default class PowerFailure extends EventCard {
                     canChooseNoCards: true,
                     cardTypeFilter: WildcardCardType.Upgrade,
                     mode: TargetMode.Unlimited,
-                    // LKI migration, temporary: `context.targets.selectedUnit.upgrades` stays on the live card: the codemod cannot tell that `context.targets.selectedUnit` is a card.
-                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // LKI migration, temporary: `context.targets.selectedUnit.upgrades` stays on the live card: its cards are compared with a card, which a reference never equals.
+                    // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                     cardCondition: (card, context) => context.targets.selectedUnit.upgrades?.includes(card) ?? false,
                     immediateEffect: AbilityHelper.immediateEffects.defeat(),
                 }

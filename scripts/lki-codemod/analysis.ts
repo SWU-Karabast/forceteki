@@ -102,9 +102,10 @@ export interface IUntypedRead {
 
     /**
      * The note a read of a card's member there gets: a member the views have that the codemod cannot tell is read on a
-     * card (`LeftRead`), a member the views do not have, or an in-play id.
+     * card (`LeftRead`), a card-valued member used as a card (handed to a system, compared, or its cards searched for
+     * one), which stays on the live card whatever the receiver, a member the views do not have, or an in-play id.
      */
-    readonly kind: NoteKind.LeftRead | NoteKind.MissingMember | NoteKind.InPlayId;
+    readonly kind: NoteKind.LeftRead | NoteKind.CardValued | NoteKind.MissingMember | NoteKind.InPlayId;
 }
 
 /** A member of `Card` read on a candidate, which the codemod leaves as it is (D-38). Counted for the report. */
@@ -196,6 +197,12 @@ enum LegacyLkiHolding {
 
 /** Array methods that look for a card among an array's cards, by identity. */
 const SEARCH_CALLS = new Set(['includes', 'indexOf']);
+
+/**
+ * The uses of a card-valued member that need a card, which a reference on the view does not give until D-40 ends them:
+ * on an untyped receiver too, such a read gets the card-valued note rather than another read's.
+ */
+const CARD_USES = new Set([CardValuedUse.System, CardValuedUse.Compared, CardValuedUse.Searched]);
 
 /** Array methods that give back one of an array's own cards, which is still the card it was. */
 const ONE_CARD_CALLS = new Set(['find', 'findLast', 'at']);
@@ -1002,7 +1009,8 @@ export function analyzeFile(sourceFile: SourceFile): IFileAnalysis {
         const unmapped = mapped ? null : unmappedReadOf(node, receiverTyping, receiverType);
         if (receiverTyping === ReceiverTyping.Untyped && !UNTYPED_RECEIVER.test(receiver.getText())) {
             if ((mapped && !known?.everyObjectHasIt) || unmapped) {
-                untypedReads.push({ node, member, called, receiverText: receiver.getText(), kind: unmapped?.kind ?? NoteKind.LeftRead });
+                const usedAsCard = cardValuedMembers.has(member) && readThroughUse(node) === null && CARD_USES.has(cardValuedUseOf(node).use);
+                untypedReads.push({ node, member, called, receiverText: receiver.getText(), kind: unmapped?.kind ?? (usedAsCard ? NoteKind.CardValued : NoteKind.LeftRead) });
             }
             continue;
         }

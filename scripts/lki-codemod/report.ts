@@ -129,12 +129,13 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         '`any` receiver outside the fixed set (plan, step 3.2), apart from `name`, which every game object has, or `name` on one in ' +
         'it (`context.target`), which may be a player\'s. Some are cards (`context.targets.friendlyUnit`) and some are not, ' +
         'which only a reader can tell; D-40 takes each read of a card off the live card as the note listed for it says (an in-play ' +
-        'id at its flip, any other read before it), and a lint rule for direct reads ' +
-        '(D-28) would find them too. ' +
+        'id, and a card-valued member compared with a card or whose cards are searched for one, at its flip; any other read ' +
+        'before it), and a lint rule for direct reads (D-28) would find them too. ' +
         'Each is listed with the kind of note the sweep writes by hand above it where it is a card (the migration guide\'s ' +
-        '"Sweeping a set", step 3): other read left on the live card for a member the views have, member the views do not have, ' +
-        'or in-play id compared by hand. A raw `printedPower` or `printedHp` is listed as a member the views do not have; its ' +
-        'note says it is the value before overrides.',
+        '"Sweeping a set", step 3): other read left on the live card for a member the views have, card-valued member used as a ' +
+        'card for one handed to a system, compared with a card or whose cards are searched for one, member the views do not ' +
+        'have, or in-play id compared by hand. A raw `printedPower` or `printedHp` is listed as a member the views do not have; ' +
+        'its note says it is the value before overrides.',
         '',
         '| Where | Read | Note a card would get |',
         '|---|---|---|',

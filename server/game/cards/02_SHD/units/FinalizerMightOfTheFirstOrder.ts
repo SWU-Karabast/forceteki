@@ -37,11 +37,13 @@ export default class FinalizerMightOfTheFirstOrder extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous(
                     chosenUnitsContext.target?.map((target) =>
                         AbilityHelper.immediateEffects.selectCard({
-                            // LKI migration, temporary: `target.title` and `target.zoneName` stay on the live card: the codemod cannot tell that `target` is a card.
-                            // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                            // LKI migration, temporary: `target.title` stays on the live card: the codemod cannot tell that `target` is a card.
+                            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                             activePromptTitle: `Choose a unit to capture with ${target.title}`,
                             player: RelativePlayer.Self,
                             cardTypeFilter: WildcardCardType.NonLeaderUnit,
+                            // LKI migration, temporary: `target.zoneName` stays on the live card: the codemod cannot tell that `target` is a card.
+                            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                             zoneFilter: target.zoneName,
                             controller: RelativePlayer.Opponent,
                             cardCondition: (card, context) => !this.capturedCardsFromContext(context).has(card),
