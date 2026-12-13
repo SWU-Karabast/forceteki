@@ -11,11 +11,12 @@ import {
     spectatorCommands
 } from '../../../../server/gamenode/SocketCommands';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
+import { moveOnAsync, startNextGameAsync, startPrivateSetAsync } from '../../../helpers/server/BestOfThreeSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { IServerLogWatch } from '../../../helpers/server/ServerLog';
 import { watchServerLog } from '../../../helpers/server/ServerLog';
-import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
+import type { ILobbyWithGuest, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import type { TestClient } from '../../../helpers/server/TestClient';
 
 /**
@@ -84,6 +85,19 @@ async function decksChosenAsync(harness: ServerTestHarness): Promise<IPlayers> {
     return players;
 }
 
+/** A private lobby before its first game, where the owner has moved a card out of their deck, too small now to start a game. */
+async function deckTooSmallAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await privateLobbyAsync(harness);
+    await players.owner.updateDeckAsync(DecklistSection.Deck, players.owner.ownLobbyEntry.deck.deck[0].id);
+    return players;
+}
+
+/** A quick lobby whose players the queue has just matched, counting down to its first game. The first matched is `owner`. */
+async function matchedLobbyAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const { first, second } = await harness.matchQuickLobbyAsync();
+    return { owner: first, guest: second };
+}
+
 /** {@link decksChosenAsync}, with the guest ready too, so that the owner could start the game. */
 async function bothReadyAsync(harness: ServerTestHarness): Promise<IPlayers> {
     const players = await decksChosenAsync(harness);
@@ -108,6 +122,60 @@ async function concededSetAsync(harness: ServerTestHarness): Promise<IPlayers> {
     const players = await harness.startLiveGameAsync({}, {}, { isPrivate: true, config: premierBestOfThree });
     await players.guest.concedeBo3Async();
     return players;
+}
+
+/** A private best-of-three set whose first game the guest conceded, the set going on. */
+async function endedSetGameAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
+    const players = await startPrivateSetAsync(harness);
+    await players.guest.concedeAsync();
+    return players;
+}
+
+/** {@link endedSetGameAsync}, both players having gone on to the lobby before the set's second game, neither ready. */
+async function setBetweenGamesAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
+    const players = await endedSetGameAsync(harness);
+    await moveOnAsync(players);
+    return players;
+}
+
+/** {@link setBetweenGamesAsync}, both players having readied, which started the set's second game. */
+async function setSecondGameAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
+    const players = await setBetweenGamesAsync(harness);
+    await startNextGameAsync(players);
+    return players;
+}
+
+/** {@link setBetweenGamesAsync}, after which the guest conceded the set. */
+async function setConcededBetweenGamesAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
+    const players = await setBetweenGamesAsync(harness);
+    await players.guest.concedeBo3Async();
+    return players;
+}
+
+/** A private best-of-three set that the owner won two games to none, the guest having conceded both games. */
+async function wonSetAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
+    const players = await setSecondGameAsync(harness);
+    await players.guest.concedeAsync();
+    return players;
+}
+
+/** Each player's ready status, in the lobby's order, as `client` is sent them. */
+function readyStatuses(client: TestClient): boolean[] {
+    return client.lobbyState.users.map((user: { ready: boolean }) => user.ready);
+}
+
+/** A public best-of-one lobby whose game has just ended, the guest having conceded. Both players are anonymous. */
+async function endedPublicGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await harness.startLiveGameAsync();
+    await players.guest.concedeAsync();
+    return players;
+}
+
+/** A quick match whose game has just ended, the second player matched having conceded. The first matched is `owner`. */
+async function endedQuickGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const { first, second } = await harness.startQuickGameAsync();
+    await second.concedeAsync();
+    return { owner: first, guest: second };
 }
 
 /** {@link endedGameAsync}, after which the owner has asked for a rematch of this kind. */
@@ -136,7 +204,15 @@ function unusableRollback(sent: string, settings: (sender: TestClient) => unknow
  * change of their own (their ready status), which sends everyone the lobby state again: what a spec reads next is then
  * the server's state, not the last one it happened to send. During or after a game the specs read what they are sent.
  */
-const beforeAnyGame = new Set([privateLobbyAsync, bestOfThreeLobbyAsync, publicLobbyAsync, decksChosenAsync, bothReadyAsync]);
+const beforeAnyGame = new Set([
+    privateLobbyAsync,
+    bestOfThreeLobbyAsync,
+    publicLobbyAsync,
+    decksChosenAsync,
+    bothReadyAsync,
+    deckTooSmallAsync,
+    matchedLobbyAsync,
+]);
 
 const refusedCommands: IRefusedCommand[] = [
     {
@@ -146,6 +222,38 @@ const refusedCommands: IRefusedCommand[] = [
         setUpAsync: privateLobbyAsync,
         sendAsync: (sender) => sender.sendLobbyMessageAsync(LobbyCommand.SetReadyStatus, 'yes'),
         read: ({ owner }) => owner.ownLobbyEntry.ready,
+    },
+    {
+        sent: 'setReadyStatus with a deck too small to start a game',
+        command: LobbyCommand.SetReadyStatus,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: deckTooSmallAsync,
+        sendAsync: (sender) => sender.setReadyStatusAsync(true),
+        read: ({ owner }) => owner.ownLobbyEntry.ready,
+    },
+    {
+        sent: 'setReadyStatus while a game is being played',
+        command: LobbyCommand.SetReadyStatus,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: setSecondGameAsync,
+        sendAsync: (sender) => sender.setReadyStatusAsync(true),
+        read: ({ guest }) => [guest.gameState.id, readyStatuses(guest)],
+    },
+    {
+        sent: 'setReadyStatus after a game, before the players have gone on',
+        command: LobbyCommand.SetReadyStatus,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedSetGameAsync,
+        sendAsync: (sender) => sender.setReadyStatusAsync(true),
+        read: ({ guest }) => [guest.gameState.id, readyStatuses(guest)],
+    },
+    {
+        sent: 'setReadyStatus between games once the set has ended',
+        command: LobbyCommand.SetReadyStatus,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: setConcededBetweenGamesAsync,
+        sendAsync: (sender) => sender.setReadyStatusAsync(true),
+        read: ({ guest }) => [guest.lobbyState.gameOngoing, readyStatuses(guest)],
     },
     {
         sent: 'sendChatMessage with something other than a string',
@@ -238,12 +346,93 @@ const refusedCommands: IRefusedCommand[] = [
         read: ({ guest }) => guest.ownLobbyEntry.deck,
     },
     {
+        sent: 'updateDeck in a matched lobby before its first game',
+        command: LobbyCommand.UpdateDeck,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: matchedLobbyAsync,
+        sendAsync: (sender) => sender.updateDeckAsync(DecklistSection.Deck, sender.ownLobbyEntry.deck.deck[0].id),
+        read: ({ owner }) => owner.ownLobbyEntry.deck,
+    },
+    {
+        sent: 'updateDeck from a player who is ready',
+        command: LobbyCommand.UpdateDeck,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: decksChosenAsync,
+        sendAsync: (sender) => sender.updateDeckAsync(DecklistSection.Deck, sender.ownLobbyEntry.deck.deck[0].id),
+        read: ({ owner }) => owner.ownLobbyEntry.deck,
+    },
+    {
         sent: 'updateDeck before the second game of a best-of-three set',
         command: LobbyCommand.UpdateDeck,
         reason: CommandRejectionReason.NotAllowed,
         setUpAsync: bestOfThreeLobbyAsync,
         sendAsync: (sender) => sender.updateDeckAsync(DecklistSection.Deck, sender.ownLobbyEntry.deck.deck[0].id),
         read: ({ owner }) => owner.ownLobbyEntry.deck,
+    },
+    {
+        sent: 'concedeBo3 in best of one',
+        command: LobbyCommand.ConcedeBo3,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: runningGameAsync,
+        sendAsync: (sender) => sender.concedeBo3Async(),
+        read: ({ guest }) => [guest.gameState.winners, guest.gameChatLines],
+    },
+    {
+        sent: 'concedeBo3 before the first game of a best-of-three set',
+        command: LobbyCommand.ConcedeBo3,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: bestOfThreeLobbyAsync,
+        sendAsync: (sender) => sender.concedeBo3Async(),
+        read: ({ guest }) => guest.lobbyState.winHistory,
+    },
+    {
+        sent: 'proceedToNextBo3Game in best of one',
+        command: LobbyCommand.ProceedToNextBo3Game,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedGameAsync,
+        sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
+        read: ({ guest }) => [guest.lobbyChatLines, guest.gameChatLines],
+    },
+    {
+        sent: 'proceedToNextBo3Game before the first game of a best-of-three set',
+        command: LobbyCommand.ProceedToNextBo3Game,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: bestOfThreeLobbyAsync,
+        sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
+        read: ({ owner }) => owner.lobbyState.hasConfirmedNextGame,
+    },
+    {
+        sent: 'proceedToNextBo3Game while a game of the set is being played',
+        command: LobbyCommand.ProceedToNextBo3Game,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: startPrivateSetAsync,
+        sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
+        read: ({ owner, guest }) => [owner.lobbyState.hasConfirmedNextGame, guest.gameChatLines],
+    },
+    {
+        sent: 'proceedToNextBo3Game once a player has won the set',
+        command: LobbyCommand.ProceedToNextBo3Game,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: wonSetAsync,
+        sender: ({ guest }) => guest,
+        sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
+        read: ({ owner, guest }) => [guest.lobbyState.hasConfirmedNextGame, owner.gameChatLines],
+    },
+    {
+        sent: 'proceedToNextBo3Game once the set has been conceded',
+        command: LobbyCommand.ProceedToNextBo3Game,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: concededSetAsync,
+        sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
+        read: ({ owner, guest }) => [owner.lobbyState.hasConfirmedNextGame, guest.gameChatLines],
+    },
+    {
+        sent: 'concedeBo3 once the set has ended',
+        command: LobbyCommand.ConcedeBo3,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: concededSetAsync,
+        sendAsync: (sender) => sender.concedeBo3Async(),
+        read: ({ guest }) => [guest.lobbyState.winHistory, guest.gameChatLines],
     },
     {
         sent: 'requestRematch with a mode that does not exist',
@@ -269,6 +458,50 @@ const refusedCommands: IRefusedCommand[] = [
         sendAsync: (sender) => sender.requestRematchAsync(mode),
         read: ({ guest }) => guest.lobbyState.rematchRequest,
     })),
+    {
+        sent: 'requestRematch before the lobby\'s first game',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: privateLobbyAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Bo1ConvertToBo3),
+        read: ({ guest }) => guest.lobbyState.rematchRequest,
+    },
+    {
+        sent: 'requestRematch while a rematch asked for is open',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: rematchAskedForAsync(RematchMode.Regular),
+        sender: ({ guest }) => guest,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Reset),
+        read: ({ owner }) => [owner.lobbyState.rematchRequest, owner.gameChatLines],
+    },
+    {
+        sent: 'requestRematch for a quick rematch after a quick match',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedQuickGameAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Reset),
+        read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.gameChatLines],
+    },
+    ...[
+        { after: 'a public lobby\'s game', setUpAsync: endedPublicGameAsync },
+        { after: 'a quick match', setUpAsync: endedQuickGameAsync },
+    ].map(({ after, setUpAsync }): IRefusedCommand => ({
+        sent: `requestRematch converting to best of three after ${after}, between two anonymous players`,
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Bo1ConvertToBo3),
+        read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.gameChatLines],
+    })),
+    {
+        sent: 'requestRematch for a new set while the set goes on',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: setBetweenGamesAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.NewBo3),
+        read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.lobbyChatLines],
+    },
     {
         sent: 'requestRematch while a game is being played',
         command: LobbyCommand.RequestRematch,

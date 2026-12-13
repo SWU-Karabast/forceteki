@@ -2,7 +2,7 @@ import { GamesToWinMode, RematchMode } from '../../../../server/game/core/Consta
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { MatchmakingType } from '../../../../server/gamenode/Lobby';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
-import { moveOnAsync, startNextGameAsync, startPrivateSetAsync } from '../../../helpers/server/BestOfThreeSteps';
+import { drawGameAsync, moveOnAsync, setHistoryOf, startNextGameAsync, startPrivateSetAsync } from '../../../helpers/server/BestOfThreeSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
@@ -73,8 +73,6 @@ describe('Rematches', function () {
                     expect(lobbyState.winHistory).withContext(client.id)
                         .toEqual({ gamesToWinMode: GamesToWinMode.BestOfOne, lastWinnerId: owner.id });
                 }
-                // TODO (open finding #25): add that the loser of the lobby's first game chooses the initiative in its rematch
-                // when no deck has changed since that game, once a deck chosen before the game no longer counts as a change.
             });
 
             it('makes a quick match\'s lobby a public one', async function () {
@@ -102,6 +100,19 @@ describe('Rematches', function () {
                 expect(first.prompt).toEqual(jasmine.objectContaining({ promptType: PromptType.Initiative, menuTitle: loserChooses }));
             });
 
+            it('gives the initiative choice in a lobby\'s first rematch to the loser, a deck chosen before the first game not counting as a change', async function () {
+                const { harness } = contextRef;
+                // the guest chooses their deck in the lobby, as a guest does
+                const { owner, guest } = await harness.startLiveGameAsync();
+                await guest.concedeAsync();
+                await guest.requestRematchAsync(RematchMode.Regular);
+                await owner.rematchAsync();
+
+                await startRematchGameAsync(owner, guest);
+
+                expect(guest.prompt).toEqual(jasmine.objectContaining({ promptType: PromptType.Initiative, menuTitle: loserChooses }));
+            });
+
             it('flips a coin for the initiative choice in the rematch when a player has changed their deck since the last game', async function () {
                 const { harness } = contextRef;
                 const { second, owner, guest } = await quickRematchAsync(harness);
@@ -111,29 +122,21 @@ describe('Rematches', function () {
 
                 const { chooser } = initiativeChooserOf(owner, guest);
                 expect(chooser.prompt.menuTitle).toBe(flipWinnerChooses);
-                // TODO (open finding #28): add that after a drawn best-of-one game the rematch's initiative choice goes to the
-                // winner of a coin flip (the owner's decision 3), once a draw no longer hands it to the first player listed.
             });
 
             it('converts to best of three, counting the game played as the set\'s first, with sideboarding open and decks fixed', async function () {
                 const { harness } = contextRef;
-                const { owner, guest, lobbyId } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+                const lobby = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+                const { owner, guest, lobbyId } = lobby;
                 await guest.concedeAsync();
                 await guest.requestRematchAsync(RematchMode.Bo1ConvertToBo3);
 
                 await owner.rematchAsync();
 
                 for (const client of [owner, guest]) {
-                    const set = client.setHistory;
-                    expect(set.currentGameNumber).withContext(client.id)
-                        .toBe(2);
-                    expect(set.winsPerPlayer[owner.id]).withContext(`${client.id}: the winner of the game converted`)
-                        .toBe(1);
-                    expect(set.setEndResult).withContext(client.id)
-                        .toBeUndefined();
+                    expect(client.setHistory).withContext(`${client.id}: both players in the score, the game converted won by the owner`)
+                        .toEqual(setHistoryOf(lobby, 2, [1, 0]));
                 }
-                // TODO (open finding #29): add that both players are in the converted set's score, the loser at 0 wins, and in
-                // its player names, once a set converted from best of one records its players.
 
                 // the deck is the minimum size, so a card sideboarded out goes back in for the next game to start
                 const [card] = owner.ownLobbyEntry.deck.deck;
@@ -152,6 +155,27 @@ describe('Rematches', function () {
                 expect(guest.prompt).withContext('the loser of the game converted chooses')
                     .toEqual(jasmine.objectContaining({ promptType: PromptType.Initiative, menuTitle: loserChooses }));
             });
+
+            // two anonymous players are refused the conversion outside a private lobby: `protocol/CommandRejections`
+            for (const asking of ['signed-in', 'anonymous'] as const) {
+                it(`converts a public lobby's game to best of three when one player is signed in, asked for by the ${asking} one`, async function () {
+                    const { harness } = contextRef;
+                    const { owner, guest } = await harness.startLiveGameAsync({ authenticated: true }, {});
+                    await guest.concedeAsync();
+                    const [asker, accepter] = asking === 'signed-in' ? [owner, guest] : [guest, owner];
+
+                    await asker.requestRematchAsync(RematchMode.Bo1ConvertToBo3);
+                    await accepter.rematchAsync();
+
+                    expect(asker.rejections).toEqual([]);
+                    for (const client of [owner, guest]) {
+                        expect(client.lobbyState.gameType).withContext(client.id)
+                            .toBe(MatchmakingType.PublicLobby);
+                        expect(client.setHistory.currentGameNumber).withContext(client.id)
+                            .toBe(2);
+                    }
+                });
+            }
         });
 
         describe('after best of three', function () {
@@ -217,5 +241,40 @@ describe('Rematches', function () {
                 }
             });
         });
+    });
+
+    describe('on a server that allows anonymous players a best-of-three set', function () {
+        serverIntegration(function (contextRef) {
+            it('converts a public lobby\'s game between two anonymous players to best of three', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync();
+                await guest.concedeAsync();
+
+                await guest.requestRematchAsync(RematchMode.Bo1ConvertToBo3);
+                await owner.rematchAsync();
+
+                expect(guest.rejections).toEqual([]);
+                expect(owner.setHistory.currentGameNumber).toBe(2);
+            });
+        }, { config: { allowAnonymousBestOfThree: true } });
+    });
+
+    // a game is drawn by both players running out of time at once, which needs a timed game
+    describe('on a server with action timers', function () {
+        serverIntegration(function (contextRef) {
+            it('flips a coin for the initiative choice in the rematch after a drawn best-of-one game', async function () {
+                const { harness } = contextRef;
+                const lobby = await harness.startLiveGameAsync();
+                const { owner, guest } = lobby;
+                await drawGameAsync(harness, lobby);
+                await guest.requestRematchAsync(RematchMode.Regular);
+                await owner.rematchAsync();
+
+                await startRematchGameAsync(owner, guest);
+
+                const { chooser } = initiativeChooserOf(owner, guest);
+                expect(chooser.prompt.menuTitle).toBe(flipWinnerChooses);
+            });
+        }, { config: { actionTimersEnabled: true } });
     });
 });

@@ -74,8 +74,8 @@ describe('Best-of-three set progress', function () {
 
             await owner.proceedToNextBo3GameAsync();
 
-            // TODO (open finding #30): add that the other player is sent the game chat's line saying this player is ready to
-            // go on, which the end-of-game screen shows, once the confirmation sends the game state.
+            expect(guest.gameChatLines).withContext('the game\'s chat, which the end-of-game screen shows')
+                .toContain(`${owner.username} is ready to proceed to the next game.`);
             expect(guest.lobbyChatLines).toContain(`${owner.username} is ready for the next game.`);
             expect(owner.lobbyState.hasConfirmedNextGame).withContext('the player who confirmed')
                 .toBeTrue();
@@ -119,14 +119,14 @@ describe('Best-of-three set progress', function () {
                     .toBeTrue();
                 expect(client.gameState.winners).withContext(client.id)
                     .toEqual([]);
+                expect(client.lobbyState.users.map((user: { ready: boolean }) => user.ready)).withContext(`${client.id}: the ready statuses, spent on the game they started`)
+                    .toEqual([false, false]);
             }
             expect(guest.prompt).toEqual(jasmine.objectContaining({
                 promptType: PromptType.Initiative,
                 menuTitle: 'You lost the previous game. Choose the player to start with initiative:',
             }));
             expect(owner.prompt.promptType).not.toBe(PromptType.Initiative);
-            // TODO (open finding #28): add that after a drawn game of a set, the player who chose the initiative for the drawn
-            // game chooses it again (the official rule), once the lobby keeps who chose it.
         });
 
         it('decides the set when a player wins a second game, and sends both players the win', async function () {
@@ -143,13 +143,45 @@ describe('Best-of-three set progress', function () {
                 expect(client.setHistory).withContext(client.id)
                     .toEqual(setHistoryOf(lobby, 2, [2, 0], wonTwoGames));
             }
-            // TODO (open finding #27): add that a player who leaves a private set won two games to none is not announced as
-            // conceding it, once the deciding game stores the set's result in an untimed set too.
+        });
+
+        it('keeps the win as the set\'s result, so a player who leaves after it is not announced as conceding the set', async function () {
+            const { harness } = contextRef;
+            const lobby = await startPrivateSetAsync(harness);
+            const { owner, guest } = lobby;
+            await guest.concedeAsync();
+            await moveOnAsync(lobby);
+            await startNextGameAsync(lobby);
+            await guest.concedeAsync();
+
+            await guest.manualDisconnectAsync();
+
+            expect(owner.gameChatLines).toContain(`${guest.username} has left the game`);
+            expect(owner.gameChatLines).not.toContain(`${guest.username} concedes the best-of-three set`);
+            expect(owner.setHistory).toEqual(setHistoryOf(lobby, 2, [2, 0], wonTwoGames));
         });
     });
 
+    // a game is drawn by both players running out of time at once, which needs a timed set
     describe('in a timed set', function () {
         serverIntegration(function (contextRef) {
+            it('gives the initiative choice after a drawn game to the player who chose it for that game', async function () {
+                const { harness } = contextRef;
+                const lobby = await startPublicSetAsync(harness);
+                const { owner, guest } = lobby;
+                const { chooser, other } = initiativeChooserOf(owner, guest);
+                await drawGameAsync(harness, lobby);
+                await moveOnAsync(lobby);
+
+                await startNextGameAsync(lobby);
+
+                expect(chooser.prompt).toEqual(jasmine.objectContaining({
+                    promptType: PromptType.Initiative,
+                    menuTitle: 'The previous game was a draw. Choose the player to start with initiative:',
+                }));
+                expect(other.prompt.promptType).not.toBe(PromptType.Initiative);
+            });
+
             it('decides the set when a player wins a second game, and sends both players the win', async function () {
                 const { harness } = contextRef;
                 const lobby = await startPublicSetAsync(harness);

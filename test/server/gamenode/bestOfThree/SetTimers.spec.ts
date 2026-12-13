@@ -1,13 +1,20 @@
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
+import { RematchMode } from '../../../../server/game/core/Constants';
 import { Bo3SetEndedReason } from '../../../../server/gamenode/Lobby';
 import { moveOnAsync, startNextGameAsync, startPrivateSetAsync, startPublicSetAsync } from '../../../helpers/server/BestOfThreeSteps';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ILobbyWithGuest, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
+import type { TestClient } from '../../../helpers/server/TestClient';
 
 const transitionAnnounced = 'The game will be ended and moved to the next lobby in 30 seconds.';
 const warningAnnounced = '20 seconds remaining to sideboard and ready up.';
 const dangerAnnounced = '10 seconds remaining to sideboard and ready up.';
 const timerStopped = 'Timer stopped. It will be reset when a player is ready.';
+
+/** The set's result when `player` has conceded it. */
+function concededBy(player: TestClient) {
+    return { endedReason: Bo3SetEndedReason.Concede as const, concedingPlayerId: player.id };
+}
 
 /** The ready timer's announcement as the first player readies, giving the other `seconds` to ready too. */
 function readyTimerStarted(seconds: number): string {
@@ -24,10 +31,10 @@ async function timedSetAtSecondGameAsync(harness: ServerTestHarness): Promise<IL
 
 /**
  * The timers between the games of a timed set, a public or quick lobby's while the server has action timers on (the
- * best-of-three area's rows S11 to S13). After a game that does not decide the set, the transition timer moves the
+ * best-of-three area's rows S9 and S11 to S13). After a game that does not decide the set, the transition timer moves the
  * players on to the next game 30 seconds later, unless both have confirmed first. In the lobby between games, the ready
- * timer starts when a player readies and ends the set when it runs out. Time running out within a game is the game-timer
- * area's, apart from forfeiting the set (`SetForfeits`).
+ * timer starts when a player readies and ends the set when it runs out. A set that ends otherwise stops both. Time running
+ * out within a game is the game-timer area's, apart from forfeiting the set (`SetForfeits`).
  */
 describe('The timers between the games of a best-of-three set', function () {
     serverIntegration(function (contextRef) {
@@ -88,6 +95,37 @@ describe('The timers between the games of a best-of-three set', function () {
                 expect(owner.lobbyState.gameOngoing).withContext('still at the end of the deciding game')
                     .toBeTrue();
             });
+
+            it('does not start after a game in which the set is conceded', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await startPublicSetAsync(harness);
+
+                await guest.concedeBo3Async();
+                await harness.clock.advanceAsync(30_000);
+
+                expect(owner.lobbyChatLines).not.toContain(transitionAnnounced);
+                expect(owner.setHistory.currentGameNumber).toBe(1);
+                expect(owner.lobbyState.gameOngoing).withContext('still at the end of game 1')
+                    .toBeTrue();
+            });
+
+            it('stops when the set is conceded after a game, leaving the players at that game', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await startPublicSetAsync(harness);
+                await guest.concedeAsync();
+
+                await guest.concedeBo3Async();
+                await harness.clock.advanceAsync(30_000);
+
+                for (const client of [owner, guest]) {
+                    expect(client.lobbyChatLines).withContext(client.id)
+                        .not.toContain('Time expired. Proceeding to game 2.');
+                    expect(client.setHistory.currentGameNumber).withContext(client.id)
+                        .toBe(1);
+                    expect(client.setHistory.setEndResult).withContext(client.id)
+                        .toEqual(concededBy(guest));
+                }
+            });
         });
 
         describe('the ready timer', function () {
@@ -129,8 +167,19 @@ describe('The timers between the games of a best-of-three set', function () {
                 await guest.setReadyStatusAsync(true);
 
                 expect(owner.lobbyChatLines).toContain(readyTimerStarted(70));
-                // TODO (open finding #29): add that in a set converted from best of one the ready timer gives what is left
-                // of the 120 seconds since the conversion, once the conversion records when the set's lobby opened.
+            });
+
+            it('gives the first player to ready what is left of the 120 seconds since a conversion from best of one', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await harness.startLiveGameAsync({ authenticated: true }, { authenticated: true });
+                await guest.concedeAsync();
+                await guest.requestRematchAsync(RematchMode.Bo1ConvertToBo3);
+                await owner.rematchAsync();
+                await harness.clock.advanceAsync(50_000);
+
+                await guest.setReadyStatusAsync(true);
+
+                expect(owner.lobbyChatLines).toContain(readyTimerStarted(70));
             });
 
             it('stops when neither player is ready any more, and starts again at the next ready, for at least 30 seconds', async function () {
@@ -171,6 +220,24 @@ describe('The timers between the games of a best-of-three set', function () {
                         }
                     },
                 });
+            });
+
+            it('stops when a player concedes the set, which stays conceded however long the lobby then waits', async function () {
+                const { harness } = contextRef;
+                const { owner, guest } = await timedSetAtSecondGameAsync(harness);
+                await owner.setReadyStatusAsync(true);
+
+                await owner.concedeBo3Async();
+                await harness.clock.advanceAsync(150_000);
+
+                for (const client of [owner, guest]) {
+                    expect(client.setHistory.setEndResult).withContext(client.id)
+                        .toEqual(concededBy(owner));
+                    expect(client.lobbyChatLines).withContext(client.id)
+                        .not.toContain(warningAnnounced);
+                    expect(client.lobbyState.sideboardTimeoutStatus).withContext(client.id)
+                        .toBe(PlayerTimeRemainingStatus.NoAlert);
+                }
             });
 
             it('does not run in an untimed set', async function () {

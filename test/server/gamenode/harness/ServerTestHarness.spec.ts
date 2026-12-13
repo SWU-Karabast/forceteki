@@ -2,7 +2,7 @@ import { GamesToWinMode } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
-import { Bo3SetEndedReason, Lobby } from '../../../../server/gamenode/Lobby';
+import { Bo3SetEndedReason, Lobby, ScriptedSetGameResult } from '../../../../server/gamenode/Lobby';
 import type { IBestOfThreeClientWinHistory } from '../../../../server/gamenode/Lobby';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
@@ -410,6 +410,29 @@ describe('ServerTestHarness', function () {
                     expect(client.setHistory).withContext(client.id)
                         .toEqual(setOf(1));
                 }
+            });
+
+            it('plays a scripted set game as a later one when given the earlier games, which count towards the set', async function () {
+                const { player1, player2 } = await contextRef.harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                    player2: { base: { card: 'kestro-city', damage: 26 } },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree, earlierSetGames: [ScriptedSetGameResult.Draw, ScriptedSetGameResult.Player2Won] });
+
+                expect(player1.setHistory).toEqual({
+                    gamesToWinMode: GamesToWinMode.BestOfThree,
+                    currentGameNumber: 3,
+                    winsPerPlayer: { [player1.id]: 0, [player2.id]: 1 },
+                    playerNames: { [player1.id]: player1.username, [player2.id]: player2.username },
+                });
+            });
+
+            it('refuses earlier set games that decide the set', async function () {
+                await expectAsync(contextRef.harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree, earlierSetGames: [ScriptedSetGameResult.Player1Won, ScriptedSetGameResult.Player1Won] }))
+                    .toBeRejectedWithError(/decide the set/);
             });
 
             it('has a player who runs out of time in a timed scripted set game forfeit the set, as in a live set', async function () {

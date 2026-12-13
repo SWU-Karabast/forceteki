@@ -2034,3 +2034,71 @@ The numbers are the plan's *Open findings* numbers.
    `create-lobby` marked the owner connected as it seated them. *Fixed* with V-5 (see *Security fixes for the finished
    areas*): the owner counts as connected once their socket arrives, and one who has not connected within 60 s is let
    go, with the lobby if nobody else is in it. Covered in `GameServerLobbyApi`, where the `TODO` was.
+
+15. **`Lobby.hasOngoingGame()` meant "a game has ever started" — kept, and renamed in the best-of-three and rematch area's
+    step d (2026-12-13).** It was `game !== undefined`, and `rematch()` and the best-of-three transition set
+    `game = null`, so between the games of a rematch or a set the lobby still counted as having a game running: it was
+    left off the open-seat list, a link to it was refused, and a spectator could be registered and admitted (who was then
+    sent `gameOngoing: false`). Rows C6, C22 and C23 depend on it: the open-seat list, `join-lobby` and the socket of a
+    player it seated share `Lobby.isOpenToJoinRequests`. Found by the independent review of core. *Decided* (2026-12-13,
+    that area's decision 1): the meaning is kept. *Fixed:* the method is `hasStartedGame()`, which reads a flag set as the
+    lobby's first game starts and never cleared, rather than the game field; covered by the specs that pin its uses (C6,
+    C22, C23, R8).
+
+21. **An undo past the end of a game left it marked finished — fixed in the best-of-three and rematch area's step d
+    (2026-12-13).** `Game.finishedAt` is a plain field that `endGame` sets and a rollback did not restore, so after an undo
+    past the end a game that went on still read as finished. `Lobby.proceedToNextBo3Game` checked only that, so in a
+    best-of-three, if both players confirmed moving on, the set went to the next game with no result recorded for this
+    one; `concedeBo3ByUserId` and the lobby's other reads of `finishedAt` saw the same. Found by the game-timer area's
+    independent review. *Fixed:* a rollback past the end clears `finishedAt`, and the lobby reads whether its game has
+    ended from `isEnded` alone (`proceedToNextBo3Game` since its checks became refusals, the set concession, the
+    transition timer). Covered in `UndoPastTheEnd` (row S17): after the undo, going on is refused and conceding the set
+    concedes the game.
+
+25. **The first rematch after a deck was chosen in the lobby gave the initiative by a coin flip — fixed in the
+    best-of-three and rematch area's step d (2026-12-13).** In best of one, choosing or changing a deck in the lobby
+    (`change-deck`, which a guest uses to pick theirs) sets `deckChangedSinceLastGame`, and `determineFirstPlayer` cleared
+    it only when there was a last winner, so a choice made before the lobby's first game was still set after that game.
+    The first rematch was then a coin flip rather than the loser's choice. Found by that area's step a, with a probe.
+    *Fixed:* each game's start clears the flag, since a deck changed before a game is the one it is played with; covered
+    in `Rematch` (row R2).
+
+26. **A decided best-of-three set could go on to more games — fixed in the best-of-three and rematch area's step d
+    (2026-12-13).** `proceedToNextBo3Game` checked only that the game had ended, so after a set won two games to none, if
+    both players confirmed (the client offers it only while the set is undecided), the lobby moved to game 3, and so on.
+    Found by that area's step a, with a probe. *Fixed* (decision 2): `proceedToNextBo3Game` is refused (`notAllowed`) once
+    the set has a result, and a deciding game starts no transition timer; covered in `CommandRejections` (row S6) and
+    `SetTimers` (S11).
+
+27. **A private set won two games to none announced a player who then left as conceding it — fixed in the best-of-three
+    and rematch area's step d (2026-12-13).** `handleGameEnd` recorded `wonTwoGames` only in a timed set, so in an
+    untimed set the stored result stayed empty after the deciding game, and a player who then left went through
+    `removeUser`'s concession: the game chat said "{0} concedes the best-of-three set" just after "{0} has won the game".
+    Found by that area's step a, with a probe. *Fixed:* the game that gives a player their second win stores the result
+    as it ends, timed or not; covered in `SetProgress` (row S5).
+
+28. **After a drawn game, the initiative choice did not follow the rules — fixed in the best-of-three and rematch area's
+    step d (2026-12-13).** The official rule (*Star Wars: Unlimited Comprehensive Event Guide*, §5.2.5, step 6) gives a
+    match's first choice to a random player, and each later one to the loser of the previous game; "if the previous game
+    was a draw, the player who made the choice for the drawn game makes the choice again". In a set the server gave the
+    choice to the loser of the latest game that was not a draw, flipping again when every earlier game was a draw; after
+    a drawn best-of-one game the rematch gave it to the first player in the lobby's list. The owner's call for that case,
+    which the rules do not cover: a coin flip. Found by comparing the code with the rules, in that area's step a.
+    *Fixed:* the engine records who chose (`Game.initiativeChooser`, game state) and takes the chooser with a reason
+    (`GameConfiguration.initiativeChooser`, `InitiativeChoiceReason`), with a prompt title for a choice that follows a
+    draw ("The previous game was a draw. …"); the lobby keeps the chooser of each game as it ends and gives the next
+    choice by the rule (`determineInitiativeChooser`). Covered in `SetProgress` (row S4) and `Rematch` (R2), each on a
+    game drawn by both timers running out.
+
+29. **A set converted from best of one skipped two parts of a set's bookkeeping — fixed in the best-of-three and rematch
+    area's step d (2026-12-13).** A set converted from best of one starts at game 2, its best-of-one game counting as the
+    first, and went straight to that game's lobby without recording its players (so each player was sent only a player
+    who had won one of its games, and no `playerNames`) or when its lobby opened (so its ready timer gave 120 seconds from
+    the first ready, however late). Found by that area's step c. *Fixed:* the conversion records both; covered in
+    `Rematch` (row R4) and `SetTimers` (S12).
+
+30. **One player's confirmation to go on did not reach the other — fixed in the best-of-three and rematch area's step d
+    (2026-12-13).** `proceedToNextBo3Game` added a game chat line ("{0} is ready to proceed to the next game.") but sent no
+    game state after it, so the player still deciding was not told that the other was waiting (the lobby alert it also
+    adds is in the lobby chat, which the client does not show beside a game). Found by that area's step c. *Fixed:* the
+    first confirmation sends the game state; covered in `SetProgress` (row S3).

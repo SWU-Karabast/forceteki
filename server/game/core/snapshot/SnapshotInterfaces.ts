@@ -139,6 +139,7 @@ export interface IGameSnapshot {
 export interface IGameState {
     roundNumber: number;
     initialFirstPlayer: GameObjectId<Player> | null;
+    initiativeChooser: GameObjectId<Player> | null;
     initiativePlayer: GameObjectId<Player> | null;
     actionPhaseActivePlayer: GameObjectId<Player> | null;
     isInitiativeClaimed: boolean;

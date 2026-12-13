@@ -74,7 +74,7 @@ import { DisplayCardsBasicPrompt } from './gameSteps/prompts/DisplayCardsBasicPr
 import { PassDelayPrompt } from './gameSteps/prompts/PassDelayPrompt';
 import type { IPassDelayPromptProperties } from './gameSteps/prompts/PassDelayPrompt';
 import { validateGameConfiguration, validateGameOptions } from './GameInterfaces';
-import type { GameConfiguration, GameOptions, ICurrentlyResolving } from './GameInterfaces';
+import type { GameConfiguration, GameOptions, ICurrentlyResolving, IInitiativeChooser } from './GameInterfaces';
 import type { GameObjectBase } from './GameObjectBase';
 import { Helpers } from './utils/Helpers';
 import type { CostAdjuster } from './cost/CostAdjuster';
@@ -150,6 +150,15 @@ export class Game extends EventEmitter {
 
     public set initialFirstPlayer(value: Player | null) {
         this.state.initialFirstPlayer = value?.getObjectId();
+    }
+
+    /** The player who chose who starts the game with the initiative, once setup has asked them. */
+    public get initiativeChooser(): Player | null {
+        return this.gameObjectManager.get(this.state.initiativeChooser);
+    }
+
+    public set initiativeChooser(value: Player | null) {
+        this.state.initiativeChooser = value?.getObjectId();
     }
 
     public get initiativePlayer(): Player | null {
@@ -446,7 +455,9 @@ export class Game extends EventEmitter {
 
     /** Supplies timers and the clock. Callbacks scheduled through it are error-guarded. */
     public readonly scheduler: IScheduler;
-    public readonly preselectedFirstPlayerId: string | undefined;
+
+    /** The player given the initiative choice, and why, or undefined when a coin flip decides who chooses. */
+    public readonly presetInitiativeChooser: IInitiativeChooser | undefined;
     public readonly onBo3SetForfeit?: (losingPlayerId: string, game: Game) => void;
     public manualMode: boolean;
     public format: SwuGameFormat;
@@ -518,7 +529,7 @@ export class Game extends EventEmitter {
         this.playerHasBeenPrompted = new Map();
 
         this.scheduler = details.scheduler;
-        this.preselectedFirstPlayerId = details.preselectedFirstPlayerId;
+        this.presetInitiativeChooser = details.initiativeChooser;
         this.onBo3SetForfeit = details.onBo3SetForfeit;
 
         // Debug flags, intended only for manual testing, and should always be false. Use the debug methods to temporarily flag these on.
@@ -533,6 +544,7 @@ export class Game extends EventEmitter {
 
         this.state = {
             initialFirstPlayer: null,
+            initiativeChooser: null,
             initiativePlayer: null,
             actionPhaseActivePlayer: null,
             roundNumber: 0,
@@ -2252,6 +2264,8 @@ export class Game extends EventEmitter {
             this.postRollbackOperations(rollbackResult.entryPoint);
 
             if (rollbackResult.rolledPastGameEnd) {
+                // the game goes on, to finish when it next ends
+                this.finishedAt = undefined;
                 this._router.handleUndoGameEnd();
             }
 

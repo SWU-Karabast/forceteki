@@ -1,4 +1,4 @@
-import type { SwuGameFormat } from './Constants';
+import type { InitiativeChoiceReason, SwuGameFormat } from './Constants';
 import type { Lobby } from '../../gamenode/Lobby';
 import type { IUser } from '../../Settings';
 import type { CardDataGetter } from '../../utils/cardData/CardDataGetter';
@@ -33,11 +33,17 @@ export interface GameConfiguration {
     scheduler: IScheduler;
     undoMode?: UndoMode;
 
-    /** Player ID who gets to choose who starts with initiative, or undefined for random selection */
-    preselectedFirstPlayerId?: string;
+    /** The player who chooses who starts with initiative, and why; when omitted, a coin flip decides who chooses */
+    initiativeChooser?: IInitiativeChooser;
 
     /** Callback to forfeit a Bo3 set when a player times out during a game. Only provided for Bo3 matches. */
     onBo3SetForfeit?: (losingPlayerId: string, game: Game) => void;
+}
+
+/** A player given the choice of who starts a game with the initiative, rather than one a coin flip picks. */
+export interface IInitiativeChooser {
+    playerId: string;
+    reason: InitiativeChoiceReason;
 }
 
 export interface ICurrentlyResolving {

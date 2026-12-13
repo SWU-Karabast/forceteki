@@ -38,7 +38,7 @@ export async function startNextGameAsync({ owner, guest }: ILobbyWithGuest): Pro
 }
 
 /**
- * Plays the game of a timed set that has just started to a draw: the player who chooses the initiative takes it, both
+ * Plays a timed game that has just started, a set's or not, to a draw: the player who chooses the initiative takes it, both
  * keep their hands, and both then run out of time together in the setup's resource step, the one prompt that runs both
  * players' timers at once.
  *

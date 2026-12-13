@@ -723,7 +723,7 @@ export class GameServer {
                         message: 'User is already in a game'
                     });
                 }
-                if (!lobby || !lobby.hasOngoingGame() || !lobby.spectationAllowed) {
+                if (!lobby || !lobby.hasStartedGame() || !lobby.spectationAllowed) {
                     logger.error(`GameServer (spectate-game): User ${user.getId()} attempted to spectate a game that does not exist or does not allow spectators`);
                     return res.status(404).json({
                         success: false,
@@ -3038,7 +3038,7 @@ export class GameServer {
         // Loop through all lobbies and check if they have an ongoing game
         // reverse the order of lobbies so newest games are first
         for (const lobby of Array.from(this.lobbies.values()).reverse()) {
-            if (lobby.hasOngoingGame()) {
+            if (lobby.hasStartedGame()) {
                 const gameState = lobby.getGamePreview();
                 if (gameState) {
                     numberOfOngoingGames++;
@@ -3066,7 +3066,7 @@ export class GameServer {
         let totalGameCount = 0;
 
         for (const lobby of this.lobbies.values()) {
-            if (lobby.hasOngoingGame() && lobby.getGamePreview()) {
+            if (lobby.hasStartedGame() && lobby.getGamePreview()) {
                 totalGameCount++;
                 playerCount += lobby.users.length;
                 spectatorCount += lobby.spectators.length;
@@ -3375,7 +3375,7 @@ export class GameServer {
             const lobbyId = this.userLobbyMap.get(user.getId()).lobbyId;
             const lobby = this.lobbies.get(lobbyId);
 
-            if (!lobby || !lobby.hasOngoingGame()) {
+            if (!lobby || !lobby.hasStartedGame()) {
                 logger.warn(`GameServer: No lobby or ongoing game for spectator ${user.getId()}, disconnecting`);
                 this.userLobbyMap.delete(user.getId());
                 ioSocket.disconnect();
@@ -3471,7 +3471,7 @@ export class GameServer {
 
             // a matched player keeps matchmaking's handling of a dropped connection until their game starts, whether or
             // not they reconnected in between
-            if (lobby.matchmakingType === MatchmakingType.Quick && !lobby.hasOngoingGame()) {
+            if (lobby.matchmakingType === MatchmakingType.Quick && !lobby.hasStartedGame()) {
                 this.registerMatchmakingDisconnect(socket, user.getId());
             } else {
                 this.registerDisconnect(socket, user.getId());
@@ -3489,7 +3489,7 @@ export class GameServer {
             }
 
             // check if the lobby is full
-            if (lobby.isFilled() || lobby.hasOngoingGame()) {
+            if (lobby.isFilled() || lobby.hasStartedGame()) {
                 logger.warn(`GameServer: Requested lobby ${requestedLobby.lobbyId} is full or already in game, disconnecting user ${user.getId()}`);
                 ioSocket.disconnect();
                 return Promise.resolve();
@@ -3996,7 +3996,7 @@ export class GameServer {
     private removeStaleGames(): void {
         const now = this.scheduler.now();
         for (const lobby of Array.from(this.lobbies.values())) {
-            if (!lobby.hasOngoingGame()) {
+            if (!lobby.hasStartedGame()) {
                 continue;
             }
 

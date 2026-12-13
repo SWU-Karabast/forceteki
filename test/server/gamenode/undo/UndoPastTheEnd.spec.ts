@@ -1,6 +1,8 @@
-import { GamesToWinMode, PhaseName, UndoRequestAnswer } from '../../../../server/game/core/Constants';
+import { GamesToWinMode, PhaseName, RematchMode, UndoRequestAnswer } from '../../../../server/game/core/Constants';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
+import { Bo3SetEndedReason, ScriptedSetGameResult } from '../../../../server/gamenode/Lobby';
+import { CommandRejectionReason, LobbyCommand } from '../../../../server/gamenode/SocketCommands';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import { spendFreeUndoAsync, undoRefused, unitsInHandGameAsync } from '../../../helpers/server/UndoSteps';
@@ -13,6 +15,21 @@ async function gameWithRequestToMakeAsync(harness: ServerTestHarness) {
     const game = await unitsInHandGameAsync(harness, UndoMode.Request);
     await spendFreeUndoAsync(game.player1);
     return game;
+}
+
+/**
+ * A timed set's game in request mode, the set's first or the one after `earlierSetGames`, that player1 has just won: their
+ * Wampa's attack defeats player2's 30-HP base with 26 damage on it.
+ */
+async function setGameWonOnBaseDamageAsync(harness: ServerTestHarness, earlierSetGames: ScriptedSetGameResult[] = []) {
+    const { player1, player2 } = await harness.startScriptedGameAsync({
+        phase: 'action',
+        player1: { groundArena: ['wampa'] },
+        player2: { base: { card: 'kestro-city', damage: 26 } },
+    }, { undoMode: UndoMode.Request, gamesToWinMode: GamesToWinMode.BestOfThree, actionTimers: true, earlierSetGames });
+    await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
+    await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+    return { player1, player2 };
 }
 
 /**
@@ -53,6 +70,26 @@ describe('Undo past the end of a game', function () {
             expect(player2.gameChatLines).toContain(`${player1.username} has rolled back to their previous action`);
             expect(player1.prompt.menuTitle).withContext('the game goes on, at the attack undone')
                 .toBe('Choose an action');
+        });
+
+        it('withdraws a rematch asked for after the game\'s end, as the game goes on', async function () {
+            const { harness } = contextRef;
+            const { player1, player2 } = await harness.startScriptedGameAsync({
+                phase: 'action',
+                player1: { groundArena: ['wampa'] },
+                player2: { base: { card: 'kestro-city', damage: 26 } },
+            }, { undoMode: UndoMode.Request });
+            await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
+            await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+            await player2.requestRematchAsync(RematchMode.Regular);
+
+            await player1.quickUndoAsync();
+            await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
+
+            for (const client of [player1, player2]) {
+                expect(client.lobbyState.rematchRequest).withContext(client.id)
+                    .toBeNull();
+            }
         });
 
         describe('after a concession', function () {
@@ -104,14 +141,7 @@ describe('Undo past the end of a game', function () {
         serverIntegration(function (contextRef) {
             it('takes it back past a base-damage win: its result leaves the score, the transition timer stops and confirmations are cleared', async function () {
                 const { harness } = contextRef;
-                // a Wampa's attack defeats a 30-HP base with 26 damage on it, in a timed set's first game
-                const { player1, player2 } = await harness.startScriptedGameAsync({
-                    phase: 'action',
-                    player1: { groundArena: ['wampa'] },
-                    player2: { base: { card: 'kestro-city', damage: 26 } },
-                }, { undoMode: UndoMode.Request, gamesToWinMode: GamesToWinMode.BestOfThree, actionTimers: true });
-                await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
-                await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+                const { player1, player2 } = await setGameWonOnBaseDamageAsync(harness);
                 await player2.proceedToNextBo3GameAsync();
                 expect(player1.setHistory.winsPerPlayer[player1.id]).withContext('the game won')
                     .toBe(1);
@@ -141,8 +171,46 @@ describe('Undo past the end of a game', function () {
                 expect(player1.setHistory.currentGameNumber).toBe(1);
                 expect(player1.prompt.menuTitle).withContext('the game goes on, at the attack undone')
                     .toBe('Choose an action');
-                // TODO (open finding #21): add that going on to the next game is refused while the game goes on after the
-                // undo, once an undo past the end leaves the game unfinished.
+            });
+
+            it('takes back a game that won the set: the set goes on, its result and the game\'s win taken out of it', async function () {
+                const { player1, player2 } = await setGameWonOnBaseDamageAsync(contextRef.harness, [ScriptedSetGameResult.Player1Won]);
+                expect(player1.setHistory.setEndResult).withContext('the set won')
+                    .toEqual({ endedReason: Bo3SetEndedReason.WonTwoGames });
+
+                await player1.quickUndoAsync();
+                await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
+
+                for (const client of [player1, player2]) {
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual({
+                            gamesToWinMode: GamesToWinMode.BestOfThree,
+                            currentGameNumber: 2,
+                            winsPerPlayer: { [player1.id]: 1, [player2.id]: 0 },
+                            playerNames: { [player1.id]: player1.username, [player2.id]: player2.username },
+                        });
+                }
+                expect(player1.prompt.menuTitle).withContext('the game goes on, at the attack undone')
+                    .toBe('Choose an action');
+            });
+
+            it('plays the game on after the undo: going on to the next game is refused, and conceding the set concedes it', async function () {
+                const { player1, player2 } = await setGameWonOnBaseDamageAsync(contextRef.harness);
+                await player1.quickUndoAsync();
+                await player2.answerUndoRequestAsync(UndoRequestAnswer.Allow);
+
+                await player2.proceedToNextBo3GameAsync();
+
+                expect(player2.rejections).toEqual([{ command: LobbyCommand.ProceedToNextBo3Game, reason: CommandRejectionReason.NotAllowed }]);
+
+                await player2.concedeBo3Async();
+
+                for (const client of [player1, player2]) {
+                    expect(client.gameState.winners).withContext(client.id)
+                        .toEqual([player1.username]);
+                    expect(client.setHistory.setEndResult).withContext(client.id)
+                        .toEqual({ endedReason: Bo3SetEndedReason.Concede, concedingPlayerId: player2.id });
+                }
             });
         }, { config: { actionTimersEnabled: true } });
     });
