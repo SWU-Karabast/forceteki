@@ -131,6 +131,13 @@ async function endedSetGameAsync(harness: ServerTestHarness): Promise<ILobbyWith
     return players;
 }
 
+/** {@link endedSetGameAsync}, after which the owner has confirmed going on to the set's next game. */
+async function nextGameConfirmedAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
+    const players = await endedSetGameAsync(harness);
+    await players.owner.proceedToNextBo3GameAsync();
+    return players;
+}
+
 /** {@link endedSetGameAsync}, both players having gone on to the lobby before the set's second game, neither ready. */
 async function setBetweenGamesAsync(harness: ServerTestHarness): Promise<ILobbyWithGuest> {
     const players = await endedSetGameAsync(harness);
@@ -408,6 +415,14 @@ const refusedCommands: IRefusedCommand[] = [
         setUpAsync: startPrivateSetAsync,
         sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
         read: ({ owner, guest }) => [owner.lobbyState.hasConfirmedNextGame, guest.gameChatLines],
+    },
+    {
+        sent: 'proceedToNextBo3Game from a player who has already confirmed',
+        command: LobbyCommand.ProceedToNextBo3Game,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: nextGameConfirmedAsync,
+        sendAsync: (sender) => sender.proceedToNextBo3GameAsync(),
+        read: ({ guest }) => [guest.lobbyState.winHistory, guest.gameChatLines, guest.lobbyChatLines],
     },
     {
         sent: 'proceedToNextBo3Game once a player has won the set',

@@ -1227,6 +1227,7 @@ export class Lobby {
         Contract.assertNotNullLike(this.bo3NextGameConfirmedBy, 'Bo3 confirmation tracking not initialized');
 
         const userId = socket.user.getId();
+        rejectCommandUnless(!this.bo3NextGameConfirmedBy.has(userId), CommandRejectionReason.NotAllowed, 'the player has already confirmed');
         const user = this.getUser(userId);
 
         // Add this user to the confirmed set
