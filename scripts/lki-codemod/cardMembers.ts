@@ -1,7 +1,11 @@
 /**
  * The members of `Card` that card code reads and the card state views expose, and how each one maps onto
- * a view. Everything else on `Card` (engine machinery, identity counters, mutators) is left as it is.
+ * a view. Everything else on `Card` is left as it is: engine machinery and mutators silently, and the card's own
+ * state the views do not have (identity counters among it) with a note (`analysis.ts`).
  */
+
+/** The engine file that declares the views, from the repository's root. */
+export const VIEWS_FILE = 'server/game/core/lki/CardPropertiesInterfaces.ts';
 
 export enum ViewKind {
 
@@ -11,6 +15,12 @@ export enum ViewKind {
     /** `cardStates.getCurrentProperties(card)`: presence (D-37). A selector's candidate is read directly (D-38). */
     Current = 'current'
 }
+
+/** The card state getter's call that gives each view. */
+export const viewGetters: Readonly<Record<ViewKind, string>> = {
+    [ViewKind.LastKnown]: 'getLastKnownProperties',
+    [ViewKind.Current]: 'getCurrentProperties'
+};
 
 export interface ICardMember {
 
@@ -23,6 +33,14 @@ export interface ICardMember {
 
     /** Only the current view has it: where the card is now, or whether it is in play, attached or in an attack. */
     readonly presence?: boolean;
+
+    /**
+     * Every game object has a member of its name, and so does every event (`event.name`): a read of it on an `any`
+     * receiver outside the fixed set says nothing of a card, and the report does not list it. On one in the fixed set it
+     * may be a player's (`context.target` where the target is a player), so the codemod leaves it as it is there too,
+     * and the report lists it.
+     */
+    readonly everyObjectHasIt?: boolean;
 }
 
 const characteristic = (name: string): ICardMember => ({ viewName: name, calledOnCard: false, calledOnView: false });
@@ -31,8 +49,9 @@ const renamed = (viewName: string): ICardMember => ({ viewName, calledOnCard: tr
 
 /** Keyed by the member's name on `Card`. */
 export const cardMembers: ReadonlyMap<string, ICardMember> = new Map<string, ICardMember>([
-    // characteristics every card has
+    // characteristics every card has; a card's `name` (deprecated on `Card`) is its title
     ['title', characteristic('title')],
+    ['name', { ...characteristic('title'), everyObjectHasIt: true }],
     ['subtitle', characteristic('subtitle')],
     ['type', characteristic('type')],
     ['getType', renamed('type')],
@@ -93,6 +112,20 @@ export const cardValuedMembers: ReadonlySet<string> = new Set(['upgrades', 'capt
 
 /** The card-valued members that are arrays of cards. */
 export const cardArrayMembers: ReadonlySet<string> = new Set(['upgrades', 'capturedUnits']);
+
+/**
+ * The in-play ids, with which card code tells two copies of a card apart by hand (`cardPlay.inPlayId !==
+ * context.source.inPlayId`), and `identityId`, the counter behind them read in any zone. The views have none, as
+ * D-40's flip compares references instead, so a read of one stays on the live card.
+ */
+export const inPlayIdMembers: ReadonlySet<string> = new Set(['inPlayId', 'mostRecentInPlayId', 'identityId']);
+
+/**
+ * The fields of `Card` named as members of the views that are other values: a unit's printed power and HP before any
+ * override of its printed attributes, where the views' `printedPower` and `printedHp` are `getPrintedPower()` and
+ * `getPrintedHp()`, with the override. A read of one stays on the live card, as a member the views do not have.
+ */
+export const rawPrintedMembers: ReadonlySet<string> = new Set(['printedPower', 'printedHp']);
 
 /**
  * Checks on `Card` that narrow its type (each is a type guard there), so a guard written with one can be what a later

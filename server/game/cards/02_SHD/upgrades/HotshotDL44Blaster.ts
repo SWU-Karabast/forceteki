@@ -19,12 +19,14 @@ export default class HotshotDL44Blaster extends UpgradeCard {
             when: {
                 whenPlayedUsingSmuggle: true,
             },
-            // LKI migration, temporary: `context.source.parentCard` stays on the live card, twice below: it is handed to systems, which take a card.
-            // Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
             immediateEffect: AbilityHelper.immediateEffects.conditional((context) => ({
+                // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
+                // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                 target: context.source.parentCard,
                 condition: context.event.playType === PlayType.Smuggle,
                 onTrue: AbilityHelper.immediateEffects.attack((context) => ({
+                    // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card.
+                    // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                     attacker: context.source.parentCard,
                 })),
             }))

@@ -4,9 +4,10 @@
  * applied. The type-check loop re-renders from the original as hints and exclusions accumulate.
  */
 
-import { inPlayMembers, ViewKind } from './cardMembers';
-import { keptGuardNote, leftReadNote } from './notes';
-import type { IFilePlan, ILocalOwner, IMethodPlan, INoteAnchor, IRange, IReadPlan } from './plan';
+import { inPlayMembers, viewGetters, ViewKind } from './cardMembers';
+import type { INote, NoteEntry } from './notes';
+import { CardValuedUse, isNotedIn, NoteKind, notesFor, onOneLine } from './notes';
+import type { ICardValuedReadPlan, IFilePlan, ILocalOwner, IMethodPlan, INoteAnchor, IRange, IReadPlan } from './plan';
 import { localName } from './plan';
 
 /** A check that makes a member reachable where today's read gives `undefined` on a card without it. */
@@ -60,12 +61,26 @@ interface IExclusion {
     readonly note: string | null;
 }
 
+/** A note the render writes, and the statement or property it goes above, at its offset in the original text. */
+export interface IWrittenNote extends INote {
+    readonly at: number;
+}
+
+/** A read a written note quotes, with its member (`canAttach()` where it is called), for the report's counts. */
+export interface INotedRead {
+    readonly kind: NoteKind;
+    readonly member: string;
+    readonly read: string;
+}
+
 export interface IRenderResult {
     readonly text: string;
     readonly rewritten: IReadPlan[];
     readonly excluded: IExcludedRead[];
     readonly locals: number;
     readonly methodsGivenParameter: string[];
+    readonly notes: IWrittenNote[];
+    readonly notedReads: INotedRead[];
 }
 
 export interface IEdit {
@@ -74,7 +89,6 @@ export interface IEdit {
     readonly build: (renderRange: (start: number, end: number) => string) => string;
 }
 
-const GETTER = { [ViewKind.LastKnown]: 'getLastKnownProperties', [ViewKind.Current]: 'getCurrentProperties' };
 const PARAMETER = 'cardStates: ICardStateGetter';
 
 /** The markers around each rewritten read in the type-check loop's passes (`IRenderOptions.sentinels`). */
@@ -88,6 +102,37 @@ function renderSlice(original: string, edits: IEdit[], range: IRange, filePath: 
     const inside = edits.filter((edit) => edit.start >= range.start && edit.end <= range.end &&
       !(edit.start === edit.end && (edit.start === range.start || edit.start === range.end)));
     return applyEdits(original, inside, filePath, range).replace(SENTINEL, '');
+}
+
+/**
+ * The edits that take the comments inside a range out of its text, each with the spaces and tabs before it, or, right
+ * after an opening bracket (`(`, `[`, `{`, `${`), with those after it: what a note quotes of the code below it leaves
+ * them out. The line breaks stay, which the quote puts on one line.
+ */
+function commentRemovals(original: string, comments: readonly IRange[], range: IRange): IEdit[] {
+    const removed: IRange[] = [];
+    const isSpace = (at: number) => original[at] === ' ' || original[at] === '\t';
+    for (const comment of comments.filter((each) => range.start <= each.start && each.end <= range.end)) {
+        let start = comment.start;
+        while (start > range.start && isSpace(start - 1)) {
+            start--;
+        }
+        const previous = removed[removed.length - 1];
+        const merged = previous !== undefined && start <= previous.end;
+        if (merged) {
+            start = previous.start;
+        }
+        let end = comment.end;
+        while (start > range.start && '([{'.includes(original[start - 1]) && end < range.end && isSpace(end)) {
+            end++;
+        }
+        if (merged) {
+            removed[removed.length - 1] = { start, end };
+        } else {
+            removed.push({ start, end });
+        }
+    }
+    return removed.map(({ start, end }) => ({ start, end, build: () => '' }));
 }
 
 /**
@@ -235,7 +280,7 @@ function exclusionOf(read: IReadPlan, options: IRenderOptions, threadable: Map<s
         return { reason: `kept on the live card: a guard that narrows it for ${uses.length > 0 ? uses.join(', ') : 'a live access after it'}`, note: null };
     }
     if (read.cardValued && options.cardValuedReverted.has(read.id)) {
-        return { reason: 'card-valued: the view cannot give it here', note: null };
+        return { reason: 'card-valued: the view cannot give it here', note: 'the rewrite does not compile here' };
     }
     if (options.excludedGroups.has(read.groupKey)) {
         return { reason: `would not compile after the rewrite: ${options.excludedGroups.get(read.groupKey)}`, note: 'the rewrite does not compile here' };
@@ -339,7 +384,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         members.forEach((member) => localOf.set(member.id, name));
         const ownerKey = `${owner.start}`;
         const entry = declarationsByOwner.get(ownerKey) ?? { owner, lines: [] };
-        const getterCall = `cardStates.${GETTER[first.view]}(${first.getterArgumentText})`;
+        const getterCall = `cardStates.${viewGetters[first.view]}(${first.getterArgumentText})`;
         entry.lines.push(mayBeMissing
             ? `const ${name} = ${first.receiverText} ? ${getterCall} : undefined;`
             : `const ${name} = ${getterCall};`);
@@ -351,7 +396,7 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         const hint = options.hints.get(read.id) ?? {};
         const local = localOf.get(read.id);
         const view = (renderRange: (s: number, e: number) => string) =>
-            local ?? `cardStates.${GETTER[read.view]}(${renderRange(read.getterArgument.start, read.getterArgument.end)})`;
+            local ?? `cardStates.${viewGetters[read.view]}(${renderRange(read.getterArgument.start, read.getterArgument.end)})`;
 
         // a renamed accessor (`getPower()` → `power`) replaces the whole call; a method keeps its arguments
         const target: IRange = !read.calledOnView && read.call ? read.call : (hint.guard && read.call ? read.call : read.access);
@@ -417,51 +462,95 @@ export function renderFile(original: string, plan: IFilePlan, options: IRenderOp
         });
     }
 
-    // ----- a note above each read left on the live card, one per statement or property, unless one is there already:
-    // for the guards kept there, which live uses they narrow the card for; for the rest, why each stays. Each quotes
-    // the read as the code below it has it, once the reads around it are rewritten.
-    const guardNotes = new Map<number, { anchor: INoteAnchor; checks: string[]; uses: Set<string> }>();
-    const leftNotes = new Map<number, { anchor: INoteAnchor; reads: { read: string; why: string }[] }>();
-    for (const { read } of excluded) {
-        const anchor = read.noteAnchor;
-        const why = exclusions.get(read.id).note;
+    // ----- notes above the reads left on the live card, one set per statement or property, in the order of their
+    // kinds (notes.ts), unless the read is noted there already: for the guards kept there, which live uses they narrow
+    // the card for; for every other read, why it stays and what changes that. Each quotes the read as the code below it
+    // has it, once the reads around it are rewritten, without its comments: a note a rerun finds inside it would change
+    // the quote, and with it the note.
+    const quote = (range: IRange) => onOneLine(renderSlice(original, [...edits, ...commentRemovals(original, plan.comments, range)], range, plan.path));
+    const entriesAt = new Map<number, { anchor: INoteAnchor; entries: { entry: NoteEntry; member: string }[] }>();
+    const note = (anchor: INoteAnchor | null, entry: NoteEntry, member: string) => {
+        if (!anchor || anchor.notes.some((existing) => isNotedIn(existing, entry.read))) {
+            return;
+        }
+        const at = entriesAt.get(anchor.at) ?? { anchor, entries: [] };
+        at.entries.push({ entry, member });
+        entriesAt.set(anchor.at, at);
+    };
+
+    // A read whose value another read reads is quoted by that read's note, if it has one, or goes to the getter: a
+    // card-valued member left live because a read of its value is, or whose value is the getter's argument.
+    for (const read of plan.reads) {
+        const exclusion = exclusions.get(read.id);
         const kept = options.excludedReads.has(read.id);
-        if (!anchor || (!kept && why === null)) {
+        if (!exclusion || (!kept && exclusion.note === null) || (read.cardValued && read.dependents.length > 0)) {
             continue;
         }
-        const receiver = renderSlice(original, edits, read.receiver, plan.path);
-        const quoted = kept ? `${receiver}.${read.member}()` : `${receiver}${read.optional === 'self' ? '?.' : '.'}${read.member}${read.call ? '()' : ''}`;
-        if (anchor.notes.some((note) => note.includes(`\`${quoted}\``))) {
-            continue;
-        }
-        if (kept) {
-            const note = guardNotes.get(anchor.at) ?? { anchor, checks: [], uses: new Set<string>() };
-            if (!note.checks.includes(quoted)) {
-                note.checks.push(quoted);
-            }
-            usesOf(options, read.id).forEach((use) => note.uses.add(use));
-            guardNotes.set(anchor.at, note);
-        } else {
-            const note = leftNotes.get(anchor.at) ?? { anchor, reads: [] };
-            note.reads.push({ read: quoted, why });
-            leftNotes.set(anchor.at, note);
-        }
+        const receiver = quote(read.receiver);
+        note(read.noteAnchor, kept
+            ? { kind: NoteKind.KeptGuard, read: `${receiver}.${read.member}()`, uses: usesOf(options, read.id) }
+            : { kind: NoteKind.LeftRead, read: `${receiver}${read.optional === 'self' ? '?.' : '.'}${read.member}${read.call ? '()' : ''}`, why: exclusion.note },
+        `${read.member}${read.call ? '()' : ''}`);
     }
 
-    // of two notes on one statement, the one added later goes first: the kept guards' above the other reads'
-    const noteAt = (anchor: INoteAnchor, lines: string[]) => {
-        const text = lines.map((line) => `${line}\n${anchor.indent}`).join('');
+    // A card-valued member used as a card names, in the note of its group's first such read, the card-valued members read
+    // on the same card in the same function whose values go through the getter, which stay live with it: on that read's
+    // line, which the group's reads above the same statement or property and used the same way share. One whose value a
+    // rewritten read reads is among them, as the getter's argument now.
+    const rangeKey = (range: IRange) => `${range.start}:${range.end}`;
+    const readValues = new Set([...plan.reads, ...plan.liveReads].map((other) => rangeKey(other.receiver)));
+    const throughGetter = new Set(reads.map((other) => rangeKey(other.receiver)));
+    const cardValued = plan.liveReads.filter((live): live is ICardValuedReadPlan => live.kind === NoteKind.CardValued);
+    const companionsByGroup = new Map<string, number>();
+    for (const live of cardValued.filter((other) => throughGetter.has(rangeKey(other.value)))) {
+        companionsByGroup.set(live.groupKey, (companionsByGroup.get(live.groupKey) ?? 0) + 1);
+    }
+    const firstOfGroup = new Map<string, ICardValuedReadPlan>();
+    for (const live of cardValued) {
+        if (live.use === CardValuedUse.Getter || readValues.has(rangeKey(live.value))) {
+            continue;
+        }
+        const first = firstOfGroup.get(live.groupKey) ?? live;
+        firstOfGroup.set(live.groupKey, first);
+        const companions = live.companions + (companionsByGroup.get(live.groupKey) ?? 0);
+        const named = companions > 0 && first.use === live.use && first.noteAnchor?.at === live.noteAnchor?.at;
+        note(live.noteAnchor, {
+            kind: NoteKind.CardValued,
+            read: quote(live.read),
+            use: live.use,
+            cards: live.cards,
+            system: live.system,
+            companions: named ? { receiver: quote(live.receiver), count: companions } : null
+        }, live.member);
+    }
+    for (const live of plan.liveReads) {
+        if (live.kind === NoteKind.CardValued) {
+            continue;
+        }
+        const read = `${quote(live.read)}${live.called ? '()' : ''}`;
+        note(live.noteAnchor, live.kind === NoteKind.MissingMember ? { kind: live.kind, read, reason: live.reason } : { kind: live.kind, read },
+            `${live.member}${live.called ? '()' : ''}`);
+    }
+
+    const notes: IWrittenNote[] = [];
+    const noted: INotedRead[] = [];
+    for (const { anchor, entries } of entriesAt.values()) {
+        const written = notesFor(entries.map(({ entry }) => entry));
+        const text = written.flatMap((each) => each.lines).map((line) => `${line}\n${anchor.indent}`)
+            .join('');
         edits.push({ start: anchor.at, end: anchor.at, build: () => text });
-    };
-    leftNotes.forEach(({ anchor, reads: left }) => noteAt(anchor, leftReadNote(left)));
-    guardNotes.forEach(({ anchor, checks, uses }) => noteAt(anchor, keptGuardNote(checks, [...uses])));
+        notes.push(...written.map((each) => ({ at: anchor.at, ...each })));
+        noted.push(...entries.map(({ entry, member }) => ({ kind: entry.kind, member, read: entry.read })));
+    }
 
     return {
         text: applyEdits(original, edits, plan.path),
         rewritten: reads,
         excluded,
         locals: localOf.size,
-        methodsGivenParameter: [...givenParameter].map((key) => plan.methods.get(key).name)
+        methodsGivenParameter: [...givenParameter].map((key) => plan.methods.get(key).name),
+        notes,
+        notedReads: noted
     };
 }
 

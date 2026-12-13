@@ -20,7 +20,7 @@ export default class FallenLightsaber extends UpgradeCard {
                 ({ target: context.player.opponent.getArenaUnits({ arena: ZoneName.GroundArena }), amount: 1 })
             ),
             // LKI migration, temporary: `context.source.parentCard?.hasSomeTrait()` stays on the live card: the rewrite cannot keep its optional chaining.
-            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
             gainCondition: (context) => context.source.parentCard?.hasSomeTrait(Trait.Force)
         });
     }

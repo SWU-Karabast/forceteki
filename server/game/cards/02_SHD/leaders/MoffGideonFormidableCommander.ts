@@ -34,7 +34,7 @@ export default class MoffGideonFormidableCommander extends LeaderUnitCard {
             title: `Each friendly unit that costs 3 or less gets +1/+0 and gains ${TextHelper.Overwhelm} while attacking an enemy unit`,
             targetZoneFilter: WildcardZoneName.AnyArena,
             // LKI migration, temporary: `card.activeAttack?.getSingleTarget().isUnit()` stays on the live card: the rewrite cannot keep its optional chaining.
-            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
             matchTarget: (card, context) => card.isUnit() && card.isAttacking() && card.controller === context.player && card.cost <= 3 && card.activeAttack?.getSingleTarget().isUnit(),
             ongoingEffect: [AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm), AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })],
         });

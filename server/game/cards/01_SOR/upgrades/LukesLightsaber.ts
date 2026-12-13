@@ -20,8 +20,8 @@ export default class LukesLightsaber extends UpgradeCard {
             immediateEffect: AbilityHelper.immediateEffects.conditional((context) => {
                 const sourceCardCurrent = cardStates.getCurrentProperties(context.source);
                 return {
-                    // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card, so the card-valued members read on `context.source` below stay with it.
-                    // Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                    // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card, so the card-valued members read on `context.source` elsewhere in the same function stay with it.
+                    // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                     target: sourceCardCurrent.isAttached() ? context.source.parentCard : null,
                     condition: sourceCardCurrent.isAttached() && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker',
                     onTrue: AbilityHelper.immediateEffects.simultaneous([

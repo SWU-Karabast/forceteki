@@ -30,7 +30,7 @@ export default class PassedOnAfterGuard extends NonLeaderUnitCard {
 
     private wasDefeatedThisPhase(card: Card): boolean {
         // LKI migration, temporary: `card.isUnit()` stays on the live card to narrow it for passing `card` to `wasDefeatedThisPhase()`.
-        // Phase 4 moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Checks kept on the live card").
+        // D-40 moves it onto the view with the use it narrows for (long-term-project-docs/lki-migration-guide.md, "Checks kept on the live card").
         return card.isUnit() && this.cardsDefeatedThisPhaseWatcher.wasDefeatedThisPhase(card);
     }
 }

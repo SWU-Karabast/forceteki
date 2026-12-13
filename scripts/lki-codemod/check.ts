@@ -1,7 +1,8 @@
 /**
- * The type-check loop: renders every file, type-checks it in memory, and turns each error into either the
- * narrowing the rewritten read needs or the exclusion of the reads it came from (a card-valued read alone, which
- * then gives a card again). Then re-renders from the original text, until nothing changes.
+ * The type-check loop: renders every file, type-checks in memory each that rewrites a read (one that only gets notes
+ * needs none), and turns each error into either the narrowing the rewritten read needs or the exclusion of the reads
+ * it came from (a card-valued read alone, which then gives a card again). Then re-renders from the original text,
+ * until nothing changes.
  */
 
 import { Node, SyntaxKind } from 'ts-morph';
@@ -425,6 +426,7 @@ function render(state: IFileState, sentinels: boolean): IRenderResult {
 }
 
 export function checkLoop(states: IFileState[], log: (line: string) => void, maxPasses = 10): ICheckOutcome {
+    // a file that only gets notes needs no type-check
     let active = states.filter((state) => state.plan.reads.length > 0);
     let passes = 0;
     let unresolved: { file: string; message: string }[] = [];
@@ -457,10 +459,8 @@ export function checkLoop(states: IFileState[], log: (line: string) => void, max
 
     // leave every file with its final text, without sentinels
     for (const state of states) {
-        if (state.plan.reads.length > 0) {
-            state.result = render(state, false);
-            state.sourceFile.replaceWithText(state.result.text);
-        }
+        state.result = render(state, false);
+        state.sourceFile.replaceWithText(state.result.text);
     }
     return { passes, unresolved };
 }

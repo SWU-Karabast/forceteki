@@ -25,7 +25,7 @@ export default class MillenniumFalconLandosPride extends NonLeaderUnitCard {
         registrar.addConstantAbility({
             title: `This unit gains ${TextHelper.Ambush} if it was played from hand`,
             // LKI migration, temporary: `context.source.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
-            // Phase 4 compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+            // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
             condition: (context) => cardStates.getCurrentProperties(context.source).isInPlay() && this.cardsPlayedThisPhaseWatcher.someCardPlayed((entry) => entry.card === context.source && entry.inPlayId === context.source.inPlayId && entry.originalZone === ZoneName.Hand),
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Ambush)
         });

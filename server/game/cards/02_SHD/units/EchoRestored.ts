@@ -25,7 +25,7 @@ export default class EchoRestored extends NonLeaderUnitCard {
                 targetResolver: {
                     cardTypeFilter: WildcardCardType.Unit,
                     // LKI migration, temporary: `context.events[0].card.title` stays on the live card: the codemod cannot tell that `context.events[0].card` is a card.
-                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card) => card.title === context.events[0].card.title,
                     immediateEffect: AbilityHelper.immediateEffects.giveExperience({ amount: 2 })
                 }

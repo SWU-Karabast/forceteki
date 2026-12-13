@@ -20,14 +20,14 @@ export default class ForceThrow extends EventCard {
             },
             ifYouDo: (ifYouDoContext) => ({
                 // LKI migration, temporary: `ifYouDoContext.events[0]?.card?.title` and `ifYouDoContext.events[0]?.card?.printedCost` stay on the live card: the codemod cannot tell that `ifYouDoContext.events[0]?.card` is a card.
-                // Phase 4 moves them onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 title: `Deal damage to a unit equal to the cost of ${ifYouDoContext.events[0]?.card?.title} (${ifYouDoContext.events[0]?.card?.printedCost} damage)`,
                 ifYouDoCondition: () => ifYouDoContext.player.isTraitInPlay(Trait.Force),
                 optional: true,
                 targetResolver: {
                     cardTypeFilter: WildcardCardType.Unit,
                     // LKI migration, temporary: `ifYouDoContext.events[0]?.card?.printedCost` stays on the live card: the codemod cannot tell that `ifYouDoContext.events[0]?.card` is a card.
-                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     immediateEffect: AbilityHelper.immediateEffects.damage({ amount: ifYouDoContext.events[0]?.card?.printedCost ?? 0 })
                 }
             })

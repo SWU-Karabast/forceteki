@@ -16,7 +16,7 @@ export default class DengarTheDemolisher extends NonLeaderUnitCard {
             title: 'Deal 1 damage to the upgraded unit',
             when: {
                 // LKI migration, temporary: `event.attachTarget?.isUnit()` stays on the live card: the codemod cannot tell that `event.attachTarget` is a card.
-                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 onCardPlayed: (event, context) =>
                     event.player === context.player &&
                     cardStates.getLastKnownProperties(event.card).isUpgrade() &&
@@ -27,7 +27,7 @@ export default class DengarTheDemolisher extends NonLeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
                 amount: 1,
                 // LKI migration, temporary: `context.event.card.parentCard` stays on the live card: it is handed to a system, which takes a card.
-                // Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                 target: context.event.card.parentCard
             }))
         });

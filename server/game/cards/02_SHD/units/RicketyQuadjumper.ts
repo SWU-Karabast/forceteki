@@ -21,7 +21,7 @@ export default class RicketyQuadjumper extends NonLeaderUnitCard {
             ifYouDo: (ifYouDoContext) => ({
                 title: 'Give an Experience token to another unit',
                 // LKI migration, temporary: `ifYouDoContext.events[0].cards[0].isUnit()` stays on the live card: the codemod cannot tell that `ifYouDoContext.events[0].cards[0]` is a card.
-                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 ifYouDoCondition: () => !ifYouDoContext.events[0].cards[0].isUnit(),
                 targetResolver: {
                     excludeSelf: true,

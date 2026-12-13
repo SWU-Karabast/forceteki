@@ -29,7 +29,7 @@ export default class KuiilIHaveSpoken extends NonLeaderUnitCard {
 
     private hasMatchingAspects(context) {
         // LKI migration, temporary: `context.player.base.aspects` and `context.events[0].card.aspects` stay on the live card: the codemod cannot tell that their receivers are cards, since `context` is untyped here.
-        // Phase 4 moves them onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+        // D-40 moves them onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
         const baseAspects = context.player.base.aspects;
         const discardedCardAspects = context.events[0].card.aspects;
 

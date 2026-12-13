@@ -26,7 +26,7 @@ export default class PowerFailure extends EventCard {
                     cardTypeFilter: WildcardCardType.Upgrade,
                     mode: TargetMode.Unlimited,
                     // LKI migration, temporary: `context.targets.selectedUnit.upgrades` stays on the live card: the codemod cannot tell that `context.targets.selectedUnit` is a card.
-                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     cardCondition: (card, context) => context.targets.selectedUnit.upgrades?.includes(card) ?? false,
                     immediateEffect: AbilityHelper.immediateEffects.defeat(),
                 }

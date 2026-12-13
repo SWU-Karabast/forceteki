@@ -15,7 +15,7 @@ export default class LeftReadNote extends NonLeaderUnitCard {
             title: 'Each friendly unit gains Overwhelm while attacking an enemy unit',
             targetZoneFilter: WildcardZoneName.AnyArena,
             // LKI migration, temporary: `card.activeAttack?.getSingleTarget().isUnit()` stays on the live card: the rewrite cannot keep its optional chaining.
-            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
             matchTarget: (card, context) => card.isUnit() && card.controller === context.player && card.activeAttack?.getSingleTarget().isUnit(),
             ongoingEffect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Overwhelm)
         });

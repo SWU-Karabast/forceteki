@@ -4,15 +4,17 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import type { ICardRead, IFileAnalysis } from './analysis';
+import type { ICardRead, IFileAnalysis, IUntypedRead } from './analysis';
 import { ViewKind } from './cardMembers';
 import type { ICheckOutcome, IFileState } from './check';
+import { NoteKind } from './notes';
 import type { ISwitchError, ISwitchResult } from './switch';
 
 type Counts = Record<string, number>;
 
 function count(counts: Counts, key: string, by = 1): void {
-    counts[key] = (counts[key] ?? 0) + by;
+    // An own property only: a key can be a method's name, and `counts.constructor` would otherwise be Object's.
+    counts[key] = (Object.prototype.hasOwnProperty.call(counts, key) ? counts[key] : 0) + by;
 }
 
 function total(counts: Counts): number {
@@ -44,6 +46,9 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
     const byMember: Counts = {};
     const byReceiver: Counts = {};
     const withoutCardStates: Counts = {};
+    const cardValuedUses: Counts = {};
+    const liveReads: Counts = {};
+    const missingMembers: Counts = {};
     const perFile: { file: string; reads: number; lastKnown: number; current: number; cardValued: number; noCardStates: number }[] = [];
 
     let readCount = 0;
@@ -53,6 +58,13 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
             continue;
         }
         analysis.candidateReads.forEach((read) => count(candidateReads, read.candidate));
+        analysis.reads.filter((read) => read.valueUse !== null).forEach((read) => count(cardValuedUses, read.valueUse.use));
+        for (const read of analysis.otherLiveReads) {
+            count(liveReads, read.kind);
+            if (read.kind === NoteKind.MissingMember) {
+                count(missingMembers, `${read.member}${read.called ? '()' : ''}`);
+            }
+        }
         if (analysis.reads.length === 0) {
             continue;
         }
@@ -78,9 +90,11 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         perFile.push({ file: relative(analysis), reads: analysis.reads.length, ...tally });
     }
 
-    // members of `Card` read on other `any` receivers, which the codemod does not treat as cards
+    // members of `Card` read on other `any` receivers, which the codemod does not treat as cards, and `name` on the fixed
+    // set's, each with the kind of note the read would get on a card
+    const untypedRead = (read: IUntypedRead) => `${read.receiverText}.${read.member}${read.called ? '()' : ''}`;
     const untypedRows = analyses.flatMap((analysis) => analysis.untypedReads.map((read) =>
-        `| ${relative(analysis)}:${read.node.getStartLineNumber()} | \`${cell(read.receiverText)}.${read.member}\` |`));
+        `| ${relative(analysis)}:${read.node.getStartLineNumber()} | \`${cell(untypedRead(read))}\` | ${read.kind} |`));
 
     const swept = analyses.filter((analysis) => !analysis.skipped);
     const touched = perFile.length;
@@ -98,6 +112,10 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         ...table('Reads by receiver (top 40)', byReceiver, 40),
         ...table('Reads where `cardStates` is not in scope, by method', withoutCardStates),
         ...table('Reads by member and view', byMember),
+        ...table('Card-valued members left on the live card, by how their value is used (before the notes leave out those another read quotes)',
+            cardValuedUses),
+        ...table('Other reads left on the live card with a note of their own kind', liveReads),
+        ...table('Members the views do not have, by member', missingMembers),
         '### Per file',
         '',
         '| File | Reads | Last-known | Current | Card-valued (left live) | No `cardStates` in scope |',
@@ -107,22 +125,29 @@ export function writeReport(analyses: IFileAnalysis[], outDir: string, root: str
         '',
         '### Card members read on other untyped receivers',
         '',
-        `${untypedRows.length} reads of a member of \`Card\` on an \`any\` receiver outside the fixed set (plan, step 3.2), which the ` +
-        'codemod does not treat as a card and leaves as it is. Some are cards (`context.targets.friendlyUnit`) and some are not, ' +
-        'which only a reader can tell; phase 4 reads each card by hand, and a lint rule for direct reads (D-28) would find them too.',
+        `${untypedRows.length} reads of a member of \`Card\` that the codemod does not treat as a card's and leaves as it is: on an ` +
+        '`any` receiver outside the fixed set (plan, step 3.2), apart from `name`, which every game object has, or `name` on one in ' +
+        'it (`context.target`), which may be a player\'s. Some are cards (`context.targets.friendlyUnit`) and some are not, ' +
+        'which only a reader can tell; D-40 takes each read of a card off the live card as the note listed for it says (an in-play ' +
+        'id at its flip, any other read before it), and a lint rule for direct reads ' +
+        '(D-28) would find them too. ' +
+        'Each is listed with the kind of note the sweep writes by hand above it where it is a card (the migration guide\'s ' +
+        '"Sweeping a set", step 3): other read left on the live card for a member the views have, member the views do not have, ' +
+        'or in-play id compared by hand. A raw `printedPower` or `printedHp` is listed as a member the views do not have; its ' +
+        'note says it is the value before overrides.',
         '',
-        '| Where | Read |',
-        '|---|---|',
+        '| Where | Read | Note a card would get |',
+        '|---|---|---|',
         ...untypedRows,
         ''
     ];
     fs.writeFileSync(path.join(outDir, 'report.md'), lines.join('\n'));
     fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify({
         files: analyses.length, swept: swept.length, touched, reads: readCount,
-        skipped, byView, candidateReads, byTyping, withoutCardStates, byMember, perFile,
+        skipped, byView, candidateReads, byTyping, withoutCardStates, byMember, cardValuedUses, liveReads, missingMembers, perFile,
         skippedFiles: analyses.filter((a) => a.skipped).map((a) => ({ file: relative(a), reason: a.skipped })),
         untypedReads: analyses.flatMap((analysis) => analysis.untypedReads.map((read) => ({
-            file: relative(analysis), line: read.node.getStartLineNumber(), read: `${read.receiverText}.${read.member}`
+            file: relative(analysis), line: read.node.getStartLineNumber(), read: untypedRead(read), kind: read.kind
         })))
     }, null, 1));
 
@@ -169,11 +194,27 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
     let changedFiles = 0;
     const excludedRows: string[] = [];
     const assertedRows: string[] = [];
+    const notesByKind: Counts = {};
+    const notedReadsByKind: Counts = {};
+    const notedMissingMembers: Counts = {};
+    const noteRows: string[] = [];
+    const notes: { file: string; line: number; kind: NoteKind; lines: readonly string[] }[] = [];
 
     for (const state of states) {
         const result = state.result;
         if (!result) {
             continue;
+        }
+        for (const note of result.notes) {
+            count(notesByKind, note.kind);
+            notes.push({ file: relative(state), line: lineAt(state.original, note.at), kind: note.kind, lines: note.lines });
+            noteRows.push(`| ${relative(state)}:${lineAt(state.original, note.at)} | ${note.kind} | ${cell(note.lines[0].replace(/^\/\/ /, ''))} |`);
+        }
+        for (const read of result.notedReads) {
+            count(notedReadsByKind, read.kind);
+            if (read.kind === NoteKind.MissingMember) {
+                count(notedMissingMembers, read.member);
+            }
         }
         for (const [key, n] of Object.entries(state.repairs)) {
             count(key.startsWith('excluded') ? exclusions : repairs, key, n);
@@ -226,17 +267,32 @@ export function writeTransformReport(states: IFileState[], outcome: ICheckOutcom
         '|---|---|---|',
         ...assertedRows,
         '',
+        ...table('Notes written, by kind', notesByKind, 100, 'Notes'),
+        ...table('Reads the notes quote, by kind', notedReadsByKind),
+        ...table('Members the views do not have, as the notes quote them', notedMissingMembers),
+        '### Notes written',
+        '',
+        'Each note goes above the statement or property at the line given, in the file as it was. The sweep writes by hand ' +
+        'only the notes for reads of cards on receivers the codemod cannot type (see the untyped reads above).',
+        '',
+        '| Where | Kind | First line |',
+        '|---|---|---|',
+        ...noteRows,
+        '',
         ...(outcome.unresolved.length > 0
             ? ['### Unresolved errors', '', ...outcome.unresolved.map((error) => `- ${path.relative(root, error.file)}: ${error.message}`), '']
             : [])
     ];
     fs.appendFileSync(path.join(outDir, 'report.md'), lines.join('\n'));
     fs.writeFileSync(path.join(outDir, 'transform.json'), JSON.stringify({
-        rewritten, cardValued, excluded, locals, changedFiles, passes: outcome.passes, repairs, exclusions, methods, unresolved: outcome.unresolved
+        rewritten, cardValued, excluded, locals, changedFiles, passes: outcome.passes, repairs, exclusions, methods, unresolved: outcome.unresolved,
+        notesByKind, notedReadsByKind, notedMissingMembers, notes
     }, null, 1));
 
     return [
         `[lki-codemod] rewrote ${rewritten} reads in ${changedFiles} files (${locals} through locals, ${cardValued} card-valued); left ${excluded}`,
+        `[lki-codemod] notes written: ${sorted(notesByKind).map(([k, n]) => `${k} ${n}`)
+            .join(', ') || 'none'}`,
         `[lki-codemod] repairs: ${sorted(repairs).map(([k, n]) => `${k} ${n}`)
             .join(', ') || 'none'}`,
         `[lki-codemod] exclusions: ${sorted(exclusions).slice(0, 6)

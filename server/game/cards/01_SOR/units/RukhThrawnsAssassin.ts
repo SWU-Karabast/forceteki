@@ -16,7 +16,7 @@ export default class RukhThrawnsAssassin extends NonLeaderUnitCard {
             title: 'Defeat unit being attacked',
             when: {
                 // LKI migration, temporary: `event.damageSource.attack.getSingleTarget().isNonLeaderUnit()` stays on the live card: the codemod cannot tell that `event.damageSource.attack.getSingleTarget()` is a card.
-                // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                 onDamageDealt: (event, context) =>
                     event.type === DamageType.Combat &&
                     event.damageSource.attack.attacker === context.source &&

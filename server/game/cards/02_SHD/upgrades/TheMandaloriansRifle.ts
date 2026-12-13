@@ -30,7 +30,7 @@ export default class TheMandaloriansRifle extends UpgradeCard {
                     },
                     onTrue: AbilityHelper.immediateEffects.capture((context) => ({
                         // LKI migration, temporary: `context.source.parentUnit` stays on the live card: it is handed to a system, which takes a card.
-                        // Phase 2 lets systems take a reference (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                        // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                         captor: context.source.parentUnit
                     }))
                 })

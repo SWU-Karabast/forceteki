@@ -24,7 +24,7 @@ export default class ChopperMetalMenace extends NonLeaderUnitCard {
                 AbilityHelper.immediateEffects.conditional((context) => ({
                     // There will be one event for the discard system overall plus one per card, so we need to ensure at least two exist
                     // LKI migration, temporary: `context.events[0].card.isEvent()` stays on the live card: the codemod cannot tell that `context.events[0].card` is a card.
-                    // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                     condition: context.events.length < 2 ? false : context.events[0].card.isEvent(),
                     onTrue: AbilityHelper.immediateEffects.exhaustResources({ amount: 1, target: cardStates.getCurrentProperties(context.source).activeAttack.getDefendingPlayer() }),
                 }))

@@ -119,7 +119,7 @@ export function cardFiles(project: Project, sets: string[] | null, only: string[
 
 export function buildStates(analyses: IFileAnalysis[]): IFileState[] {
     return analyses
-        .filter((analysis) => !analysis.skipped && analysis.reads.length > 0)
+        .filter((analysis) => !analysis.skipped && (analysis.reads.length > 0 || analysis.otherLiveReads.length > 0))
         .map((analysis) => ({
             plan: planFile(analysis),
             original: analysis.sourceFile.getFullText(),

@@ -18,6 +18,8 @@ export default class CardValuedLive extends UpgradeCard {
             title: 'Give a Shield token to the attached unit, if it is named Luke Skywalker',
             immediateEffect: AbilityHelper.immediateEffects.conditional((context) => ({
                 condition: cardStates.getCurrentProperties(context.source).isAttached() && cardStates.getLastKnownProperties(context.source.parentCard).title === 'Luke Skywalker',
+                // LKI migration, temporary: `context.source.parentCard` stays on the live card: it is handed to a system, which takes a card, so the card-valued member read on `context.source` elsewhere in the same function stays with it.
+                // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
                 onTrue: AbilityHelper.immediateEffects.giveShield({ target: context.source.parentCard })
             }))
         });

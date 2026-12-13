@@ -22,7 +22,7 @@ export default class SpareTheTarget extends EventCard {
                     AbilityHelper.immediateEffects.collectBounty((context) => {
                         return {
                             // LKI migration, temporary: `context.target.getBountyKeywords()` stays on the live card: the views do not have it.
-                            // Phase 4 gives it a member or a getter call (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                            // D-40 gives it a member or a getter call before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                             bountyProperties: context.target.getBountyKeywords().map((bountyKeyword) => bountyKeyword.abilityProps),
                             bountySource: context.target
                         };

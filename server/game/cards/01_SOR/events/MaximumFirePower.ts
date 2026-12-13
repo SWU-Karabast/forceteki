@@ -30,7 +30,7 @@ export default class MaximumFirePower extends EventCard {
                     cardCondition: (_, context) => (context.player.hasSomeArenaUnit({ trait: Trait.Imperial })),
                     immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
                         // LKI migration, temporary: `context.targets.firstImperial.getPower()` stays on the live card: the codemod cannot tell that `context.targets.firstImperial` is a card.
-                        // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                        // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
                         amount: context.targets.firstImperial.getPower(),
                         source: context.targets.firstImperial,
                     })),

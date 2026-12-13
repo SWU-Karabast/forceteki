@@ -14,7 +14,7 @@ export default class _97thLegionKeepingThePeaceOnSullust extends NonLeaderUnitCa
         registrar.addConstantAbility({
             title: 'This unit gets +1/+1 for each resource you control.',
             // LKI migration, temporary: `target.controller` stays on the live card: the codemod cannot tell that `target` is a card.
-            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats((target) => ({
                 power: target.controller.resources.length,
                 hp: target.controller.resources.length,

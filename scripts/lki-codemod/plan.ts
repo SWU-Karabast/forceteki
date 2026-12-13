@@ -5,12 +5,13 @@
  */
 
 import * as path from 'path';
-import { Node, SyntaxKind } from 'ts-morph';
-import type { ClassDeclaration, MethodDeclaration, SourceFile } from 'ts-morph';
+import { Node, SyntaxKind, ts } from 'ts-morph';
+import type { ClassDeclaration, MethodDeclaration, PropertyAccessExpression, SourceFile } from 'ts-morph';
 import type { FunctionLike, ICardRead, IFileAnalysis, ReceiverKind } from './analysis';
-import { isCardType } from './analysis';
+import { isCardType, outsideCasts, unparenthesized } from './analysis';
 import { cardMembers, selectorCallbacks, ViewKind } from './cardMembers';
-import { NOTE_MARKER } from './notes';
+import type { MissingMemberReason } from './notes';
+import { CardValuedUse, NOTE_MARKER, NoteKind } from './notes';
 
 export const SETUP_METHODS = new Set(['setupCardAbilities', 'setupLeaderSideAbilities', 'setupLeaderUnitSideAbilities']);
 
@@ -48,8 +49,9 @@ export interface INoteAnchor {
 
     /**
      * The migration notes already on that statement or property and on those around it, from an earlier run. A read
-     * one of them quotes is noted already, though the rewrite may have moved it since (into the `return` of a body
-     * that was an expression).
+     * one of them has as a subject (`isNotedIn` in `notes.ts`) is noted already, though the rewrite may have moved it since
+     * (into the `return` of a body that was an expression); a read one only mentions, as a kept guard's note names its
+     * use, is not.
      */
     readonly notes: readonly string[];
 }
@@ -126,6 +128,66 @@ export interface IReadPlan {
     readonly comparison: IRange | null;
 }
 
+interface ILiveReadPlanBase {
+    readonly member: string;
+
+    /** The code the note quotes, and whether it is called, which the quote shows as `()`. */
+    readonly read: IRange;
+    readonly called: boolean;
+
+    /**
+     * The read's value, with any parentheses, cast or `!` around it, as another read's receiver has it. For a card-valued
+     * member, where it is used, after what hands it on ({@link ICardValuedUse.usedAs}): one of its cards picked out of
+     * it is the receiver of `context.source.upgrades[0].title`.
+     */
+    readonly value: IRange;
+
+    /** The receiver of the member read. */
+    readonly receiver: IRange;
+    readonly noteAnchor: INoteAnchor | null;
+}
+
+/** A card-valued member used as a card. */
+export interface ICardValuedReadPlan extends ILiveReadPlanBase {
+    readonly kind: NoteKind.CardValued;
+
+    /** How its value is used. */
+    readonly use: CardValuedUse;
+
+    /** Whether what uses it takes cards, not a card: its value is still cards there (`upgrades`), or it is in an array. */
+    readonly cards: boolean;
+
+    /** For one handed to a system: where the call that makes the system starts, which tells two apart. */
+    readonly system: number | null;
+
+    /** Its group, as {@link IReadPlan.groupKey}. */
+    readonly groupKey: string;
+
+    /**
+     * The card-valued members read on the same receiver in the same function whose values go through the getter, so
+     * that they stay on the live card with it: those whose values are read in turn, which the plan leaves out, and those
+     * that are the getter's argument already, as a rerun finds them.
+     */
+    readonly companions: number;
+}
+
+/** A member of `Card` the views do not have, and why. */
+export interface IMissingMemberReadPlan extends ILiveReadPlanBase {
+    readonly kind: NoteKind.MissingMember;
+    readonly reason: MissingMemberReason;
+}
+
+/** The legacy last-known information, or an in-play id. */
+export interface ILegacyOrInPlayIdReadPlan extends ILiveReadPlanBase {
+    readonly kind: NoteKind.LegacyLki | NoteKind.InPlayId;
+}
+
+/**
+ * A read the codemod leaves on the live card with a note of its own kind: a card-valued member used as a card, a
+ * member the views do not have, the legacy last-known information, or an in-play id. Nothing rewrites it.
+ */
+export type ILiveReadPlan = ICardValuedReadPlan | IMissingMemberReadPlan | ILegacyOrInPlayIdReadPlan;
+
 export interface IMethodPlan {
     readonly key: string;
     readonly name: string;
@@ -144,6 +206,9 @@ export interface IMethodPlan {
 export interface IFilePlan {
     readonly path: string;
     readonly reads: IReadPlan[];
+
+    /** The reads left on the live card with a note of their own kind, in the order they come. */
+    readonly liveReads: ILiveReadPlan[];
     readonly methods: Map<string, IMethodPlan>;
 
     /** Where a new import goes: the end of the last import declaration, or 0. */
@@ -153,6 +218,9 @@ export interface IFilePlan {
 
     /** Identifiers already used in the file, so new locals do not collide with them. */
     readonly usedNames: ReadonlySet<string>;
+
+    /** The comments in the file, in order, which a note's quote of the code leaves out. */
+    readonly comments: readonly IRange[];
 }
 
 const range = (node: Node): IRange => ({ start: node.getStart(), end: node.getEnd() });
@@ -167,15 +235,6 @@ function capitalize(text: string): string {
 
 function uncapitalize(text: string): string {
     return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-/** The expression inside any parentheses around it. */
-function unparenthesized(node: Node): Node {
-    let inner = node;
-    while (Node.isParenthesizedExpression(inner)) {
-        inner = inner.getExpression();
-    }
-    return inner;
 }
 
 /**
@@ -305,10 +364,15 @@ function dereferencesOnEveryPath(owner: FunctionLike, receiverText: string): boo
  * The function that owns a receiver a local can hold, and the local's base name. The receiver must be a parameter of
  * that function, or a chain of property reads on one (`context.source`, `event.card`, `context.player.base`), with no
  * call in it: evaluating it once at the top of the function then gives what every read gave. Anything else, such as
- * `this.getTarget(context)`, is written inline.
+ * `this.getTarget(context)`, is written inline. So is a receiver that reads the legacy last-known information
+ * (`event.lastKnownInformation.card`, `legacyReads`), whose note quotes it above the statement it is in: a local
+ * would move it to the top of the function, away from its note.
  */
-function localOwnerOf(read: ICardRead): { owner: FunctionLike; base: string; mayBeMissing: boolean } | null {
+function localOwnerOf(read: ICardRead, legacyReads: readonly IRange[]): { owner: FunctionLike; base: string; mayBeMissing: boolean } | null {
     const receiver = read.node.getExpression();
+    if (legacyReads.some((legacy) => receiver.getStart() <= legacy.start && legacy.end <= receiver.getEnd())) {
+        return null;
+    }
     let root: Node = receiver;
     while (Node.isPropertyAccessExpression(root) && !root.hasQuestionDotToken()) {
         root = root.getExpression();
@@ -488,8 +552,21 @@ function planMethods(cardClass: ClassDeclaration | undefined): Map<string, IMeth
 }
 
 /**
- * The statement or object property that holds a node and starts its own line, for a note above it. Never an
- * expression: a comment there could follow a `return` and end it.
+ * ESLint's directive for the line after it, which a note put between them would take for itself. TypeScript's
+ * `@ts-expect-error` looks past comment lines, and needs no such care.
+ */
+const NEXT_LINE_DIRECTIVE = /^\/[/*]\s*eslint-disable-next-line\b/;
+
+/** The text before an offset on its line, if it is only spaces and tabs: the indentation of what starts its line there. */
+function indentBefore(text: string, offset: number): string | null {
+    const indent = text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset);
+    return (/^[ \t]*$/).test(indent) ? indent : null;
+}
+
+/**
+ * The statement or object property that holds a node and starts its own line, for a note above it, and above any
+ * `// eslint-disable-next-line` directly above it. Never an expression: a comment there could follow a `return` and end
+ * it.
  */
 function noteAnchorOf(node: Node): INoteAnchor | null {
     const text = node.getSourceFile().getFullText();
@@ -499,17 +576,47 @@ function noteAnchorOf(node: Node): INoteAnchor | null {
         if (!Node.isPropertyAssignment(at) && !Node.isStatement(at)) {
             continue;
         }
-        const comments = at.getLeadingCommentRanges().map((comment) => comment.getText());
-        if (comments.some((comment) => comment.includes(NOTE_MARKER))) {
-            notes.push(comments.join('\n'));
+        const comments = at.getLeadingCommentRanges();
+        if (comments.some((comment) => comment.getText().includes(NOTE_MARKER))) {
+            notes.push(comments.map((comment) => comment.getText()).join('\n'));
         }
-        const start = at.getStart();
-        const indent = text.slice(text.lastIndexOf('\n', start - 1) + 1, start);
-        if (!anchor && (/^[ \t]*$/).test(indent)) {
-            anchor = { at: start, indent };
+        const indent = indentBefore(text, at.getStart());
+        if (anchor || indent === null) {
+            continue;
         }
+        let start = at.getStart();
+        for (const comment of [...comments].reverse()) {
+            const between = text.slice(comment.getEnd(), start);
+            if (!NEXT_LINE_DIRECTIVE.test(comment.getText()) || !(/^[ \t]*\r?\n[ \t]*$/).test(between) || indentBefore(text, comment.getPos()) === null) {
+                break;
+            }
+            start = comment.getPos();
+        }
+        anchor = { at: start, indent };
     }
     return anchor ? { ...anchor, notes } : null;
+}
+
+/**
+ * The comments in a file, in order, as the compiler finds them around each of its tokens, so that none is taken from a
+ * string or a template literal: those before a token on lines of their own (its leading comments), and those after a
+ * token on its line (`{ // …`, `source /* … *\/.upgrades`), which the compiler counts as the trailing comments of the
+ * token before them, not as the leading comments of the token after them.
+ */
+function commentsOf(sourceFile: SourceFile): IRange[] {
+    const file = sourceFile.compilerNode;
+    const text = file.getFullText();
+    const comments = new Map<number, IRange>();
+    const visit = (node: ts.Node) => {
+        for (const comment of [...(ts.getLeadingCommentRanges(text, node.getFullStart()) ?? []), ...(ts.getTrailingCommentRanges(text, node.getEnd()) ?? [])]) {
+            comments.set(comment.pos, { start: comment.pos, end: comment.end });
+        }
+        // a JSDoc comment is a node of its own, whose parts are inside the comment
+        node.getChildren(file).filter((child) => !ts.isJSDoc(child))
+            .forEach(visit);
+    };
+    visit(file);
+    return [...comments.values()].sort((a, b) => a.start - b.start);
 }
 
 /** How the file imports a module of the server, given by its path under `server/`. */
@@ -524,15 +631,17 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
     const sourceFile = analysis.sourceFile;
     const cardClass = sourceFile.getClasses().find((declaration) => declaration.isDefaultExport());
     const methods = planMethods(cardClass);
+    const legacyReads = analysis.otherLiveReads.filter((read) => read.kind === NoteKind.LegacyLki).map((read) => range(read.node));
 
-    const groupKeyOf = (read: ICardRead) => {
-        const groupFunction = localOwnerOf(read)?.owner ?? read.enclosingFunction;
-        return `${groupFunction ? groupFunction.getStart() : 0}|${read.receiverText}`;
-    };
+    // each read's group: the function it is grouped in, and the receiver
+    const groupKeys = new Map(analysis.reads.map((read) => {
+        const groupFunction = localOwnerOf(read, legacyReads)?.owner ?? read.enclosingFunction;
+        return [read, `${groupFunction ? groupFunction.getStart() : 0}|${read.receiverText}`];
+    }));
 
     // A card-valued member goes through the view only where every card-valued member read on the same receiver in
     // the same function does: one used as a card keeps that receiver's card, and the guards that narrow it, live.
-    const liveCardValuedGroups = new Set(analysis.reads.filter((read) => read.view === 'cardValued').map(groupKeyOf));
+    const liveCardValuedGroups = new Set(analysis.reads.filter((read) => read.view === 'cardValued').map((read) => groupKeys.get(read)));
 
     const dereferenced = new Map<string, boolean>();
     const dereferencedIn = (owner: FunctionLike, receiverText: string) => {
@@ -549,7 +658,7 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         if (read.view === 'cardValued') {
             return;
         }
-        const groupKey = groupKeyOf(read);
+        const groupKey = groupKeys.get(read);
         if (read.cardValued && liveCardValuedGroups.has(groupKey)) {
             return;
         }
@@ -559,7 +668,7 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         const callArgs = read.called && Node.isCallExpression(parent)
             ? { start: parent.getFirstChildByKindOrThrow(SyntaxKind.OpenParenToken).getEnd(), end: parent.getLastChildByKindOrThrow(SyntaxKind.CloseParenToken).getStart() }
             : null;
-        const local = localOwnerOf(read);
+        const local = localOwnerOf(read, legacyReads);
         const method = read.node.getFirstAncestor((ancestor) => Node.isMethodDeclaration(ancestor) && ancestor.getParent() === cardClass) as MethodDeclaration | undefined;
 
         reads.push({
@@ -617,6 +726,40 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
         reads[index] = { ...read, dependents };
     }
 
+    // the card-valued members of each live group whose values go through the getter, which stay live with it
+    const companions = new Map<string, number>();
+    for (const read of analysis.reads) {
+        const groupKey = groupKeys.get(read);
+        if (read.cardValued && liveCardValuedGroups.has(groupKey) && (read.view !== 'cardValued' || read.valueUse?.use === CardValuedUse.Getter)) {
+            companions.set(groupKey, (companions.get(groupKey) ?? 0) + 1);
+        }
+    }
+    const liveRead = (read: { node: PropertyAccessExpression; member: string; called: boolean }) => ({
+        member: read.member,
+        read: range(read.node),
+        called: read.called,
+        value: range(outsideCasts(read.node)),
+        receiver: range(read.node.getExpression()),
+        noteAnchor: noteAnchorOf(read.node)
+    });
+    const liveReads: ILiveReadPlan[] = [
+        ...analysis.reads.flatMap((read): ILiveReadPlan[] => (read.valueUse
+            ? [{
+                ...liveRead(read),
+                kind: NoteKind.CardValued,
+                use: read.valueUse.use,
+                cards: read.valueUse.cards,
+                system: read.valueUse.system,
+                value: read.valueUse.usedAs,
+                groupKey: groupKeys.get(read),
+                companions: companions.get(groupKeys.get(read)) ?? 0
+            }]
+            : [])),
+        ...analysis.otherLiveReads.map((read): ILiveReadPlan => (read.kind === NoteKind.MissingMember
+            ? { ...liveRead(read), kind: read.kind, reason: read.reason }
+            : { ...liveRead(read), kind: read.kind }))
+    ].sort((a, b) => a.read.start - b.read.start);
+
     const imports = sourceFile.getImportDeclarations();
     const importsName = (module: string, name: string) => imports.some((declaration) => declaration.getModuleSpecifierValue().endsWith(module) &&
       declaration.getNamedImports().some((named) => named.getName() === name && !named.getAliasNode()));
@@ -624,11 +767,13 @@ export function planFile(analysis: IFileAnalysis): IFilePlan {
     return {
         path: sourceFile.getFilePath(),
         reads,
+        liveReads,
         methods,
         importInsertAt: imports.length > 0 ? imports[imports.length - 1].getEnd() : 0,
         hasCardStateGetterImport: importsName('lki/CardStateGetter', 'ICardStateGetter'),
         cardStateGetterModule: moduleFor(sourceFile, 'game/core/lki/CardStateGetter'),
-        usedNames
+        usedNames,
+        comments: commentsOf(sourceFile)
     };
 }
 

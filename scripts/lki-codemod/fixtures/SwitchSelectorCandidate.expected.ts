@@ -1,8 +1,9 @@
-// hand fix, input line 36: the candidate was annotated `IUnitCard`; its view now comes from the selector's filters, so check what the callback reads
-// against views, line 28: Property 'isUpgraded' does not exist on type 'ICurrentUnitProperties'. Did you mean 'isUpgrade'?
+// hand fix, input line 37: the candidate was annotated `IUnitCard`; its view now comes from the selector's filters, so check what the callback reads
+// against views, line 29: Property 'isUpgraded' does not exist on type 'ICurrentUnitProperties'. Did you mean 'isUpgrade'?
 // The switch names a selector's candidate for its view, drops its annotation and its casts, and reads the renamed
-// accessors as the view's members. The view comes from the selector's filters, so an annotation other than `Card` is
-// listed for a hand fix. A candidate named for its view already keeps its name.
+// accessors as the view's members, and a card's `name` as the view's `title`. The view comes from the selector's
+// filters, so an annotation other than `Card` is listed for a hand fix. A candidate named for its view already keeps
+// its name.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
@@ -52,6 +53,15 @@ export default class SwitchSelectorCandidate extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 cardCondition: (unitCurrent) => unitCurrent.isUnit() && unitCurrent.hp > unitCurrent.power,
+                immediateEffect: AbilityHelper.immediateEffects.exhaust()
+            }
+        });
+
+        registrar.addActionAbility({
+            title: 'Exhaust a unit not named Wampa',
+            targetResolver: {
+                cardTypeFilter: WildcardCardType.Unit,
+                cardCondition: (cardCurrent) => cardCurrent.title !== 'Wampa',
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             }
         });

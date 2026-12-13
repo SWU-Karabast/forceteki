@@ -27,8 +27,10 @@ import * as path from 'path';
 import { Node, SyntaxKind } from 'ts-morph';
 import type { ArrowFunction, BinaryExpression, CallExpression, FunctionExpression, Identifier, MethodDeclaration, ParameterDeclaration, Project,
     PropertyAccessExpression, PropertyAssignment, SourceFile, Type } from 'ts-morph';
-import { cardStatesInScopeAt, isAttachConditionContext, isCardType, SkipReason, skipReasonFor } from './analysis';
-import { arrayCallbackElements, cardMembers, selectorCallbacks } from './cardMembers';
+import type { ITruthTest } from './analysis';
+import { cardStatesInScopeAt, insideCasts, isAttachConditionContext, isCardType, isGetterCall, isTransparentWrapper, isTruthTested, passesOn, SkipReason,
+    skipReasonFor, unparenthesized } from './analysis';
+import { arrayCallbackElements, cardMembers, selectorCallbacks, viewGetters, ViewKind, VIEWS_FILE } from './cardMembers';
 import { messageOf } from './check';
 import type { IFilePlan, IRange } from './plan';
 import { planFile, SETUP_METHODS } from './plan';
@@ -44,7 +46,7 @@ export enum SwitchRewrite {
     ContextParameter = 'dropped a context parameter left unused',
     Is = '`===` and `!==` to `is()`',
     IsOneOf = '`includes`, `indexOf` and `Set.has` to `isOneOf()`',
-    Accessor = 'renamed accessors to the view\'s members (`getPower()` to `power`)',
+    Accessor = 'renamed accessors and members to the view\'s (`getPower()` to `power`, `name` to `title`)',
     Attachment = 'questions about the parent card to `isAttachedTo()`, `isAttachedToBase()` and `parentCardController`',
     Upgrades = 'questions about the upgrades to `hasUpgrade()` and `hasUpgradeWithTrait()`',
     ReadThrough = 'reads of a related card through `cardStates.getLastKnownProperties(…)`',
@@ -104,17 +106,11 @@ interface ICandidate {
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
-/** The engine file that declares the views. */
-const VIEWS_FILE = path.join(ROOT, 'server', 'game', 'core', 'lki', 'CardPropertiesInterfaces.ts');
-
 /**
  * View members that compare copies: a candidate handed to one is compared as the view it is. A card has none of them,
  * so one called on an untyped receiver is a view's.
  */
 const COMPARING_MEMBERS = new Set(['is', 'isOneOf', 'isAttachedTo', 'hasUpgrade']);
-
-/** The card state getter's calls, which take a reference as well as a card. */
-const GETTERS = new Set(['getLastKnownProperties', 'getCurrentProperties']);
 
 /** `Card`'s lists of a card's abilities, which the views answer as questions instead. */
 const ABILITY_LISTS = new Set(['canRegisterTriggeredAbilities', 'getTriggeredAbilities', 'getWhenDefeatedAbilities', 'getActionAbilities',
@@ -144,29 +140,11 @@ const range = (node: Node): IRange => ({ start: node.getStart(), end: node.getEn
 const within = (node: Node, ranges: readonly IRange[]) => ranges.some((outer) => outer.start <= node.getStart() && node.getEnd() <= outer.end);
 const render = (node: Node) => (renderRange: (start: number, end: number) => string) => renderRange(node.getStart(), node.getEnd());
 
-function unparenthesized(node: Node): Node {
-    let inner = node;
-    while (Node.isParenthesizedExpression(inner)) {
-        inner = inner.getExpression();
-    }
-    return inner;
-}
-
-/** The expression inside the parentheses, casts and non-null assertions around it. */
-function stripped(node: Node): Node {
-    let inner = node;
-    while (Node.isParenthesizedExpression(inner) || Node.isAsExpression(inner) || Node.isTypeAssertion(inner) || Node.isNonNullExpression(inner)) {
-        inner = inner.getExpression();
-    }
-    return inner;
-}
-
 /** A reference to the candidate with the casts around it (the whole cast, parentheses and all), or the reference alone. */
 function siteOf(reference: Node): Node {
     let site = reference;
     let cast = false;
-    for (let parent = site.getParent(); Node.isParenthesizedExpression(parent) || Node.isAsExpression(parent) || Node.isTypeAssertion(parent) ||
-      Node.isNonNullExpression(parent); parent = site.getParent()) {
+    for (let parent = site.getParent(); isTransparentWrapper(parent); parent = site.getParent()) {
         cast = cast || Node.isAsExpression(parent) || Node.isTypeAssertion(parent);
         site = parent;
     }
@@ -185,22 +163,6 @@ function isAnd(node: Node | undefined): node is BinaryExpression {
 /** The operands of a chain of `&&`, in order: `a && b && c` parses as `(a && b) && c`. */
 function conjuncts(node: Node): Node[] {
     return isAnd(node) ? [...conjuncts(node.getLeft()), node.getRight()] : [node];
-}
-
-/**
- * Whether the expression around the candidate can give the candidate as its own value: a branch of `?:`, either
- * operand of `??` or `||`, or the right of `&&`. The condition of `?:` and the left of `&&` are only tested.
- */
-function passesOn(parent: Node | undefined, site: Node): boolean {
-    if (Node.isConditionalExpression(parent)) {
-        return parent.getCondition() !== site;
-    }
-    if (!Node.isBinaryExpression(parent)) {
-        return false;
-    }
-    const kind = parent.getOperatorToken().getKind();
-    return kind === SyntaxKind.QuestionQuestionToken || kind === SyntaxKind.BarBarToken ||
-      (kind === SyntaxKind.AmpersandAmpersandToken && parent.getRight() === site);
 }
 
 /** Whether a call registers an upgrade's attach condition, whose `context.attachTarget` is a candidate. */
@@ -243,7 +205,8 @@ function referencesTo(parameter: ParameterDeclaration, scope: Node): Identifier[
         .filter((identifier) => identifier !== nameNode && identifier.getText() === name && declarationOf(identifier) === parameter);
 }
 
-function oneLine(text: string, max = 100): string {
+/** Code on one line, cut to `max` characters, for the report. */
+function shortQuote(text: string, max = 100): string {
     const flat = text.replace(/\s+/g, ' ').trim();
     return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
@@ -321,7 +284,7 @@ function isSetType(type: Type): boolean {
  * else the current view has needs `isSameCopy()` first.
  */
 function readsThroughReference(project: Project, presence: boolean, member: string): boolean {
-    const views = project.getSourceFile(VIEWS_FILE);
+    const views = project.getSourceFile(path.join(ROOT, VIEWS_FILE));
     return !views || !!views.getInterface(presence ? 'ICurrentRefProperties' : 'ILastKnownCardProperties')?.getType()
         .getProperty(member);
 }
@@ -335,42 +298,24 @@ function takesExcludeSelf(object: Node): boolean {
     return !!type && typeParts(type).some((part) => !!part.getProperty('excludeSelf'));
 }
 
-/** Whether only the truth of an expression is used: under `!`, in `&&` or `||`, as a condition, or what a selector returns. */
-function isTruthTested(node: Node): boolean {
-    let child = node;
-    for (let parent = node.getParent(); parent; child = parent, parent = parent.getParent()) {
-        if (Node.isParenthesizedExpression(parent)) {
-            continue;
-        }
-        if (Node.isPrefixUnaryExpression(parent)) {
-            return parent.getOperatorToken() === SyntaxKind.ExclamationToken;
-        }
-        if (Node.isBinaryExpression(parent)) {
-            const kind = parent.getOperatorToken().getKind();
-            if (kind === SyntaxKind.AmpersandAmpersandToken || kind === SyntaxKind.BarBarToken ||
-              (kind === SyntaxKind.QuestionQuestionToken && parent.getLeft() === child && parent.getRight().getKind() === SyntaxKind.FalseKeyword)) {
-                continue;
-            }
-            return false;
-        }
-        if (Node.isConditionalExpression(parent)) {
-            return parent.getCondition() === child;
-        }
-        if (Node.isIfStatement(parent) || Node.isWhileStatement(parent)) {
-            return parent.getExpression() === child;
-        }
-        if ((Node.isArrowFunction(parent) && parent.getBody() === child) || Node.isReturnStatement(parent)) {
-            const fn = Node.isReturnStatement(parent)
-                ? parent.getFirstAncestor((ancestor) => Node.isArrowFunction(ancestor) || Node.isFunctionExpression(ancestor) ||
-                  Node.isMethodDeclaration(ancestor) || Node.isFunctionDeclaration(ancestor))
-                : parent;
-            const owner = fn?.getParent();
-            return Node.isPropertyAssignment(owner) && selectorCallbacks.has(owner.getName());
-        }
+/** Whether a value is what a selector returns: its arrow's body, or a `return` in it, whose truth is its answer. */
+function isSelectorResult(parent: Node, child: Node): boolean {
+    if (!(Node.isArrowFunction(parent) && parent.getBody() === child) && !Node.isReturnStatement(parent)) {
         return false;
     }
-    return false;
+    const fn = Node.isReturnStatement(parent)
+        ? parent.getFirstAncestor((ancestor) => Node.isArrowFunction(ancestor) || Node.isFunctionExpression(ancestor) ||
+          Node.isMethodDeclaration(ancestor) || Node.isFunctionDeclaration(ancestor))
+        : parent;
+    const owner = fn?.getParent();
+    return Node.isPropertyAssignment(owner) && selectorCallbacks.has(owner.getName());
 }
+
+/**
+ * Whether only the truth of an `isOneOf()` in place of `includes()` is used ({@link isTruthTested}): the left of `&&`
+ * gives its falsy value on, which is `false` where it was `undefined`; what a selector returns is only tested.
+ */
+const ONE_OF_TRUTH: ITruthTest = { leftOfAndTested: false, takesTruth: isSelectorResult };
 
 /** Whether `list.indexOf(x)` is compared to ask if `x` is in the list (`true`), is not (`false`), or neither (`null`). */
 function membershipTest(binary: BinaryExpression): boolean | null {
@@ -425,15 +370,6 @@ function isSomeFlag(node: Node, isReceiver: (receiver: Node) => boolean, flag: s
       returned.getExpression().getText() === parameters[0].getName();
 }
 
-/** The card state getter, `cardStates.get…Properties(x)`. */
-function isGetterCall(node: Node | undefined): boolean {
-    if (!Node.isCallExpression(node) || node.getArguments().length !== 1) {
-        return false;
-    }
-    const callee = node.getExpression();
-    return Node.isPropertyAccessExpression(callee) && GETTERS.has(callee.getName()) && callee.getExpression().getText() === 'cardStates';
-}
-
 /**
  * `(upgrade) => upgrade.hasSomeTrait(Trait.X)`, or the same read through the getter: the trait, and the getter's call
  * if there is one. One trait only: `hasUpgradeWithTrait` takes one.
@@ -481,7 +417,7 @@ class FileSwitch {
     private callbacks = 0;
 
     public constructor(private readonly sourceFile: SourceFile) {
-        this.plan = planFile({ sourceFile, skipped: null, reads: [], untypedReads: [], candidateReads: [] });
+        this.plan = planFile({ sourceFile, skipped: null, reads: [], untypedReads: [], candidateReads: [], otherLiveReads: [] });
         this.threadable = threadableMethods(this.plan.methods);
         this.cardClassMethods = sourceFile.getClasses().find((declaration) => declaration.isDefaultExport())
             ?.getMethods() ?? [];
@@ -537,7 +473,7 @@ class FileSwitch {
     private note(node: Node, why: string): void {
         const line = node.getStartLineNumber();
         if (!this.notes.some((note) => note.line === line && note.why === why)) {
-            this.notes.push({ line, code: oneLine(node.getText()), why });
+            this.notes.push({ line, code: shortQuote(node.getText()), why });
         }
     }
 
@@ -658,8 +594,8 @@ class FileSwitch {
             return Node.isPropertyAccessExpression(inner) && inner.getName() === 'source' && declarationOf(inner.getExpression()) === context;
         };
         if (!Node.isBinaryExpression(first) || !EQUALITY.get(first.getOperatorToken().getKind()) ||
-          !((candidate.references.has(stripped(first.getLeft())) && isSource(first.getRight())) ||
-            (candidate.references.has(stripped(first.getRight())) && isSource(first.getLeft())))) {
+          !((candidate.references.has(insideCasts(first.getLeft())) && isSource(first.getRight())) ||
+            (candidate.references.has(insideCasts(first.getRight())) && isSource(first.getLeft())))) {
             return;
         }
 
@@ -685,7 +621,7 @@ class FileSwitch {
 
     /** The lists of the candidate's abilities, in the shapes card code tests them, as the view's questions. */
     private abilityLists(candidate: ICandidate): void {
-        const isCandidate = (node: Node) => candidate.references.has(stripped(node));
+        const isCandidate = (node: Node) => candidate.references.has(insideCasts(node));
         const calls = (node: Node, method: string) => {
             const call = unparenthesized(node);
             const callee = Node.isCallExpression(call) && call.getArguments().length === 0 ? call.getExpression() : null;
@@ -797,6 +733,14 @@ class FileSwitch {
             }
             return;
         }
+
+        // a member the views name otherwise: a card's `name`, deprecated on `Card`, is the views' `title`
+        if (known && !known.calledOnCard && known.viewName !== name) {
+            const dot = access.hasQuestionDotToken() ? '?.' : '.';
+            this.uses.push({ ...range(access), build: (renderRange) => `${render(site)(renderRange)}${dot}${known.viewName}` });
+            this.count(SwitchRewrite.Accessor);
+            return;
+        }
         if (name === 'parentCard' || name === 'parentUnit') {
             this.attachment(access, site);
         } else if (name === 'upgrades' || name === 'capturedUnits') {
@@ -826,7 +770,7 @@ class FileSwitch {
         const callee = call.getExpression();
         const args = call.getArguments();
         const index = args.indexOf(site);
-        const calleeName = Node.isPropertyAccessExpression(callee) ? callee.getName() : oneLine(callee.getText(), 40);
+        const calleeName = Node.isPropertyAccessExpression(callee) ? callee.getName() : shortQuote(callee.getText(), 40);
 
         if (Node.isPropertyAccessExpression(callee) && index === 0) {
             const list = callee.getExpression();
@@ -878,7 +822,7 @@ class FileSwitch {
 
         // `query(card, card.inPlayId)`: the reference names the same copy
         const next = args[index + 1];
-        if (Node.isPropertyAccessExpression(next) && next.getName() === 'inPlayId' && candidate.references.has(stripped(next.getExpression()))) {
+        if (Node.isPropertyAccessExpression(next) && next.getName() === 'inPlayId' && candidate.references.has(insideCasts(next.getExpression()))) {
             if (takesReference(call, index)) {
                 this.uses.push({ start: site.getStart(), end: next.getEnd(), build: (renderRange) => `${render(site)(renderRange)}.ref` });
                 candidate.claimed.push(range(next));
@@ -904,7 +848,7 @@ class FileSwitch {
 
     /** `x.isOneOf(list)` in place of `target`, which asks whether `list` has the candidate (`not`: whether it has not). */
     private oneOf(target: Node, site: Node, list: Node, optional: boolean, not: boolean): void {
-        if (optional && !isTruthTested(target)) {
+        if (optional && !isTruthTested(target, ONE_OF_TRUTH)) {
             this.note(target, 'asks an optional list for the candidate where more than the answer\'s truth is used');
             return;
         }
@@ -930,7 +874,7 @@ class FileSwitch {
                 return;
             }
             if (!isParentCard) {
-                this.note(parent, `compares \`${oneLine(access.getText())}\`, a reference on the view: switch it by hand`);
+                this.note(parent, `compares \`${shortQuote(access.getText())}\`, a reference on the view: switch it by hand`);
                 return;
             }
             const not = EQUALITY.get(parent.getOperatorToken().getKind()) ? '!' : '';
@@ -959,7 +903,7 @@ class FileSwitch {
                 return;
             }
         }
-        this.note(access, `uses \`${oneLine(access.getText())}\` as a card, and on the view it is a reference: switch it by hand`);
+        this.note(access, `uses \`${shortQuote(access.getText())}\` as a card, and on the view it is a reference: switch it by hand`);
     }
 
     /** `.isBase()`, `.isUnit()` and `.controller` of the parent card, on it or on its view: the view's own questions. */
@@ -1034,7 +978,7 @@ class FileSwitch {
         if (Node.isCallExpression(parent) && parent.getArguments().includes(access) && takesReference(parent, parent.getArguments().indexOf(access))) {
             return;
         }
-        this.note(access, `uses \`${oneLine(access.getText())}\` as cards, and on the view they are references: switch it by hand`);
+        this.note(access, `uses \`${shortQuote(access.getText())}\` as cards, and on the view they are references: switch it by hand`);
     }
 
     /** The element of a callback over the candidate's upgrades or captured units: a reference on the view. */
@@ -1057,24 +1001,24 @@ class FileSwitch {
         const member = read.getName();
         const known = cardMembers.get(member);
         if (!known) {
-            this.note(read, `reads \`${member}\` on \`${oneLine(card.getText(), 40)}\`, a reference on the view, and the views do not have \`${member}\``);
+            this.note(read, `reads \`${member}\` on \`${shortQuote(card.getText(), 40)}\`, a reference on the view, and the views do not have \`${member}\``);
             return;
         }
         if (read.hasQuestionDotToken()) {
-            this.note(read, `reads \`${member}\` with optional chaining on \`${oneLine(card.getText(), 40)}\`, a reference on the view`);
+            this.note(read, `reads \`${member}\` with optional chaining on \`${shortQuote(card.getText(), 40)}\`, a reference on the view`);
             return;
         }
         if (!readsThroughReference(this.sourceFile.getProject(), !!known.presence, known.viewName)) {
-            this.note(read, `reads \`${member}\` on \`${oneLine(card.getText(), 40)}\`, a reference on the view, and the getter's view has \`${known.viewName}\` only after a guard: switch it by hand`);
+            this.note(read, `reads \`${member}\` on \`${shortQuote(card.getText(), 40)}\`, a reference on the view, and the getter's view has \`${known.viewName}\` only after a guard: switch it by hand`);
             return;
         }
         const unreachable = this.bringCardStates(read);
         if (unreachable !== null) {
-            this.note(read, `reads \`${oneLine(card.getText(), 40)}\`, a reference on the view, which takes the getter, but \`cardStates\` cannot be brought into scope: ${unreachable}`);
+            this.note(read, `reads \`${shortQuote(card.getText(), 40)}\`, a reference on the view, which takes the getter, but \`cardStates\` cannot be brought into scope: ${unreachable}`);
             return;
         }
         const call = callOf(read);
-        const getter = known.presence ? 'getCurrentProperties' : 'getLastKnownProperties';
+        const getter = viewGetters[known.presence ? ViewKind.Current : ViewKind.LastKnown];
         const target = call && !known.calledOnView ? call : read;
         this.uses.push({ ...range(target), build: (renderRange) => `cardStates.${getter}(${render(card)(renderRange)}).${known.viewName}` });
         this.count(SwitchRewrite.ReadThrough);
@@ -1089,7 +1033,7 @@ class FileSwitch {
         const read = getterCall.getParent();
         if (Node.isPropertyAccessExpression(callee) && callee.getName() === 'getCurrentProperties' && Node.isPropertyAccessExpression(read) &&
           read.getExpression() === getterCall && !readsThroughReference(this.sourceFile.getProject(), true, read.getName())) {
-            this.note(read, `reads \`${read.getName()}\` through \`${oneLine(getterCall.getText(), 60)}\`, a reference on the view, whose view has it only after isSameCopy(): switch it by hand`);
+            this.note(read, `reads \`${read.getName()}\` through \`${shortQuote(getterCall.getText(), 60)}\`, a reference on the view, whose view has it only after isSameCopy(): switch it by hand`);
         }
     }
 

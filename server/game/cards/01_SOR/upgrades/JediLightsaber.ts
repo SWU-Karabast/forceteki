@@ -18,7 +18,7 @@ export default class JediLightsaber extends UpgradeCard {
         registrar.addGainOnAttackAbilityTargetingAttached({
             title: 'Give the defender -2/-2 for this phase',
             // LKI migration, temporary: `context.source.parentCard?.hasSomeTrait()` stays on the live card: the rewrite cannot keep its optional chaining.
-            // Phase 4 moves it onto the view by hand (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
             gainCondition: (context) => context.source.parentCard?.hasSomeTrait(Trait.Force),
 
             // need to check if the target is a base - if so, don't apply the stat modifier effect
