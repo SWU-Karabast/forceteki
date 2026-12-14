@@ -4,7 +4,10 @@
 Revised again on 2026-12-01 to build on the Twin Suns test research (#3222), and to leave room for Always Two. Updated
 on 2026-12-09 with #3222's confirmed rulings and its tentative answers to this plan's open questions. On 2026-12-10
 RULES checked its rules against CR v9.0 ([rules.md](rules.md)), and its rules tables and Appendix C now cite v9.0. On
-2026-12-11 the questions v9.0 leaves open were ruled (RULES-1 to RULES-7; R9, R58–R62).
+2026-12-11 the questions v9.0 leaves open were ruled (RULES-1 to RULES-7; R9, R58–R62). On 2026-12-12 RULES closed,
+after #3271's post-merge review, which also ruled two attack cases (R63, R64). The same day Phase 1 was cleared to
+start (Veld, in the project's Discord), on condition that each Phase 1 workstream's document is reviewed with
+ThatSecondMouse (moyerr) before implementation. The plan as a whole is still to be agreed (M0).
 Nothing in it is built yet. Progress is tracked in [multiple-opponents-progress.md](multiple-opponents-progress.md), and each workstream
 gets its own document in this folder when it starts.
 
@@ -120,7 +123,7 @@ needs from this one.
 **Related work: the Twin Suns test research** (#3222, merged). It works from CR v9.0 and the official Doubles
 overview, and it covers both Twin Suns and Always Two:
 
-- judge rulings and deductions on what the rules leave open, R1–R57, and R58–R62 added by RULES (`rulings.md`). This plan cites them by ID;
+- judge rulings and deductions on what the rules leave open, R1–R57, and R58–R64 added by RULES (`rulings.md`). This plan cites them by ID;
 - the behaviors to test once at the engine level (`engine-test-notes.md`);
 - the questions still open (`open-questions.md`). Questions 8–10 were raised for this plan, and RULES has answered them (R58, R60, R62);
 - per-set lists of the multiplayer tests each card needs (`card-test-needs/`, generated from `card-notes.json`). There
@@ -195,20 +198,26 @@ the held projects.
 | R29 | Several "enemy" cards may come from any mix of opponents, unless the card names one player. "Its controller" means each card's own controller. | Deduced | CHOICE |
 | R30 | "Choose any number of players, opponents or bases" allows any subset, including none and all. An exact count ("choose 2 players") works for any number of legal players. The engine can't do either yet. | Deduced | CHOICE |
 | R7 | "The player to their right" is the player before them in turn order. | Deduced | MODEL |
-| R9 | An ability that affects several players resolves simultaneously if it can; otherwise the controller chooses the order each player is affected in (for an event, the player who played it). Choices about hidden information are made in secret, then resolve together. Choices about open information are made one at a time, each player seeing the earlier ones, then resolve together; the controller chooses who chooses first, unless the card states an order. "In player order" is turn order from the player who played or controls the card, who goes first if they take part; otherwise the first opponent clockwise from them goes first. R9 doesn't set the order of triggers. | Official (CR 7.1.4, 7.1.4.A, 11.4.3); who makes open-information choices first: judge (RULES-7); seeing earlier choices: deduced; "in player order": judge (RULES-1), Always Two deferred | CHOICE, TRIGGER |
+| R9 | An ability that affects several players resolves simultaneously if it can; otherwise the controller chooses the order each player is affected in (for an event, the player who played it). Choices about hidden information are made in secret, then resolve together. Choices about open information are made one at a time, each player seeing the earlier ones, then resolve together; the controller chooses who chooses first, unless the card states an order (every game; this project implements it for 3 or more players only). "In player order" is turn order from the player who played or controls the card, who goes first if they take part; otherwise the first opponent clockwise from them goes first. R9 doesn't set the order of triggers. | Official (CR 7.1.4, 7.1.4.A, 11.4.3); who makes open-information choices first: judge (RULES-7); seeing earlier choices: deduced; "in player order": judge (RULES-1), Always Two deferred | CHOICE, TRIGGER |
 | R58 | With 3 or more players, the active player picks one player at a time to resolve all of their triggers (extending 7.6.10), and may wait to see each resolve before picking the next. Each player orders their own. | Supported by 7.6.10 ("one player at a time"); judge for 3 or more (RULES-2) | TRIGGER |
 | R59 | Delayed effects that resolve at the same time (7.7.4.E) follow the same rule as R58. | Judge (RULES-3) | TRIGGER |
 | R60 | A unit that attacks 2 units may attack units of different opponents. Each defender's controller is a defending player, and an effect on "the defending player" applies to each; each defender's excess Overwhelm damage goes to its controller's base. | Judge (RULES-4) | DERIVED, CARDS |
 | R61 | "Their opponent" in the control rules means any other player: a player told to take control of a unit may take any eligible unit, whoever controls it now, and keeps it until it leaves play or another player takes control of it. An endpoint in the effect ("At the start of the regroup phase, its owner takes control of it") resolves as written, even after a later change of control. The engine keeps only owner and current controller; who a card was taken from, if it ever matters, comes from the take-control event or last-known information. | Judge (RULES-5); the endpoint after a later change of control: deduced | DERIVED, CARDS |
 | R62 | "Your opponent" on 11 older cards reads as "an opponent", with R40's choice. All 11 are Bounty reminder text, so the Bounty rule (R41) decides who collects. | Judge (RULES-6) | CARDS |
+| R63 | When one attack has defenders of different opponents (R60), the Sentinel check runs per defending player: a Sentinel limits only the targets chosen from its controller's units. In Always Two it runs per opposing team. | Deduced (7.5.11, 11.4.4), confirmed by judge; Always Two official | DERIVED |
+| R64 | Condemn on Darth Maul keeps both defenders. Each defending player may disclose, in an order Maul's controller chooses, and each disclosure gives its own -6/-0. | Judge | DERIVED |
 | R20, R25 | "You" in a granted ability is the controller of the card that has it. When your card lets you use another unit's ability, "you" in that ability is you. | Judge (R20); deduced (R25) | TRIGGER |
 | R41 | The Bounty rule holds with more players: the opponent who defeated or captured the unit collects it, and a player who defeats or captures their own unit chooses the opponent. In Always Two, a teammate who defeats or captures it chooses which enemy collects. | Official (CR 7.5.13.F–G), except the teammate case: judge | DERIVED |
 | R54 | After a card returns a unit to its owner's hand, "that player" is the owner, not the controller. | Judge | CARDS |
 | R3, engine notes | A reveal is seen by every player. A look is private to the player who looks. A disclose uses only your own hand and aspects. In Always Two, teammates may look at each other's hands and resources at any time, though a card one is told to look at stays private to them. | Official for hands, resources and looks (the Doubles overview); deduced for reveals and discloses | VISIBILITY |
 
-**Not settled.** Nothing this project needs. The questions v9.0 left open were ruled as RULES-1 to RULES-7 (R9,
-R58–R62); [rules.md](rules.md#decisions) has the options and each decision. The Always Two half of RULES-1 is left to
-the Always Two project (#3222's open question 7).
+**Not settled.** The questions v9.0 left open were ruled as RULES-1 to RULES-7 (R9, R58–R62);
+[rules.md](rules.md#decisions) has the options and each decision. Two things stay open:
+
+- **A defender changing control mid-attack**, when an attack has defenders of different opponents. Of the three
+  attack cases R60 left open, Sentinel and Condemn were ruled on #3271's review (R63, R64); this one is deferred to
+  [DERIVED-1](#phase-2-parallel-workstreams), to be ruled when DERIVED reaches it.
+- **The Always Two half of RULES-1** is left to the Always Two project (#3222's open question 7).
 
 ## Working agreements
 
@@ -269,6 +278,9 @@ Each workstream goes through four stages, which the tracker records:
   - List the open decisions, each with its options and a recommendation.
 - **b. Decide.**
   - The maintainers settle each decision, and the document records who decided and when.
+  - For the Phase 1 workstreams (MODEL, HARNESS, VOCAB), the workstream document is reviewed with ThatSecondMouse
+    (moyerr) and Veld before stage c starts, because their decisions are foundational for the whole effort (asked by
+    Veld, 2026-12-12).
   - A decision that constrains other workstreams or projects also goes in the tracker's decision register.
 - **c. Implement.**
   - Work in small PRs.
@@ -303,13 +315,14 @@ project. That covers the files matched by the searches, plus the sites the revie
 
 **RULES: the rules baseline.** Size S, mostly reading. Workstream doc: [rules.md](rules.md).
 
-Status, 2026-12-11: the reference update (the item marked ✅ below) is #3270, now merged. The check against v9.0 is done and is in
-[rules.md](rules.md); this document's tables and Appendix C now follow it. All seven (RULES-1 to RULES-7) were ruled on
-2026-12-11, and each answer is in the workstream that waits on it. RULES closes when this work's review is done.
+Status, 2026-12-12: done. The rules reference update is #3270 (merged 2026-12-11). The check against v9.0, in
+[rules.md](rules.md), and the seven rulings (RULES-1 to RULES-7, 2026-12-11) are #3271 (merged 2026-12-12); this
+document's tables and Appendix C follow them, and each answer is in the workstream that waits on it. RULES closed with
+the Phase 0 follow-up (#3272), which settled #3271's post-merge review.
 
-- Start from #3222's `rulings.md`, which already works from CR v9.0 and the official Doubles overview. Reconcile the
+- ✅ Start from #3222's `rulings.md`, which already works from CR v9.0 and the official Doubles overview. Reconcile the
   tables in this document with it.
-- Check CR v9.0 (swudb.com/rules, which needs a browser to read) against the tables in this document. Check these rules:
+- ✅ Check CR v9.0 (swudb.com/rules, which needs a browser to read) against the tables in this document. Check these rules:
   - §11–12, including 11.4.2 and 11.4.3, which #3222 cites for R40 and R9;
   - the rules worded for two players:
     - §5 (setup, the phases, the end of the game);
@@ -693,7 +706,16 @@ for a third player.
     time, so no player sees another's choice before making their own.
   - Choices about open information, such as each player choosing a unit of theirs to defeat (Merciless Contest), are
     made one at a time, each player seeing the earlier ones, then resolve together. The controller chooses who goes
-    first, unless the card states an order (RULES-7). Today the engine always has the opponent choose first.
+    first, unless the card states an order (RULES-7). Today each card fixes the order by the order it declares its
+    target resolvers: the opponent chooses first in Merciless Contest, Wrecker, Wrecking the Empire and Governor's
+    Shuttle, and the player who played the card in Time of Crisis and Rhydonium Detonation. With 3 or more players,
+    CHOICE replaces those five fixed orders with the controller's choice.
+  - **1v1 keeps today's orders.** RULES-7 is the rule in every game, but changing 1v1 is outside this project. Bringing
+    1v1 in line (a "who chooses first" prompt on the five cards) is a separate change that can run in parallel with
+    CHOICE or come after it; CHOICE should build the prompt so 1v1 can switch it on later.
+  - **Check Guerilla Insurgency.** Each player defeats a resource they control and discards 2 cards. Resources are
+    hidden from opponents (4.5.2), so which resource to defeat may be a hidden-information choice, made in secret
+    rather than in sequence. The engine resolves it in sequence today.
 - **LKI.** `controllerMeetsRequirements` also reads the event's last-known controller, which LKI changes. See the LKI
   section.
 - **Start from:**
@@ -751,13 +773,23 @@ for a third player.
 - **Decisions:**
   - **DERIVED-1:** Can one attack target units of different opponents, and if so, what does "the defending player" mean
     when there are two? The rule is ruled (R60, RULES-4): yes, and each defender's controller is a defending player.
-    What's left for DERIVED is how `Attack` holds more than one defending player, and how card code reads it. Three
-    cases R60 doesn't settle, found by RULES' independent review, need answers when DERIVED reaches them:
-    - **Sentinel:** if one opponent has a Sentinel in the arena and another doesn't, may the two defenders be that
-      Sentinel and the other opponent's non-Sentinel unit (6.3.2.B, 11.4.4)?
-    - **Condemn:** when each defending player may disclose, does each disclosure apply the effect, or only one?
-    - **A defender changing control mid-attack (11.4.5):** if it goes to the other defender's controller, or to the
-      attacker, which players are defending players then?
+    What's left for DERIVED is how `Attack` holds more than one defending player, and how card code reads it. RULES'
+    independent review found three cases R60 doesn't settle; two were ruled on #3271's review, and one waits for
+    DERIVED:
+    - **Sentinel (ruled, R63):** the Sentinel check runs per defending player, so a Sentinel limits only the targets
+      chosen from its controller's units; in Always Two, per opposing team. With one opponent today, a single Sentinel
+      limits Darth Maul to attacking only that unit (`DarthMaulRevengeAtLast.spec.ts`, "can only attack one target if
+      there is a single Sentinel"); with two defending players that check runs once for each.
+    - **Condemn (ruled, R64):** Maul keeps both defenders, each defending player may disclose in an order Maul's
+      controller chooses, and each disclosure gives its own -6/-0.
+    - **A defender changing control mid-attack (open):** 11.4.5 says that if the defending player loses control of the
+      defending unit to a player other than the attacking player, the attack continues with the new controller as the
+      defending player; 8.27.3 says a unit whose control changes otherwise leaves the attack. Read per defender, that
+      suggests: if the other defending player or a third opponent takes it, it stays a defender with that player as its
+      defending player; if the attacking player takes it, it leaves the attack. Effects already applied "for this
+      attack" (such as a Condemn disclosure) stay. Not ruled: 11.4.5 is written for one defender, and in Always Two
+      the attacking player's teammate taking control is unknown (11.4.5 read literally keeps the unit defending). To
+      be ruled when DERIVED reaches it.
   - **DERIVED-2:** How are these players expressed in VOCAB's terms?
 
 ### Phase 3: card sweep
@@ -1047,7 +1079,9 @@ overview and judge rulings:
   - The lines in card code that use `Self` get sorted into own and friendly here (CARDS-4), checked against #3222's
     Always Two notes.
 - **Rules that change with teams.**
-  - A Sentinel protects its whole team.
+  - A Sentinel protects its whole team; with defenders of different opponents, the check runs per opposing team (R63).
+  - Open: if the attacking player's teammate takes control of a defending unit, does it stay in the attack as 11.4.5
+    reads literally? Deferred with DERIVED-1's control-change case.
   - Turns, and the initiative, are shared by the team: one action per team per turn, and no passing.
   - A team wins when both enemy bases have reached their health. A base at or past its health doesn't eliminate its
     player (R10, R28).

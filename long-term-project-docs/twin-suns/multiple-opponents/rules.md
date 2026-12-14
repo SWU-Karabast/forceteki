@@ -1,6 +1,6 @@
 # Multiple opponents: the rules baseline (RULES)
 
-Stage: d · Owner: Chaqa · Started: 2026-12-10 · [Tracker](multiple-opponents-progress.md#workstreams) · [Plan](multiple-opponents-plan.md#phase-0-kickoff)
+Stage: ✅ · Owner: Chaqa · Started: 2026-12-10 · [Tracker](multiple-opponents-progress.md#workstreams) · [Plan](multiple-opponents-plan.md#phase-0-kickoff)
 
 ## Scope
 
@@ -27,8 +27,8 @@ The sources this project uses, and where they stand:
 | Comprehensive Rules v9.0 | [swudb.com/rules](https://swudb.com/rules), and the [official PDF](https://cdn.starwarsunlimited.com//SWH_Comp_Rules_v9_0_c4aa591948.pdf) | The live CR. swudb.com is a transcription with at least one error (it repeats Overwhelm as 6.3.4.D); the PDF is the text of record. |
 | The repo's rules reference | [.claude/reference/swu-rules/](../../../.claude/reference/swu-rules/INDEX.md) | Updated from v7.0 to v9.0 in #3270, as condensed paraphrases. |
 | The official Doubles overview | [PDF](https://cdn.starwarsunlimited.com//SWH_OP_Doubles_Rules_f3d3a07209.pdf); [10-doubles-overview.md](../../../.claude/reference/swu-rules/10-doubles-overview.md) | Added in #3270. Two pages, no version or date, and no rule numbers: cite it by heading. |
-| #3222's rulings and open questions | [rulings.md](../test-research/rulings.md), [open-questions.md](../test-research/open-questions.md) | Merged. Work from v9.0. R48 cited 11.7.1 for the end of the game, which is 12.7.1 in v9.0; corrected in this PR. |
-| The rules clarifications | [.claude/reference/swu-rules/clarifications/](../../../.claude/reference/swu-rules/clarifications/README.md) | Not refreshed. Some files quote v7.0 section numbers. |
+| #3222's rulings and open questions | [rulings.md](../test-research/rulings.md), [open-questions.md](../test-research/open-questions.md) | Merged. Work from v9.0. R48 cited 11.7.1 for the end of the game, which is 12.7.1 in v9.0; corrected in #3270. |
+| The rules clarifications | [.claude/reference/swu-rules/clarifications/](../../../.claude/reference/swu-rules/clarifications/README.md) | Not refreshed. Some files quote v7.0 section numbers. Four code comments that cited v7.0 section 8 numbers (Search, Capture, Up To) were updated in #3272. |
 
 **Section numbering.** Sections 1–7 and 11–12 kept their numbers from v7.0 to v9.0. Section 8 lost one rule before
 Modifiers, so v7.0's 8.16 (Modifiers) and every later section is one number lower in v9.0 (Take Control is now 8.27, Unique 8.29,
@@ -45,7 +45,7 @@ later passes added rules worded for two players outside sections 9–12 ("both p
 opponent", "the opponent", "your opponent") and other rules that matter with more players: a second, adversarial pass
 (marked *second pass*) and an independent review (marked *independent review*). Every citation in these documents was
 checked against the official v9.0 text on 2026-12-11: swudb.com in the second pass, then the PDF in the independent
-review, which is the text of record. The CR's own 1.16.5.B still says "See 8.30. Unique", a stale cross-reference;
+review, which is the text of record. The CR's own 1.16.5.B and 2.2.3 still say "See 8.30. Unique", a stale cross-reference;
 Unique is 8.29.
 
 "Not in the v7.0 copy" means the repo's old paraphrase didn't have it; that copy was condensed, so some of these may
@@ -89,7 +89,7 @@ already have been in v7.0 itself.
 | 11.4.5 | If a defending unit goes to a player other than the attacker, the attack continues with its new controller as the defending player. | Unchanged. | Unchanged. |
 | 12.4–12.6.1 | Twin Suns setup, counters and passing. 12.5.3 adds that a player who took a counter still resolves abilities triggered on their cards. | The rules are unchanged. | Already built for `fauxSuns`. |
 | 12.6.2 | A player who eliminates another heals 5 from their own base, after elimination resolves. Not if a player eliminates themself. Its example: eliminating a player is "being the last player to damage the eliminated player's base". | The v7.0 copy listed it under 12.7. | Appendix C cites 12.6.2. The example partly answers Appendix C's question about who eliminates a player when the damage has several sources. |
-| 12.7.1–12.7.3 | Once a player is eliminated, the game ends with the current phase; most remaining base HP wins; ties share the win. | Unchanged. | #3222 cited 11.7.1 (R48); corrected. |
+| 12.7.1–12.7.3 | Once a player is eliminated, the game ends with the current phase; most remaining base HP wins; ties share the win. | Unchanged. | #3222 cited 11.7.1 (R48); corrected in #3270. |
 
 Two corrections to the plan came out of this check:
 
@@ -110,7 +110,7 @@ The questions the rules leave open, for the judge. Each says which workstream wa
 | RULES-4 | **One attack against units of different opponents** (open question 9; DERIVED-1). Only Darth Maul, Revenge At Last attacks two units. (i) May the two defenders belong to different opponents? (ii) If so, who is "the defending player" (24 cards say it)? Waits: DERIVED-1. | (i) Yes, the tentative answer; or no, both defenders must be one opponent's. (ii) Each defender's controller is a defending player, and an effect on "the defending player" applies to each of them; or the attacking player chooses one; or (i) is "no", so there is only ever one. | (i) Yes. 6.3.1 ties the defending player to the controller of what is attacked, and the Doubles overview already sends excess Overwhelm damage to each defender's own controller's base. (ii) Each defender's controller is a defending player, so Overwhelm needs no special case. For card text, a ruling is needed; the cards that can apply are Fallen Lightsaber, Condemn, Fearless Attack and Masterstroke. | **(i) Yes. (ii) Each defender's controller is a defending player,** and an effect on "the defending player" applies to each (Fearless Attack counts both players' units). Excess Overwhelm damage goes to each defender's controller's base. Chaqa, 2026-12-11. Recorded as R60. |
 | RULES-5 | **Control (1.5.2, 8.27.1).** A player keeps control "until … their opponent takes control." Does that mean any opponent? Waits: DERIVED. | (a) Any opponent. (b) Only a specific opponent. | (a). 11.4.2 makes "opponent" any one other player, and 11.4.5 already lets a defending unit pass to a third player. | **(a).** A player told to take control of a unit may take any eligible unit, whoever controls it now. The engine tracks only the owner and the current controller; if who a card was taken from ever matters, it comes from the take-control event or last-known information. Control lasts until it leaves play or another player takes control of it (worded "another player" rather than "an opponent" on review, so a teammate in Always Two counts). An endpoint in the effect, such as "At the start of the regroup phase, its owner takes control of it", resolves as written even after a later change of control (added at Chaqa's request). Chaqa, 2026-12-11. Recorded as R61. |
 | RULES-6 | **"Your opponent" on older cards** (open question 10). Eleven cards say it, all in Bounty reminder text. Waits: CARDS. | (a) Read it as "an opponent", with R40's choice (the tentative answer). (b) Something else. | (a). Since the phrase is only reminder text, the Bounty rule (R41, 7.5.13.G) decides who collects in any case. | **(a).** Read it as "an opponent", with R40's choice; the Bounty rule (R41) decides who collects. Also applies in Always Two. Chaqa, 2026-12-11. Recorded as R62. |
-| RULES-7 | **Who makes open-information choices first** (7.1.4.A). Choices about open information are made one at a time, then resolve together, but 7.1.4.A doesn't say who goes first. Today the engine has the opponent choose first, then the player who played the card (Merciless Contest; also Time of Crisis, Wrecker, Rhydonium Detonation). Found while adding 7.1.4.A to R9. Waits: CHOICE. | (a) The player who played or controls the card chooses the order. (b) Turn order, starting with that player. (c) Opponents first in turn order, that player last (today's behaviour). | (a), the principle 11.4.3 already uses for the order players are affected in; it includes today's order as one choice. | **(a), unless the card states an order** (then "in player order" follows RULES-1). Chaqa, 2026-12-11. Recorded in R9. |
+| RULES-7 | **Who makes open-information choices first** (7.1.4.A). Choices about open information are made one at a time, then resolve together, but 7.1.4.A doesn't say who goes first. Today each card fixes the order by the order it declares its target resolvers, and the five cards split: the opponent chooses first in Merciless Contest, Wrecker, Wrecking the Empire and Governor's Shuttle; the player who played the card chooses first in Time of Crisis and Rhydonium Detonation. 7.1.4.A applies to every game, so the ruling also has to say whether it covers 1v1 (raised in #3271's review). Found while adding 7.1.4.A to R9. Waits: CHOICE. | (a) The player who played or controls the card chooses the order. (b) Turn order, starting with that player. (c) Opponents first in turn order, that player last (today's order for three of the five cards). | (a), the principle 11.4.3 already uses for the order players are affected in; it includes both of today's orders. | **(a), unless the card states an order** (then "in player order" follows RULES-1). Chaqa, 2026-12-11. **Scope:** this is the rule in every game, 1v1 included, but this project implements it only for games with 3 or more players, and 1v1 keeps each card's current order. Bringing 1v1 in line is a separate change, outside this project, that can run in parallel or come after it. Chaqa, 2026-12-12, on #3271's review. Recorded in R9. |
 
 **Settled by v9.0, to record in `rulings.md`:**
 
@@ -125,10 +125,12 @@ The questions the rules leave open, for the judge. Each says which workstream wa
 ## Implementation
 
 1. **#3270:** `.claude/reference/swu-rules/` updated to v9.0, with the Doubles overview. Merged 2026-12-11.
-2. **This PR:** this document; the plan's rules tables, "not settled" list, Risks and Appendix C updated to v9.0; the
-   tracker; R48's citation corrected.
+2. **#3271:** this document; the plan's rules tables, "not settled" list, Risks and Appendix C updated to v9.0; the
+   tracker. Merged 2026-12-12.
 3. **After the rulings:** record each one in `rulings.md` and in the Decided column above, hand it to its workstream,
    and close RULES (stage d).
+4. **#3272, the Phase 0 follow-up:** settled #3271's post-merge review: RULES-7's scope, R63 and R64, four code comments
+   updated to v9.0 section numbers, and RULES closed (✅).
 
 ## Verification
 
@@ -155,8 +157,9 @@ RULES changes no code, so no spec proves it. Its output is checked by review:
   units go back to their owners), and 12.6.2's example for who eliminates a player. None needs a new ruling.
 - **2026-12-11, R9.** Adding 7.1.4.A's open-information half to R9 showed the CR doesn't say who makes those choices
   first. Asked and ruled as RULES-7: the player who played or controls the card chooses the order, unless the card
-  states one. R9 rewritten as resolution order first, then how choices are made within it. The engine today has the
-  opponent choose first (Merciless Contest), so CHOICE changes that.
+  states one. R9 rewritten as resolution order first, then how choices are made within it. The engine today fixes the
+  order card by card (this entry first said the opponent always chooses first; corrected after #3271's review), so
+  CHOICE replaces five fixed orders (Governor's Shuttle was missed at first) with the controller's choice.
 - **2026-12-11, independent review.** A reviewer with no context checked the branch against the official PDF. Fixed:
   Overwhelm is 6.3.5.D only (6.3.4 ends at C; swudb.com and the repo's condensed copy both added a 6.3.4.D, and
   the condensed copy is fixed in this PR); 11.3.3
@@ -169,3 +172,12 @@ RULES changes no code, so no spec proves it. Its output is checked by review:
   teammate taking control counts in Always Two (Chaqa).
   Also added to R61, at Chaqa's request: a control effect's endpoint ("At the start of the regroup phase, its owner
   takes control of it", on ten cards) resolves as written, even if control has changed again since.
+- **2026-12-12, post-merge review of #3271.** RULES-7's engine claim corrected: the order is fixed card by card,
+  and there are five cards, not one default (Governor's Shuttle was missed at first). Its scope ruled (Chaqa): the
+  controller chooses the order in every game, but this project implements it only for 3 or more players; 1v1 keeps
+  today's orders until a separate change, in parallel or after, brings it in line. Guerilla Insurgency's resource
+  choice noted under CHOICE as possibly hidden information. Of the three attack cases R60 leaves open, Sentinel
+  and Condemn were ruled (Chaqa) and recorded as R63 and R64; a defender changing control mid-attack stays deferred
+  to DERIVED-1, with 11.4.5 and 8.27.3 noted there and the Always Two case of the attacker's teammate left open.
+  With the review settled, RULES is done (✅): it closed with #3272, not when #3271 merged as the
+  2026-12-11 entry expected.
