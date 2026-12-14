@@ -1,8 +1,8 @@
 /* eslint no-console:0 */
 // Reports whether the locally cached card data in test/json/ (written by `npm run get-cards`) is what the current
-// checkout expects, without downloading anything. The expected value is the hash of card-data-version.txt,
-// fetchdata.js and mockdata.js (see cardDataHash.js), the same value the build writes and the server and test
-// harness check at startup, so a branch that changes any of those files needs a refresh.
+// checkout expects, without downloading anything. The expected value is the hash of card-data-version.txt and the
+// scripts that decide what the data contains (HASH_INPUT_FILES in cardDataHash.js), the same value the build writes
+// and the server and test harness check at startup, so a branch that changes any of those files needs a refresh.
 //
 // Exits 0 when the cache is current and 1 when `npm run get-cards` is needed.
 
@@ -16,7 +16,7 @@ const installedHashPath = path.join(cardDataDir, 'card-data-hash.txt');
 const builtHashPath = path.join(projectRoot, 'build', 'server', 'card-data-hash.txt');
 
 // files the card data loader cannot run without
-const requiredEntries = ['_cardMap.json', '_setCodeMap.json', 'Card'];
+const requiredEntries = ['_cardMap.json', '_setCodeMap.json', '_nameTranslations.json', 'Card'];
 
 function readTrimmedOrNull(filePath) {
     return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : null;

@@ -1,7 +1,8 @@
 import type { TokenName } from '../../game/core/Constants';
 import { TokenCardName, TokenUnitName, TokenUpgradeName } from '../../game/core/Constants';
 import { Contract } from '../../game/core/utils/Contract';
-import type { ICardDataJson, ICardMap, ICardMapEntry, ICardMapJson } from './CardDataInterfaces';
+import type { ICardDataJson, ICardMap, ICardMapEntry, ICardMapJson, INameTranslationsJson, NameType } from './CardDataInterfaces';
+import type { CardLanguage } from './CardLanguage';
 
 export type ITokenCardsData = Record<TokenName, ICardDataJson>;
 
@@ -14,12 +15,14 @@ export abstract class CardDataGetter {
     private readonly _setCodeMap: Map<string, string>;
     private readonly _tokenData: ITokenCardsData;
     private readonly _leaders: { name: string; id: string; subtitle?: string }[];
+    private readonly nameTranslations: INameTranslationsJson;
 
     protected static readonly setCodeMapFileName = '_setCodeMap.json';
     protected static readonly cardMapFileName = '_cardMap.json';
     protected static readonly allNonLeaderCardTitlesFileName = '_allNonLeaderCardTitles.json';
     protected static readonly playableCardTitlesFileName = '_playableCardTitles.json';
     protected static readonly leaderNamesFileName = '_leaderNames.json';
+    protected static readonly nameTranslationsFileName = '_nameTranslations.json';
 
     public get cardIds(): string[] {
         return Array.from(this.cardMap.keys());
@@ -52,6 +55,7 @@ export abstract class CardDataGetter {
         playableCardTitles: string[],
         setCodeMap: Record<string, string>,
         leaderNames: { name: string; id: string; subtitle?: string }[],
+        nameTranslations: INameTranslationsJson,
     ) {
         this.cardMap = new Map<string, ICardMapEntry>();
         this.knownCardInternalNames = new Set<string>();
@@ -66,6 +70,15 @@ export abstract class CardDataGetter {
         this._setCodeMap = new Map(Object.entries(setCodeMap));
         this._tokenData = tokenData;
         this._leaders = leaderNames;
+        this.nameTranslations = nameTranslations;
+    }
+
+    /**
+     * What a card title or trait is called in the given language. A name with no translation, such as a preview card's,
+     * stays in English. No two card titles, and no two traits, have the same translation.
+     */
+    public translateName(name: string, type: NameType, language: CardLanguage): string {
+        return this.nameTranslations[language]?.[type][name] ?? name;
     }
 
     protected abstract getCardInternalAsync(relativePath: string): Promise<ICardDataJson>;

@@ -48,6 +48,13 @@ export interface ITestClientOptions {
 
     /** Extra profile fields (e.g. `preferences`, `moderation`) for the account created for an authenticated client without an `account`. */
     profile?: Partial<IUserProfileDataEntity>;
+
+    /**
+     * Only for anonymous clients: the Card Language saved in their browser, which they send when they connect. A
+     * logged-in client's is in its account (`profile.preferences.gameOptions.cardLanguage`). Not typed as a
+     * `CardLanguage`, since what is saved in a browser could be anything.
+     */
+    cardLanguage?: string;
 }
 
 /** Options for {@link TestClient.connectAsync}. */
@@ -143,7 +150,8 @@ export class TestClient {
         private readonly harness: ServerTestHarness,
         public readonly id: string,
         public readonly username: string,
-        private readonly authToken: string | null
+        private readonly authToken: string | null,
+        private readonly cardLanguage?: string
     ) {}
 
     public static create(harness: ServerTestHarness, id: string, options: ITestClientOptions = {}): TestClient {
@@ -151,7 +159,10 @@ export class TestClient {
             if (options.username) {
                 throw new Error('TestClient: an anonymous client cannot choose its username - the server derives it from the id');
             }
-            return new TestClient(harness, id, AnonymousUser.usernameForId(id), null);
+            return new TestClient(harness, id, AnonymousUser.usernameForId(id), null, options.cardLanguage);
+        }
+        if (options.cardLanguage != null) {
+            throw new Error('TestClient: an authenticated client does not send its card language - the server reads it from the account\'s preferences');
         }
 
         const account = options.account ?? harness.db.seedAccount({ id, username: options.username, profile: options.profile });
@@ -189,7 +200,7 @@ export class TestClient {
 
     // ---- Identity payloads ----
 
-    /** The bare `{ id, username }` an anonymous client sends, which is all the real client's `getUserPayload` builds for one. */
+    /** The bare `{ id, username }` an anonymous client sends over HTTP, which is all the real client's `getUserPayload` builds for one. */
     public userPayload(): ITestUserPayload {
         return { id: this.id, username: this.username };
     }
@@ -343,7 +354,7 @@ export class TestClient {
      */
     public async attemptConnectAsync(options: IConnectOptions = {}): Promise<IConnectResult> {
         const token = options.token ?? this.authToken;
-        const handshakeUser = options.user ?? (this.isAuthenticated ? undefined : this.userPayload());
+        const handshakeUser = options.user ?? (this.isAuthenticated ? undefined : { ...this.userPayload(), cardLanguage: this.cardLanguage });
         const lobbyField = options.lobby !== undefined ? options.lobby : JSON.stringify({ lobbyId: options.lobbyId ?? null });
 
         const fakeSocket = new FakeIoSocket({
@@ -538,6 +549,14 @@ export class TestClient {
     /** `menuButton` with an argument the real client builds itself (`DropdownPopup`, `NumberPopup`, `SelectCardsPopup`). */
     public async menuButtonAsync(arg: string | number, promptUuid: string): Promise<void> {
         await this.sendGameMessageAsync(GameCommand.MenuButton, arg, promptUuid);
+    }
+
+    /** Picks a name from the list this player is prompted with and confirms it (`DropdownPopup`). Throws if it is not in the list. */
+    public async chooseListOptionAsync(option: string): Promise<void> {
+        if (!this.prompt.dropdownListOptions?.includes(option)) {
+            throw new Error(`TestClient: user ${this.id} has no '${option}' in their list; their prompt is '${this.prompt.menuTitle}'`);
+        }
+        await this.menuButtonAsync(option, this.prompt.promptUuid);
     }
 
     /** `perCardMenuButton`: a button shown against one card of a card-selection prompt (`SelectCardsPopup`). */

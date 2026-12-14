@@ -6,7 +6,7 @@ import { SelectChoice } from './SelectChoice';
 import type { Player } from '../../Player';
 import { Helpers } from '../../utils/Helpers';
 
-/** Target resolver for selecting from a list of strings and passing the choice to a GameSystem */
+/** Target resolver for selecting from a list of names and passing the choice, in English, to a GameSystem */
 export class DropdownListTargetResolver extends TargetResolver<IDropdownListTargetResolver<AbilityContext>> {
     public constructor(name: string, properties: IDropdownListTargetResolver<AbilityContext>, ability: PlayerOrCardAbility) {
         super(name, properties, ability);
@@ -27,14 +27,14 @@ export class DropdownListTargetResolver extends TargetResolver<IDropdownListTarg
 
     protected override resolveInternal(player: Player, context: AbilityContext) {
         const options = typeof this.properties.options === 'function' ? this.properties.options(context) : this.properties.options;
-        if (options.length === 0) {
+        if (options.names.length === 0) {
             return;
         }
 
         // A single option is a decision-free menu choice, so we always auto-resolve it regardless of the
         // player's autoSingleTarget setting (which only governs single *card* target selection, not text menus).
-        if (options.length === 1) {
-            this.setTargetResult(context, options[0]);
+        if (options.names.length === 1) {
+            this.setTargetResult(context, options.names[0]);
         } else {
             const choiceHandler = (choice: string) => this.setTargetResult(context, choice);
             const activePromptTitleConcrete = typeof this.properties.activePromptTitle === 'function' ? this.properties.activePromptTitle(context) : this.properties.activePromptTitle;

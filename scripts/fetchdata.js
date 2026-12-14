@@ -9,16 +9,35 @@ const cliProgress = require('cli-progress');
 const { addMockCards } = require('./mockdata');
 const { computeCardDataHash } = require('./cardDataHash');
 const { populateBaseTraits } = require('./baseTraits');
+const { buildNameTranslations, getTranslatedTitles, straightenQuotes } = require('./nameTranslations');
 
 // ############################################################################
 // #################                 IMPORTANT              ###################
 // ############################################################################
 // The CI card data cache key and local dev validation are based on a hash of
-// card-data-version.txt, fetchdata.js, and mockdata.js. Changes to any of
-// these files will automatically bust the cache. You can also manually
-// update card-data-version.txt to force a cache bust if needed.
+// card-data-version.txt and the scripts that decide what the data contains
+// (HASH_INPUT_FILES in cardDataHash.js). Changes to any of these files will
+// automatically bust the cache. You can also manually update
+// card-data-version.txt to force a cache bust if needed.
 
 const pathToJSON = path.join(__dirname, '../test/json/');
+
+/** Where each set comes in release order. */
+const setNumber = new Map([
+    ['SOR', 1],
+    ['SHD', 2],
+    ['TWI', 3],
+    ['JTL', 4],
+    ['LOF', 5],
+    ['IBH', 5.9],
+    ['SEC', 6],
+    ['LAW', 7],
+    ['TS26', 7.5],
+    ['ASH', 8],
+    ['HMW', 9],
+    ['IC27', 9.5],
+    ['SKY', 10]
+]);
 
 axiosRetry(axios, {
     retries: 3,
@@ -414,9 +433,10 @@ function filterValues(card) {
             .replace(/\s/g, '-');
 
         // Ensure all card titles with quotes use the same type of quote character (e.g., 'Benthic "Two Tubes"' instead of 'Benthic “Two Tubes”')
-        filteredObj.title = filteredObj.title
-            .replace(/“|”/g, '"')
-            .replace(/‘|’/g, '\'');
+        filteredObj.title = straightenQuotes(filteredObj.title);
+
+        // used to build _nameTranslations.json, will be removed before card is written to file
+        filteredObj.translatedTitles = getTranslatedTitles(card.attributes);
 
         // keep original card for debug logging, will be removed before card is written to file
         delete card.attributes.variants;
@@ -456,21 +476,6 @@ function buildCardLists(cards) {
     const seenNames = [];
     const leaderNames = [];
     const uniqueCardsMap = new Map();
-    const setNumber = new Map([
-        ['SOR', 1],
-        ['SHD', 2],
-        ['TWI', 3],
-        ['JTL', 4],
-        ['LOF', 5],
-        ['IBH', 5.9],
-        ['SEC', 6],
-        ['LAW', 7],
-        ['TS26', 7.5],
-        ['ASH', 8],
-        ['HMW', 9],
-        ['IC27', 9.5],
-        ['SKY', 10]
-    ]);
 
     for (const card of cards) {
         if (seenNames.includes(card.internalName)) {
@@ -581,6 +586,9 @@ async function main() {
 
     downloadProgressBar.stop();
 
+    // copied because buildCardLists changes a card's set id to that of its newest printing
+    const officialCards = downloadedCards.map(({ title, setId, traits, translatedTitles }) => ({ title, setId, traits, translatedTitles }));
+
     const { uniqueCards, cardMap, allNonLeaderCardTitles, playableCardTitles, setCodeMap, leaderNames } = buildCardLists(cards);
 
     // Validate that all bases have traits
@@ -593,7 +601,17 @@ async function main() {
         throw new Error('Bases are missing traits. Please add traits to these bases (mockdata.js if it is a mock card, or baseTraits.js if it is a released card).');
     }
 
-    cards.map((card) => delete card.debugObject);
+    const nameTranslations = buildNameTranslations({
+        officialCards,
+        cardTitles: allNonLeaderCardTitles,
+        setOrder: setNumber,
+        warn: (message) => console.error(`WARNING: ${message}`),
+    });
+
+    for (const card of cards) {
+        delete card.debugObject;
+        delete card.translatedTitles;
+    }
 
     console.log('\nwriting card definition files');
     const fileWriteProgressBar = new cliProgress.SingleBar({ format: '[{bar}] {percentage}% | ETA: {eta}s | {value}/{total}' });
@@ -612,6 +630,7 @@ async function main() {
     fs.writeFile(path.join(pathToJSON, '_setCodeMap.json'), JSON.stringify(setCodeMap, null, 2));
     fs.writeFile(path.join(pathToJSON, '_mockCardNames.json'), JSON.stringify(mockCardNames, null, 2));
     fs.writeFile(path.join(pathToJSON, '_leaderNames.json'), JSON.stringify(leaderNames, null, 2));
+    fs.writeFile(path.join(pathToJSON, '_nameTranslations.json'), JSON.stringify(nameTranslations, null, 2));
     fs.writeFile(path.join(pathToJSON, 'card-data-hash.txt'), computeCardDataHash());
 
     console.log(`\n${uniqueCards.length} card definition files downloaded to ${pathToJSON}`);

@@ -62,7 +62,7 @@ class GameFlowWrapper {
     }
 
     getTraitNames() {
-        return this.game.traitNames;
+        return this.game.traitNames.names;
     }
 
     allPlayersInInitiativeOrder() {

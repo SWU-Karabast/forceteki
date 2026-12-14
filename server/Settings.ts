@@ -1,4 +1,5 @@
 import type { PhaseName } from './game/core/Constants';
+import type { CardLanguage } from './utils/cardData/CardLanguage';
 import type { ICosmeticEntity } from './utils/cosmetics/CosmeticsInterfaces';
 
 const defaultWindows = {
@@ -7,11 +8,14 @@ const defaultWindows = {
     regroup: true
 };
 
-const defaultSettings = {
-    optionSettings: {
-        autoSingleTarget: true
-    },
-};
+/** Built for each user, since a player's settings can be changed during a game. */
+function buildDefaultSettings(): IUser['settings'] {
+    return {
+        optionSettings: {
+            autoSingleTarget: true
+        },
+    };
+}
 
 export interface IUser {
     username: string;
@@ -22,6 +26,9 @@ export interface IUser {
         optionSettings: Partial<{
             autoSingleTarget: boolean;
         }>;
+
+        /** The language lists of card and trait names are shown in. English if not given. */
+        cardLanguage: CardLanguage;
     }>;
     cosmetics?: Partial<{
         cardback: ICosmeticEntity;
@@ -36,7 +43,7 @@ export function getUserWithDefaultsSet(user?: Partial<IUser> & Pick<IUser, 'user
 
     return {
         blockList: [],
-        settings: defaultSettings,
+        settings: buildDefaultSettings(),
         promptedActionWindows: defaultWindows,
         ...user
     };

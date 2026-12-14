@@ -33,16 +33,16 @@ describe('Overall game mechanics', function() {
             const cardDataGetter = new UnitTestCardDataGetter('test/json');
             const game = buildGame();
 
-            expect(game.playableCardTitles).toEqual(cardDataGetter.playableCardTitles);
-            expect(game.allNonLeaderCardTitles).toEqual(cardDataGetter.allNonLeaderCardTitles);
+            expect(game.playableCardTitles.names).toEqual(cardDataGetter.playableCardTitles);
+            expect(game.allNonLeaderCardTitles.names).toEqual(cardDataGetter.allNonLeaderCardTitles);
         });
 
         it('should offer only the legal titles, in their original order', function() {
             // 'Echo Base' is a base: only in the all-non-leader list, never in the playable one
             const game = buildGame(new Set(['Wampa', 'Echo Base', 'Battlefield Marine']));
 
-            expect(game.playableCardTitles).toEqual(['Battlefield Marine', 'Wampa']);
-            expect(game.allNonLeaderCardTitles).toEqual(['Battlefield Marine', 'Echo Base', 'Wampa']);
+            expect(game.playableCardTitles.names).toEqual(['Battlefield Marine', 'Wampa']);
+            expect(game.allNonLeaderCardTitles.names).toEqual(['Battlefield Marine', 'Echo Base', 'Wampa']);
         });
     });
 

@@ -119,6 +119,8 @@ import type {
 } from './gameSteps/PromptInterfaces';
 import type { CardDataGetter } from '../../utils/cardData/CardDataGetter';
 import type { ITokenCardsData } from '../../utils/cardData/CardDataGetter';
+import type { INameList } from '../../utils/cardData/CardDataInterfaces';
+import { NameType } from '../../utils/cardData/CardDataInterfaces';
 import type { Deck } from '../../utils/deck/Deck';
 import { ClaimCounterSystem } from '../gameSystems/ClaimCounterSystem';
 import type { IGameObjectRegistrar } from './snapshot/GameStateManager';
@@ -455,12 +457,15 @@ export class Game extends EventEmitter {
     public tokenFactories: Record<string, (player: Player, additionalProperties?: any) => ITokenCard> | null;
     public stateWatcherRegistrar: StateWatcherRegistrar;
     public cardDataGetter: CardDataGetter;
-    public playableCardTitles: string[];
-    public allNonLeaderCardTitles: string[];
+    public playableCardTitles: INameList;
+    public allNonLeaderCardTitles: INameList;
 
     /** Title Case display name of every {@link Trait}, sorted alphabetically, for "name a trait" abilities */
-    public readonly traitNames: string[] = Object.values(Trait).map((trait) => Helpers.titleCase(trait))
-        .sort();
+    public readonly traitNames: INameList = {
+        type: NameType.Trait,
+        names: Object.values(Trait).map((trait) => Helpers.titleCase(trait))
+            .sort(),
+    };
 
     public readonly statsTracker: IGameStatisticsTracker;
     public clientUIProperties: IClientUIProperties;
@@ -586,8 +591,11 @@ export class Game extends EventEmitter {
     }
 
     /** Keeps only the titles legal in this game's format, preserving order. With no legal set given, all titles are kept. */
-    private static filterToLegalTitles(titles: string[], legalCardTitles?: ReadonlySet<string>): string[] {
-        return legalCardTitles ? titles.filter((title) => legalCardTitles.has(title)) : titles;
+    private static filterToLegalTitles(titles: string[], legalCardTitles?: ReadonlySet<string>): INameList {
+        return {
+            type: NameType.CardTitle,
+            names: legalCardTitles ? titles.filter((title) => legalCardTitles.has(title)) : titles,
+        };
     }
 
     /**
@@ -1254,7 +1262,7 @@ export class Game extends EventEmitter {
     }
 
     /**
-     * Prompts a player with a menu for selecting a string from a list of options
+     * Prompts a player with a menu for selecting a name from a list, shown in their own language
      */
     public promptWithDropdownListMenu(player: Player, properties: IDropdownListPromptProperties): void {
         Contract.assertNotNullLike(player);

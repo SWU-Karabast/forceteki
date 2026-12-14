@@ -53,6 +53,7 @@ import type { IGameStatisticsTrackable } from '../../gameStatistics/GameStatisti
 import type { IAvailableSnapshotsState } from './snapshot/SnapshotInterfaces';
 import { QuickUndoAvailableState } from './snapshot/SnapshotInterfaces';
 import type { User } from '../../utils/user/User';
+import { CardLanguage } from '../../utils/cardData/CardLanguage';
 import { DefeatCreditTokensCostAdjuster } from './cost/DefeatCreditTokensCostAdjuster';
 
 import { registerState, stateRefArray, stateRef, stateValue, type GameObjectId } from './GameObjectUtils';
@@ -176,6 +177,11 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
 
     public get autoSingleTarget() {
         return this.optionSettings.autoSingleTarget;
+    }
+
+    /** The language this player reads their cards in, which lists of card and trait names are shown to them in */
+    public get cardLanguage(): CardLanguage {
+        return this.user.settings.cardLanguage ?? CardLanguage.English;
     }
 
     public get promptState() {

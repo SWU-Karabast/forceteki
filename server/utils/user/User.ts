@@ -1,4 +1,5 @@
 import type { IModerationAction, IUserDataEntity, IUserPreferences } from '../../services/DynamoDBInterfaces';
+import { CardLanguage, parseCardLanguage } from '../cardData/CardLanguage';
 
 /**
  * Abstract base User class
@@ -48,6 +49,11 @@ export abstract class User {
      * Sets the user's preferences
      */
     public abstract setPreferences(preferences: IUserPreferences): void;
+
+    /**
+     * Gets the language the user has chosen to see cards in
+     */
+    public abstract getCardLanguage(): CardLanguage;
 
     /**
      * Gets the object representation of the user for sending to the client
@@ -127,6 +133,10 @@ export class AuthenticatedUser extends User {
         this.userData.preferences = preferences;
     }
 
+    public getCardLanguage(): CardLanguage {
+        return parseCardLanguage(this.userData.preferences?.gameOptions?.cardLanguage);
+    }
+
     public needsUsernameChange(): boolean {
         // undefined = false
         return !!this.userData.needsUsernameChange;
@@ -170,12 +180,19 @@ export class AnonymousUser extends User {
     public id: string;
     public username: string;
     private readonly _hasClientProvidedId: boolean;
+    private readonly cardLanguage: CardLanguage;
 
-    public constructor(id: string, username: string = 'Anonymous', hasClientProvidedId: boolean = false) {
+    public constructor(
+        id: string,
+        username: string = 'Anonymous',
+        hasClientProvidedId: boolean = false,
+        cardLanguage: CardLanguage = CardLanguage.English
+    ) {
         super();
         this.id = id;
         this.username = username;
         this._hasClientProvidedId = hasClientProvidedId;
+        this.cardLanguage = cardLanguage;
     }
 
     public override hasClientProvidedId(): boolean {
@@ -216,6 +233,11 @@ export class AnonymousUser extends User {
 
     public setPreferences(_preferences: IUserPreferences) {
         throw new Error('Anonymous users do not support preferences.');
+    }
+
+    /** An anonymous user's preferences stay in their browser, so this is what their client said when it connected. */
+    public getCardLanguage(): CardLanguage {
+        return this.cardLanguage;
     }
 
     public override getShowWelcomeMessage(): boolean {

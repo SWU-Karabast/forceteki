@@ -26,7 +26,7 @@ npm run test-parallel      # 4 workers; on failure it may only name the suite �
 npm run test-undo          # runs every test twice with a snapshot rollback in between (see Undo below)
 ```
 
-**Check the card data before you build, test or start the server, and again after switching branches or pulling.** The cached `test/json/` belongs to whichever branch last ran `get-cards`, and a branch that changes `card-data-version.txt`, `scripts/fetchdata.js` or `scripts/mockdata.js` expects different data. `npm run check-card-data` compares the two without downloading anything; when it exits 1, run `npm run get-cards` first. Otherwise the run stops partway with `Card data hash mismatch ... please run 'npm run get-cards'`.
+**Check the card data before you build, test or start the server, and again after switching branches or pulling.** The cached `test/json/` belongs to whichever branch last ran `get-cards`, and a branch that changes `card-data-version.txt` or a script that builds the data (`HASH_INPUT_FILES` in `scripts/cardDataHash.js`, such as `fetchdata.js` and `mockdata.js`) expects different data. `npm run check-card-data` compares the two without downloading anything; when it exits 1, run `npm run get-cards` first. Otherwise the run stops partway with `Card data hash mismatch ... please run 'npm run get-cards'`.
 
 ### Running a single test
 
@@ -93,7 +93,9 @@ Every engine object extends `GameObjectBase` and must carry `@registerState()` /
 
 ### Card data pipeline
 
-`npm run get-cards` (`scripts/fetchdata.js`) downloads FFG card JSON into `test/json/` (gitignored) and generates `_cardMap.json` and friends. Cards FFG hasn't published yet are hand-defined in `scripts/mockdata.js`. `card-data-version.txt` + `fetchdata.js` + `mockdata.js` hash into `card-data-hash.txt`, which busts the CI cache and is checked at server startup — bump `card-data-version.txt` to force a refresh. `npm run check-card-data` (`scripts/checkCardData.js`) makes the same comparison on demand.
+`npm run get-cards` (`scripts/fetchdata.js`) downloads FFG card JSON into `test/json/` (gitignored) and generates `_cardMap.json` and friends. Cards FFG hasn't published yet are hand-defined in `scripts/mockdata.js`. `card-data-version.txt` and the scripts that build the data (`HASH_INPUT_FILES` in `scripts/cardDataHash.js`, which must match the cache key in `.github/workflows/`) hash into `card-data-hash.txt`, which busts the CI cache and is checked at server startup — bump `card-data-version.txt` to force a refresh. `npm run check-card-data` (`scripts/checkCardData.js`) makes the same comparison on demand.
+
+It also writes `_nameTranslations.json`, the card titles and traits in French, German, Spanish and Italian, which "name a card" and "name a trait" lists are shown in for a player whose Card Language is one of those. Card titles come from FFG's data; trait names are not in it, so they are kept by hand in `scripts/traitTranslations.js`, and `get-cards` prints a `WARNING` when an official card has a trait missing from it. A name without a translation (a preview card, say) is shown in English. Only the list is translated: card code, the game log and effect text always use the English name.
 
 ## Testing
 
