@@ -348,7 +348,7 @@ the Phase 0 follow-up (#3272), which settled #3271's post-merge review.
 ### Phase 1: foundation (critical path)
 
 **MODEL: the player model, seat order, and games with more players.** Size M, in two PRs. Code: `Game`, `Player`,
-`ActionWindow`, `ActionPhase`.
+`ActionWindow`, `ActionPhase`. Workstream doc: [model.md](model.md).
 
 **First PR:** seat order, teams, opponents, and allowing more players.
 
