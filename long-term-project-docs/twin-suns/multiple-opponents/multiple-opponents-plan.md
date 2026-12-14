@@ -136,7 +136,8 @@ and [card-test-needs/](../test-research/card-test-needs/).
 
 **How much code assumes a single opponent**, measured at `4f5ac59b9`:
 
-- `.opponent` in engine code: 67 lines in 35 files. 11 of them are in areas held for other projects.
+- `.opponent` in engine code: 67 lines in 35 files. 12 of them are in areas held for other projects (corrected from 11
+  in MODEL's review: Blast's read was listed under the Twin Suns format but not counted).
 - `.opponent` in card code: 300 lines in 232 files.
 - `.opponent` in the test helpers: 3 lines.
 - `RelativePlayer.Opponent` in card code: 333 lines in 287 files.
@@ -378,8 +379,8 @@ the Phase 0 follow-up (#3272), which settled #3271's post-merge review.
 - **Retiring `.opponent`.**
   - `.opponent` becomes a deprecated getter that asserts there is exactly one opponent.
   - Reads in held projects' areas become an explicit single-opponent call, which also fails when there are more players.
-    At kickoff that is 11 reads: setup's initiative choice, the win check, timeouts, losing the game, and the undo
-    request flow.
+    At kickoff that is 12 reads: setup's initiative choice, the win check, timeouts, losing the game, the undo
+    request flow, and Blast.
   - What remains on `.opponent` is then this project's work.
 - **Games with more than two players.**
   - Today `Game` asserts exactly two players, at "TODO TWIN SUNS". It should accept more when MODEL-2's switch allows it.
@@ -1036,7 +1037,8 @@ fails loudly in a game with 3 or more players, and each project removes its own.
   `hasUnclaimedClaimableCounter`, `Player`'s claimed-counter checks and `ClaimPlanCounterPutOnBottomSystem`.
 - **What it needs from this project:**
   - MODEL-2;
-  - MODEL's generic passing, which keeps a counter claim as a pass for the rest of the phase.
+  - MODEL's generic passing, which keeps a counter claim as a pass for the rest of the phase;
+  - the 1 explicit single-opponent call it inherits (Blast).
 
 **The client.**
 
