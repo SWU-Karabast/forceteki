@@ -1228,13 +1228,6 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
                     continue;
                 }
 
-                for (const effect of registeredEffects) {
-                    const valueWrapper = effect.impl.valueWrapper;
-                    if (valueWrapper.isGainAbility()) {
-                        valueWrapper.resetGrantedAbilityLimit();
-                    }
-                }
-
                 this.removeEffectFromEngine(constantAbility.registeredEffects);
                 constantAbility.registeredEffects = [];
             }

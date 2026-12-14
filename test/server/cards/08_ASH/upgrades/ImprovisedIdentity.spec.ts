@@ -440,6 +440,139 @@ describe('Improvised Identity', function() {
                 });
             });
 
+            describe('once per round limit when it moves or is played again', function() {
+                beforeEach(async function() {
+                    await contextRef.setupTestAsync({
+                        phase: 'action',
+                        player1: {
+                            hand: ['jocasta-nu#the-gift-of-knowledge', 'survivors-gauntlet'],
+                            groundArena: [{ card: 'wampa', upgrades: ['improvised-identity'] }, 'battlefield-marine'],
+                            deck: ['pyke-sentinel', 'takedown', 'cartel-spacer', 'atst', 'vanquish', 'alliance-xwing']
+                        },
+                        player2: {
+                            hand: ['bamboozle']
+                        }
+                    });
+
+                    const { context } = contextRef;
+
+                    // Wampa uses the action this round (take nothing, pass the optional attack)
+                    useAbility(context.wampa);
+                });
+
+                function useAbility(unit) {
+                    const { context } = contextRef;
+
+                    context.player1.clickCard(unit);
+                    context.player1.clickPrompt(abilityTitle);
+                    context.player1.clickPrompt('Take nothing');
+                    context.player1.clickPrompt('Pass attack');
+                }
+
+                function moveImprovisedIdentityWithJocastaNu(toUnit) {
+                    const { context } = contextRef;
+
+                    context.player1.clickCard(context.jocastaNu);
+                    context.player1.clickCard(context.improvisedIdentity);
+                    context.player1.clickCard(toUnit);
+                    expect(toUnit).toHaveExactUpgradeNames(['improvised-identity']);
+                }
+
+                it('should be usable by another unit it is moved to', function() {
+                    const { context } = contextRef;
+
+                    context.player2.passAction();
+                    moveImprovisedIdentityWithJocastaNu(context.battlefieldMarine);
+                    context.player2.passAction();
+
+                    // Battlefield Marine has its own use of the gained ability
+                    context.player1.clickCard(context.battlefieldMarine);
+                    expect(context.player1).toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt(abilityTitle);
+                    context.player1.clickPrompt('Take nothing');
+                    context.player1.clickPrompt('Pass attack');
+
+                    context.player2.passAction();
+
+                    context.player1.clickCard(context.battlefieldMarine);
+                    expect(context.player1).not.toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt('Cancel');
+                });
+
+                it('should not be usable again by a unit it is moved away from and back to in the same round', function() {
+                    const { context } = contextRef;
+
+                    context.player2.passAction();
+                    moveImprovisedIdentityWithJocastaNu(context.battlefieldMarine);
+                    context.player2.passAction();
+
+                    // Survivors' Gauntlet moves it back to Wampa
+                    context.player1.clickCard(context.survivorsGauntlet);
+                    context.player1.clickCard(context.improvisedIdentity);
+                    context.player1.clickCard(context.wampa);
+                    expect(context.wampa).toHaveExactUpgradeNames(['improvised-identity']);
+
+                    context.player2.passAction();
+
+                    // Wampa already used it this round
+                    context.player1.clickCard(context.wampa);
+                    expect(context.player1).not.toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt('Cancel');
+
+                    // Wampa's use comes back at the start of the next round
+                    context.moveToNextActionPhase();
+
+                    context.player1.clickCard(context.wampa);
+                    expect(context.player1).toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt(abilityTitle);
+                    context.player1.clickPrompt('Take nothing');
+                    context.player1.clickPrompt('Pass attack');
+                });
+
+                it('should be usable again after it returns to hand and is played on another unit', function() {
+                    const { context } = contextRef;
+
+                    // Bamboozle exhausts Wampa and returns Improvised Identity to hand
+                    context.player2.clickCard(context.bamboozle);
+                    context.player2.clickCard(context.wampa);
+                    expect(context.improvisedIdentity).toBeInZone('hand');
+
+                    context.player1.clickCard(context.improvisedIdentity);
+                    context.player1.clickCard(context.battlefieldMarine);
+
+                    context.player2.passAction();
+
+                    // The replayed upgrade is a new copy, so its action is available
+                    context.player1.clickCard(context.battlefieldMarine);
+                    expect(context.player1).toHaveEnabledPromptButton(abilityTitle);
+                    context.player1.clickPrompt(abilityTitle);
+                    context.player1.clickPrompt('Take nothing');
+                    context.player1.clickPrompt('Pass attack');
+                });
+
+                it('should be usable again after it returns to hand and is played on the same unit', function() {
+                    const { context } = contextRef;
+
+                    // Bamboozle exhausts Wampa and returns Improvised Identity to hand
+                    context.player2.clickCard(context.bamboozle);
+                    context.player2.clickCard(context.wampa);
+                    expect(context.improvisedIdentity).toBeInZone('hand');
+
+                    context.player1.clickCard(context.improvisedIdentity);
+                    context.player1.clickCard(context.wampa);
+
+                    context.player2.passAction();
+
+                    // The replayed upgrade is a new copy. Wampa is exhausted, so clicking it goes straight to the search
+                    context.player1.clickCard(context.wampa);
+                    expect(context.player1).toHavePrompt('Choose a ground unit to discard');
+                    context.player1.clickPrompt('Take nothing');
+
+                    // An exhausted Wampa can't take the optional attack
+                    expect(context.player2).toBeActivePlayer();
+                });
+            });
+
             it('should still allow the search/discard step when the attached unit is exhausted', async function() {
                 await contextRef.setupTestAsync({
                     phase: 'action',

@@ -6,7 +6,7 @@ import { AbilityType } from '../../Constants';
 import type { Game } from '../../Game';
 import type { IGameObjectBaseState } from '../../GameObjectBase';
 import { Contract } from '../../utils/Contract';
-import { OngoingEffectValueWrapperBase } from './OngoingEffectValueWrapper';
+import { GrantedAbilityEffectBase } from './GrantedAbilityEffectBase';
 import { describeGainedAbility, gainedAbilityTriggerLabel } from './GainAbilityDescription';
 import { registerState, stateRef, stateValue, statePrimitive, type GameObjectId } from '../../GameObjectUtils';
 
@@ -18,7 +18,7 @@ export interface IGainAbilityState extends IGameObjectBaseState {
 }
 
 @registerState()
-export class GainAbility extends OngoingEffectValueWrapperBase<IAbilityPropsWithType> {
+export class GainAbility extends GrantedAbilityEffectBase<IAbilityPropsWithType> {
     public readonly abilityType: AbilityType;
     public readonly properties: IAbilityPropsWithType;
 
@@ -81,7 +81,10 @@ export class GainAbility extends OngoingEffectValueWrapperBase<IAbilityPropsWith
         Contract.assertNotNullLike(this.gainAbilitySource, 'gainAbility.apply() called before gainAbility.setContext()');
         Contract.assertDoesNotHaveKey(this._abilityUuidByTargetCard, target.uuid, `Attempting to apply gain ability effect '${this._abilityIdentifier}' to card ${target.internalName} twice`);
 
-        const properties = Object.assign(this.getValue(), { gainAbilitySource: this.gainAbilitySource, abilityIdentifier: this._abilityIdentifier });
+        const properties = this.withRecipientLimit(
+            { ...this.getValue(), gainAbilitySource: this.gainAbilitySource, abilityIdentifier: this._abilityIdentifier },
+            target
+        );
 
         let gainedAbilityUuid: string;
         switch (properties.type) {
@@ -141,18 +144,6 @@ export class GainAbility extends OngoingEffectValueWrapperBase<IAbilityPropsWith
         }
 
         this._abilityUuidByTargetCard.delete(target.uuid);
-    }
-
-    /**
-     * Clears the uses counted against the granted ability's limit. Every copy of the ability this effect grants shares
-     * one limit, built once when the source card's abilities were set up, so it is cleared when the source leaves play:
-     * a card that leaves play and returns is a new object whose abilities have not been used (`SWU 8.5.4`).
-     */
-    public resetGrantedAbilityLimit(): void {
-        const properties = this.getValue();
-        if ('limit' in properties) {
-            properties.limit?.reset();
-        }
     }
 
     public override isGainAbility(): this is GainAbility {
