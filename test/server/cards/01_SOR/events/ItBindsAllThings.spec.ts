@@ -82,5 +82,23 @@ describe('It Binds All Things', function() {
                 expect(context.moistureFarmer.damage).toBe(0);
             });
         });
+
+        it('It Binds All Things should have no effect if there are no units in play', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['it-binds-all-things']
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.itBindsAllThings);
+            expect(context.player1).toHavePrompt('Playing It Binds All Things will have no effect. Are you sure you want to play it?');
+            context.player1.clickPrompt('Play anyway');
+
+            expect(context.player2).toBeActivePlayer();
+            expect(context.itBindsAllThings).toBeInZone('discard');
+        });
     });
 });

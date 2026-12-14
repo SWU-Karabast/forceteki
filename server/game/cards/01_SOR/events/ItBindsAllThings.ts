@@ -22,17 +22,21 @@ export default class ItBindsAllThings extends EventCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 maxTargets: 1,
             }),
-            then: (thenContext) => ({
-                title: `If you control a ${TextHelper.Trait.Force} unit, you may deal that much damage to another unit.`,
-                optional: true,
-                thenCondition: () => thenContext.player.isTraitInPlay(Trait.Force) &&
-                  thenContext.events[0].totalDistributed > 0,
-                targetResolver: {
-                    cardTypeFilter: WildcardCardType.Unit,
-                    cardCondition: (card) => card !== thenContext.events[0].card,
-                    immediateEffect: AbilityHelper.immediateEffects.damage({ amount: thenContext.events[0].totalDistributed }),
-                }
-            })
+            then: (thenContext) => {
+                // no heal event when there are no units in play
+                const healedAmount = thenContext.events[0]?.totalDistributed ?? 0;
+
+                return {
+                    title: `If you control a ${TextHelper.Trait.Force} unit, you may deal that much damage to another unit.`,
+                    optional: true,
+                    thenCondition: () => thenContext.player.isTraitInPlay(Trait.Force) && healedAmount > 0,
+                    targetResolver: {
+                        cardTypeFilter: WildcardCardType.Unit,
+                        cardCondition: (card) => card !== thenContext.events[0].card,
+                        immediateEffect: AbilityHelper.immediateEffects.damage({ amount: healedAmount }),
+                    }
+                };
+            }
         });
     }
 }
