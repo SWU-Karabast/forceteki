@@ -21,11 +21,16 @@ export default class IntimidatorCitadelOverwatch extends NonLeaderUnitCard {
                 controller: RelativePlayer.Self,
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
             },
-            then: (thenContext) => ({
-                title: `Create ${thenContext.target.length} Credit tokens`,
-                thenCondition: (thenContext) => thenContext.target.length > 0,
-                immediateEffect: AbilityHelper.immediateEffects.createCreditToken({ amount: thenContext.target.length }),
-            })
+            then: (thenContext) => {
+                // no target when the player has no resources to choose from
+                const returnedCount = thenContext.target?.length ?? 0;
+
+                return {
+                    title: `Create ${returnedCount} Credit tokens`,
+                    thenCondition: () => returnedCount > 0,
+                    immediateEffect: AbilityHelper.immediateEffects.createCreditToken({ amount: returnedCount }),
+                };
+            }
         });
     }
 }

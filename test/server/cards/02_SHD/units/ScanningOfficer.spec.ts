@@ -151,5 +151,24 @@ describe('Scanning Officer', function () {
             expect(context.player2.resources.length).toBe(3);
             expect(context.player2.readyResourceCount).toBe(0);
         });
+
+        it('should do nothing if the opponent has no resources', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['scanning-officer'],
+                },
+                player2: {
+                    resources: 0
+                }
+            });
+
+            const { context } = contextRef;
+            context.player1.clickCard(context.scanningOfficer);
+
+            expect(context.scanningOfficer).toBeInZone('groundArena');
+            expect(context.player2.resources.length).toBe(0);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });

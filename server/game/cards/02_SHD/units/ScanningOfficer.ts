@@ -28,7 +28,8 @@ export default class ScanningOfficer extends NonLeaderUnitCard {
             })),
             then: (thenContext) => ({
                 title: `Defeat each resource with ${TextHelper.Smuggle}`,
-                thenCondition: () => thenContext.events[0].cards.some((card) => card.hasSomeKeyword(KeywordName.Smuggle)),
+                // no reveal event when the opponent has no resources
+                thenCondition: () => thenContext.events[0]?.cards.some((card) => card.hasSomeKeyword(KeywordName.Smuggle)),
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous(() => {
                     const smuggleCards = thenContext.events[0].cards.filter((card) => card.hasSomeKeyword(KeywordName.Smuggle));
                     return [
