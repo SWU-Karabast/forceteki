@@ -89,7 +89,7 @@ the profile cache), evaluated under [Account resolution and the profile cache](g
 | Moving socket handling out of `GameServer` | **Not yet.** Only the auth slice (`IRawGameSocket`, `SocketData`, `ISocketAuthResult`, `authenticateSocketAsync`, `runSocketAuthMiddlewareAsync`; about 90 lines) is isolated. `onConnectionAsync` (about 180 lines when assessed), `handleSocketConnectionAsync` and the disconnect paths are entangled with `lobbies`, `userLobbyMap`, `queue` and the matchmaking-penalty map, so a real extraction is the lobby / queue / connection refactor this suite exists to make safe. It starts when *Refactor readiness* is met | *Refactor readiness* |
 | Refactor start | When every row of the *Refactor readiness* checklist is covered, or waived there with a reason, and a coverage run of the non-game group finds no unlisted gap in those paths | *Refactor readiness* |
 | Topic areas | Since 2026-11-06 the remaining work is split by topic area, each taken through five steps: plan, set up, fill out the suite, resolve what it found, and finalise with an independent review. Areas follow their dependencies; game timers come straight after core | *Roadmap* |
-| Fixing what the specs find | A production issue an area's specs find is fixed in that area's step d, as its own commit with the spec that was waiting on it, unless the owner says otherwise; never inside a test change. Security fixes go by severity (decided 2026-12-08, replacing "never in step d"; thresholds changed 2026-12-13): each is its own neutrally worded commit unless the owner rolls them into one, and one may ship inside an area's PR, which mentions it only briefly in its description. One below High (Low or Medium) is included without asking; one of High or Critical is proposed to the owner, who decides. Before each PR, the local security documents are scanned for open items it could carry, and the owner is told in the session which were included and which were left out | *Roadmap*, *Working agreements*, `CLAUDE.md` |
+| Fixing what the specs find | A production issue an area's specs find is fixed in that area's step d, as its own commit with the spec that was waiting on it, unless the owner says otherwise; never inside a test change. Security fixes go by severity (decided 2026-12-08, replacing "never in step d"; thresholds changed 2026-12-13): each is its own neutrally worded commit unless the owner rolls them into one, and one may ship inside an area's PR, which does not say that it carries one (since 2026-12-14). One below High (Low or Medium) is included without asking; one of High or Critical is proposed to the owner, who decides. Before each PR, the local security documents are scanned for open items it could carry, and the owner is told in the session which were included and which were left out | *Roadmap*, *Working agreements*, `CLAUDE.md` |
 | Dead and unreachable code | Removed in the step d of the area it belongs to. A checklist row the API cannot reach is waived and goes on that area's list. An unreachable check that rejects or repairs a state other code maintains is kept as a safety net (core's step d, 2026-11-06); only code with no such purpose is removed. The inactivity kick is a dead feature to remove (decided 2026-11-06, game-timer area) | *Topic areas* |
 | Plan and record | This document holds only what is current. The record of finished work is the history document, which gains a section for each merge evaluated and each area step finished, and is otherwise not edited | the history document |
 | CI | No path-based filtering. A game / non-game job split is wanted eventually (undo mode is meaningless for the non-game group) but is not urgent; `validate-specs` keeps the two groups honest | *CI structure* |
@@ -164,9 +164,10 @@ Anything exploitable is tracked privately with the maintainers, not here.
   fits it: in its area, or in code it already changes. One below High (Low or Medium) is included without asking, and the
   owner is told in the session which ones were; one of High or Critical is proposed to the owner, who decides. Each fix
   is its own neutrally worded commit, with its spec, unless the owner chooses to roll them into one
-  (as for the undo area, 2026-12-08). The PR's description mentions them only briefly, never how one could be
-  exploited, and the plan and history list them by number only, not which change fixed which. A fix that does not ride
-  in such a PR ships in a neutral PR of its own, merged and deployed the same day.
+  (as for the undo area, 2026-12-08). Nothing public says that a PR carries one (decided 2026-12-14): not its title,
+  description, comments or commit messages, nor this plan or the history, which describe the change as the ordinary
+  behaviour it is. The local documents record which PR fixed what. A fix that does not ride in such a PR ships in a
+  neutral PR of its own, merged and deployed the same day.
 
 ### Running and verifying
 
@@ -1230,9 +1231,7 @@ forfeit of the set.
   - the undo policy across a rematch (`undo/UndoPolicy`);
   - a link refused between games (`lobby/GameServerLobbyApi`).
 
-**The local security documents** (read 2026-12-13) touch this area: V-8, V-9, V-29, V-36 and V-41 (fixed), V-49 and
-V-50 (found in step a), V-51 (found in step c) and V-52 (found in step e), the last four fixed in this area's PR. Tracked
-files cite them by number only.
+**The local security documents** were read on 2026-12-13, and the plan accounts for them.
 
 **Definition of done.** Every row below is covered, waived with a reason, or held. A coverage run over the paths above
 finds no unlisted gap: in `Lobby.ts` the win history, the set's commands and timers, `removeUser`'s set branch,
@@ -1337,8 +1336,7 @@ Three more followed from step e's review, taken the same day:
 - **a: ✅ done (2026-12-13).** Read the code, the client's end-of-game and lobby screens (`EndGameOptions`,
   `LobbyReadyButtons`, `Deck`, `DeckSelectionCard`) and the local security documents, and checked what the reading
   suggested with throwaway probe specs (since deleted). Wrote the plan (rows S1 to S17 and R1 to R9). The owner took the
-  nine decisions, decision 3 from the official rules, which also gave open finding #28. Found open findings #25 to #28,
-  and V-49 and V-50, held privately, which the owner acknowledged (V-49 kept as a minor security item).
+  nine decisions, decision 3 from the official rules, which also gave open finding #28. Found open findings #25 to #28.
 - **b: ✅ done (2026-12-13).**
   - *Production (behaviour-neutral), decision 8:* `IScriptedGameOptions.gamesToWinMode` (`Lobby.ts`), which
     `GameServer.startScriptedGameAsync` gives the lobby it builds (best of one unless asked). Two parts of a set's
@@ -1373,8 +1371,7 @@ Three more followed from step e's review, taken the same day:
     happening twice; with both broken, a spec fails); and an undo past the end clearing the set's stored result, which
     S17's spec cannot reach (see that row).
   - *Found:* open findings #29 (a set converted from best of one skips a set's start-up bookkeeping; its timer half
-    checked with a probe, since deleted) and #30 (one player's confirmation does not reach the other); and V-51, held
-    privately, which the owner acknowledged and chose to fix in this area's PR.
+    checked with a probe, since deleted) and #30 (one player's confirmation does not reach the other).
   - *The coverage run* (2026-12-13, `c8` over the non-game group, 1,734 specs) over the area's paths finds no unlisted
     gap. Every line of the win history and the form each player is sent, the deck commands' set checks,
     `recordSetPlayersAtFirstGame`, `buildBo3SetForfeitHandler`, `Game.onGameTimerExpired`'s forfeit and

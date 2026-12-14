@@ -1343,8 +1343,7 @@ On branch `ammayberry1/gameserver-bo3-rematch-tests`, cut from `main` once #3263
   sideboarding, a set's end and its two timers, the rematch modes and the conversion to best of three), the client's
   end-of-game and lobby screens and the local security documents, and checked the reading with throwaway probe specs
   (since deleted). Wrote the plan (rows S1 to S17 and R1 to R9). The owner took nine decisions, decision 3 (the games
-  after a draw, and who chooses the initiative after one) from the official rules. Found open findings #25 to #28, and
-  two security items, held privately, which the owner acknowledged.
+  after a draw, and who chooses the initiative after one) from the official rules. Found open findings #25 to #28.
 - *b:* the scripted game's `gamesToWinMode` (decision 8). Behaviour-neutral: recording a set's players at its first game
   and the handler that has a player who runs out of time forfeit the set moved into methods both start paths call, and
   the engine harness's `GameFlowWrapper` passes the handler to a timed scripted game. `TestClient.setHistory` reads a
@@ -1356,8 +1355,7 @@ On branch `ammayberry1/gameserver-bo3-rematch-tests`, cut from `main` once #3263
   public set with its first game started, both players going on, the next game started by both readying, a timed set's
   game drawn), `DecklistFixtures.validDecklistWithSideboard` and `TestClient.lobbyChatLines` (which replaced three copies
   of a local helper). Of 43 deliberate breaks, 41 failed at least one spec; the plan names the two that did not. Found
-  open findings #29 and #30, and a security item, held privately, which the owner chose to fix in this area's PR. The
-  coverage run found no unlisted gap. 1,699 → 1,734 non-game specs.
+  open findings #29 and #30. The coverage run found no unlisted gap. 1,699 → 1,734 non-game specs.
 
 Steps b and c were committed together as `e45d90b59`.
 
@@ -1406,8 +1404,8 @@ The engine's specs that start in setup pass (183), and the captured states are u
 ### Best-of-three and rematch step e — independent review (2026-12-13)
 
 A separate agent (Claude Opus 5.5, extra-high effort) reviewed the branch against `main`, read-only, with throwaway
-probes of the built output. It found no regression and no gap in the coverage lists, raised one security item, held
-privately, and put three questions about behaviour to the owner, who took its recommendation on each.
+probes of the built output. It found no regression and no gap in the coverage lists, and put three questions about behaviour
+to the owner, who took its recommendation on each.
 
 **Decided by the owner and fixed:**
 
@@ -1429,9 +1427,6 @@ privately, and put three questions about behaviour to the owner, who took its re
 - *Dead code:* the ready statuses cleared as a set moves to its next game, since every game's start has cleared them
   from step d on, and `isBo3SetDecided`'s second reading of two wins. `rematch`'s own clear looked as dead, but it is
   reached when a player has readied before the opponent concedes the set in the lobby, and R5's spec now covers it.
-
-**Security items.** This area's PR fixes V-49, V-50, V-51 and V-52. The scan of the local security documents before the
-PR found no other open item that fits it.
 
 **Specs:** six, in `UndoPastTheEnd` (the undo refused after a set concession, and the open request with it), `Rematch`
 (the request withdrawn, whoever leaves) and `CommandRejections` (the two refusals). `GameEndSteps` holds the game won on
