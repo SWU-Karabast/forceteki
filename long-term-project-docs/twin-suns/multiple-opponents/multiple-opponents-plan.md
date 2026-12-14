@@ -318,7 +318,7 @@ project. That covers the files matched by the searches, plus the sites the revie
 Status, 2026-12-12: done. The rules reference update is #3270 (merged 2026-12-11). The check against v9.0, in
 [rules.md](rules.md), and the seven rulings (RULES-1 to RULES-7, 2026-12-11) are #3271 (merged 2026-12-12); this
 document's tables and Appendix C follow them, and each answer is in the workstream that waits on it. RULES closed with
-the Phase 0 follow-up, which settled #3271's post-merge review.
+the Phase 0 follow-up (#3272), which settled #3271's post-merge review.
 
 - ✅ Start from #3222's `rulings.md`, which already works from CR v9.0 and the official Doubles overview. Reconcile the
   tables in this document with it.

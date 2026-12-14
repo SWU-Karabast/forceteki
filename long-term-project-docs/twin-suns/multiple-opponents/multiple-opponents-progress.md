@@ -15,7 +15,7 @@ only status.
 with the Twin Suns test research (#3222), leaving room for Always Two. On 2026-12-09 it took in #3222's confirmed
 rulings and its tentative answers to the plan's open questions. RULES started on 2026-12-10: the rules reference is on
 CR v9.0 (#3270), the plan has been checked against it, and all seven of its questions were ruled on 2026-12-11. RULES is done:
-#3271 merged on 2026-12-12, and its post-merge review was settled in the Phase 0 follow-up. Phase 1 is cleared to
+#3271 merged on 2026-12-12, and its post-merge review was settled in the Phase 0 follow-up (#3272). Phase 1 is cleared to
 start, with each of its workstream documents reviewed before implementation (see M0); Chaqa owns MODEL.
 
 ## Milestones
@@ -37,7 +37,7 @@ is actually blocking.
 
 | ID | Workstream | Phase | Stage | Owner | Doc | Waiting on | Updated |
 |---|---|---|---|---|---|---|---|
-| RULES | The rules baseline | 0 | ✅ | Chaqa | [rules.md](rules.md) | — (#3270 and #3271 merged; #3271's post-merge review settled in the Phase 0 follow-up) | 2026-12-12 |
+| RULES | The rules baseline | 0 | ✅ | Chaqa | [rules.md](rules.md) | — (#3270 and #3271 merged; #3271's post-merge review settled in #3272) | 2026-12-12 |
 | MODEL | The player model, seat order, games with more players | 1 | ⬜ | Chaqa | — | First PR: MODEL-2. Second PR: HARNESS's first PR, held (V-39) | 2026-12-12 |
 | VOCAB | The vocabulary for how players relate | 1 | ⬜ | — | — | MODEL's first PR, HARNESS's first PR | 2026-11-25 |
 | HARNESS | Tests with more players, smoke suite, audit | 1 | ⬜ | — | — | MODEL's first PR | 2026-11-25 |

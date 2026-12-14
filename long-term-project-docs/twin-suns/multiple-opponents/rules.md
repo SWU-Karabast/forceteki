@@ -28,7 +28,7 @@ The sources this project uses, and where they stand:
 | The repo's rules reference | [.claude/reference/swu-rules/](../../../.claude/reference/swu-rules/INDEX.md) | Updated from v7.0 to v9.0 in #3270, as condensed paraphrases. |
 | The official Doubles overview | [PDF](https://cdn.starwarsunlimited.com//SWH_OP_Doubles_Rules_f3d3a07209.pdf); [10-doubles-overview.md](../../../.claude/reference/swu-rules/10-doubles-overview.md) | Added in #3270. Two pages, no version or date, and no rule numbers: cite it by heading. |
 | #3222's rulings and open questions | [rulings.md](../test-research/rulings.md), [open-questions.md](../test-research/open-questions.md) | Merged. Work from v9.0. R48 cited 11.7.1 for the end of the game, which is 12.7.1 in v9.0; corrected in #3270. |
-| The rules clarifications | [.claude/reference/swu-rules/clarifications/](../../../.claude/reference/swu-rules/clarifications/README.md) | Not refreshed. Some files quote v7.0 section numbers. Four code comments that cited v7.0 section 8 numbers (Search, Capture, Up To) were updated in the Phase 0 follow-up. |
+| The rules clarifications | [.claude/reference/swu-rules/clarifications/](../../../.claude/reference/swu-rules/clarifications/README.md) | Not refreshed. Some files quote v7.0 section numbers. Four code comments that cited v7.0 section 8 numbers (Search, Capture, Up To) were updated in #3272. |
 
 **Section numbering.** Sections 1–7 and 11–12 kept their numbers from v7.0 to v9.0. Section 8 lost one rule before
 Modifiers, so v7.0's 8.16 (Modifiers) and every later section is one number lower in v9.0 (Take Control is now 8.27, Unique 8.29,
@@ -129,7 +129,7 @@ The questions the rules leave open, for the judge. Each says which workstream wa
    tracker. Merged 2026-12-12.
 3. **After the rulings:** record each one in `rulings.md` and in the Decided column above, hand it to its workstream,
    and close RULES (stage d).
-4. **The Phase 0 follow-up:** settled #3271's post-merge review: RULES-7's scope, R63 and R64, four code comments
+4. **#3272, the Phase 0 follow-up:** settled #3271's post-merge review: RULES-7's scope, R63 and R64, four code comments
    updated to v9.0 section numbers, and RULES closed (✅).
 
 ## Verification
@@ -179,5 +179,5 @@ RULES changes no code, so no spec proves it. Its output is checked by review:
   choice noted under CHOICE as possibly hidden information. Of the three attack cases R60 leaves open, Sentinel
   and Condemn were ruled (Chaqa) and recorded as R63 and R64; a defender changing control mid-attack stays deferred
   to DERIVED-1, with 11.4.5 and 8.27.3 noted there and the Always Two case of the attacker's teammate left open.
-  With the review settled, RULES is done (✅): it closed with this Phase 0 follow-up, not when #3271 merged as the
+  With the review settled, RULES is done (✅): it closed with #3272, not when #3271 merged as the
   2026-12-11 entry expected.
