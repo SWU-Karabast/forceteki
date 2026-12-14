@@ -102,5 +102,24 @@ describe('C-3PO, Impulse Buy', function () {
             expect(context.player1.handSize).toBe(initialHandSize);
             expect(context.player2).toBeActivePlayer();
         });
+
+        it('C-3PO can still attack when he is the only unit in play', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: ['c3po#impulse-buy'],
+                },
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.c3po);
+            context.player1.clickPrompt('Attack');
+            context.player1.clickCard(context.p2Base);
+
+            expect(context.p2Base.damage).toBe(1);
+            expect(context.c3po.exhausted).toBe(true);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });

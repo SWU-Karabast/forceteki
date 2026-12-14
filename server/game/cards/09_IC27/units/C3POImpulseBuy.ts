@@ -22,7 +22,8 @@ export default class C3POImpulseBuy extends NonLeaderUnitCard {
             },
             then: (thenContext) => ({
                 title: 'If that unit has 6 or more power, draw a card',
-                thenCondition: (thenContext) => thenContext?.target.getPower() >= 6,
+                // no target when no other unit is in play, which the action window checks before C-3PO is used
+                thenCondition: (thenContext) => thenContext.target != null && thenContext.target.getPower() >= 6,
                 immediateEffect: abilityHelper.immediateEffects.draw()
             }),
         });
