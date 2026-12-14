@@ -28,7 +28,8 @@ export default class TakeCover extends EventCard {
                 maxTargets: 1,
             }),
             then: (thenContext) => {
-                // no heal event when there are no units in play, or when the player chooses none
+                // not an `ifYouDo`, because a unit healed for 0 still gets the Shield. There is no heal event when
+                // there are no units in play, or when the player chooses none
                 const healedUnit = thenContext.events.find((x) => x.name === EventName.OnDamageHealed)?.card;
 
                 return {

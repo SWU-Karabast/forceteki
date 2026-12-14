@@ -26,19 +26,19 @@ export default class ScanningOfficer extends NonLeaderUnitCard {
                     promptedPlayer: RelativePlayer.Self
                 })
             })),
-            then: (thenContext) => ({
+            // nothing is revealed if the opponent has no resources
+            ifYouDo: (ifYouDoContext) => ({
                 title: `Defeat each resource with ${TextHelper.Smuggle}`,
-                // no reveal event when the opponent has no resources
-                thenCondition: () => thenContext.events[0]?.cards.some((card) => card.hasSomeKeyword(KeywordName.Smuggle)),
+                ifYouDoCondition: () => ifYouDoContext.events[0].cards.some((card) => card.hasSomeKeyword(KeywordName.Smuggle)),
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous(() => {
-                    const smuggleCards = thenContext.events[0].cards.filter((card) => card.hasSomeKeyword(KeywordName.Smuggle));
+                    const smuggleCards = ifYouDoContext.events[0].cards.filter((card) => card.hasSomeKeyword(KeywordName.Smuggle));
                     return [
                         AbilityHelper.immediateEffects.defeat({
                             target: smuggleCards
                         }),
                         AbilityHelper.immediateEffects.resourceCard({
                             targetPlayer: RelativePlayer.Opponent,
-                            target: thenContext.player.opponent.getTopCardsOfDeck(smuggleCards.length)
+                            target: ifYouDoContext.player.opponent.getTopCardsOfDeck(smuggleCards.length)
                         })
                     ];
                 })

@@ -28,9 +28,9 @@ describe('It Binds All Things', function() {
                     [context.leiaOrgana, 2],
                 ]));
 
-                // select target for damage since yoda is a force user.
+                // select target for damage since yoda is a force user. Must be another unit, so not the healed one
                 expect(context.player1).toHaveEnabledPromptButton('Pass');
-                expect(context.player1).toBeAbleToSelectExactly([context.atst, context.tielnFighter, context.hanSolo, context.yoda, context.leiaOrgana]);
+                expect(context.player1).toBeAbleToSelectExactly([context.atst, context.tielnFighter, context.hanSolo, context.yoda]);
                 context.player1.clickCard(context.atst);
 
                 // check board state
@@ -53,6 +53,48 @@ describe('It Binds All Things', function() {
                 // check board state
                 expect(context.player2).toBeActivePlayer();
             });
+        });
+
+        it('It Binds All Things should not deal damage if no unit is chosen to heal', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['it-binds-all-things'],
+                    groundArena: [{ card: 'yoda#old-master', damage: 2 }]
+                },
+                player2: {
+                    groundArena: ['atst']
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.itBindsAllThings);
+            context.player1.setDistributeHealingPromptState(new Map());
+
+            expect(context.player2).toBeActivePlayer();
+            expect(context.yoda.damage).toBe(2);
+            expect(context.atst.damage).toBe(0);
+        });
+
+        it('It Binds All Things should not deal damage if the healed unit is the only unit in play', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['it-binds-all-things'],
+                    groundArena: [{ card: 'yoda#old-master', damage: 2 }]
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.itBindsAllThings);
+            context.player1.setDistributeHealingPromptState(new Map([
+                [context.yoda, 2],
+            ]));
+
+            expect(context.player2).toBeActivePlayer();
+            expect(context.yoda.damage).toBe(0);
         });
 
         describe('It binds all thing\'s ability, when no force user is present', function() {
