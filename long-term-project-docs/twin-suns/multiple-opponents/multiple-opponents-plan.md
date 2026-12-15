@@ -34,6 +34,27 @@ without having been part of the planning.
 4. The [workstream](#workstreams) you are picking up.
 5. That workstream's row in the [tracker](multiple-opponents-progress.md#workstreams).
 
+## Contents
+
+- [Scope](#scope)
+- [Rules this project relies on](#rules-this-project-relies-on)
+- [Working agreements](#working-agreements)
+- [How a workstream runs](#how-a-workstream-runs)
+- [Workstreams](#workstreams)
+  - [Phase 0: kickoff](#phase-0-kickoff): RULES
+  - [Phase 1: foundation (critical path)](#phase-1-foundation-critical-path): MODEL, VOCAB, HARNESS
+  - [Phase 2: parallel workstreams](#phase-2-parallel-workstreams): CHOICE, VISIBILITY, TRIGGER, DERIVED
+  - [Phase 3: card sweep](#phase-3-card-sweep): CARDS
+- [Phases](#phases)
+- [Dependencies and parallel work](#dependencies-and-parallel-work)
+- [Coordination with the LKI migration](#coordination-with-the-lki-migration)
+- [Held for other projects](#held-for-other-projects)
+- [Risks](#risks)
+- [Glossary](#glossary)
+- [Appendix A: who owns which engine file](#appendix-a-who-owns-which-engine-file)
+- [Appendix B: workstream document template](#appendix-b-workstream-document-template)
+- [Appendix C: rules for the held projects](#appendix-c-rules-for-the-held-projects)
+
 ## Scope
 
 **Goal.** Card abilities and the engine work with any number of opponents:
