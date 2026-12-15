@@ -1,8 +1,8 @@
 // Cards whose text has the unique symbol. The official API uses the Cunning icon for it, so "a non-unique unit" would
 // read "a non-Cunning unit". The engine does not read those words, but people and agents implementing a card from
 // test/json do. The data cannot tell the two icons apart, so each field listed here has its one "Cunning" (the
-// unique symbol) replaced with "unique" ("Cunning (unique)", as newer cards print it, too); the run fails if a listed
-// field has more than one.
+// unique symbol) replaced with "unique", along with the "(unique)" or "(non-unique)" reminder that LOF and SEC cards
+// print after it; the run fails if a listed field has more than one.
 
 import type { UniqueSymbolField } from './index';
 

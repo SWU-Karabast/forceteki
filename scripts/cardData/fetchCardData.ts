@@ -357,8 +357,8 @@ class CardPatcher {
             }
 
             this.needed.add(`uniqueSymbol: ${card.internalName}: ${field}`);
-            // newer cards print the symbol followed by "(unique)", which would otherwise read "unique (unique)"
-            card[field] = text.replace(/Cunning(?: \(unique\))?/, 'unique');
+            // some cards print a reminder after the symbol, which would otherwise read "unique (unique)" or "non-unique (non-unique)"
+            card[field] = text.replace(/Cunning(?: \((?:non-)?unique\))?/, 'unique');
         }
     }
 
@@ -648,7 +648,7 @@ function filterKnownSets(printings: IApiPrinting[], report: IPatchReport): IApiP
     });
 
     for (const [setCode, count] of skippedCounts) {
-        report.notes.push(`${count} printing(s) in set ${setCode} skipped: it is not in SwuSetId (server/utils/deck/SwuSetData.ts)`);
+        report.notes.push(`${count} printing(s) in set ${setCode} skipped: it is not in SwuSetId. To include it, add it in server/utils/deck/SwuSetData.ts and bump card-data-version.txt`);
     }
 
     return kept;

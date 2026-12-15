@@ -123,7 +123,7 @@ async function fetchListingPageAsync(printingType: PrintingType, page: number): 
 
 /**
  * Downloads every printing of the given type. The first page says how many more there are; those are fetched in
- * parallel. Throws unless each list arrives whole: as many printings as the API says it has.
+ * parallel. Throws unless each list arrives whole and non-empty: as many printings as the API says it has.
  */
 export async function fetchPrintingsAsync(printingType: PrintingType): Promise<IApiPrinting[]> {
     const firstPage = await fetchListingPageAsync(printingType, 1);
@@ -137,7 +137,8 @@ export async function fetchPrintingsAsync(printingType: PrintingType): Promise<I
     const shortfalls: string[] = [];
     for (const group of listingGroups) {
         const received = pages.reduce((count, page) => count + page[group].docs.length, 0);
-        if (received !== firstPage[group].totalDocs) {
+        // no list is ever empty: the API answers a printing type it does not know with zero results
+        if (received === 0 || received !== firstPage[group].totalDocs) {
             shortfalls.push(`${group}: received ${received} of ${firstPage[group].totalDocs}`);
         }
     }
