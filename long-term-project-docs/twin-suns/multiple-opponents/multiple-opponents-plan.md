@@ -927,23 +927,25 @@ a file that another workstream holds.
 ## Coordination with the LKI migration
 
 The LKI plan, in [decisions and insights](../../lki-redesign-decisions-and-insights.md), changes how card code reads
-cards. Its latest version is on `ammayberry1/lki-refactor-3`. On `main` that document's decision log stops at D-35, and
-it has no step 3.1–3.4 headings. Read the branch copy with
-`git show ammayberry1/lki-refactor-3:long-term-project-docs/lki-redesign-decisions-and-insights.md`.
+cards. Step 3.1 merged in #3187 (2026-12-01) and the codemod's tooling, with its lint rule and the migration guide, in
+#3234 (2026-12-07); the sweep follows, two card sets per PR.
 
 - **Step 3.2 is where the two collide.**
   - It is a re-runnable codemod over about 800 card files: selector callbacks, and reads off `context` and `event`. It
     comes with a freeze window for card PRs in flight.
   - CARDS touches largely the same files, often the same lines. So CARDS' stage c starts once 3.2 has merged, and its
     codemod rewrites what 3.2's produced.
-- **D-38 reaches well beyond `BaseCardSelector`.**
-  - D-38 decides how a selector callback receives its candidate, and it is still open. Its recommended option (a)
-    changes the signatures of all eight kinds of selector callback, and ships with the codemod.
-  - Its engine call sites include `BaseCardSelector`, `CardTargetResolver` and the `matchTarget` of `OngoingCardEffect`
-    and `OngoingAllCardsForPlayerEffect`. They also include the cost adjusters, `DamageModificationAbility`,
-    `AttackStepsSystem` and `InitiateAttackSystem`.
-  - VOCAB and CHOICE change several of those files. Design the two together, or have whichever lands second rebase onto
-    the other.
+- **D-38 sets how card code reads a selector's candidate.**
+  - D-38 decides how a selector callback receives its candidate. It was decided on 2026-12-03 as option (b): the
+    candidate stays a `Card`, and the callback reads it with `cardStates.getCurrentProperties(card)`, which the codemod
+    writes and the lint rule `lki-read-candidates-now` requires. No callback signature changes.
+  - The engine still hands each callback a `Card`, so the engine files that call selector callbacks keep their
+    signatures: `BaseCardSelector`, `CardTargetResolver`, the `matchTarget` of `OngoingCardEffect` and
+    `OngoingAllCardsForPlayerEffect`, the cost adjusters, `DamageModificationAbility`, `AttackStepsSystem` and
+    `InitiateAttackSystem`.
+  - VOCAB and CHOICE change several of those files. Any callback they add reads its candidate through
+    `getCurrentProperties`, and any new zone query card code filters must be added to the lint rule and the codemod,
+    which recognise them by name.
   - **No new arguments to selector callbacks before 3.2** (VOCAB-2). A chosen opponent travels in `context`.
 - **`controllerMeetsRequirements` is shared.**
   - `TriggeredAbility.controllerMeetsRequirements` reads the event's last-known controller.
