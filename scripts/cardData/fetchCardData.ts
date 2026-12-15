@@ -11,24 +11,26 @@
 // bust if needed.
 //
 // Steps:
-//   1. Download every printing typed Original or Reprint (variants are other art for the same card, and are skipped).
+//   1. Download every printing typed Original or Reprint (variants are other art for the same card, and are skipped),
+//      keeping those in a set the server knows (SwuSetId).
 //   2. Group the printings into cards by internal name (title + subtitle), which identifies a card across all of its
 //      printings, even where the API keeps a reprint as a separate card record. A card's id is the record of its
 //      earliest printing; every printing adds its set code. Records that share an internal name must agree on every
 //      game-relevant field, or the run fails.
-//   3. Apply the corrections in scripts/cardData/patches/, add the tokens and the mock cards (scripts/mockdata.js),
-//      validate, and write the files.
+//   3. Apply the corrections in scripts/cardData/patches/ (the run fails if one matches no card), add the tokens and
+//      the mock cards (scripts/mockdata.js), validate, and write the files.
 //   4. Report each patch the official data no longer needs.
 
 import fs from 'fs/promises';
 import path from 'path';
 import type { ISetCode } from '../../server/utils/cardData/CardDataInterfaces';
+import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile, CardMapFileEntry } from './cardDataFile';
 import { renderAbilityText } from './abilityText';
 import type { IApiCard, IApiPrinting, IApiRelation } from './officialApi';
 import { fetchPrintingsAsync, PrintingType } from './officialApi';
 import type { ICardPatch, PatchableCardFields } from './patches';
-import { fieldPatchSources, nameCorrections, tokens, upgradeStats } from './patches';
+import { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } from './patches';
 import { addMockCards } from '../mockdata';
 import { computeCardDataHash } from '../cardDataHash';
 
@@ -43,6 +45,14 @@ const gameplayFields = [
     'text', 'deployBox', 'epicAction', 'pilotText', 'upgradePower', 'upgradeHp',
 ] as const satisfies readonly (keyof CardDataFile)[];
 
+/** The fields a mock card must agree on with the official card that replaces it. Text is left out: a mock's is often a placeholder. */
+const mockComparedFields = [
+    'cost', 'power', 'hp', 'unique', 'aspects', 'traits', 'keywords', 'arena', 'types', 'upgradePower', 'upgradeHp',
+] as const satisfies readonly (keyof CardDataFile)[];
+
+/** Leaders without a deployed unit side (they flip instead), so without a deploy cost, power, HP or arena. */
+const leadersThatDoNotDeploy = new Set(['chancellor-palpatine#playing-both-sides']);
+
 /** Fields whose values are unordered lists: compared without regard to order. */
 const unorderedFields = new Set<string>(['aspects', 'traits', 'keywords', 'types', 'backSideAspects', 'backSideTraits']);
 
@@ -54,7 +64,7 @@ interface IPatchReport {
     /** Patches for a card the official data does not have (a typo, or the card has been renamed). */
     unmatched: string[];
 
-    /** Other things worth a look: mocks and tokens the official data now has. */
+    /** Other things worth a look: mocks and tokens the official data now has, printings in sets the server does not know. */
     notes: string[];
 }
 
@@ -100,6 +110,13 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
     const auxiliaryText = renderAbilityText(card.auxiliaryText);
     const hasPilotText = !isLeader && keywords.includes('piloting');
 
+    if (card.cardUID == null || card.cardUID === '') {
+        throw new Error(`The card record ${card.id} (${title}${subtitle ? ' | ' + subtitle : ''}) has no cardUID`);
+    }
+
+    // The API gives every upgrade 0/0, so 0/0 here means unknown: validate() fails unless upgradeStats.ts has the card.
+    const hasUpgradeStats = isUpgrade && (card.power || card.hp);
+
     const data: MappedCard = {
         title: normalizeTitle(title),
         subtitle,
@@ -110,9 +127,9 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
         deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText) : null,
         epicAction: hasPilotText ? null : auxiliaryText ?? '',
         unique: card.unique === true,
-        rules: null,
-        upgradePower: isUpgrade ? card.power : null,
-        upgradeHp: isUpgrade ? card.hp : null,
+        rules: null, // rulings cost a request per card, and nothing reads them; see card-librarian.md for looking one up
+        upgradePower: hasUpgradeStats ? card.power : null,
+        upgradeHp: hasUpgradeStats ? card.hp : null,
         id: card.cardUID.padStart(10, '0'), // the API stores the id as a number, dropping leading zeros
         aspects: relationNames(card.aspects),
         traits: relationNames(card.traits),
@@ -267,6 +284,7 @@ class CardPatcher {
     private readonly nameCorrections = new Map(Object.entries(nameCorrections));
     private readonly fieldPatches = collectFieldPatches();
     private readonly upgradeStats = new Map(Object.entries(upgradeStats));
+    private readonly uniqueSymbol = new Map(Object.entries(uniqueSymbol));
 
     /** Official internal names a name correction was applied to. */
     private readonly correctedNames = new Set<string>();
@@ -274,7 +292,10 @@ class CardPatcher {
     /** `source: internalName` of each field patch and upgrade stats entry that found its card. */
     private readonly matched = new Set<string>();
 
-    /** `source: internalName: field` of each patched field (`upgradeStats: internalName` for upgrade stats) that changed a record. */
+    /**
+     * `source: internalName: field` of each patched field (`upgradeStats: internalName` for upgrade stats) that changed
+     * a record.
+     */
     private readonly needed = new Set<string>();
 
     /** The card's title, corrected if the official one is misspelled. */
@@ -322,6 +343,23 @@ class CardPatcher {
                 card.hp = hp;
             }
         }
+
+        for (const field of this.uniqueSymbol.get(card.internalName) ?? []) {
+            this.matched.add(`uniqueSymbol: ${card.internalName}`);
+
+            const text = card[field];
+            const count = text?.split('Cunning').length ?? 1;
+            if (text == null || count === 1) {
+                continue; // no "Cunning" any more: reported as no longer needed
+            }
+            if (count > 2) {
+                throw new Error(`uniqueSymbol: ${card.internalName}'s ${field} has "Cunning" more than once, so the unique symbol cannot be told apart from the aspect: correct the ${field} in cardCorrections.ts instead:\n  ${text}`);
+            }
+
+            this.needed.add(`uniqueSymbol: ${card.internalName}: ${field}`);
+            // newer cards print the symbol followed by "(unique)", which would otherwise read "unique (unique)"
+            card[field] = text.replace(/Cunning(?: \(unique\))?/, 'unique');
+        }
     }
 
     public addToReport(report: IPatchReport) {
@@ -345,6 +383,18 @@ class CardPatcher {
                 } else if (alreadyRight.length > 0) {
                     report.obsolete.push(`${source}: ${internalName}, field(s) ${alreadyRight.join(', ')} (the official data now has them right)`);
                 }
+            }
+        }
+
+        for (const [internalName, fields] of this.uniqueSymbol) {
+            if (!this.matched.has(`uniqueSymbol: ${internalName}`)) {
+                report.unmatched.push(`uniqueSymbol: ${internalName}`);
+                continue;
+            }
+
+            const alreadyRight = fields.filter((field) => !this.needed.has(`uniqueSymbol: ${internalName}: ${field}`));
+            if (alreadyRight.length > 0) {
+                report.obsolete.push(`uniqueSymbol: ${internalName}, field(s) ${alreadyRight.join(', ')} (no "Cunning" in the official text any more)`);
             }
         }
 
@@ -377,7 +427,8 @@ function addTokens(officialCards: CardDataFile[], report: IPatchReport): CardDat
 }
 
 function addMocks(cards: CardDataFile[], rankOf: (setCode: string) => number, report: IPatchReport) {
-    const officialNames = new Set(cards.map((card) => card.internalName));
+    const officialByName = new Map(cards.map((card) => [card.internalName, card]));
+    const officialBySetCode = new Map(cards.flatMap((card) => (card.setCodes ?? []).map((setCode) => [formatSetCode(setCode), card])));
     const { mockCardNames, cards: withMocks } = addMockCards(cards) as { mockCardNames: string[]; cards: CardDataFile[] };
 
     // mocks come first, so a mock wins over an official card of the same name
@@ -389,12 +440,44 @@ function addMocks(cards: CardDataFile[], rankOf: (setCode: string) => number, re
     }
 
     for (const mockName of mockCardNames) {
-        if (officialNames.has(mockName)) {
-            report.notes.push(`mockdata.js: ${mockName} is now in the official data; remove the mock`);
+        const mock = byName.get(mockName);
+        if (mock == null) {
+            throw new Error(`mockdata.js: the mock ${mockName} is missing from the card list`);
+        }
+
+        // A mock replaces the official card with its set number (mockdata.js) even when their names differ.
+        for (const setCode of mock.setCodes ?? []) {
+            const official = officialBySetCode.get(formatSetCode(setCode));
+            if (official != null && official.internalName !== mockName) {
+                report.notes.push(`mockdata.js: ${mockName} has the set number ${formatSetCode(setCode)} of the official card ${official.internalName}, which it hides: fix the mock's title or remove the mock`);
+            }
+        }
+
+        const official = officialByName.get(mockName);
+        if (official == null) {
+            continue;
+        }
+
+        // Check the official card against the mock before the mock goes: the official data can be missing what the
+        // mock has right, such as a doubled aspect or upgrade stats.
+        const differences = mockComparedFields
+            .filter((field) => !valuesMatch(field, mock[field], official[field]))
+            .map((field) => `${field} ${JSON.stringify(mock[field])} (mock) vs ${JSON.stringify(official[field])} (official)`);
+        report.notes.push(
+            `mockdata.js: ${mockName} is now in the official data; remove the mock` +
+            (differences.length > 0 ? `, once a patch corrects the official card or the mock turns out to be wrong: ${differences.join('; ')}` : '')
+        );
+
+        // keep the official card's printings, so a mock with the wrong number does not lose them
+        for (const setCode of official.setCodes ?? []) {
+            mock.setCodes ??= [];
+            if (!mock.setCodes.some((existing) => existing.set === setCode.set && existing.number === setCode.number)) {
+                mock.setCodes.push(setCode);
+            }
         }
     }
 
-    // a mock reprint can add a set code to an official card, which may now have a newer printing
+    // a mock reprint or an official printing can add a set code to a card, which may now have a newer printing
     for (const card of byName.values()) {
         if (card.setCodes != null) {
             card.setCodes.sort(compareSetCodes(rankOf));
@@ -407,6 +490,23 @@ function addMocks(cards: CardDataFile[], rankOf: (setCode: string) => number, re
 
 // ############################# Validation and output #############################
 
+/** The fields a card of its type must have. A leader's cost, power, HP and arena are its deployed side's. */
+function requiredFields(card: CardDataFile): (keyof CardDataFile)[] {
+    if (card.types.includes('token')) {
+        return [];
+    }
+    if (card.types.includes('leader')) {
+        return leadersThatDoNotDeploy.has(card.internalName) ? [] : ['cost', 'power', 'hp', 'arena'];
+    }
+    if (card.types.includes('unit')) {
+        return ['cost', 'power', 'hp', 'arena'];
+    }
+    if (card.types.includes('base')) {
+        return ['hp'];
+    }
+    return ['cost']; // events and upgrades
+}
+
 function validate(cards: CardDataFile[]) {
     const problems: string[] = [];
 
@@ -415,9 +515,18 @@ function validate(cards: CardDataFile[]) {
             problems.push(`${card.internalName} (${formatSetCode(card.setId)}) is a base without traits: add them in scripts/cardData/patches/cardCorrections.ts (mockdata.js for a mock card)`);
         }
 
-        const needsUpgradeStats = card.types.includes('upgrade') || (card.keywords ?? []).includes('piloting');
+        // A leader that deploys as a Pilot says so ("deploy this leader as an upgrade") instead of having Piloting.
+        const deploysAsUpgrade = card.types.includes('leader') &&
+          [card.text, card.deployBox, card.epicAction].some((text) => text?.includes('as an upgrade'));
+        const needsUpgradeStats = card.types.includes('upgrade') || (card.keywords ?? []).includes('piloting') || deploysAsUpgrade;
         if (needsUpgradeStats && (typeof card.upgradePower !== 'number' || typeof card.upgradeHp !== 'number')) {
             problems.push(`${card.internalName} has no upgrade power/HP: add them to scripts/cardData/patches/upgradeStats.ts (mockdata.js for a mock card)`);
+        }
+
+        const missingFields = requiredFields(card).filter((field) => card[field] == null);
+        if (missingFields.length > 0) {
+            const them = missingFields.length === 1 ? 'it' : 'them';
+            problems.push(`${card.internalName} has no ${missingFields.join(', ')}: add ${them} in scripts/cardData/patches/cardCorrections.ts (mockdata.js for a mock card)`);
         }
     }
 
@@ -481,6 +590,9 @@ async function writeJsonAsync(fileName: string, value: unknown) {
 async function writeOutputAsync(cards: CardDataFile[], mockCardNames: string[]) {
     const { cardMap, setCodeMap, allNonLeaderCardTitles, playableCardTitles, leaderNames } = buildCardLists(cards);
 
+    // Removed first and written last, so an interrupted run never passes for a complete one.
+    await fs.rm(path.join(pathToJSON, 'card-data-hash.txt'), { force: true });
+
     // Start from an empty folder, so a card that is gone (a removed mock, a renamed card) leaves no file behind.
     const cardFolder = path.join(pathToJSON, 'Card');
     await fs.rm(cardFolder, { recursive: true, force: true });
@@ -502,11 +614,10 @@ async function writeOutputAsync(cards: CardDataFile[], mockCardNames: string[]) 
 function printReport(report: IPatchReport) {
     const sections: [string, string[]][] = [
         ['Patches the official data no longer needs (delete them from scripts/cardData/patches/)', report.obsolete],
-        ['Patches for cards the official data does not have (check the internal name)', report.unmatched],
         ['Notes', report.notes],
     ];
 
-    if (report.obsolete.length === 0 && report.unmatched.length === 0) {
+    if (report.obsolete.length === 0) {
         console.log('\nEvery patch in scripts/cardData/patches/ is still needed.');
     }
 
@@ -520,17 +631,49 @@ function printReport(report: IPatchReport) {
     }
 }
 
-async function mainAsync() {
-    console.log('downloading card printings');
-    const printings = (await Promise.all([PrintingType.Original, PrintingType.Reprint].map(fetchPrintingsAsync))).flat();
-    console.log(`downloaded ${printings.length} printings`);
+/**
+ * Keeps the printings in a set the server knows (SwuSetId): the listing could also return promo printings, and the
+ * newest printing is the card's setId, which picks its image. A set left out is noted, so a new one is not missed.
+ */
+function filterKnownSets(printings: IApiPrinting[], report: IPatchReport): IApiPrinting[] {
+    const knownSets = new Set<string>(Object.values(SwuSetId));
+    const skippedCounts = new Map<string, number>();
 
+    const kept = printings.filter((printing) => {
+        if (knownSets.has(printing.set.code.toLowerCase())) {
+            return true;
+        }
+        skippedCounts.set(printing.set.code, (skippedCounts.get(printing.set.code) ?? 0) + 1);
+        return false;
+    });
+
+    for (const [setCode, count] of skippedCounts) {
+        report.notes.push(`${count} printing(s) in set ${setCode} skipped: it is not in SwuSetId (server/utils/deck/SwuSetData.ts)`);
+    }
+
+    return kept;
+}
+
+async function mainAsync() {
     const report: IPatchReport = { obsolete: [], unmatched: [], notes: [] };
+
+    console.log('downloading card printings');
+    const allPrintings = (await Promise.all([PrintingType.Original, PrintingType.Reprint].map(fetchPrintingsAsync))).flat();
+    const printings = filterKnownSets(allPrintings, report);
+    console.log(`downloaded ${allPrintings.length} printings (${printings.length} in known sets)`);
+
     const rankOf = buildSetRanker(printings);
     const patcher = new CardPatcher();
 
     const officialCards = buildOfficialCards(printings, rankOf, patcher);
     patcher.addToReport(report);
+
+    // A patch that finds no card means a renamed card, a typo, or official data that is missing cards (a short or
+    // empty download): fail rather than write it.
+    if (report.unmatched.length > 0) {
+        const unmatched = [...report.unmatched].sort().join('\n  ');
+        throw new Error(`Patches for cards the official data does not have (check the internal name, or whether the download is complete):\n  ${unmatched}`);
+    }
 
     const withTokens = addTokens(officialCards, report);
     const { mockCardNames, cards } = addMocks(withTokens, rankOf, report);

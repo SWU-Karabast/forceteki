@@ -15,7 +15,11 @@ import { specialLeaders } from './specialLeaders';
 
 export { nameCorrections } from './nameCorrections';
 export { tokens } from './tokens';
+export { uniqueSymbol } from './uniqueSymbol';
 export { upgradeStats } from './upgradeStats';
+
+/** The text fields in which the unique symbol can appear (see uniqueSymbol.ts). */
+export type UniqueSymbolField = 'text' | 'deployBox' | 'epicAction' | 'pilotText';
 
 /** The card fields a patch may replace. */
 export type PatchableCardFields = Partial<Pick<CardDataFile,

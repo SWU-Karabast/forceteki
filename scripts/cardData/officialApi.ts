@@ -10,9 +10,14 @@ const apiBaseUrl = 'https://back.starwarsunlimited.com/api';
 // The largest page size the listing accepts: the whole card pool is a few pages of this.
 const pageSize = 1000;
 
+// A request that gets no answer fails instead of hanging the run (axios has no timeout by default). The largest page
+// is about 50 MB, so this is generous; each retry gets its own.
+const requestTimeoutMs = 5 * 60 * 1000;
+
 axiosRetry(axios, {
     retries: 3,
-    retryDelay: () => (Math.random() * 2000) + 1000 // jitter retry delay by 1 - 3 seconds
+    retryDelay: () => (Math.random() * 2000) + 1000, // jitter retry delay by 1 - 3 seconds
+    shouldResetTimeout: true,
 });
 
 /** The printing types the listing can be filtered by (`card-database/filters` → `printingType`), by their ObjectId. */
@@ -89,6 +94,7 @@ export interface IApiPrinting {
 
 interface IApiPage {
     docs: IApiPrinting[];
+    totalDocs: number;
     totalPages: number;
 }
 
@@ -99,6 +105,8 @@ interface IApiListingResponse {
     other: IApiPage;
 }
 
+const listingGroups = ['leaders', 'bases', 'other'] as const;
+
 async function fetchListingPageAsync(printingType: PrintingType, page: number): Promise<IApiListingResponse> {
     const response = await axios.get<IApiListingResponse>(`${apiBaseUrl}/card-database/cards`, {
         params: {
@@ -107,23 +115,35 @@ async function fetchListingPageAsync(printingType: PrintingType, page: number): 
             page,
             'filters[printingType]': printingType,
         },
+        timeout: requestTimeoutMs,
     });
 
     return response.data;
 }
 
-function printingsOf(response: IApiListingResponse): IApiPrinting[] {
-    return [...response.leaders.docs, ...response.bases.docs, ...response.other.docs];
-}
-
-/** Downloads every printing of the given type. The first page says how many more there are; those are fetched in parallel. */
+/**
+ * Downloads every printing of the given type. The first page says how many more there are; those are fetched in
+ * parallel. Throws unless each list arrives whole: as many printings as the API says it has.
+ */
 export async function fetchPrintingsAsync(printingType: PrintingType): Promise<IApiPrinting[]> {
     const firstPage = await fetchListingPageAsync(printingType, 1);
-    const pageCount = Math.max(firstPage.leaders.totalPages, firstPage.bases.totalPages, firstPage.other.totalPages);
+    const pageCount = Math.max(...listingGroups.map((group) => firstPage[group].totalPages));
 
     const remainingPages = await Promise.all(
         Array.from({ length: pageCount - 1 }, (_, index) => fetchListingPageAsync(printingType, index + 2))
     );
+    const pages = [firstPage, ...remainingPages];
 
-    return [firstPage, ...remainingPages].flatMap(printingsOf);
+    const shortfalls: string[] = [];
+    for (const group of listingGroups) {
+        const received = pages.reduce((count, page) => count + page[group].docs.length, 0);
+        if (received !== firstPage[group].totalDocs) {
+            shortfalls.push(`${group}: received ${received} of ${firstPage[group].totalDocs}`);
+        }
+    }
+    if (shortfalls.length > 0) {
+        throw new Error(`The download of printing type ${printingType} is incomplete:\n  ${shortfalls.join('\n  ')}`);
+    }
+
+    return pages.flatMap((page) => listingGroups.flatMap((group) => page[group].docs));
 }
