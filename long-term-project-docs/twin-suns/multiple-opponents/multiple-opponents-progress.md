@@ -11,7 +11,8 @@ only status.
 - Measure the [burn-down](#burn-down) again at each milestone, or whenever a PR moves one of its numbers.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-12-12. The plan is drafted, has been revised after an independent review, and has been aligned
+**Last updated:** 2026-12-14. MODEL is in stage b: its design document, [model.md](model.md), has been through two
+internal reviews and awaits the design review (#3277) with ThatSecondMouse (moyerr) and Veld, who settle its open questions. The plan is drafted, has been revised after an independent review, and has been aligned
 with the Twin Suns test research (#3222), leaving room for Always Two. On 2026-12-09 it took in #3222's confirmed
 rulings and its tentative answers to the plan's open questions. RULES started on 2026-12-10: the rules reference is on
 CR v9.0 (#3270), the plan has been checked against it, and all seven of its questions were ruled on 2026-12-11. RULES is done:
@@ -38,7 +39,7 @@ is actually blocking.
 | ID | Workstream | Phase | Stage | Owner | Doc | Waiting on | Updated |
 |---|---|---|---|---|---|---|---|
 | RULES | The rules baseline | 0 | ✅ | Chaqa | [rules.md](rules.md) | — (#3270 and #3271 merged; #3271's post-merge review settled in #3272) | 2026-12-12 |
-| MODEL | The player model, seat order, games with more players | 1 | ⬜ | Chaqa | — | First PR: MODEL-2. Second PR: HARNESS's first PR, held (V-39) | 2026-12-12 |
+| MODEL | The player model, seat order, games with more players | 1 | b | Chaqa | [model.md](model.md) | First PR: the design review (#3277), including its [open questions](model.md#open-questions-for-the-reviewers), with ThatSecondMouse (moyerr) and Veld. Second PR: HARNESS's first PR, held (V-39) | 2026-12-14 |
 | VOCAB | The vocabulary for how players relate | 1 | ⬜ | — | — | MODEL's first PR, HARNESS's first PR | 2026-11-25 |
 | HARNESS | Tests with more players, smoke suite, audit | 1 | ⬜ | — | — | MODEL's first PR | 2026-11-25 |
 | CHOICE | Choosing a player; effects aimed at players | 2 | ⬜ | — | — | VOCAB's API, HARNESS, MODEL's second PR | 2026-11-25 |
@@ -54,10 +55,15 @@ document; this table holds only its state.
 
 | ID | Question | Constrains | State |
 |---|---|---|---|
-| MODEL-1 | Once elimination exists, do eliminated players stay in `getPlayers()`, and are they left out of `opponents` and turn order? | Card semantics; the game-flow project | Open. Recommended: they stay, and are skipped. |
-| MODEL-2 | What switch allows a game with more players (a stub format entry, or a game setting), and where does the player count live? | MODEL's first PR; HARNESS; the Twin Suns format project | Open |
-| MODEL-3 | How is `.opponent` retired? | CARDS; the held projects, which inherit the explicit calls | Open. Recommended: an asserting getter, plus explicit single-opponent calls in held areas, and deleting the getter at M3. The call might be named `getSingleOpponent()`, after Faux Suns' `getSingleLeader()`; that precedent is to be re-evaluated with the broader design. |
-| MODEL-4 | How are teams modelled? | VOCAB, VISIBILITY, CARDS; the Always Two project | Open. Recommended: a team id on each player, fixed when the game is created, with one player per team outside Always Two. Opponents, teammates and friendliness are derived from it. |
+| MODEL-1 | Once elimination exists, do eliminated players stay in `getPlayers()`, and are they left out of `opponents` and turn order? | Card semantics; the game-flow project; VOCAB ("each player") | Chosen by Chaqa, 2026-12-14 (CR v9.0 11.3.1, 11.3.2, 11.4.2): they stay in `getPlayers()`; `opponents`, turn order and seat neighbours skip them, through a tracked `eliminated` flag on each player. "Each player" effects filter on the flag through a VOCAB helper. Of the 21 card files that call `getPlayers()`, the about 13 that mean "each player" move to it; the others only collect cards from the whole board (Guerilla Insurgency does both). For the reviewers: whether MODEL's first PR adds the flag, or the game-flow project ([model.md's open questions](model.md#open-questions-for-the-reviewers)). |
+| MODEL-2 | What switch allows a game with more players (a stub format entry, or a game setting), and where does the player count live? | MODEL's first PR; HARNESS; the Twin Suns format project | Chosen by Chaqa, 2026-12-14, to confirm in the review: a new format value, `twinSuns`, playing by Faux Suns' rules (two leaders, the counters) from the start; `alwaysTwo` later, from the Always Two project. This moves the shared counter check, held for the Twin Suns format project, into MODEL's first PR. `twinSuns` allows 3 or 4 players (CR v9.0 11.1.1, 12.1.1, 12.6.1.C); 2-player games stay `fauxSuns`. For the reviewers: whether a format's game rules (player counts, the counters) go in today's `IFormatRules`, or in a format entry that contains the deck rules; and who builds Blast's damage to each opponent's base, without which no 3–4 player round can finish (recommended: MODEL's second PR). See [model.md](model.md#model-2-in-detail). |
+| MODEL-3 | How is `.opponent` retired? | CARDS; the held projects, which inherit the explicit calls | Chosen by Chaqa, 2026-12-14: a deprecated getter that asserts exactly one opponent; `getSingleOpponent()` at the 12 held-area reads and in conceding; `getOtherPlayer` compared by identity and deprecated until CARDS removes its last caller (IG-11); the getter deleted at M3. VOCAB-4 may rename `getSingleOpponent()`. See [model.md](model.md#decisions). |
+| MODEL-4 | How are teams modelled? | VOCAB, VISIBILITY, CARDS; the Always Two project | Chosen by Chaqa, 2026-12-14 (the official Doubles overview: teams of 2, "Teammates are not opponents"): a team id on each player, fixed when the game is created, with one player per team outside Always Two. Opponents, teammates and friendliness are derived from it. Shared turns and the shared initiative are the Always Two project's. |
+| MODEL-5 | How does the engine know the action phase is over, with more than two players? | MODEL's second PR; the Twin Suns format project; VOCAB and CARDS (card text that asks whether a player passed) | Chosen by Chaqa, 2026-12-14, for the second PR: chosen by format: 1v1 formats (`fauxSuns` included) keep today's logic unchanged; in `twinSuns`, taking a counter puts the player out for the phase (each later turn is their automatic pass), a pass once no counter is left puts the last player out (12.6.1.C), and the phase ends when everyone is out. Always Two needs its own path. The rules still treat taking a counter as a pass (CR v9.0 12.5.3, 1.15.5.B), which matters only to card text that asks about passing. See [model.md](model.md#decisions). |
+| MODEL-6 | Does the state sent to clients change (seats, teams)? | The client project; the captures | For the reviewers ([model.md's open questions](model.md#open-questions-for-the-reviewers)): no change in this project, or each player's seat and team added now. Either is safe for the client: on its latest `main`, extra fields go unused. |
+| MODEL-7 | In what order are a player's opponents and teammates listed? | CHOICE, TRIGGER | Chosen by Chaqa, 2026-12-14: clockwise, starting with the player to their left; `getTurnOrder(controller)` is the building block for R9's "in player order". See [model.md](model.md#decisions). |
+| MODEL-8 | What does the win check do with more than two players until the game-flow project replaces it? | The game-flow project; the Always Two project | Chosen by Chaqa, 2026-12-14: a guard that fails loudly when a base is defeated in a game with more than two players. Replaced by the multiplayer win rules (11.3, 12.7); Always Two's win check is per team. |
+| MODEL-9 | How is the first initiative player chosen with more players? | The game-flow project; the server project | Chosen by Chaqa, 2026-12-14: by the rules, a random player picks any player (CR v9.0 5.2.1.C, 11.2.1). A lobby-host choice may come later as a lobby option, recorded as a house rule. |
 | VOCAB-1 | What is the vocabulary? It covers the four cases (filter, exactly one player, each opponent in turn, the player themself, with own and friendly named apart), the meanings of "an opponent" in #3222's rulings, and the types. | CHOICE, TRIGGER, DERIVED, CARDS; the Always Two project | Open |
 | VOCAB-2 | Where is a chosen opponent carried? | CARDS; LKI step 3.2 | Open. Recommended: in `context`. |
 | VOCAB-3 | Where do the helpers for card code live? | CARDS; the LKI views | Open. Recommended: on `Player` and `Game`. |
@@ -82,16 +88,16 @@ A **gate** blocks the work named. A **coordination point** doesn't block, but th
 | #3222's unconfirmed answers: where R9's "in player order" starts; its open questions 8 (trigger order), 9 (an attack on units of different opponents) and 10 ("your opponent") | Gate | CHOICE and TRIGGER (R9); TRIGGER-1 (question 8); DERIVED-1 (question 9); CARDS (question 10) | Done. Ruled as RULES-1, 2, 4 and 6 on 2026-12-11 (R9, R58, R60, R62; "in player order" deferred for Always Two). v9.0 made the rest of R9 official. #3222 confirmed R40 and R41 on 2026-12-09 | RULES; #3222's `rulings.md` and `open-questions.md` |
 | #3222, the Twin Suns test research | Coordination | RULES (rulings), VOCAB and CHOICE (the meanings of "an opponent"), HARNESS-2 (engine notes), CARDS (per-set lists) | Merged. Its files are in `twin-suns/test-research/`, linked from the plan | #3222 |
 | V-39 | Gate | MODEL's second PR | Held by the maintainers | Maintainers only |
-| LKI step 3.2, the codemod, merged | Gate | CARDS' stage c | Not started | The LKI decisions document, on `ammayberry1/lki-refactor-3` |
-| LKI D-38: how a selector receives its candidate | Coordination | VOCAB and CHOICE (`BaseCardSelector`, `CardTargetResolver`, `matchTarget`, cost adjusters) | Open; option (a) recommended, which ships with the codemod | The same document |
+| LKI step 3.2, the codemod, merged | Gate | CARDS' stage c | In progress. The codemod and its tooling merged in #3234 (2026-12-07); the sweep follows, two card sets per PR | The LKI decisions document |
+| LKI D-38: how a selector receives its candidate | Coordination | VOCAB and CHOICE (`BaseCardSelector`, `CardTargetResolver`, `matchTarget`, cost adjusters) | Decided 2026-12-03: option (b). The candidate stays a `Card`, and a selector callback reads it with `cardStates.getCurrentProperties(card)`, which the codemod writes and the lint rule `lki-read-candidates-now` requires; no callback signature changes | The same document |
 | LKI's refactor of `controllerMeetsRequirements` | Coordination | VOCAB, TRIGGER, DERIVED | Planned (engine refactor); phase 4 removes `event.lastKnownInformation` | The same document |
-| LKI step 3.4, the authoring guidance | Coordination | CARDS' guidance, which is a second pass after it | Not started; it ships in the codemod's PR | The same document |
+| LKI step 3.4, the authoring guidance | Coordination | CARDS' guidance, which is a second pass after it | Merged with the codemod in #3234 (the migration guide, and the `CLAUDE.md` section on reading a card) | The same document; `long-term-project-docs/lki-migration-guide.md` |
 | LKI phase 2, event plumbing | Coordination | MODEL (the flush in `ActionPhase`), DERIVED | Not started; it runs after LKI phase 3 | The same document |
 | LKI phase 4, migrating cards | Coordination | CARDS (the same card files; D-28's lint rules) | Not started | The same document |
 
 The LKI decisions document is at [../../lki-redesign-decisions-and-insights.md](../../lki-redesign-decisions-and-insights.md).
-On `main` its decision log stops at D-35; read the branch copy with
-`git show ammayberry1/lki-refactor-3:long-term-project-docs/lki-redesign-decisions-and-insights.md`.
+Step 3.1 (#3187, merged 2026-12-01) and the codemod's tooling (#3234, merged 2026-12-07) are on `main`, with decisions
+D-36 to D-39.
 
 ## Burn-down
 
@@ -100,8 +106,8 @@ milestone named.
 
 | Metric | Target | 2026-11-25 (`4f5ac59b9`) |
 |---|---|---|
-| `.opponent` in engine code (outside `cards/`) | 0, apart from the getter (M2) | 67 lines in 35 files. 11 are in held projects' areas (game flow 6, undo 5); MODEL turns those into explicit single-opponent calls. |
-| Explicit single-opponent calls left for held projects | Counted, not reduced: the held projects remove them | Not introduced yet. At kickoff, 11 reads plus conceding's `getOtherPlayer` call are to be converted. |
+| `.opponent` in engine code (outside `cards/`) | 0, apart from the getter (M2) | 67 lines in 35 files. 12 are in held projects' areas (game flow 6, undo 5, the Twin Suns format 1); MODEL turns those into explicit single-opponent calls. |
+| Explicit single-opponent calls left for held projects | Counted, not reduced: the held projects remove them | Not introduced yet. At kickoff, 12 reads plus conceding's `getOtherPlayer` call are to be converted. |
 | `RelativePlayer.Opponent` in engine code | Every remaining line is in VOCAB's terms (M2) | 35 lines |
 | Calls to `asConcretePlayer` / `asRelativePlayer` (the `RelativePlayer` round trips) | Each reviewed under VOCAB (M2) | Engine: 4 and 8. Cards: 1 and 13. |
 | Calls to `getOtherPlayer()` | 0 (M3) | 3: MODEL 1, game flow 1 (becomes an explicit call), CARDS 1 |
@@ -155,5 +161,6 @@ Newest first.
 
 | Date | PR | Workstream | What it delivered |
 |---|---|---|---|
+| 2026-12-14 | #3272 | RULES | #3271's post-merge review settled; RULES-7's scope, R63 and R64; RULES closed. |
 | 2026-12-12 | #3271 | RULES | The rules baseline: the plan checked against CR v9.0 in `rules.md`, the seven RULES rulings (R9, R58–R62), and an independent review. |
 | 2026-12-11 | #3270 | RULES | The rules reference updated from CR v7.0 to v9.0, with the official Doubles overview. |

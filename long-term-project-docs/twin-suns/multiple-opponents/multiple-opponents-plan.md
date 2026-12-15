@@ -34,6 +34,27 @@ without having been part of the planning.
 4. The [workstream](#workstreams) you are picking up.
 5. That workstream's row in the [tracker](multiple-opponents-progress.md#workstreams).
 
+## Contents
+
+- [Scope](#scope)
+- [Rules this project relies on](#rules-this-project-relies-on)
+- [Working agreements](#working-agreements)
+- [How a workstream runs](#how-a-workstream-runs)
+- [Workstreams](#workstreams)
+  - [Phase 0: kickoff](#phase-0-kickoff): RULES
+  - [Phase 1: foundation (critical path)](#phase-1-foundation-critical-path): MODEL, VOCAB, HARNESS
+  - [Phase 2: parallel workstreams](#phase-2-parallel-workstreams): CHOICE, VISIBILITY, TRIGGER, DERIVED
+  - [Phase 3: card sweep](#phase-3-card-sweep): CARDS
+- [Phases](#phases)
+- [Dependencies and parallel work](#dependencies-and-parallel-work)
+- [Coordination with the LKI migration](#coordination-with-the-lki-migration)
+- [Held for other projects](#held-for-other-projects)
+- [Risks](#risks)
+- [Glossary](#glossary)
+- [Appendix A: who owns which engine file](#appendix-a-who-owns-which-engine-file)
+- [Appendix B: workstream document template](#appendix-b-workstream-document-template)
+- [Appendix C: rules for the held projects](#appendix-c-rules-for-the-held-projects)
+
 ## Scope
 
 **Goal.** Card abilities and the engine work with any number of opponents:
@@ -136,7 +157,8 @@ and [card-test-needs/](../test-research/card-test-needs/).
 
 **How much code assumes a single opponent**, measured at `4f5ac59b9`:
 
-- `.opponent` in engine code: 67 lines in 35 files. 11 of them are in areas held for other projects.
+- `.opponent` in engine code: 67 lines in 35 files. 12 of them are in areas held for other projects (corrected from 11
+  in MODEL's review: Blast's read was listed under the Twin Suns format but not counted).
 - `.opponent` in card code: 300 lines in 232 files.
 - `.opponent` in the test helpers: 3 lines.
 - `RelativePlayer.Opponent` in card code: 333 lines in 287 files.
@@ -348,7 +370,7 @@ the Phase 0 follow-up (#3272), which settled #3271's post-merge review.
 ### Phase 1: foundation (critical path)
 
 **MODEL: the player model, seat order, and games with more players.** Size M, in two PRs. Code: `Game`, `Player`,
-`ActionWindow`, `ActionPhase`.
+`ActionWindow`, `ActionPhase`. Workstream doc: [model.md](model.md).
 
 **First PR:** seat order, teams, opponents, and allowing more players.
 
@@ -378,8 +400,8 @@ the Phase 0 follow-up (#3272), which settled #3271's post-merge review.
 - **Retiring `.opponent`.**
   - `.opponent` becomes a deprecated getter that asserts there is exactly one opponent.
   - Reads in held projects' areas become an explicit single-opponent call, which also fails when there are more players.
-    At kickoff that is 11 reads: setup's initiative choice, the win check, timeouts, losing the game, and the undo
-    request flow.
+    At kickoff that is 12 reads: setup's initiative choice, the win check, timeouts, losing the game, the undo
+    request flow, and Blast.
   - What remains on `.opponent` is then this project's work.
 - **Games with more than two players.**
   - Today `Game` asserts exactly two players, at "TODO TWIN SUNS". It should accept more when MODEL-2's switch allows it.
@@ -926,23 +948,25 @@ a file that another workstream holds.
 ## Coordination with the LKI migration
 
 The LKI plan, in [decisions and insights](../../lki-redesign-decisions-and-insights.md), changes how card code reads
-cards. Its latest version is on `ammayberry1/lki-refactor-3`. On `main` that document's decision log stops at D-35, and
-it has no step 3.1–3.4 headings. Read the branch copy with
-`git show ammayberry1/lki-refactor-3:long-term-project-docs/lki-redesign-decisions-and-insights.md`.
+cards. Step 3.1 merged in #3187 (2026-12-01) and the codemod's tooling, with its lint rule and the migration guide, in
+#3234 (2026-12-07); the sweep follows, two card sets per PR.
 
 - **Step 3.2 is where the two collide.**
   - It is a re-runnable codemod over about 800 card files: selector callbacks, and reads off `context` and `event`. It
     comes with a freeze window for card PRs in flight.
   - CARDS touches largely the same files, often the same lines. So CARDS' stage c starts once 3.2 has merged, and its
     codemod rewrites what 3.2's produced.
-- **D-38 reaches well beyond `BaseCardSelector`.**
-  - D-38 decides how a selector callback receives its candidate, and it is still open. Its recommended option (a)
-    changes the signatures of all eight kinds of selector callback, and ships with the codemod.
-  - Its engine call sites include `BaseCardSelector`, `CardTargetResolver` and the `matchTarget` of `OngoingCardEffect`
-    and `OngoingAllCardsForPlayerEffect`. They also include the cost adjusters, `DamageModificationAbility`,
-    `AttackStepsSystem` and `InitiateAttackSystem`.
-  - VOCAB and CHOICE change several of those files. Design the two together, or have whichever lands second rebase onto
-    the other.
+- **D-38 sets how card code reads a selector's candidate.**
+  - D-38 decides how a selector callback receives its candidate. It was decided on 2026-12-03 as option (b): the
+    candidate stays a `Card`, and the callback reads it with `cardStates.getCurrentProperties(card)`, which the codemod
+    writes and the lint rule `lki-read-candidates-now` requires. No callback signature changes.
+  - The engine still hands each callback a `Card`, so the engine files that call selector callbacks keep their
+    signatures: `BaseCardSelector`, `CardTargetResolver`, the `matchTarget` of `OngoingCardEffect` and
+    `OngoingAllCardsForPlayerEffect`, the cost adjusters, `DamageModificationAbility`, `AttackStepsSystem` and
+    `InitiateAttackSystem`.
+  - VOCAB and CHOICE change several of those files. Any callback they add reads its candidate through
+    `getCurrentProperties`, and any new zone query card code filters must be added to the lint rule and the codemod,
+    which recognise them by name.
   - **No new arguments to selector callbacks before 3.2** (VOCAB-2). A chosen opponent travels in `context`.
 - **`controllerMeetsRequirements` is shared.**
   - `TriggeredAbility.controllerMeetsRequirements` reads the event's last-known controller.
@@ -1036,7 +1060,8 @@ fails loudly in a game with 3 or more players, and each project removes its own.
   `hasUnclaimedClaimableCounter`, `Player`'s claimed-counter checks and `ClaimPlanCounterPutOnBottomSystem`.
 - **What it needs from this project:**
   - MODEL-2;
-  - MODEL's generic passing, which keeps a counter claim as a pass for the rest of the phase.
+  - MODEL's generic passing, which keeps a counter claim as a pass for the rest of the phase;
+  - the 1 explicit single-opponent call it inherits (Blast).
 
 **The client.**
 
