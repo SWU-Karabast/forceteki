@@ -11,17 +11,18 @@ only status.
 - Measure the [burn-down](#burn-down) again at each milestone, or whenever a PR moves one of its numbers.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
-**Last updated:** 2026-12-11. The plan is drafted, has been revised after an independent review, and has been aligned
+**Last updated:** 2026-12-12. The plan is drafted, has been revised after an independent review, and has been aligned
 with the Twin Suns test research (#3222), leaving room for Always Two. On 2026-12-09 it took in #3222's confirmed
 rulings and its tentative answers to the plan's open questions. RULES started on 2026-12-10: the rules reference is on
-CR v9.0 (#3270), the plan has been checked against it, and all seven of its questions were ruled on 2026-12-11. RULES is closing
-(stage d).
+CR v9.0 (#3270), the plan has been checked against it, and all seven of its questions were ruled on 2026-12-11. RULES is done:
+#3271 merged on 2026-12-12, and its post-merge review was settled in the Phase 0 follow-up (#3272). Phase 1 is cleared to
+start, with each of its workstream documents reviewed before implementation (see M0); Chaqa owns MODEL.
 
 ## Milestones
 
 | Milestone | What it means | State |
 |---|---|---|
-| M0 Kickoff | The scope and plan are agreed, owners are named, and the rules have been checked against the current CR. | ⬜ |
+| M0 Kickoff | The scope and plan are agreed, owners are named, and the rules have been checked against the current CR. | ⬜ The rules are checked (RULES ✅) and MODEL has an owner. Phase 1 is cleared to start (Veld, 2026-12-12, in the project's Discord), on condition that each Phase 1 workstream's document is reviewed with ThatSecondMouse (moyerr) before implementation. Still open: the plan as a whole agreed, and owners for HARNESS and VOCAB. |
 | M1 Foundation | MODEL, VOCAB and HARNESS are done. Games with 3–4 players can be set up in tests and their players can take turns. The vocabulary is merged. Every `.opponent` read fails loudly in such a game. Each shape the getter can't catch has an assert or a pending smoke spec. | ⬜ |
 | M2 Engine | CHOICE, VISIBILITY, TRIGGER and DERIVED are done. The smoke suite passes in this project's areas, and the engine reads `.opponent` only in the asserting getter. | ⬜ |
 | M3 Cards: project done | CARDS is done, and `.opponent` is gone from the codebase, including the test helpers. Every card that behaves differently with more players has a spec with 3 or more players. | ⬜ |
@@ -36,14 +37,14 @@ is actually blocking.
 
 | ID | Workstream | Phase | Stage | Owner | Doc | Waiting on | Updated |
 |---|---|---|---|---|---|---|---|
-| RULES | The rules baseline | 0 | d | Chaqa | [rules.md](rules.md) | Review and merge of the rules-baseline PR | 2026-12-11 |
-| MODEL | The player model, seat order, games with more players | 1 | ⬜ | — | — | First PR: MODEL-2. Second PR: HARNESS's first PR, held (V-39) | 2026-11-25 |
+| RULES | The rules baseline | 0 | ✅ | Chaqa | [rules.md](rules.md) | — (#3270 and #3271 merged; #3271's post-merge review settled in #3272) | 2026-12-12 |
+| MODEL | The player model, seat order, games with more players | 1 | ⬜ | Chaqa | — | First PR: MODEL-2. Second PR: HARNESS's first PR, held (V-39) | 2026-12-12 |
 | VOCAB | The vocabulary for how players relate | 1 | ⬜ | — | — | MODEL's first PR, HARNESS's first PR | 2026-11-25 |
 | HARNESS | Tests with more players, smoke suite, audit | 1 | ⬜ | — | — | MODEL's first PR | 2026-11-25 |
 | CHOICE | Choosing a player; effects aimed at players | 2 | ⬜ | — | — | VOCAB's API, HARNESS, MODEL's second PR | 2026-11-25 |
 | VISIBILITY | Hidden information | 2 | ⬜ | — | — | MODEL's second PR, HARNESS, VOCAB's API | 2026-11-25 |
-| TRIGGER | Trigger order; abilities opponents can trigger | 2 | ⬜ | — | — | VOCAB's API, HARNESS, MODEL's second PR, RULES | 2026-11-25 |
-| DERIVED | Players taken from events: Bounty, attacks, control | 2 | ⬜ | — | — | VOCAB's API, CHOICE's step, TRIGGER-2, RULES | 2026-11-25 |
+| TRIGGER | Trigger order; abilities opponents can trigger | 2 | ⬜ | — | — | VOCAB's API, HARNESS, MODEL's second PR | 2026-12-12 |
+| DERIVED | Players taken from events: Bounty, attacks, control | 2 | ⬜ | — | — | VOCAB's API, CHOICE's step, TRIGGER-2 | 2026-12-12 |
 | CARDS | Card implementations | 3 | ⬜ | — | — | VOCAB, CHOICE, DERIVED, TRIGGER-2, HARNESS, LKI step 3.2 | 2026-12-09 |
 
 ## Cross-cutting decisions
@@ -67,8 +68,8 @@ document; this table holds only its state.
 | CHOICE-4 | Does the implicit default target survive? | CARDS' call sites that rely on it; this file's burn-down target | Open |
 | VISIBILITY-1 | Is hidden information hidden from everyone but the controller, or does each player know different things, including what the log names? | The client project | Open |
 | TRIGGER-2 | When an opponent can trigger an ability, which opponent does it belong to? | DERIVED, CARDS | Open |
-| DERIVED-1 | Can one attack target units of different opponents, and if so, what does "the defending player" mean when there are two? | The client project; CARDS | Rule decided (R60, RULES-4, 2026-12-11): yes, and each defender's controller is a defending player. Open: how `Attack` holds them. |
-| RULES-1 to RULES-7 | The questions v9.0 leaves open: where "in player order" starts, trigger and delayed-effect order with 3 or more players, attacks on two opponents' units, control, "your opponent" on older cards, and who makes open-information choices first. See [rules.md](rules.md#decisions). | CHOICE, TRIGGER, DERIVED, CARDS | All ruled 2026-12-11 (R9, R58–R62; RULES-1 deferred for Always Two). |
+| DERIVED-1 | Can one attack target units of different opponents, and if so, what does "the defending player" mean when there are two? | The client project; CARDS | Rule decided (R60, RULES-4, 2026-12-11): yes, and each defender's controller is a defending player. Open: how `Attack` holds them. Sentinel (R63) and Condemn (R64) ruled 2026-12-12; still to be ruled here: a defender changing control mid-attack (11.4.5 per defender, and the attacking player's teammate in Always Two). |
+| RULES-1 to RULES-7 | The questions v9.0 leaves open: where "in player order" starts, trigger and delayed-effect order with 3 or more players, attacks on two opponents' units, control, "your opponent" on older cards, and who makes open-information choices first. See [rules.md](rules.md#decisions). | CHOICE, TRIGGER, DERIVED, CARDS | All ruled 2026-12-11 (R9, R58–R62; RULES-1 deferred for Always Two). RULES-7's scope ruled 2026-12-12: the rule in every game, implemented for 3 or more players only; 1v1 is a separate follow-up. |
 | CARDS-4 | Does the sweep sort the lines that use `RelativePlayer.Self` into own and friendly now, or leave that to the Always Two project? | The Always Two project | Open. Recommended: leave it, because it can't be tested until teams exist. The "enemy" checks are rewritten now. |
 
 ## External gates and coordination
@@ -154,4 +155,5 @@ Newest first.
 
 | Date | PR | Workstream | What it delivered |
 |---|---|---|---|
+| 2026-12-12 | #3271 | RULES | The rules baseline: the plan checked against CR v9.0 in `rules.md`, the seven RULES rulings (R9, R58–R62), and an independent review. |
 | 2026-12-11 | #3270 | RULES | The rules reference updated from CR v7.0 to v9.0, with the official Doubles overview. |
