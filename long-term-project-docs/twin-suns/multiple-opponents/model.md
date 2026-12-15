@@ -3,7 +3,8 @@
 Stage: b · Owner: Chaqa · Started: 2026-12-14 · [Tracker](multiple-opponents-progress.md#workstreams) · [Plan](multiple-opponents-plan.md#phase-1-foundation-critical-path)
 
 This document is MODEL's design. As the plan's [How a workstream runs](multiple-opponents-plan.md#how-a-workstream-runs)
-says for Phase 1, it is reviewed with ThatSecondMouse (moyerr) and Veld before any implementation starts.
+says for Phase 1, it is reviewed with ThatSecondMouse (moyerr) and Veld before any implementation starts. That review
+happens on #3277.
 
 ## Open questions for the reviewers
 
@@ -640,3 +641,5 @@ answers, and is applied together in the PR that records them, so the plan change
   by format, so Always Two can have its own; and the held-call comments, dropped after the first review in favour of a
   plain code search, came back, because the search would also count other uses of `getSingleOpponent()`. Not changed:
   RULES-1's "counted from the controller" (Chaqa: leave it as is).
+- **2026-12-14, design review opened.** The document went up for the design review with ThatSecondMouse (moyerr) and
+  Veld as #3277.

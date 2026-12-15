@@ -12,7 +12,7 @@ only status.
 - Each row has one owner. If two rows conflict in a merge, keep both changes.
 
 **Last updated:** 2026-12-14. MODEL is in stage b: its design document, [model.md](model.md), has been through two
-internal reviews and awaits the design review with ThatSecondMouse (moyerr) and Veld, who settle its open questions. The plan is drafted, has been revised after an independent review, and has been aligned
+internal reviews and awaits the design review (#3277) with ThatSecondMouse (moyerr) and Veld, who settle its open questions. The plan is drafted, has been revised after an independent review, and has been aligned
 with the Twin Suns test research (#3222), leaving room for Always Two. On 2026-12-09 it took in #3222's confirmed
 rulings and its tentative answers to the plan's open questions. RULES started on 2026-12-10: the rules reference is on
 CR v9.0 (#3270), the plan has been checked against it, and all seven of its questions were ruled on 2026-12-11. RULES is done:
@@ -39,7 +39,7 @@ is actually blocking.
 | ID | Workstream | Phase | Stage | Owner | Doc | Waiting on | Updated |
 |---|---|---|---|---|---|---|---|
 | RULES | The rules baseline | 0 | ✅ | Chaqa | [rules.md](rules.md) | — (#3270 and #3271 merged; #3271's post-merge review settled in #3272) | 2026-12-12 |
-| MODEL | The player model, seat order, games with more players | 1 | b | Chaqa | [model.md](model.md) | First PR: the design review, including its [open questions](model.md#open-questions-for-the-reviewers), with ThatSecondMouse (moyerr) and Veld. Second PR: HARNESS's first PR, held (V-39) | 2026-12-14 |
+| MODEL | The player model, seat order, games with more players | 1 | b | Chaqa | [model.md](model.md) | First PR: the design review (#3277), including its [open questions](model.md#open-questions-for-the-reviewers), with ThatSecondMouse (moyerr) and Veld. Second PR: HARNESS's first PR, held (V-39) | 2026-12-14 |
 | VOCAB | The vocabulary for how players relate | 1 | ⬜ | — | — | MODEL's first PR, HARNESS's first PR | 2026-11-25 |
 | HARNESS | Tests with more players, smoke suite, audit | 1 | ⬜ | — | — | MODEL's first PR | 2026-11-25 |
 | CHOICE | Choosing a player; effects aimed at players | 2 | ⬜ | — | — | VOCAB's API, HARNESS, MODEL's second PR | 2026-11-25 |
