@@ -121,5 +121,25 @@ describe('C-3PO, Impulse Buy', function () {
             expect(context.c3po.exhausted).toBe(true);
             expect(context.player2).toBeActivePlayer();
         });
+
+        it('C-3PO can use his action with no effect when he is the only unit in play', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    groundArena: ['c3po#impulse-buy'],
+                },
+            });
+
+            const { context } = contextRef;
+            const initialHandSize = context.player1.handSize;
+
+            context.player1.clickCard(context.c3po);
+            context.player1.clickPrompt('(No effect) Give an Experience token to another unit. Then, if it has 6 or more power, draw a card');
+            context.player1.clickPrompt('Use it anyway');
+
+            expect(context.c3po.exhausted).toBe(true);
+            expect(context.player1.handSize).toBe(initialHandSize);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });
