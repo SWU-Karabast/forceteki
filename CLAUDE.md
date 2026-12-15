@@ -26,7 +26,7 @@ npm run test-parallel      # 4 workers; on failure it may only name the suite �
 npm run test-undo          # runs every test twice with a snapshot rollback in between (see Undo below)
 ```
 
-**Check the card data before you build, test or start the server, and again after switching branches or pulling.** The cached `test/json/` belongs to whichever branch last ran `get-cards`, and a branch that changes `card-data-version.txt`, `scripts/fetchdata.js` or `scripts/mockdata.js` expects different data. `npm run check-card-data` compares the two without downloading anything; when it exits 1, run `npm run get-cards` first. Otherwise the run stops partway with `Card data hash mismatch ... please run 'npm run get-cards'`.
+**Check the card data before you build, test or start the server, and again after switching branches or pulling.** The cached `test/json/` belongs to whichever branch last ran `get-cards`, and a branch that changes `card-data-version.txt`, `scripts/mockdata.js` or anything in `scripts/cardData/` expects different data. `npm run check-card-data` compares the two without downloading anything; when it exits 1, run `npm run get-cards` first. Otherwise the run stops partway with `Card data hash mismatch ... please run 'npm run get-cards'`.
 
 ### Running a single test
 
@@ -93,7 +93,7 @@ Every engine object extends `GameObjectBase` and must carry `@registerState()` /
 
 ### Card data pipeline
 
-`npm run get-cards` (`scripts/fetchdata.js`) downloads FFG card JSON into `test/json/` (gitignored) and generates `_cardMap.json` and friends. Cards FFG hasn't published yet are hand-defined in `scripts/mockdata.js`. `card-data-version.txt` + `fetchdata.js` + `mockdata.js` hash into `card-data-hash.txt`, which busts the CI cache and is checked at server startup — bump `card-data-version.txt` to force a refresh. `npm run check-card-data` (`scripts/checkCardData.js`) makes the same comparison on demand.
+`npm run get-cards` (`scripts/cardData/fetchCardData.ts`) downloads the card pool from the official card database API into `test/json/` (gitignored) and generates `_cardMap.json` and friends. Corrections to the official data (upgrade stats, doubled aspects, tokens, special leaders, wrong fields) all live in `scripts/cardData/patches/`, and the run lists any patch the official data no longer needs. Cards FFG hasn't published yet are hand-defined in `scripts/mockdata.js`. `card-data-version.txt` + `mockdata.js` + every file in `scripts/cardData/` hash into `card-data-hash.txt`, which busts the CI cache and is checked at server startup — bump `card-data-version.txt` to force a refresh. `npm run check-card-data` (`scripts/checkCardData.js`) makes the same comparison on demand.
 
 ## Testing
 

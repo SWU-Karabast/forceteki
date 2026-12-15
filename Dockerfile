@@ -35,7 +35,7 @@ COPY server ./server
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build && rm -f build/server/tsconfig.tsbuildinfo
 
 # Card data is the deployer's local `npm run get-cards` output. If it was produced by a different
-# fetchdata.js / mockdata.js / card-data-version.txt, fail here instead of crash-looping in ECS.
+# scripts/cardData/ / mockdata.js / card-data-version.txt, fail here instead of crash-looping in ECS.
 COPY test/json ./data
 RUN want="$(cat build/server/card-data-hash.txt)"; \
     have="$(cat data/card-data-hash.txt 2>/dev/null || echo missing)"; \

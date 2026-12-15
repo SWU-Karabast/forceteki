@@ -24,6 +24,8 @@ jobs:
       - run: npm install
 
       - run: npx eslint --quiet
+      # the card data build runs with --transpile-only, so its types (patches included) are checked only here
+      - run: npx tsc -p scripts/cardData
 
   # Builds the production Docker image and checks it the same way `npm run docker-prod-test` does locally:
   # no dev-only packages, runs as non-root, and the server starts and answers /api/health. This catches a
@@ -44,7 +46,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/fetchdata.js', 'scripts/mockdata.js') }}
+          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
       - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
         run: npm run get-cards
 
@@ -82,7 +84,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/fetchdata.js', 'scripts/mockdata.js') }}
+          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
       - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
         run: npm run get-cards
 
@@ -104,7 +106,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/fetchdata.js', 'scripts/mockdata.js') }}
+          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
       - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
         run: npm run get-cards
 
@@ -126,7 +128,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/fetchdata.js', 'scripts/mockdata.js') }}
+          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
       - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
         run: npm run get-cards
 
@@ -148,7 +150,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/fetchdata.js', 'scripts/mockdata.js') }}
+          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
       - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
         run: npm run get-cards
 
