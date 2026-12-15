@@ -8,23 +8,275 @@ happens on #3277.
 
 ## Open questions for the reviewers
 
-A running list of what Chaqa has left for the review to settle. Each item links to its detail. Add to it as questions
-come up, and record each answer (who, when) here and in the decision it belongs to.
+A running list of what Chaqa has left for the review to settle. The table is the summary; each question's background
+and options follow it. Add to it as questions come up, and record each answer (who, when) in the table and in the
+decision it belongs to.
 
-| # | Question | Belongs to | Options | Answer (who, when) |
+| # | Question | Belongs to | Recommended | Answer (who, when) |
 |---|---|---|---|---|
-| 1 | **Where are a format's game rules written down?** The engine needs two new facts per format: the player counts it allows, and whether it uses the Twin Suns counters. | MODEL-2 | (1) Add them to today's `IFormatRules`, beside the deck rules. (2) A format entry holding the game rules, with the deck rules inside it as `IDeckRules`. (3) A separate game-rules table that lives with the engine code, with the deck rules staying where they are. Under any option, the counter fact could be a list of the counters the format uses (`ClaimCounterType[]`, empty for most formats) rather than a yes or no, if a format uses only some of them (Always Two uses the initiative but not Plan or Blast). Under any option the engine reads them through one function that fails loudly for a format with no entry. [Detail](#for-the-reviewers-where-a-formats-game-rules-live). | |
-| 2 | **Who adds the `eliminated` flag on each player?** MODEL-1 settled that opponents, turn order, seat neighbours and "each player" effects skip eliminated players through this flag. | MODEL-1 | (1) MODEL's first PR adds it, always false until the game-flow project sets it. Opponents, turn order and neighbours filter on it from the start, VOCAB can build its "each player" helper on the same filter straight away (reusing it, not writing a second copy), and a spec can switch it on to check the filtering; but nothing can eliminate a player yet. (2) The game-flow project adds it with elimination. MODEL stays smaller, but the filtering and VOCAB's helper wait for it, or are written with nothing to filter on. The plan currently says MODEL adds no flag. Under either option, `eliminated` is a new field, not today's `Player.left`: that one is sent to clients in each player's state but never set to true anywhere, and an eliminated player is still at the table, watching. | |
-| 3 | **Should the state sent to clients carry each player's seat and team?** MODEL adds both facts; today each player's summary has neither, though `players` is filled in seat order. | MODEL-6 | (1) No change in this project; the client and server projects choose what to send when they build the UI for 3–4 players. No capture changes in MODEL's PRs. (2) Add each player's seat and team to their summary now. Checked against forceteki-client's `main` at `83e00084` (2026-12-12): the client validates no state schema, reads only named fields from each player, and its tests compare specific values from the captures, so extra fields would go unused rather than break anything. The cost of (2) is on the server side: every capture file changes (regenerated, and agreed with the client as the working agreements ask), and the fields' shape becomes part of the contract before the client has chosen what it needs. | |
-| 4 | **Who builds Blast's damage to each opponent's base?** Found in review. With 3 or 4 players nobody may pass while a counter is available (12.6.1.A), so all three counters are taken every round, Blast included. Blast must "deal 1 damage to each opponent's base" (12.5.2.A); that damage can defeat a base, so Blast can eliminate a player, which brings in the elimination heal (12.6.2) and the end of the game when the phase ends (12.7.1), both the game-flow project's; but `ClaimCounterSystem` damages only `player.opponent.base`, which under MODEL-3 fails loudly with more than one opponent. So until it is built, every 3- or 4-player `twinSuns` game crashes when Blast is taken, and no multiplayer spec can finish a round. | MODEL-2 | (1) **Recommended (Chaqa):** MODEL's second PR builds it on `player.opponents`, one damage event per opponent's base so prevention effects and triggers see each separately. It is small, the rule is clear, and the second PR is where 3-player action phases start working; it widens MODEL's scope a third time. (2) It stays with the Twin Suns format project, and the plan's dependency table records that no multiplayer spec can cross an action phase until it lands, putting that project on Phase 1's critical path. (3) Revisit MODEL-2 so that multiplayer specs use a format without counters. That would also undo MODEL-5's choice: without counters nobody is ever "out", so passing would need the general rule MODEL-5 turned down, option (b). | |
-| 5 | **When does the game check that its player count suits its format?** Found in review. Lobbies pass the format when they create a game, but the integration harness creates every game in a `beforeEach` with two players and no format, so it is Premier (`IntegrationHelper.js:73`, `GameFlowWrapper.js:25-45`); `setupTestAsync` then sets the format on the game afterwards (`GameStateBuilder.js:114`), and the dev test-game route (`GameServer.startScriptedGameAsync`) uses the same builder. That route always seats exactly two dev users, but its setup file can name any format, `twinSuns` included; the count check should refuse such a file with a clear message rather than start a 2-player `twinSuns` game, and under option 1 the route passes the format in at creation too. `Game.format` is a plain, changeable field. A check at creation would see Premier in every test, so it would refuse any 3- or 4-player `twinSuns` game, and a later change of format would skip it. Faux Suns never met this: its count is always 2, and its rules read the format only during play. | MODEL-2 | (1) **Recommended (Chaqa):** check at creation, and have the harness pass the format (and its players) in when it creates the game, as lobbies do: the harness creates the game in `setupTestAsync`, once the spec's options are known, rather than in `beforeEach`, and `Game.format` becomes read-only. The cleanest end state, but it reworks HARNESS's helpers in or before MODEL's first PR, which changes the plan's order (MODEL's first PR, then HARNESS's) or MODEL's scope. (2) Check when the game starts (`initialiseAsync`), by which time tests and lobbies have both set the format, and lock the format from then on, as Faux Suns' rules effectively rely on today. MODEL's first PR touches no test helper. Either way, HARNESS has to teach the harness to seat 3 or 4 players, since its `beforeEach` always seats 2. | |
-| 6 | **How much can MODEL's second PR prove on its own, and how do MODEL and VOCAB wait on each other?** Found in review; to raise with the team. The second PR is meant to make a 3-player action phase run, with specs to show it. But each time a player gets the turn, the engine works out what every card could do, and part of that work is in code other workstreams own, which still reads `.opponent`: which units can attack what, and which cards can be played on which targets, goes through VOCAB's code (`BaseCardSelector`, `AbilityResolver`, `TargetResolver`); any effect aimed at a player with no target given (discard, draw, look at a hand, and so on) defaults to `context.player.opponent`, in CHOICE's code (`PlayerTargetSystem.defaultTargets`); and sending the game state to the players reads `.opponent` for every active ongoing effect that comes from a card, in VISIBILITY's code (`OngoingEffectEngine`). So after the second PR, a 3-player turn only works on a "bare" board: no ready units that could attack, no cards in hand or abilities on leaders or bases that target a card or a player, and no ongoing effects from cards. Leaders and bases without such abilities, cards in hand that can't be played, and resources are fine. Two of the second PR's planned checks ("a card menu works for a third player", "a third player's discard pile is offered") can't pass until VOCAB's changes land. VOCAB's own specs, in turn, need the second PR to get through an action phase. The plan's dependency table records neither direction. (Separately, HARNESS's first PR can only take a 3-player game as far as setup: the first action window fails until the second PR.) | MODEL, VOCAB, CHOICE, VISIBILITY, HARNESS | (1) **Recommended:** the second PR's specs use bare boards only; the card-menu and discard-pile checks are written now but stay pending under VOCAB (and CHOICE or VISIBILITY where the check needs them); the plan's dependency table records that MODEL's second PR and VOCAB each need the other for some specs; HARNESS's handoff says its first PR's 3-player specs stop at setup. (2) Widen the second PR to fix those VOCAB, CHOICE and VISIBILITY reads too: more scope for MODEL, and it would get ahead of VOCAB's design of how those reads should work. (3) Reorder, so VOCAB's engine changes land before MODEL's second PR: VOCAB's own specs would then have no working action phase to run on until MODEL's second PR. | |
-| 7 | **Is each player's list of opponents worked out once, or on every read?** Found in review. Today `.opponent` is stored once at the start of the game, so reading it is instant. As first written, MODEL works it out on every read: look at every seat, keep the players on other teams (and, later, not eliminated), build a list, and check there is exactly one. That is cheap once, but `.opponent` is read in about 370 places, some inside tight loops: looking for enemy cards reads it once per card on every target check (`BaseCardSelector`), and it runs on every state sent to every player (`OngoingEffectEngine`). That could slow the engine and the test suite noticeably. | MODEL-3, MODEL-4 | (1) **Recommended (Chaqa):** work it out once. Seats and teams never change during a game, so each player's opponents (and teammates) are built when the game is created and then simply read. Once elimination exists, the list is filtered only when someone has actually been eliminated. What is stored is the full list, which never changes; the filter on `eliminated` runs when the list is read, so undo, which can change `eliminated`, can't leave a stored list out of step. If a filtered copy were ever kept to save time, it would have to be rebuilt after every undo (in `afterSetAllState`, which runs once everything is restored). Time the full test suite before and after. MODEL-4's "never stored" then reads "worked out once from the fixed seats and teams, never stored separately where it could drift". (2) Work it out on every read, time the suite, and optimise only if it is measurably slower: simpler, but a slowdown might be found late. | |
-| 8 | **Does the first PR need specs for its new behaviour?** Found in review. The plan lets MODEL's first PR rely on the 1v1 suites alone, because the test tools can't build bigger games yet. Those suites prove 1v1 hasn't changed, but in a 2-player game the new parts are invisible: turn order from each seat with 3 or 4 players, seat neighbours, opponents and teammates, `.opponent` failing loudly with more than one opponent, the checks that refuse duplicate player ids and the wrong number of players, and the `twinSuns` deck rules. | MODEL | (1) **Recommended:** make two kinds of spec required, neither needing HARNESS. Deck specs: add `twinSuns` to the deck-validator specs that cover `fauxSuns` today (`TwinSunsValidator.spec.ts`, `TestDecklistBuilder.spec.ts`); deck checks look at one deck at a time, so the number of players doesn't matter. A model spec: create games with 3 and 4 players directly, without the 2-player test tools, and check seats, opponents, turn order from every seat, neighbours, `.opponent` failing, and the two checks. It needs a small way to create a game outside `GameFlowWrapper` (which always seats two) and an exemption in `scripts/validateSpecs.ts`, as `EventWindow.spec.ts` has; how it passes the format depends on question 5. (2) Keep them optional, as the plan allows, and test the new behaviour once HARNESS can build bigger games: less work now, but a mistake in turn order or neighbours could go unnoticed until then. | |
-| 9 | **How is turn order stored?** Raised by Chaqa in review. Turn order, neighbours ("the player to their left/right") and each player's opponents all come from the order players sit in. The question is what the engine stores and what it works out from that. | MODEL-1; first PR, steps 3 to 5 | (1) **Fixed seats and a flag** (as first written): the seat list never changes, each player has a tracked `eliminated` flag, and the next player, neighbours, opponents, turn order and the players still in the game are all worked out from those two. One source of truth; each "next player" step skips eliminated seats. Only the flag is tracked, as a `@statePrimitive` on `Player`, so undo restores it like any other field. This is what the plan describes: its working agreement says opponents and turn order are "worked out from a fixed seat order and from each player's tracked state", and its glossary defines seat order and turn order that way. (2) **A circle of `nextPlayer` links** (Chaqa): each player stores the next player in turn order; when a player is eliminated, the player before them points past them. Passing the turn is one step, eliminated players leave turn order on their own, and walking the circle from any player gives the players still in the game, clockwise from there. The links change during the game, so they must be tracked state for undo: `@stateRef` fields on `Player`, which can only be set once every player exists, after the constructor has built them all. `eliminated` should then be worked out from the circle ("no longer in it") rather than be a second, separate flag that could disagree; "the player to their right" needs a `previousPlayer` link too, or a walk round the circle; and under Always Two's shared turns "next" may mean the next team. It departs from the plan's working agreement and glossary quoted under (1), which would change with it. | |
-| 10 | **Should the Twin Suns and multiplayer specs run in a separate test command?** Raised by Chaqa in review. Today four jasmine configurations decide which specs a command runs. `jasmine.json` takes every spec in the build, so `npm test`, `npm run test-fast` and `npm run test-parallel` (which CI runs) run everything, game and non-game alike. `jasmine-game.json` takes every spec except the server ones; only the undo runs (`npm run test-undo`, and `test-parallel-undo` in CI) and `test-parallel-game` use it. `jasmine-nongame.json` takes only the server specs (`npm run test-nongame`), and `jasmine-capture.json` only the capture specs, which no other configuration includes. `npm run validate-specs` checks that each spec's harness matches the game or non-game group it sits in. Without a decision, the new 3- and 4-player specs (MODEL's, HARNESS's smoke suite, and the Twin Suns format's) would simply be picked up like today's `fauxSuns` specs: by `jasmine.json`, so by every full run, and by `jasmine-game.json`, so by the undo runs. | MODEL, HARNESS; CI | (1) **Keep them where they fall today**, perhaps in their own folder so they can be run alone by passing that folder's path. Every existing command and CI run covers them with no new setup, the undo runs included; but anyone running the whole suite also runs them, and while many are pending (questions 4 and 6) they add pending specs to every run. (2) **A separate configuration and command**, for example `jasmine-multiplayer.json` and `npm run test-multiplayer`. Their folder must then be excluded from both `jasmine.json` and `jasmine-game.json`, or the full and undo runs would still pick them up. They can be run quickly on their own, and kept apart from the 1v1 suites while the multiplayer work is unfinished; but CI needs new steps for them (a normal run and an undo run), `validate-specs` must learn the new group, and a 1v1 change that breaks multiplayer is caught only if that command is run too. Who sets it up is HARNESS, with the smoke suite. | |
+| [1](#1-where-are-a-formats-game-rules-written-down) | Where are a format's game rules written down? | MODEL-2 | No recommendation | |
+| [2](#2-who-adds-the-eliminated-flag) | Who adds the `eliminated` flag? | MODEL-1 | No recommendation | |
+| [3](#3-does-the-state-sent-to-clients-carry-each-players-seat-and-team) | Does the state sent to clients carry each player's seat and team? | MODEL-6 | (1) No change in this project | |
+| [4](#4-who-builds-blasts-damage-to-each-opponents-base) | Who builds Blast's damage to each opponent's base? | MODEL-2 | (1) MODEL's second PR | |
+| [5](#5-when-does-the-game-check-that-its-player-count-suits-its-format) | When does the game check that its player count suits its format? | MODEL-2 | (1) At creation | |
+| [6](#6-how-much-can-models-second-pr-prove-on-its-own) | How much can MODEL's second PR prove on its own? | MODEL, VOCAB, CHOICE, VISIBILITY, HARNESS | (1) Bare boards | |
+| [7](#7-is-each-players-list-of-opponents-worked-out-once-or-on-every-read) | Is each player's list of opponents worked out once, or on every read? | MODEL-3, MODEL-4 | (1) Once | |
+| [8](#8-does-the-first-pr-need-specs-for-its-new-behaviour) | Does the first PR need specs for its new behaviour? | MODEL | (1) Yes | |
+| [9](#9-how-is-turn-order-stored) | How is turn order stored? | MODEL-1; first PR, steps 3 to 5 | No recommendation | |
+| [10](#10-should-the-multiplayer-specs-run-in-a-separate-test-command) | Should the multiplayer specs run in a separate test command? | MODEL, HARNESS; CI | No recommendation | |
 
-Also for the review to agree to, since both widen MODEL's scope beyond the plan (MODEL-2):
+### 1. Where are a format's game rules written down?
+
+*Belongs to MODEL-2.*
+
+The engine needs two new facts about each format: which player counts it allows, and whether it uses the Twin Suns
+counters. The options, explained in full under
+[For the reviewers: where a format's game rules live](#for-the-reviewers-where-a-formats-game-rules-live):
+
+1. Add them to today's `IFormatRules`, beside the deck rules.
+2. A format entry holding the game rules, with the deck rules nested inside it as `IDeckRules`.
+3. A separate game-rules table kept with the engine code, with the deck rules staying where they are.
+
+Under any option:
+
+- the engine reads them through one function that fails loudly for a format with no entry;
+- the counter fact could be a list of the counters the format uses (`ClaimCounterType[]`, empty for most formats)
+  rather than a yes or no, in case a format uses only some of them (Always Two uses the initiative but not Plan or
+  Blast).
+
+### 2. Who adds the `eliminated` flag?
+
+*Belongs to MODEL-1.*
+
+MODEL-1 settled that opponents, turn order, seat neighbours and "each player" effects skip eliminated players, through
+this flag. The plan currently says MODEL adds no flag.
+
+1. **MODEL's first PR adds it,** always false until the game-flow project sets it.
+   - Opponents, turn order and neighbours filter on it from the start.
+   - VOCAB can build its "each player" helper on the same filter straight away, reusing it rather than writing a
+     second copy.
+   - A spec can switch it on to check the filtering.
+   - But nothing can eliminate a player yet.
+2. **The game-flow project adds it,** together with elimination. MODEL stays smaller, but the filtering and VOCAB's
+   helper either wait for it or are written with nothing to filter on.
+
+Under either option, `eliminated` is a new field, not today's `Player.left`. That field is sent to clients in each
+player's state but is never set to true anywhere, and an eliminated player is still at the table, watching.
+
+### 3. Does the state sent to clients carry each player's seat and team?
+
+*Belongs to MODEL-6, which recommends option 1.*
+
+MODEL adds both facts. Today each player's summary has neither, though `players` is filled in seat order.
+
+1. **No change in this project.** The client and server projects choose what to send when they build the UI for 3–4
+   players. No capture changes in MODEL's PRs.
+2. **Add each player's seat and team to their summary now.**
+   - It is safe for the client. Checked against forceteki-client's `main` at `83e00084` (2026-12-12): the client
+     validates no state schema, reads only named fields from each player, and its tests compare specific values from
+     the captures, so extra fields would go unused rather than break anything.
+   - The cost is on the server side: every capture file changes (regenerated, and agreed with the client as the
+     working agreements ask), and the fields' shape becomes part of the contract before the client has chosen what it
+     needs.
+
+### 4. Who builds Blast's damage to each opponent's base?
+
+*Belongs to MODEL-2. Found in review.*
+
+- With 3 or 4 players nobody may pass while a counter is available (12.6.1.A), so all three counters are taken every
+  round, Blast included.
+- Blast must "deal 1 damage to each opponent's base" (12.5.2.A), but `ClaimCounterSystem` damages only
+  `player.opponent.base`, which under MODEL-3 fails loudly with more than one opponent.
+- So until it is built, every 3- or 4-player `twinSuns` game crashes when Blast is taken, and no multiplayer spec can
+  finish a round.
+- That damage can defeat a base, so Blast can eliminate a player. That brings in the elimination heal (12.6.2) and the
+  end of the game when the phase ends (12.7.1), both the game-flow project's.
+
+The options:
+
+1. **Recommended (Chaqa): MODEL's second PR builds it,** on `player.opponents`, with one damage event per opponent's
+   base so that prevention effects and triggers see each separately. It is small, the rule is clear, and the second PR
+   is where 3-player action phases start working. It widens MODEL's scope a third time.
+2. **It stays with the Twin Suns format project.** The plan's dependency table then records that no multiplayer spec
+   can get through an action phase until it lands, which puts that project on Phase 1's critical path.
+3. **Revisit MODEL-2,** so that multiplayer specs use a format without counters. That would also undo MODEL-5: without
+   counters nobody is ever "out", so passing would need the general rule MODEL-5 turned down, its option (b).
+
+### 5. When does the game check that its player count suits its format?
+
+*Belongs to MODEL-2. Found in review.*
+
+- Lobbies pass the format when they create a game.
+- The integration harness doesn't. It creates every game in a `beforeEach` with two players and no format, so the game
+  is Premier (`IntegrationHelper.js:73`, `GameFlowWrapper.js:25-45`); `setupTestAsync` then sets the format afterwards
+  (`GameStateBuilder.js:114`).
+- `Game.format` is a plain field that anything can change. A check at creation would see Premier in every test, so it
+  would refuse every 3- or 4-player `twinSuns` game, and a later change of format would skip the check.
+- The dev test-game route (`GameServer.startScriptedGameAsync`) uses the same builder. It always seats exactly two dev
+  users, but its setup file can name any format, `twinSuns` included. The count check should refuse such a file with a
+  clear message rather than start a 2-player `twinSuns` game; under option 1 the route passes the format in at creation
+  too.
+- Faux Suns never met this problem: its count is always 2, and its rules read the format only during play.
+
+The options:
+
+1. **Recommended (Chaqa): check at creation, with the harness passing the format (and its players) in when it creates
+   the game,** as lobbies do. The harness creates the game in `setupTestAsync`, once the spec's options are known,
+   rather than in `beforeEach`, and `Game.format` becomes read-only. This is the cleanest end state, but it reworks
+   HARNESS's helpers in or before MODEL's first PR, which changes either the plan's order (MODEL's first PR, then
+   HARNESS's) or MODEL's scope.
+2. **Check when the game starts (`initialiseAsync`),** by which time tests and lobbies have both set the format, and
+   lock the format from then on, as Faux Suns' rules effectively rely on today. MODEL's first PR then touches no test
+   helper.
+
+Either way, HARNESS has to teach the harness to seat 3 or 4 players, since its `beforeEach` always seats 2.
+
+### 6. How much can MODEL's second PR prove on its own?
+
+*Belongs to MODEL, VOCAB, CHOICE, VISIBILITY and HARNESS. Found in review; to raise with the team. This also covers how
+MODEL and VOCAB wait on each other.*
+
+The second PR is meant to make a 3-player action phase run, with specs to show it. But each time a player gets the
+turn, the engine works out what every card could do, and part of that work is in other workstreams' code that still
+reads `.opponent`:
+
+- **VOCAB's:** which units can attack what, and which cards can be played on which targets (`BaseCardSelector`,
+  `AbilityResolver`, `TargetResolver`).
+- **CHOICE's:** an effect aimed at a player with no target given (discard, draw, look at a hand, and so on) defaults to
+  `context.player.opponent` (`PlayerTargetSystem.defaultTargets`).
+- **VISIBILITY's:** sending the game state to the players reads `.opponent` for every active ongoing effect that comes
+  from a card (`OngoingEffectEngine`).
+
+So after the second PR, a 3-player turn only works on a **"bare" board**: no ready units that could attack, no cards in
+hand or abilities on leaders or bases that target a card or a player, and no ongoing effects from cards. Leaders and
+bases without such abilities, cards in hand that can't be played, and resources are fine.
+
+The waiting runs both ways:
+
+- Two of the second PR's planned checks ("a card menu works for a third player" and "a third player's discard pile is
+  offered") can't pass until VOCAB's changes land.
+- VOCAB's own specs, in turn, need the second PR to get through an action phase.
+- The plan's dependency table records neither direction.
+- Separately, HARNESS's first PR can take a 3-player game only as far as setup: the first action window fails until
+  the second PR.
+
+The options:
+
+1. **Recommended: bare boards.**
+   - The second PR's specs use bare boards only.
+   - The card-menu and discard-pile checks are written now but stay pending under VOCAB (and CHOICE or VISIBILITY,
+     where a check needs them).
+   - The plan's dependency table records that MODEL's second PR and VOCAB each need the other for some specs.
+   - HARNESS's handoff says its first PR's 3-player specs stop at setup.
+2. **Widen the second PR** to fix those VOCAB, CHOICE and VISIBILITY reads too. More scope for MODEL, and it would get
+   ahead of VOCAB's design of how those reads should work.
+3. **Reorder,** so that VOCAB's engine changes land before MODEL's second PR. VOCAB's own specs would then have no
+   working action phase to run on until MODEL's second PR.
+
+### 7. Is each player's list of opponents worked out once, or on every read?
+
+*Belongs to MODEL-3 and MODEL-4. Found in review.*
+
+Today `.opponent` is stored once at the start of the game, so reading it is instant. As first written, MODEL works the
+list out on every read: look at every seat, keep the players on other teams (and, later, not eliminated), build a list,
+and check there is exactly one. That is cheap once, but `.opponent` is read in about 370 places, some inside tight
+loops: looking for enemy cards reads it once per card on every target check (`BaseCardSelector`), and it runs on every
+state sent to every player (`OngoingEffectEngine`). That could slow the engine and the test suite noticeably.
+
+1. **Recommended (Chaqa): work it out once.**
+   - Seats and teams never change during a game, so each player's opponents (and teammates) are built when the game is
+     created and then simply read.
+   - Once elimination exists, the list is filtered only when someone has actually been eliminated.
+   - What is stored is the full list, which never changes. The filter on `eliminated` runs when the list is read, so
+     undo, which can change `eliminated`, can't leave a stored list out of step. If a filtered copy were ever kept to
+     save time, it would have to be rebuilt after every undo (in `afterSetAllState`, which runs once everything is
+     restored).
+   - Time the full test suite before and after.
+   - MODEL-4's "never stored" then reads "worked out once from the fixed seats and teams, never stored separately where
+     it could drift".
+2. **Work it out on every read,** time the suite, and optimise only if it is measurably slower. Simpler, but a
+   slowdown might be found late.
+
+### 8. Does the first PR need specs for its new behaviour?
+
+*Belongs to MODEL. Found in review.*
+
+The plan lets MODEL's first PR rely on the 1v1 suites alone, because the test tools can't build bigger games yet. Those
+suites prove 1v1 hasn't changed, but in a 2-player game the new parts are invisible: turn order from each seat with 3
+or 4 players, seat neighbours, opponents and teammates, `.opponent` failing loudly with more than one opponent, the
+checks that refuse duplicate player ids and the wrong number of players, and the `twinSuns` deck rules.
+
+1. **Recommended: make two kinds of spec required,** neither needing HARNESS.
+   - **Deck specs:** add `twinSuns` to the specs that cover `fauxSuns` today (`TwinSunsValidator.spec.ts`,
+     `TestDecklistBuilder.spec.ts`). Deck checks look at one deck at a time, so the number of players doesn't matter.
+   - **A model spec:** create games with 3 and 4 players directly, without the 2-player test tools, and check seats,
+     opponents, turn order from every seat, neighbours, `.opponent` failing, and the two checks. What it needs is
+     described under the first PR's Specs, in the
+     [Implementation](#first-pr-seat-order-teams-opponents-and-allowing-more-players) section.
+2. **Keep them optional,** as the plan allows, and test the new behaviour once HARNESS can build bigger games. Less
+   work now, but a mistake in turn order or neighbours could go unnoticed until then.
+
+### 9. How is turn order stored?
+
+*Belongs to MODEL-1 and the first PR's steps 3 to 5. Raised by Chaqa in review.*
+
+Turn order, neighbours ("the player to their left/right") and each player's opponents all come from the order players
+sit in. The question is what the engine stores, and what it works out from that.
+
+1. **Fixed seats and a flag** (as first written).
+   - The seat list never changes, and each player has a tracked `eliminated` flag. The next player, neighbours,
+     opponents, turn order and the players still in the game are all worked out from those two.
+   - One source of truth: each "next player" step skips eliminated seats.
+   - Only the flag is tracked, as a `@statePrimitive` on `Player`, so undo restores it like any other field.
+   - This is what the plan describes: its working agreement says opponents and turn order are "worked out from a fixed
+     seat order and from each player's tracked state", and its glossary defines seat order and turn order that way.
+2. **A circle of `nextPlayer` links** (Chaqa).
+   - Each player stores the next player in turn order. When a player is eliminated, the player before them points past
+     them.
+   - Passing the turn is one step, eliminated players leave turn order on their own, and walking the circle from any
+     player gives the players still in the game, clockwise from there.
+   - The links change during the game, so they must be tracked state for undo: `@stateRef` fields on `Player`, which
+     can only be set once every player exists, after the constructor has built them all.
+   - `eliminated` should then be worked out from the circle ("no longer in it") rather than be a second, separate flag
+     that could disagree.
+   - "The player to their right" needs a `previousPlayer` link too, or a walk round the circle.
+   - Under Always Two's shared turns, "next" may mean the next team.
+   - It departs from the plan's working agreement and glossary quoted under option 1, which would change with it.
+
+### 10. Should the multiplayer specs run in a separate test command?
+
+*Belongs to MODEL, HARNESS and CI. Raised by Chaqa in review. This covers the Twin Suns specs and every other spec with
+more than two players.*
+
+Today four jasmine configurations decide which specs a command runs:
+
+| Configuration | Which specs | Run by (`npm run …`, except `npm test`) |
+|---|---|---|
+| `jasmine.json` | Every spec in the build, game and non-game alike | `npm test`, `test-fast`, `test-parallel` (in CI) |
+| `jasmine-game.json` | Every spec except the server ones | The undo runs (`test-undo`, and `test-parallel-undo` in CI), and `test-parallel-game` |
+| `jasmine-nongame.json` | Only the server specs | `test-nongame` |
+| `jasmine-capture.json` | Only the capture specs, which no other configuration includes | `capture-states` |
+
+`npm run validate-specs` checks that each spec's harness matches the game or non-game group it sits in. Without a
+decision, the new 3- and 4-player specs (MODEL's, HARNESS's smoke suite, and the Twin Suns format's) would be picked
+up like today's `fauxSuns` specs: by `jasmine.json`, so by every full run, and by `jasmine-game.json`, so by the undo
+runs.
+
+1. **Keep them where they fall today,** perhaps in their own folder so they can be run alone by passing that folder's
+   path. Every existing command and CI run covers them with no new setup, the undo runs included. But anyone running
+   the whole suite also runs them, and while many are pending (questions 4 and 6) they add pending specs to every run.
+2. **A separate configuration and command,** for example `jasmine-multiplayer.json` and `npm run test-multiplayer`.
+   - Their folder must then be excluded from both `jasmine.json` and `jasmine-game.json`, or the full and undo runs
+     would still pick them up.
+   - They can be run quickly on their own, and kept apart from the 1v1 suites while the multiplayer work is
+     unfinished.
+   - But CI needs new steps for them (a normal run and an undo run), `validate-specs` must learn the new group, and a
+     1v1 change that breaks multiplayer is caught only if that command is run too.
+   - HARNESS would set it up, with the smoke suite.
+
+### Scope changes for the review to agree to
+
+Both come from MODEL-2, and both widen MODEL's scope beyond the plan:
 
 - the shared "uses the Twin Suns counters" check, which the plan held for the Twin Suns format project, moves into
   MODEL's first PR;
@@ -158,23 +410,24 @@ That is 12 `.opponent` reads plus conceding's `getOtherPlayer`. The plan counted
 
 ## Rules
 
-CR v9.0 (10/9/26) and the rulings in [rulings.md](../test-research/rulings.md):
+CR v9.0 (10/9/26), checked in the official PDF, and the rulings in [rulings.md](../test-research/rulings.md). Rows are
+in rule order.
 
 | Rule | What it says | What MODEL does with it |
 |---|---|---|
-| 11.1.1, 12.1.1, 12.6.1.C | Multiplayer formats are for more than two players, "usually three or four"; Twin Suns is a multiplayer format; 12.6.1.C describes three- and four-player games. No maximum is set. Checked in the official PDF. | `twinSuns` allows 3 or 4 players (MODEL-2). |
-| 11.2.3 | Turns go clockwise from the player with the initiative. | Turn order is the seat order, starting from a given player. |
-| 11.2.4, 1.15.5.B, 1.15.6.D | The action phase ends when every player has passed consecutively; taking the initiative counts as a pass. | MODEL-5, second PR. |
-| 11.2.1 | Mulligans go clockwise, starting with the active player. | Turn order gives this, for the game-flow project to use. |
-| 11.4.2 | "Opponent" is any one of the other players; "opponents" is each other player. In Always Two, only the other team (the official Doubles overview: "Teammates are not opponents"). | `opponents` is every player on another team. |
-| 11.3.2 | An eliminated player can't be affected by abilities. | MODEL-1. |
-| 11.3.1 | An eliminated player takes no more actions; every card they own is removed from play (not defeated or discarded, so nothing triggers). | MODEL-1: their cards no longer count anywhere on the board. |
-| 11.3.4 | An eliminated player's initiative counter returns to the centre, for a different player to take. | Handed to the game-flow project under MODEL-1: the counter check asks which counters are available, not how many were claimed. |
-| 11.4.3 | Where an effect on several players can't resolve at once, its controller chooses the order. | Clockwise opponents are only the default order (first PR, step 3); the choice is CHOICE's. |
-| 12.7.1, 12.7.3 | Once one player is eliminated, the game ends when the current phase ends; the most base HP wins, and ties share the win. | Bounds MODEL-1's "down to two players" period; MODEL-8's guard stands in until the game-flow project builds it. |
 | 1.4.5 | When no one is taking an action (in regroup, for example), the player with the initiative is the active player. | Regroup's turn order starts from the initiative player (first PR, step 4). |
 | 5.2.1.C, through 11.2.1 | A random player chooses which player starts with the initiative, themselves included. | MODEL-9. |
-| 12.5.3, 12.5.4, 12.6.1.A | Twin Suns: a player who takes a counter "is considered to have 'passed' for their action and must 'pass' for any subsequent actions they would take that round", though they still resolve abilities triggered on their cards (12.5.3); one counter per player per round (12.5.4); players "may only pass if there are no counters available to take" (12.6.1.A). Checked in the official PDF. | MODEL-5: with 3–4 players, taking a counter puts a player out for the phase, and the phase ends when everyone is out. |
+| 11.1.1, 12.1.1, 12.6.1.C | Multiplayer formats are for more than two players, "usually three or four"; Twin Suns is one of them; 12.6.1.C describes three- and four-player games. No maximum is set. | `twinSuns` allows 3 or 4 players (MODEL-2). |
+| 11.2.1 | Mulligans go clockwise, starting with the active player. | Turn order gives this, for the game-flow project to use. |
+| 11.2.3 | Turns go clockwise from the player with the initiative. | Turn order is the seat order, starting from a given player. |
+| 11.2.4, 1.15.5.B, 1.15.6.D | The action phase ends when every player has passed consecutively; taking the initiative counts as a pass. | MODEL-5, second PR. |
+| 11.3.1 | An eliminated player takes no more actions; every card they own is removed from play (not defeated or discarded, so nothing triggers). | MODEL-1: their cards no longer count anywhere on the board. |
+| 11.3.2 | An eliminated player can't be affected by abilities. | MODEL-1. |
+| 11.3.4 | An eliminated player's initiative counter returns to the centre, for a different player to take. | Handed to the game-flow project under MODEL-1: the counter check asks which counters are available, not how many were claimed. |
+| 11.4.2 | "Opponent" is any one of the other players; "opponents" is each other player. In Always Two, only the other team (the official Doubles overview: "Teammates are not opponents"). | `opponents` is every player on another team. |
+| 11.4.3 | Where an effect on several players can't resolve at once, its controller chooses the order. | Clockwise opponents are only the default order (first PR, step 3); the choice is CHOICE's. |
+| 12.5.3, 12.5.4, 12.6.1.A | Twin Suns: a player who takes a counter is "considered to have 'passed'" and must pass for the rest of the round, though they still resolve abilities triggered on their cards; one counter per player per round; players "may only pass if there are no counters available to take". | MODEL-5: in `twinSuns`, taking a counter puts a player out for the phase, and the phase ends when everyone is out. |
+| 12.7.1, 12.7.3 | Once one player is eliminated, the game ends when the current phase ends; the most base HP wins, and ties share the win. | Bounds MODEL-1's "down to two players" period; MODEL-8's guard stands in until the game-flow project builds it. |
 | R7 | "The player to their right" is the player before them in turn order; at the table, the seat neighbour counter-clockwise. | The seat neighbour counter-clockwise. Two cards say it: Reveal Intentions and Impropriety Among Thieves. |
 | R8 | In Always Two teammates sit side by side; seats within a team aren't defined. | The seat order can't assume each player is alone; the order within a team is the Always Two project's. |
 
@@ -187,20 +440,289 @@ project's.
 
 ## Decisions
 
-MODEL-2 blocks the first PR. MODEL-1, MODEL-3 and MODEL-4 shape it. MODEL-5 is for the second PR. MODEL-1 to MODEL-4
-come from the plan; MODEL-5 to MODEL-9 are new, raised while writing this document or in its reviews.
+MODEL-2 blocks the first PR, and MODEL-1, MODEL-3 and MODEL-4 shape it. MODEL-5 is for the second PR. MODEL-1 to
+MODEL-4 come from the plan; MODEL-5 to MODEL-9 are new, raised while writing this document or in its reviews. The table
+is the summary; each decision's options and reasoning follow it.
 
-| ID | Question | Options | Recommendation | Decided (who, when) |
-|---|---|---|---|---|
-| MODEL-2 | **What switch allows a game with more than two players, and where does the player count live?** Blocks the first PR. | **(a) A stub format.** A new `SwuGameFormat` value for 3–4 players, with no capabilities, which the Twin Suns format project fills in later. **(b) A setting on the game.** A field on `GameConfiguration`, say `maxPlayers` (2 unless given, at most 4), that allows more players in any format. In both, the player count itself is just how many players the game was given, the length of the seat order; nothing stores it separately. | First recommended (b). Chaqa chose a format value instead, and then which one. See [MODEL-2 in detail](#model-2-in-detail). | **A new format value, `twinSuns`, with Faux Suns' rules (two leaders, the counters) from the start.** `alwaysTwo` follows later, from the Always Two project. Chaqa, 2026-12-14; to be confirmed in the review with moyerr and Veld, because it moves the format-capability work into MODEL's first PR. `twinSuns` allows 3 or 4 players (11.1.1, 12.1.1, 12.6.1.C); 2-player games stay `fauxSuns`. Chaqa, 2026-12-14. Where a format's game rules live is [open question 1](#open-questions-for-the-reviewers). |
-| MODEL-1 | **Once elimination exists, do eliminated players stay in `getPlayers()`, and are they left out of `opponents` and turn order?** The game-flow project builds elimination; this settles what the API will mean. | (a) They stay in `getPlayers()`; `opponents`, turn order and seat neighbours skip them. (b) They leave `getPlayers()` too. (c) They stay everywhere, and each caller filters. | **(a)**, as the plan recommends. `getPlayers()` is the seat order, and the engine's own callers (prompts, snapshots, timers, the state sent to clients, the lobby) need every player only for what every player sees (the game state sent to each player, including an eliminated one who stays to watch). 11.3.2 says abilities can't affect an eliminated player, so they aren't anyone's opponent and don't take turns. One thing to hand on: 21 card files call `game.getPlayers()`, in two different ways, and one of them, Guerilla Insurgency, does both (each player discards two cards, and it then collects every ground unit to damage). About 13 mean "each player": the effect does something to every player (each player discards, draws, creates a Credit token), for example Smoke and Cinders, Every Day More Lies, Rodian Bondsman, Raze to Ruin and Guerilla Insurgency's discard. Under 11.3.2 these should skip an eliminated player, so VOCAB-1 should give "each player" its own helper, and CARDS moves them to it. The other 8 or so only go through every player to collect cards from the whole board, such as every unit in an arena or every base: Bombing Run, Outmaneuver, Blood Sport, Guerilla Insurgency's damage, Treacherous Minefield, Luke Skywalker (See You Around, Kid), Relief Frigate and Vermillion (Qi'ra's Auction House). An eliminated player's cards are removed from play (11.3.1), so skipping them makes no difference to these. **Note for VOCAB (Chaqa):** consider keeping "get all players" and "get all units of all players" as separate functions, so a card that wants the board's units says so rather than walking the players; `Game.getArenaUnits()` already does the second for units in the arenas. Building on it also keeps the LKI tooling working: its lint rule (`lki-read-candidates-now`) and its codemod recognise the zone queries a card filters, `getArenaUnits` among them, by name, so a new "units of all players" function would have to be added to both, or its filters would go unchecked. Nothing is built for elimination now: `opponents` and turn order are each worked out in one place, so the game-flow project changes one function each. **Handed to the game-flow project (found in review; Chaqa, 2026-12-14):** the engine's own uses of the full list that really mean "players still in the game", to switch once elimination exists: the prompt that waits for every player (`AllPlayerPrompt`, used by mulligans and resources), which would otherwise wait forever on an eliminated player; regroup's draw, resources and readying (`RegroupPhase`); the counter count (`Game.hasUnclaimedClaimableCounter`), which would otherwise count a player who can't take a counter, so the phase could never end; and the same check must ask whether a counter is *available*, not how many have been claimed: an eliminated player's initiative goes back to the centre and "can then be taken by a different player" (11.3.4), and players "may only pass if there are no counters available to take" (12.6.1.A), so with 4 players, if A, B and C take the three counters and D then eliminates A, who held the initiative, D must take it before passing, which a count of claims would miss; "each player" effects (`OngoingPlayerEffect`), per-player trigger checks (`TriggeredAbility`) and random choices among players (`RandomSelectionSystem`). `.opponent` counts only players still in the game, so once a 3-player game is down to two it works again (each has one opponent), and it fails loudly only while more than one opponent remains. The exact list is settled in later phases. **Two elimination rules that bound this (found in the second review):** in Twin Suns, once a player is eliminated the game ends when the current phase ends, and the player with the most HP left on their base wins, ties sharing the victory (12.7.1, 12.7.3). So the "down to two players" period lasts only for the rest of that phase, not a carried-on 1v1 game: turn order skipping eliminated players matters only then, and regroup's draw and readying only if someone is eliminated during regroup. In Always Two, a base at 0 HP doesn't eliminate anyone: that player stays in the game until both of their team's bases are at 0, keeps their cards in play, keeps acting, and their base can still be healed (the Doubles overview, "Simultaneous Victory"). So base damage never sets `eliminated` in Always Two, and its win check works per team; MODEL leaves room for that, and the Always Two project builds it. | **(a), with an `eliminated` flag on each player.** Eliminated players stay in `getPlayers()`; `opponents`, turn order and seat neighbours skip them; and effects that resolve over "each player" (such as discarding a card from each player) filter on the flag, through VOCAB's "each player" helper. The flag changes during a game, so it is tracked state, for undo. Official basis, checked in the CR v9.0 PDF: an eliminated player "cannot be affected by abilities" (11.3.2), takes no more actions (11.3.1), and "opponents" is "each other player in the game" (11.4.2), where 12.6.2 speaks of eliminating a player "from the game". Neighbours skipping an eliminated player is deduced, not stated. Chaqa, 2026-12-14. Who adds the flag is [open question 2](#open-questions-for-the-reviewers). |
-| MODEL-3 | **How is `.opponent` retired?** | (a) A deprecated getter that asserts there is exactly one opponent; an explicit single-opponent call in the held projects' areas; the getter deleted when CARDS finishes. (b) Delete `.opponent` now and rewrite all ~370 reads. (c) A getter that quietly returns the first opponent. | **(a)**, as the plan recommends. (b) collides with the LKI codemod over the same card files, and (c) breaks "fail loudly". The details: `get opponent()` returns `getSingleOpponent()`, which fails with a `Contract` error naming the player and the number of opponents. It is marked `@deprecated`, so editors strike it through; it isn't linted until CARDS' rule. (The project's lint runs without type information, so `@deprecated` can't be enforced by lint today, and turning that on would flag all ~370 reads at once.) The 12 reads in held areas, and `Game.concede`, call `getSingleOpponent()` directly, with a comment naming the held project, so the tracker can count them apart from the reads this project still owes. `getOtherPlayer` matches by name; its one remaining caller is IG-11 (CARDS'), so it becomes a deprecated wrapper over `getSingleOpponent()`, compared by identity, and CARDS deletes it. The name follows Faux Suns' `getSingleLeader()`; VOCAB may rename it when its "exactly one player" helper (VOCAB-4) is designed, which is a one-line change. | **(a).** A deprecated `.opponent` getter that asserts exactly one opponent; `getSingleOpponent()`, with a comment naming the held project, at the 12 held-area reads and in `Game.concede`; `getOtherPlayer` a deprecated identity-based wrapper until CARDS removes IG-11's call; the getter deleted at M3. The name may change with VOCAB-4. Chaqa, 2026-12-14. |
-| MODEL-4 | **How are teams modelled?** | (a) A team id on each player, fixed when the game is created, with everything else derived from it. (b) Team objects, each a tracked game object holding its players. (c) No teams until Always Two. | **(a)**, as the plan recommends. Each player gets `teamId`, a number fixed at creation; outside Always Two each player is a team of their own, numbered by seat. `opponents` (players on other teams) and `teammates` (others on the same team, none until Always Two) are worked out from it whenever they are read, never stored. Teams never change during a game, so nothing needs tracking for undo, and the Always Two project only changes how teams are assigned (a team on each player in `GameConfiguration`), not what they mean. (b) adds tracked state for something that never changes; (c) leaves no room for Always Two, which the plan requires. MODEL provides only `teamId`, `opponents` and `teammates`; relationship helpers such as "is an opponent of" are VOCAB's. | **(a).** A team id on each player, fixed when the game is created, one player per team outside Always Two; `opponents` and `teammates` derived from it, never stored. Checked in the official Doubles overview PDF: "Players form into teams of 2", and "Teammates are not opponents"; the CR v9.0 has no team rules, and nothing says teams change during a game. Shared turns and the shared initiative ("both players have the initiative") are the Always Two project's to solve; a team id makes them possible, since turn order can step by team. Chaqa, 2026-12-14. |
-| MODEL-5 | **How does the engine know the action phase is over?** Second PR. | (a) Two paths: 2-player games keep today's logic (the phase ends after two passes in a row, a claim counting as a pass, as 1.15.5.C needs); games with 3–4 players use "out": taking a counter puts a player out for the phase, each time the turn would reach them after that they are skipped (their automatic pass), and the phase ends when everyone is out. (b) A general rule for any number of players: each player carries a tracked "passed since the last action" flag, cleared whenever anyone acts, and the phase ends when everyone has passed since the last action or is out. | **(a).** Only `twinSuns` has 3–4 players, and there every player ends up out: with 3 players the third claim ends the phase; with 4, once three counters are taken the last player acts until they pass (12.6.1.C). The review showed the first draft's premise wrong: it said players never pass consecutively, but the engine records each claim as a pass (`ActionWindow.claimCounter` calls `pass`), so a second claim in a row reaches the two-player branch that reads `.opponent`. (b) suits a future format where passing doesn't put a player out; none is planned, and it would change 1v1. | **(a), with the path chosen by format.** 1v1 formats (Premier and the others, and `fauxSuns`, which is always 2 players) keep today's logic unchanged. `twinSuns` uses "out": taking a counter puts a player out (each later turn is their automatic pass); once no counter is left, the last player keeps acting until they pass (12.6.1.C), and that pass puts them out too; the phase ends when everyone is out. The path depends on the format, not on how many players are left, because a `twinSuns` game that drops to 2 players after an elimination still plays by 12.6.1.A, and Always Two (4 players, no Plan or Blast, no passing, and one teammate taking the initiative puts the whole team out) needs its own path, for the Always Two project to build (Chaqa, found in the second review). Chaqa's framing: taking a counter isn't really a pass; it makes the player pass permanently whenever the turn comes back. The rules still treat the counter-taking action itself as a pass (12.5.3, 1.15.5.B), which matters only to card text that asks whether a player passed: handed to VOCAB and CARDS. Chaqa, 2026-12-14. |
-| MODEL-6 | **Does the state sent to clients change?** New. Seat order and teams are new facts a client could want. | (a) No change in this project; the client and server projects decide what to send. (b) Add each player's seat and team to `getState` now. | **(a).** `getState` is laid out to support any number of players (they are keyed by id, in seat order), but work is still needed before it can build the state for 3 or 4: it asks for a player's single opponent when listing ongoing effects (VISIBILITY's) and, in request-undo mode, when showing whether an undo needs approval (the undo project's). See question 6. Sending seats and teams would change every capture, and there is no client to use them yet. No capture changes in either of MODEL's PRs. | For the reviewers: [open question 3](#open-questions-for-the-reviewers). Chaqa, 2026-12-14. |
-| MODEL-7 | **In what order are a player's opponents and teammates listed?** New, found in review. | (a) Clockwise, starting with the player to their left. (b) Plain seat order, the same for every player. (c) Left undefined, for CHOICE to decide. | **(a).** Anything that walks the list ("each opponent", "in player order") or shows it (CHOICE's buttons) then goes clockwise from that player without sorting it again. | **(a).** At a table seated A, B, C, D, A's opponents are B, C, D and C's are D, A, B. `getTurnOrder(controller)` is the building block for R9's "in player order". Constrains CHOICE and TRIGGER. Chaqa, 2026-12-14. |
-| MODEL-8 | **What does the win check do with more than two players until the game-flow project replaces it?** New, found in review. | (a) A guard that fails loudly when a base is defeated in a game with more than two players. (b) Leave the code, with a pending smoke spec for the game-flow project. | **(a).** Today two bases defeated at once would be recorded as a shared win, and three ignored, and neither reads `.opponent`, so MODEL-3 can't catch it. The win check runs after every change, so the guard must act only when a base is defeated. | **(a).** Implementation, step 7. Cards that end the game are covered (Final Showdown fails loudly; Confidence in Victory works). Constrains the game-flow project, which replaces the guard (11.3, 12.7), and the Always Two project (a per-team win check). Chaqa, 2026-12-14. |
-| MODEL-9 | **How is the first initiative player chosen with more players?** New, found in review. | (a) By the rules: a random player picks any player (5.2.1.C, through 11.2.1). (b) The lobby host picks. | **(a)**, the rules. | **(a).** The setup prompt becomes a choice of player (the game-flow project). A lobby-host choice may be offered later as a lobby option, recorded as a deliberate house rule rather than the default (the server project). Mulligans run clockwise from the initiative player (11.2.1). Chaqa, 2026-12-14. |
+| ID | Question | Decided (Chaqa, 2026-12-14) | Affects |
+|---|---|---|---|
+| [MODEL-1](#model-1-eliminated-players) | Do eliminated players stay in `getPlayers()`, and leave `opponents` and turn order? | They stay; `opponents`, turn order and neighbours skip them, through an `eliminated` flag | First PR; game flow; VOCAB |
+| [MODEL-2](#model-2-the-switch-for-more-players) | What allows a game with more than two players? | A new format value, `twinSuns`, with Faux Suns' rules and 3 or 4 players. To be confirmed in the review | First PR; Twin Suns format; server |
+| [MODEL-3](#model-3-retiring-opponent) | How is `.opponent` retired? | A deprecated getter that fails loudly; `getSingleOpponent()` at the held reads | First PR; held projects; CARDS |
+| [MODEL-4](#model-4-teams) | How are teams modelled? | A team id on each player, fixed at creation | First PR; Always Two |
+| [MODEL-5](#model-5-the-end-of-the-action-phase) | How does the engine know the action phase is over? | Two paths, chosen by format; in `twinSuns` a player is "out" after taking a counter | Second PR; Twin Suns format; Always Two |
+| [MODEL-6](#model-6-the-state-sent-to-clients) | Does the state sent to clients change? | Left to the reviewers (open question 3); recommended no change | Client; captures |
+| [MODEL-7](#model-7-the-order-of-opponents-and-teammates) | In what order are opponents and teammates listed? | Clockwise, starting with the player to their left | CHOICE; TRIGGER |
+| [MODEL-8](#model-8-the-win-check-with-more-players) | What does the win check do with more than two players? | A guard that fails loudly when a base is defeated | Game flow; Always Two |
+| [MODEL-9](#model-9-the-first-initiative-player) | How is the first initiative player chosen? | By the rules: a random player picks any player | Game flow; server |
+
+### MODEL-1: eliminated players
+
+**The question.** Once elimination exists, do eliminated players stay in `getPlayers()`, and are they left out of
+`opponents` and turn order? The game-flow project builds elimination; this settles what the API will mean.
+
+**The options.**
+
+- (a) They stay in `getPlayers()`; `opponents`, turn order and seat neighbours skip them.
+- (b) They leave `getPlayers()` too.
+- (c) They stay everywhere, and each caller filters.
+
+**Decided: (a), with an `eliminated` flag on each player** (Chaqa, 2026-12-14; the plan's recommendation).
+
+- Eliminated players stay in `getPlayers()`. `opponents`, turn order and seat neighbours skip them, and effects that
+  resolve over "each player" (such as discarding a card from each player) filter on the flag, through VOCAB's "each
+  player" helper.
+- The flag changes during a game, so it is tracked state, for undo. Who adds it is
+  [open question 2](#2-who-adds-the-eliminated-flag).
+- The official basis, checked in the CR v9.0 PDF: an eliminated player "cannot be affected by abilities" (11.3.2),
+  takes no more actions (11.3.1), and "opponents" is "each other player in the game" (11.4.2), where 12.6.2 speaks of
+  eliminating a player "from the game". Neighbours skipping an eliminated player is deduced, not stated.
+
+**Why.**
+
+- `getPlayers()` is the seat order. The engine's own callers (prompts, snapshots, timers, the state sent to clients,
+  the lobby) need every player only for what every player sees, including an eliminated player who stays to watch.
+- 11.3.2 says abilities can't affect an eliminated player, so they aren't anyone's opponent and don't take turns.
+- Nothing is built for elimination now. `opponents` and turn order are each worked out in one place, so the game-flow
+  project changes one function each.
+- `.opponent` counts only players still in the game. Once a 3-player game is down to two it works again (each player
+  has one opponent); it fails loudly only while more than one opponent remains.
+
+**Card files that call `game.getPlayers()`, handed to VOCAB and CARDS.** 21 card files call it, in two different ways:
+
+- **About 13 mean "each player":** the effect does something to every player (each player discards, draws, creates a
+  Credit token). For example Smoke and Cinders, Every Day More Lies, Rodian Bondsman and Raze to Ruin. Under 11.3.2
+  these should skip an eliminated player, so VOCAB-1 should give "each player" its own helper, and CARDS moves them to
+  it.
+- **The other 8 or so only collect cards from the whole board,** such as every unit in an arena or every base: Bombing
+  Run, Outmaneuver, Blood Sport, Treacherous Minefield, Luke Skywalker (See You Around, Kid), Relief Frigate and
+  Vermillion (Qi'ra's Auction House). An eliminated player's cards are removed from play (11.3.1), so skipping them
+  makes no difference to these.
+- **Guerilla Insurgency does both:** each player discards two cards, and it then collects every ground unit to damage.
+- **Note for VOCAB (Chaqa):** consider keeping "get all players" and "get all units of all players" as separate
+  functions, so that a card that wants the board's units says so rather than walking the players. `Game.getArenaUnits()`
+  already does the second for units in the arenas. Building on it also keeps the LKI tooling working: its lint rule
+  (`lki-read-candidates-now`) and its codemod recognise the zone queries a card filters by name, `getArenaUnits` among
+  them, so a new "units of all players" function would have to be added to both, or its filters would go unchecked.
+
+**Handed to the game-flow project** (found in review; Chaqa, 2026-12-14). The engine's own uses of the full player list
+that really mean "players still in the game", to switch once elimination exists. The exact list is settled in later
+phases.
+
+- The prompt that waits for every player (`AllPlayerPrompt`, used by mulligans and resources), which would otherwise
+  wait forever on an eliminated player.
+- Regroup's draw, resources and readying (`RegroupPhase`).
+- The counter check (`Game.hasUnclaimedClaimableCounter`), which would otherwise count a player who can't take a
+  counter, so the phase could never end. It must also ask whether a counter is *available*, not how many have been
+  claimed: an eliminated player's initiative goes back to the centre and "can then be taken by a different player"
+  (11.3.4), and players "may only pass if there are no counters available to take" (12.6.1.A). For example, with 4
+  players, if A, B and C take the three counters and D then eliminates A, who held the initiative, D must take it
+  before passing, which a count of claims would miss.
+- "Each player" effects (`OngoingPlayerEffect`), per-player trigger checks (`TriggeredAbility`) and random choices
+  among players (`RandomSelectionSystem`).
+
+**Two elimination rules that bound this** (found in the second review).
+
+- **Twin Suns:** once a player is eliminated, the game ends when the current phase ends, and the player with the most
+  HP left on their base wins, ties sharing the victory (12.7.1, 12.7.3). So the "down to two players" period lasts only
+  for the rest of that phase, not a carried-on 1v1 game. Turn order skipping eliminated players matters only then, and
+  regroup's draw and readying only if someone is eliminated during regroup.
+- **Always Two:** a base at 0 HP doesn't eliminate anyone. That player stays in the game until both of their team's
+  bases are at 0, keeps their cards in play, keeps acting, and their base can still be healed (the Doubles overview,
+  "Simultaneous Victory"). So base damage never sets `eliminated` in Always Two, and its win check works per team.
+  MODEL leaves room for that, and the Always Two project builds it.
+
+### MODEL-2: the switch for more players
+
+**The question.** What allows a game with more than two players, and where does the player count live? It blocks the
+first PR.
+
+**The options.**
+
+- **(a) A stub format:** a new `SwuGameFormat` value for 3–4 players, with no capabilities, which the Twin Suns format
+  project fills in later.
+- **(b) A setting on the game:** a field on `GameConfiguration`, say `maxPlayers` (2 unless given, at most 4), that
+  allows more players in any format.
+
+In both, the player count itself is just how many players the game was given, the length of the seat order; nothing
+stores it separately.
+
+**Decided: a new format value, `twinSuns`, with Faux Suns' rules (two leaders, the counters) from the start** (Chaqa,
+2026-12-14).
+
+- `alwaysTwo` follows later, from the Always Two project.
+- `twinSuns` allows 3 or 4 players (11.1.1, 12.1.1, 12.6.1.C); 2-player games stay `fauxSuns`.
+- To be confirmed in the review with moyerr and Veld, because it moves the format-capability work into MODEL's first
+  PR.
+- Where a format's game rules live is [open question 1](#1-where-are-a-formats-game-rules-written-down).
+
+**Why.** This document first recommended (b). Chaqa chose a format value instead, and then which one; the reasoning is
+under [MODEL-2 in detail](#model-2-in-detail).
+
+### MODEL-3: retiring `.opponent`
+
+**The question.** How is `.opponent` retired?
+
+**The options.**
+
+- (a) A deprecated getter that asserts there is exactly one opponent; an explicit single-opponent call in the held
+  projects' areas; the getter deleted when CARDS finishes.
+- (b) Delete `.opponent` now and rewrite all ~370 reads.
+- (c) A getter that quietly returns the first opponent.
+
+**Decided: (a)** (Chaqa, 2026-12-14; the plan's recommendation).
+
+- `get opponent()` returns `getSingleOpponent()`, which fails with a `Contract` error naming the player and the number
+  of opponents. The getter is deleted at M3.
+- The 12 reads in held areas, and `Game.concede`, call `getSingleOpponent()` directly, each with a comment naming the
+  held project, so the tracker can count them apart from the reads this project still owes.
+- `getOtherPlayer` matches players by name. Its one remaining caller is IG-11 (CARDS'), so it becomes a deprecated
+  wrapper over `getSingleOpponent()`, compared by identity, and CARDS deletes it.
+- The name follows Faux Suns' `getSingleLeader()`. VOCAB may rename it when its "exactly one player" helper (VOCAB-4)
+  is designed, which is a one-line change.
+- The getter is marked `@deprecated`, so editors strike it through, but it isn't linted until CARDS' rule. The
+  project's lint runs without type information, so `@deprecated` can't be enforced by lint today, and turning that on
+  would flag all ~370 reads at once.
+
+**Why.** (b) collides with the LKI codemod over the same card files, and (c) breaks "fail loudly".
+
+### MODEL-4: teams
+
+**The question.** How are teams modelled?
+
+**The options.**
+
+- (a) A team id on each player, fixed when the game is created, with everything else derived from it.
+- (b) Team objects, each a tracked game object holding its players.
+- (c) No teams until Always Two.
+
+**Decided: (a)** (Chaqa, 2026-12-14; the plan's recommendation).
+
+- Each player gets `teamId`, a number fixed at creation. Outside Always Two each player is a team of their own,
+  numbered by seat.
+- `opponents` (players on other teams) and `teammates` (others on the same team, none until Always Two) are derived
+  from it, never stored. Open question 7 may change this to "worked out once".
+- MODEL provides only `teamId`, `opponents` and `teammates`. Relationship helpers such as "is an opponent of" are
+  VOCAB's.
+- Checked in the official Doubles overview PDF: "Players form into teams of 2", and "Teammates are not opponents". The
+  CR v9.0 has no team rules, and nothing says teams change during a game.
+- Shared turns and the shared initiative ("both players have the initiative") are the Always Two project's to solve.
+  A team id makes them possible, since turn order can step by team.
+
+**Why.** Teams never change during a game, so nothing needs tracking for undo, and the Always Two project only changes
+how teams are assigned (a team on each player in `GameConfiguration`), not what they mean. (b) adds tracked state for
+something that never changes; (c) leaves no room for Always Two, which the plan requires.
+
+### MODEL-5: the end of the action phase
+
+**The question.** How does the engine know the action phase is over? This is for the second PR.
+
+**The options.**
+
+- **(a) Two paths.** 2-player games keep today's logic: the phase ends after two passes in a row, a claim counting as a
+  pass, as 1.15.5.C needs. Games with 3–4 players use "out": taking a counter puts a player out for the phase, each
+  time the turn would reach them after that they are skipped (their automatic pass), and the phase ends when everyone
+  is out.
+- **(b) A general rule for any number of players.** Each player carries a tracked "passed since the last action" flag,
+  cleared whenever anyone acts, and the phase ends when everyone has passed since the last action or is out.
+
+**Decided: (a), with the path chosen by format** (Chaqa, 2026-12-14).
+
+- 1v1 formats (Premier and the others, and `fauxSuns`, which is always 2 players) keep today's logic unchanged.
+- `twinSuns` uses "out": taking a counter puts a player out, and each later turn is their automatic pass. Once no
+  counter is left, the last player keeps acting until they pass (12.6.1.C), and that pass puts them out too. The phase
+  ends when everyone is out.
+- The path depends on the format, not on how many players are left: a `twinSuns` game that drops to 2 players after an
+  elimination still plays by 12.6.1.A, and Always Two (4 players, no Plan or Blast, no passing, and one teammate taking
+  the initiative puts the whole team out) needs its own path, for the Always Two project to build (Chaqa, found in the
+  second review).
+- Chaqa's framing: taking a counter isn't really a pass; it makes the player pass permanently whenever the turn comes
+  back. The rules still treat the counter-taking action itself as a pass (12.5.3, 1.15.5.B), which matters only to
+  card text that asks whether a player passed. That is handed to VOCAB and CARDS.
+
+**Why.** Only `twinSuns` has 3–4 players, and there every player ends up out: with 3 players the third claim ends the
+phase; with 4, once three counters are taken the last player acts until they pass (12.6.1.C). The first review showed
+the first draft's premise was wrong: it said players never pass consecutively, but the engine records each claim as a
+pass (`ActionWindow.claimCounter` calls `pass`), so a second claim in a row reaches the two-player branch that reads
+`.opponent`. (b) suits a future format where passing doesn't put a player out; none is planned, and it would change
+1v1.
+
+### MODEL-6: the state sent to clients
+
+**The question.** Does the state sent to clients change? Seat order and teams are new facts a client could want. This
+decision is new: the plan didn't ask it, but the first PR has to answer it.
+
+**The options.**
+
+- (a) No change in this project; the client and server projects decide what to send.
+- (b) Add each player's seat and team to `getState` now.
+
+**Recommended: (a). Left to the reviewers** as [open question 3](#3-does-the-state-sent-to-clients-carry-each-players-seat-and-team)
+(Chaqa, 2026-12-14).
+
+**Why.**
+
+- `getState` is laid out to support any number of players (they are keyed by id, in seat order), but work is still
+  needed before it can build the state for 3 or 4. It asks for a player's single opponent when listing ongoing effects
+  (VISIBILITY's) and, in request-undo mode, when showing whether an undo needs approval (the undo project's). See open
+  question 6.
+- Sending seats and teams would change every capture, and there is no client to use them yet. With (a), neither of
+  MODEL's PRs changes the captures.
+
+### MODEL-7: the order of opponents and teammates
+
+**The question.** In what order are a player's opponents and teammates listed? Found in review.
+
+**The options.**
+
+- (a) Clockwise, starting with the player to their left.
+- (b) Plain seat order, the same for every player.
+- (c) Left undefined, for CHOICE to decide.
+
+**Decided: (a)** (Chaqa, 2026-12-14).
+
+- At a table seated A, B, C, D, A's opponents are B, C, D and C's are D, A, B.
+- `getTurnOrder(controller)` is the building block for R9's "in player order".
+- It constrains CHOICE and TRIGGER.
+
+**Why.** Anything that walks the list ("each opponent", "in player order") or shows it (CHOICE's buttons) then goes
+clockwise from that player without sorting it again.
+
+### MODEL-8: the win check with more players
+
+**The question.** What does the win check do with more than two players, until the game-flow project replaces it? Found
+in review.
+
+**The options.**
+
+- (a) A guard that fails loudly when a base is defeated in a game with more than two players.
+- (b) Leave the code as it is, with a pending smoke spec for the game-flow project.
+
+**Decided: (a)** (Chaqa, 2026-12-14). It is built in the first PR's step 7.
+
+- Cards that end the game are covered: Final Showdown fails loudly, and Confidence in Victory works.
+- It constrains the game-flow project, which replaces the guard (11.3, 12.7), and the Always Two project (a per-team win
+  check).
+
+**Why.** Today two bases defeated at once would be recorded as a shared win, and three would be ignored. Neither reads
+`.opponent`, so MODEL-3 can't catch it. The win check runs after every change, so the guard must act only when a base
+is defeated.
+
+### MODEL-9: the first initiative player
+
+**The question.** How is the first initiative player chosen with more players? Found in review.
+
+**The options.**
+
+- (a) By the rules: a random player picks any player (5.2.1.C, through 11.2.1).
+- (b) The lobby host picks.
+
+**Decided: (a), the rules** (Chaqa, 2026-12-14).
+
+- The setup prompt becomes a choice of player (the game-flow project's).
+- A lobby-host choice may be offered later as a lobby option, recorded as a deliberate house rule rather than the
+  default (the server project's).
+- Mulligans run clockwise from the initiative player (11.2.1).
 
 ### MODEL-2 in detail
 
@@ -401,84 +923,91 @@ interface IFormatGameRules {
 Mostly in `core/Game.ts`, `core/Player.ts` and `core/Constants.ts`, plus the held-area call sites listed above, the
 files with a `fauxSuns` check, and the deck code in `server/utils/deck/` (`SwuSetData.ts` and `DeckValidator.ts`).
 
-1. **The `twinSuns` format** (MODEL-2). The new value, its deck rules, the shared counter check in place of the
-   `fauxSuns` checks, each format's allowed player counts, and the constructor's checks; the `TODO TWIN SUNS` goes.
-   `twinSuns` follows exactly the same deck construction and validation rules as `fauxSuns` (Chaqa), so every place
-   the deck code treats `fauxSuns` specially treats `twinSuns` the same way. The review found three that are more than
-   a table entry:
-   - **Which sets a deck may use** (`DeckValidator.getLegalSets`). With the Unlimited card pool, Faux Suns has a special
-     case that allows every set. `twinSuns` needs the same case: without it, a `twinSuns` deck with the Unlimited pool
-     reaches a deliberate failure further down the function ("Card pool 'unlimited' is not supported"), so validation
-     would crash rather than reject the deck. The check asks what the format does, not what it is called: rather than
-     "the format is Faux Suns or Twin Suns", it asks the format's rules whether every set is legal with the Unlimited
-     pool, the way the deck code already asks "does this format use two leaders?" (`rules?.leaderCount === 2`) instead
-     of listing formats. Then Always Two only has to say yes in its own entry, with no list of format names to extend.
+1. **The `twinSuns` format** (MODEL-2).
+   - The new value, its deck rules, the shared counter check in place of the `fauxSuns` checks, each format's allowed
+     player counts, and the constructor's checks. The `TODO TWIN SUNS` goes.
+   - `twinSuns` follows exactly the same deck construction and validation rules as `fauxSuns` (Chaqa), so every place
+     the deck code treats `fauxSuns` specially treats `twinSuns` the same way. The review found three that are more
+     than a table entry, below.
+   - **Which sets a deck may use** (`DeckValidator.getLegalSets`). With the Unlimited card pool, Faux Suns has a
+     special case that allows every set. `twinSuns` needs the same case: without it, a `twinSuns` deck with the
+     Unlimited pool reaches a deliberate failure further down the function ("Card pool 'unlimited' is not supported"),
+     so validation would crash rather than reject the deck. The check asks what the format does, not what it is
+     called: rather than "the format is Faux Suns or Twin Suns", it asks the format's rules whether every set is legal
+     with the Unlimited pool, the way the deck code already asks "does this format use two leaders?"
+     (`rules?.leaderCount === 2`) instead of listing formats. Then Always Two only has to say yes in its own entry,
+     with no list of format names to extend.
    - **The Twin Suns set (TS26)** keeps its own list of the formats it is legal in (`SwuSetData.ts`), today Eternal and
      Faux Suns. `twinSuns` is added, or a `twinSuns` deck couldn't use any TS26 card.
    - **A new run-time link from the engine to the deck code.** Today the engine borrows only type definitions from
      `server/utils/deck/` and never reads its data while a game runs. Under options 1 and 2 of open question 1, the
      engine reads each format's allowed player counts from the deck code when a game is set up, so this is the first
-     time it depends on the deck code at run time. That is not a problem, but it is new, and the reviewers should know.
-     Option 3 avoids it by keeping the game rules with the engine.
-2. **Seat order.** An array of players, in the order `details.players` gives them, typed `readonly Player[]` so that
-   no code can sort or change it in place (the same goes for each player's `opponents` and `teammates` lists). `getPlayers()` returns a
-   copy of the seat array, not the array itself. Today `getPlayers()` builds a new array on every call, so a caller
-   that sorts the result (as `getPlayersInInitiativeOrder` does) changes nothing else. Once the seats are kept in one
-   stored array, handing that array out would let such a caller reorder the seats for the rest of the game, so it hands
-   out a copy. `playersById` stays, for lookups by id; it becomes `private readonly`: private because nothing outside `Game`
-   uses it, so no other code can add or swap a player, and readonly because the table itself is never replaced. Seats never change during a game, so nothing needs
-   tracking for undo.
-3. **Teams** (MODEL-4). `Player.teamId`; `Player.opponents` and `Player.teammates`, worked out from the seat order and
-   the team ids. Both lists are in clockwise order starting with the player to the player's left (the next seat), so
-   at a table seated A, B, C, D, A's opponents are B, C, D and C's are D, A, B. Anything that walks the list ("each
-   opponent", "in player order") or shows it (CHOICE's buttons) then goes clockwise from that player without sorting it
-   again. Clockwise is the default order, not a rule every effect must follow: where an effect on several players can't
-   resolve at once, its controller chooses the order (11.4.3), which is CHOICE's to build. Found in review; decided: Chaqa, 2026-12-14.
-4. **Turn order.** `Game.getTurnOrder(startingPlayer)`: every player in seat order, starting with `startingPlayer`.
-   `getPlayersInInitiativeOrder()` becomes `getTurnOrder(initiativePlayer)`, which gives the same two-player order as
-   today. With more players, mulligans and the regroup resource step then run clockwise from the player with the
-   initiative, which is what the rules say: setup is "the same as setting up a two-player game" and mulligans go
-   clockwise starting with that player (11.2.1), and in regroup each player resources a card "starting with the active
-   player" (5.5.1.C). The game-flow project applies these to more players; the rules leave nothing to choose.
-   `getTurnOrder` fails loudly if its argument is missing or isn't one of the game's players, rather than returning an
-   empty or wrong order. Before anyone has the initiative, today's function quietly returns the players in seat order; MODEL keeps that
-   unchanged, since its three callers (mulligans, resources, regroup) all run after the initiative is chosen.
-
-   **Choosing the first player.** By the rules, a random player decides which player starts with the initiative, and
-   may pick any player, themselves included (5.2.1.C, through 11.2.1). Today's setup prompt offers only "Yourself" or
-   "Opponent", so with more players it becomes a choice of player: the game-flow project's. Letting the lobby host
-   choose instead may be offered later as a lobby option, recorded as a deliberate house rule rather than the default
-   (the server project's). Decided: Chaqa, 2026-12-14.
-
-   `getTurnOrder(controller)` is also the building block for R9's "in player order", which CHOICE and
-   TRIGGER use rather than writing their own.
-
-   **One calculation for all three.** Opponents and teammates (step 3), turn order (this step) and seat neighbours
-   (step 5) all come from one private helper that lists the seats starting from a given player. Opponents are that
-   list minus the player and their teammates; the left neighbour is its second entry and the right neighbour its last.
-   With one calculation, the three can't disagree about who sits where. The test helper's
-   `allPlayersInInitiativeOrder()` calls `getTurnOrder` too, rather than sorting the players its own way (see the
-   HARNESS note above).
+     time it depends on the deck code at run time. That is not a problem, but it is new, and the reviewers should
+     know. Option 3 avoids it by keeping the game rules with the engine.
+2. **Seat order.**
+   - An array of players, in the order `details.players` gives them, typed `readonly Player[]` so that no code can
+     sort or change it in place. The same goes for each player's `opponents` and `teammates` lists.
+   - `getPlayers()` returns a copy of the seat array, not the array itself. Today `getPlayers()` builds a new array on
+     every call, so a caller that sorts the result (as `getPlayersInInitiativeOrder` does) changes nothing else. Once
+     the seats are kept in one stored array, handing that array out would let such a caller reorder the seats for the
+     rest of the game.
+   - `playersById` stays, for lookups by id. It becomes `private readonly`: private because nothing outside `Game` uses
+     it, so no other code can add or swap a player, and readonly because the table itself is never replaced.
+   - Seats never change during a game, so nothing needs tracking for undo.
+3. **Teams** (MODEL-4, MODEL-7).
+   - `Player.teamId`; `Player.opponents` and `Player.teammates`, worked out from the seat order and the team ids.
+   - Both lists are in clockwise order starting with the player to the player's left (the next seat): at a table
+     seated A, B, C, D, A's opponents are B, C, D and C's are D, A, B. Anything that walks the list ("each opponent",
+     "in player order") or shows it (CHOICE's buttons) then goes clockwise from that player without sorting it again.
+   - Clockwise is the default order, not a rule every effect must follow: where an effect on several players can't
+     resolve at once, its controller chooses the order (11.4.3), which is CHOICE's to build.
+4. **Turn order.**
+   - `Game.getTurnOrder(startingPlayer)`: every player in seat order, starting with `startingPlayer`. It fails loudly
+     if its argument is missing or isn't one of the game's players, rather than returning an empty or wrong order.
+   - `getPlayersInInitiativeOrder()` becomes `getTurnOrder(initiativePlayer)`, which gives the same two-player order as
+     today. With more players, mulligans and the regroup resource step then run clockwise from the player with the
+     initiative, which is what the rules say: setup is "the same as setting up a two-player game" and mulligans go
+     clockwise starting with that player (11.2.1), and in regroup each player resources a card "starting with the
+     active player" (5.5.1.C). The game-flow project applies these to more players; the rules leave nothing to choose.
+   - Before anyone has the initiative, today's function quietly returns the players in seat order. MODEL keeps that
+     unchanged, since its three callers (mulligans, resources, regroup) all run after the initiative is chosen.
+   - `getTurnOrder(controller)` is also the building block for R9's "in player order", which CHOICE and TRIGGER use
+     rather than writing their own.
+   - **Choosing the first player** (MODEL-9). By the rules, a random player decides which player starts with the
+     initiative, and may pick any player, themselves included (5.2.1.C, through 11.2.1). Today's setup prompt offers
+     only "Yourself" or "Opponent", so with more players it becomes a choice of player: the game-flow project's.
+     Letting the lobby host choose instead may be offered later as a lobby option, recorded as a deliberate house rule
+     rather than the default (the server project's).
 5. **Seat neighbours** (R7). The player to a player's right (the previous seat) and to their left (the next seat). Two
    cards use "the player to their right"; CARDS moves them over.
-6. **Retiring `.opponent`** (MODEL-3). The field becomes the deprecated asserting getter; `Player.initialiseAsync` stops
-   setting it; the 12 held-area reads and `Game.concede` call `getSingleOpponent()`, each with a one-line comment naming
-   the project that will replace it, in a fixed form so the tracker can count them:
 
-   ```ts
-   // Held for game flow: the winner of a 1v1 game; replaced when the multiplayer win rules are built.
-   ```
+   **One calculation for steps 3 to 5.** Opponents and teammates, turn order and seat neighbours all come from one
+   private helper that lists the seats starting from a given player. Opponents are that list minus the player and
+   their teammates; the left neighbour is its second entry and the right neighbour its last. With one calculation, the
+   three can't disagree about who sits where. The test helper's `allPlayersInInitiativeOrder()` calls `getTurnOrder`
+   too, rather than sorting the players its own way (see the HARNESS note above).
+6. **Retiring `.opponent`** (MODEL-3).
+   - The field becomes the deprecated asserting getter, and `Player.initialiseAsync` stops setting it.
+   - The 12 held-area reads and `Game.concede` call `getSingleOpponent()`, each with a one-line comment naming the
+     project that will replace it, in a fixed form so the tracker can count them:
 
-   The three project names are `game flow`, `undo` and `the Twin Suns format`. `getOtherPlayer` becomes the deprecated
-   identity-based wrapper.
-7. **A guard on the win check.** The win check runs after every change to the game, as the rules require (the game
-   ends "immediately" when a base is defeated). With more than two players, the guard fails loudly whenever a base is
-   defeated; otherwise nothing changes. Today, two bases defeated at once would be recorded as a shared win, and three
-   would be ignored. Cards that end the game are covered too: Final Showdown's "you lose the game" already fails loudly
-   with more players (it asks for the single opponent), and Confidence in Victory's "you win the game" names one
-   winner, which works with any number. With more players, losing should eliminate that player rather than end the
-   game (11.3, 12.7); that is the game-flow project's. In Always Two the win check works per team, since one base at 0
-   doesn't eliminate anyone; that is the Always Two project's. Decided: Chaqa, 2026-12-14.
+     ```ts
+     // Held for game flow: the winner of a 1v1 game; replaced when the multiplayer win rules are built.
+     ```
+
+     The three project names are `game flow`, `undo` and `the Twin Suns format`.
+   - `getOtherPlayer` becomes the deprecated identity-based wrapper.
+7. **A guard on the win check** (MODEL-8).
+   - The win check runs after every change to the game, as the rules require (the game ends "immediately" when a base
+     is defeated). With more than two players, the guard fails loudly whenever a base is defeated; otherwise nothing
+     changes.
+   - Today, two bases defeated at once would be recorded as a shared win, and three would be ignored.
+   - Cards that end the game are covered too. Final Showdown's "you lose the game" already fails loudly with more
+     players (it asks for the single opponent), and Confidence in Victory's "you win the game" names one winner, which
+     works with any number.
+   - With more players, losing should eliminate that player rather than end the game (11.3, 12.7); that is the
+     game-flow project's. In Always Two the win check works per team, since one base at 0 doesn't eliminate anyone;
+     that is the Always Two project's.
 8. **The tracker.** The burn-down table's numbers are measured by hand, with the `git grep` commands listed under it.
    This PR adds one for the held calls, and fills in the measurements at its commit:
 
@@ -486,11 +1015,12 @@ files with a `fauxSuns` check, and the deck code in `server/utils/deck/` (`SwuSe
    git grep -n '// Held for ' -- 'server/game/*.ts' 'server/game/*.js' | wc -l
    ```
 
-   It counts comment lines, so each held read carries its own comment, even where several sit in one function (the
-   three in `Game.onGameTimerExpired`): the count is then 13 at this commit, the 12 reads plus `Game.concede`.
-   This counts only the held calls, whatever else comes to use `getSingleOpponent()` (VOCAB-4 may make it a general
-   "exactly one player" helper). Searching for `// Held for game flow`, `// Held for undo` or `// Held for the Twin
-   Suns format` instead gives each project's share. Each project removes its comments as it replaces the calls.
+   - It counts comment lines, so each held read carries its own comment, even where several sit in one function (the
+     three in `Game.onGameTimerExpired`). The count is then 13 at this commit: the 12 reads plus `Game.concede`.
+   - It counts only the held calls, whatever else comes to use `getSingleOpponent()` (VOCAB-4 may make it a general
+     "exactly one player" helper).
+   - Searching for `// Held for game flow`, `// Held for undo` or `// Held for the Twin Suns format` instead gives each
+     project's share. Each project removes its comments as it replaces the calls.
 
 **Specs.** The plan makes this PR the exception: it lands before HARNESS can set up games with more players, so the full
 1v1 normal and undo suites, the lint and validation checks, and `npm run capture-states -- --check` show it changes
@@ -525,18 +1055,20 @@ After HARNESS's first PR and V-39. In `core/Game.ts`, `core/gameSteps/ActionWind
 `core/gameSteps/phases/ActionPhase.ts`, `core/gameSteps/prompts/SelectCardPrompt.ts`,
 `core/gameSteps/prompts/DistributeAmongTargetsPrompt.ts` and `core/card/Card.ts`.
 
-1. **Passing** (MODEL-5). The path is chosen by format, not by how many players are left. 1v1 formats, `fauxSuns`
-   included, keep `prevActionPhasePlayerPassed` and today's logic unchanged. In `twinSuns`, taking a counter puts the
-   player out for the phase, and so does a pass once no counter is left (the last player in a 4-player game, 12.6.1.C).
-   "Out for the phase" is the flag each player already has, `passedActionPhase`, which taking a counter already sets
-   (`ClaimCounterSystem`); no second flag is added, so the two can't disagree, and nothing new goes into the game's
-   tracked state. `ActionWindow.pass()` and `Game.rotateActivePlayer()` hand the turn to the next player in turn order who isn't out,
-   and the phase ends when everyone is out. Always Two will need a path of its own (the Always Two project). A claim no
-   longer reaches the two-player branch. That branch keeps today's behaviour, but its four `.opponent` reads
-   (`ActionWindow.pass`, twice, and `Game.rotateActivePlayer`, twice) become `getSingleOpponent()`: they are MODEL's
-   own, not a held project's, so they carry no `// Held for` comment, and the plan's M2 target (no engine code reads
-   `.opponent` apart from the getter) depends on them. A 2-player game has exactly one opponent, so nothing changes;
-   if the branch were ever reached with more players, it would fail loudly. Decided: Chaqa, 2026-12-14.
+1. **Passing** (MODEL-5). The path is chosen by format, not by how many players are left.
+   - 1v1 formats, `fauxSuns` included, keep `prevActionPhasePlayerPassed` and today's logic unchanged.
+   - In `twinSuns`, taking a counter puts the player out for the phase, and so does a pass once no counter is left
+     (the last player in a 4-player game, 12.6.1.C). `ActionWindow.pass()` and `Game.rotateActivePlayer()` hand the
+     turn to the next player in turn order who isn't out, and the phase ends when everyone is out.
+   - "Out for the phase" is the flag each player already has, `passedActionPhase`, which taking a counter already sets
+     (`ClaimCounterSystem`). No second flag is added, so the two can't disagree, and nothing new goes into the game's
+     tracked state.
+   - Always Two will need a path of its own (the Always Two project).
+   - A claim no longer reaches the two-player branch. That branch keeps today's behaviour, but its four `.opponent`
+     reads (`ActionWindow.pass`, twice, and `Game.rotateActivePlayer`, twice) become `getSingleOpponent()`. They are
+     MODEL's own, not a held project's, so they carry no `// Held for` comment, and the plan's M2 target (no engine code
+     reads `.opponent` apart from the getter) depends on them. A 2-player game has exactly one opponent, so nothing
+     changes; if the branch were ever reached with more players, it would fail loudly.
 2. **The action window** offers every opponent's discard pile, and clears every other player's highlights.
 3. **Card-selection prompts** clear every other player's highlights.
 4. **Menu prompts.** `Card.isHiddenForPlayer` treats every player who isn't the card's controller as it treats the
@@ -575,31 +1107,68 @@ specs are CARDS', but they are where real cards first rely on this model.
 
 ## Plan and tracker updates after the review
 
-The review found plan and tracker text that MODEL's decisions contradict. The plain facts are already corrected: 12
-held-area reads rather than 11; MODEL-5 to MODEL-9 in the tracker's register; the tracker's MODEL-1 row on the 21 card
-files; and the LKI status in the plan and the tracker (step 3.1 and the codemod's tooling merged, D-38 decided). The rest waits for the open questions'
-answers, and is applied together in the PR that records them, so the plan changes once.
+The reviews found plan and tracker text that MODEL's decisions contradict.
 
-| Change | Where | Waits on |
-|---|---|---|
-| "There is no `eliminated` flag" becomes the flag MODEL-1 chose, and who adds it | Plan, MODEL section ("Retiring `.opponent`" and the following bullets) | Questions 2 and 9 |
-| "This project does no format work" goes; the Twin Suns format project no longer adds the player count, the format capabilities or the deck rules, and Blast moves or stays | Plan, MODEL section; the Twin Suns format project's section | Questions 1 and 4 |
-| R7's wording and the glossary's turn order and neighbours: neighbours by seat; players who took a counter are "out", not "passed" | Plan, the rules notes and the glossary; under question 9's option 2, also the working agreement "Derive relationships, track what changes" | MODEL-1 and MODEL-5 (decided); question 9 |
-| Opponents and teammates are listed clockwise from the player's left; `getTurnOrder(controller)` is R9's building block | Plan, CHOICE and TRIGGER sections; the glossary | None (decided) |
-| HARNESS specs use `twinSuns`, not `fauxSuns`; how the harness creates a game with its format and 3–4 players; its first PR's 3-player specs stop at setup | Plan, HARNESS section | Questions 5 and 6 |
-| Appendix A's MODEL row gains `server/utils/deck/SwuSetData.ts`, `DeckValidator.ts`, `gameSystems/ClaimPlanCounterPutOnBottomSystem.ts`, `core/Constants.ts` (`SwuGameFormat`) and `core/GameInterfaces.ts`, plus `ClaimCounterSystem.ts` and test helpers if MODEL takes them; the hot-files table no longer lists `Constants.ts` as VOCAB's alone | Plan, Appendix A and the hot-files table | Questions 1, 4 and 5 |
-| The dependency table: MODEL's first PR coordinates with the server and Twin Suns format projects; MODEL's second PR and VOCAB each need the other for some specs; Blast before any spec that finishes a round | Plan, dependency table | Questions 4 and 6 |
-| The game-flow project's handover: the uses of the full player list that mean "players still in the game", and the win-check guard | Plan, held-projects section and the game-flow project's section | None (decided) |
-| Of the 21 card files that call `getPlayers()`, the about 13 that mean "each player" (Guerilla Insurgency in both groups), VOCAB's "each player" helper, and the note to keep "all players" and "all units of all players" apart | Plan, VOCAB section and VOCAB-1 | None (decided) |
-| Whether the first PR's model and deck specs are required | Plan, "How a workstream runs", stage c (the exception for MODEL's first PR), and the MODEL section | Question 8 |
-| The scope list: MODEL now adds the format value and the shared counter check, which the list gives to the Twin Suns format project | Plan, Scope ("The Twin Suns format itself") | Questions 1 and 4 |
-| The Twin Suns format project's section: it no longer adds the player count or the format capabilities, and its 3- and 4-player specs for the counter rules may start with MODEL's second PR | Plan, the Twin Suns format project's section | Questions 4 and 6 |
-| The MODEL decision list gains MODEL-5 to MODEL-9; the MODEL header's code list gains the deck code, `Constants.ts`, `GameInterfaces.ts`, the files with a `fauxSuns` check, the two prompts and `Card.ts` | Plan, MODEL section | None (decided) |
-| The "fail loudly" agreement: every `.opponent` read fails loudly while more than one opponent is still in the game, rather than "in a game with 3 or more players" (once a 3-player game is down to two, for the rest of that phase, each player has one opponent) | Plan, working agreements and M1; tracker, M1 | None (decided, MODEL-1) |
-| Passing as two paths (MODEL-5) rather than one general rule, and the 2-player path using `getSingleOpponent()` | Plan, MODEL section ("Passing"); the Twin Suns format project's needs ("MODEL's generic passing") | None (decided) |
-| Where the multiplayer specs run, and any new test command and CI steps | Plan, HARNESS section; `CLAUDE.md`'s command list, if a command is added | Question 10 |
-| MODEL-4's "never stored" wording; the working agreement "Derive relationships, track what changes" says a list worked out from what never changes may be kept rather than rebuilt on every read | Plan, MODEL-4 ("never stored separately") and the working agreements; tracker, MODEL-4 row; this document | Question 7 |
-| Each register row's "for the reviewers" note becomes the answer; the MODEL row's "Waiting on" moves to implementation | Tracker | All questions |
+**Already corrected (plain facts):** 12 held-area reads rather than 11; MODEL-5 to MODEL-9 in the tracker's register;
+the tracker's MODEL-1 row on the 21 card files; and the LKI status in the plan and the tracker (step 3.1 and the
+codemod's tooling merged, D-38 decided).
+
+**Still to apply.** The rest is applied together in the PR that records the open questions' answers, so the plan changes
+only once. Each item says what changes, and where.
+
+Decided already, so these only wait for that PR:
+
+- **Opponent order** (MODEL-7). Opponents and teammates are listed clockwise from the player's left, and
+  `getTurnOrder(controller)` is R9's building block. *Plan: the CHOICE and TRIGGER sections, and the glossary.*
+- **The game-flow handover** (MODEL-1, MODEL-8). The uses of the full player list that mean "players still in the
+  game", and the win-check guard. *Plan: the held-projects section and the game-flow project's section.*
+- **The card files that call `getPlayers()`** (MODEL-1). Of the 21, the about 13 that mean "each player" (Guerilla
+  Insurgency in both groups), VOCAB's "each player" helper, and the note to keep "all players" and "all units of all
+  players" apart. *Plan: the VOCAB section and VOCAB-1.*
+- **The MODEL section's lists.** The decision list gains MODEL-5 to MODEL-9; the header's code list gains the deck code,
+  `Constants.ts`, `GameInterfaces.ts`, the files with a `fauxSuns` check, the two prompts and `Card.ts`. *Plan: the
+  MODEL section.*
+- **"Fail loudly"** (MODEL-1). Every `.opponent` read fails loudly while more than one opponent is still in the game,
+  rather than "in a game with 3 or more players": once a 3-player game is down to two, for the rest of that phase, each
+  player has one opponent. *Plan: the working agreements and M1. Tracker: M1.*
+- **Passing** (MODEL-5). Two paths rather than one general rule, with the 2-player path using `getSingleOpponent()`.
+  *Plan: the MODEL section ("Passing") and the Twin Suns format project's needs ("MODEL's generic passing").*
+
+Waiting on open questions:
+
+- **The `eliminated` flag** (questions 2 and 9). "There is no `eliminated` flag" becomes the flag MODEL-1 chose, and
+  who adds it. *Plan: the MODEL section ("Retiring `.opponent`" and the bullets after it).*
+- **Format work** (questions 1 and 4). "This project does no format work" goes. The Twin Suns format project no longer
+  adds the player count, the format capabilities or the deck rules, and Blast moves or stays. *Plan: the MODEL section
+  and the Twin Suns format project's section.*
+- **The scope list** (questions 1 and 4). MODEL now adds the format value and the shared counter check, which the list
+  gives to the Twin Suns format project. *Plan: Scope ("The Twin Suns format itself").*
+- **The Twin Suns format project** (questions 4 and 6). It no longer adds the player count or the format capabilities,
+  and its 3- and 4-player specs for the counter rules may start with MODEL's second PR. *Plan: the Twin Suns format
+  project's section.*
+- **Rules notes and the glossary** (MODEL-1 and MODEL-5, decided; question 9). R7's wording, and the glossary's turn
+  order and neighbours: neighbours by seat, and players who took a counter are "out", not "passed". *Plan: the rules
+  notes and the glossary; under question 9's option 2, also the working agreement "Derive relationships, track what
+  changes".*
+- **HARNESS** (questions 5 and 6). HARNESS specs use `twinSuns`, not `fauxSuns`; how the harness creates a game with
+  its format and 3–4 players; its first PR's 3-player specs stop at setup. *Plan: the HARNESS section.*
+- **File ownership** (questions 1, 4 and 5). Appendix A's MODEL row gains `server/utils/deck/SwuSetData.ts`,
+  `DeckValidator.ts`, `gameSystems/ClaimPlanCounterPutOnBottomSystem.ts`, `core/Constants.ts` (`SwuGameFormat`) and
+  `core/GameInterfaces.ts`, plus `ClaimCounterSystem.ts` and test helpers if MODEL takes them; the hot-files table no
+  longer lists `Constants.ts` as VOCAB's alone. *Plan: Appendix A and the hot-files table.*
+- **Dependencies** (questions 4 and 6). MODEL's first PR coordinates with the server and Twin Suns format projects;
+  MODEL's second PR and VOCAB each need the other for some specs; Blast comes before any spec that finishes a round.
+  *Plan: the dependency table.*
+- **First-PR specs** (question 8). Whether the first PR's model and deck specs are required. *Plan: "How a workstream
+  runs", stage c (the exception for MODEL's first PR), and the MODEL section.*
+- **Where multiplayer specs run** (question 10). Any new test command and CI steps. *Plan: the HARNESS section;
+  `CLAUDE.md`'s command list, if a command is added.*
+- **Storing derived lists** (question 7). MODEL-4's "never stored" wording, and the working agreement "Derive
+  relationships, track what changes", which would say a list worked out from what never changes may be kept rather than
+  rebuilt on every read. *Plan: MODEL-4 ("never stored separately") and the working agreements. Tracker: the MODEL-4
+  row. This document.*
+- **The register** (all questions). Each register row's "for the reviewers" note becomes the answer, and the MODEL
+  row's "Waiting on" moves to implementation. *Tracker.*
 
 ## Log
 
