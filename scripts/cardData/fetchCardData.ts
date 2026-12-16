@@ -105,7 +105,7 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
 
     // The leader's back face (the deployed unit) carries its text and deploy cost. Every other card's secondary
     // text box is either its Piloting ability or, rarely, an "Epic Action"-style ability.
-    const auxiliaryText = renderAbilityText(card.auxiliaryText);
+    const auxiliaryText = renderAbilityText(card.auxiliaryText_html);
     const hasPilotText = !isLeader && keywords.includes('piloting');
 
     if (card.cardUID == null || card.cardUID === '') {
@@ -121,8 +121,8 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
         cost: isBase ? null : (isLeader ? card.reverse?.cost : card.cost) ?? null,
         hp: isEvent ? null : card.hp,
         power: isEvent || isBase ? null : card.power,
-        text: renderAbilityText(card.abilityText) ?? '',
-        deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText) : null,
+        text: renderAbilityText(card.abilityText_html) ?? '',
+        deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText_html) : null,
         epicAction: hasPilotText ? null : auxiliaryText ?? '',
         unique: card.unique === true,
         rules: null, // rulings cost a request per card, and nothing reads them; see card-librarian.md for looking one up
