@@ -64,6 +64,38 @@ describe('Ki Adi Mundi, Composed and Confident', function() {
                 expect(context.kashyyykDefender).toBeInZone('hand');
             });
 
+            it('should only trigger once when the second card played makes him lose Hidden', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        // Tala Durith gives Ki Adi Mundi Hidden
+                        groundArena: ['kiadimundi#composed-and-confident', 'tala-durith#i-can-get-you-inside', 'battlefield-marine'],
+                        deck: ['freelance-assassin', 'kashyyyk-defender', 'consular-security-force', 'wampa']
+                    },
+                    player2: {
+                        hand: ['atst', 'imprisoned']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player1.passAction();
+                context.player2.clickCard(context.atst); // Opponent plays first card
+                context.player1.passAction();
+
+                // Opponent's second card removes Tala Durith's abilities, so Ki Adi Mundi loses Hidden while it is being played
+                context.player2.clickCard(context.imprisoned);
+                context.player2.clickCard(context.talaDurith);
+
+                expect(context.player1).toHavePassAbilityPrompt('Draw 2 cards');
+                context.player1.clickPrompt('Trigger');
+
+                expect(context.player1.handSize).toBe(2);
+                expect(context.freelanceAssassin).toBeInZone('hand');
+                expect(context.kashyyykDefender).toBeInZone('hand');
+                expect(context.player1).toBeActivePlayer();
+            });
+
             it('should not trigger when playing units owned by the opponent', async function () {
                 await contextRef.setupTestAsync({
                     phase: 'action',
