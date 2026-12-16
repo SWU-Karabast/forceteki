@@ -4,6 +4,7 @@
 
 import axios from 'axios';
 import axiosRetry from 'axios-retry';
+import type { CardLanguage } from '../../server/utils/cardData/CardLanguage';
 
 const apiBaseUrl = 'https://back.starwarsunlimited.com/api';
 
@@ -37,24 +38,14 @@ export interface IApiRelation {
     name: string;
 }
 
-/** A rich-text node from the Lexical editor. Only the fields the text renderer reads are listed. */
-export interface ILexicalNode {
-    type: string;
-    text?: string;
-    icon?: string;
-    children?: ILexicalNode[];
-}
-
-export interface IRichText {
-    root: ILexicalNode;
-}
-
 /** The back face of a card (leaders' deployed side). Every field may be missing. */
 export interface IApiCardReverse {
     title?: string | null;
     subtitle?: string | null;
     cost?: number | null;
-    abilityText?: IRichText | null;
+
+    /** HTML. See abilityText.ts. */
+    abilityText_html?: string;
 }
 
 /** A card record: the gameplay data shared by all of a card's printings. */
@@ -72,8 +63,10 @@ export interface IApiCard {
     keywords: IApiRelation[];
     types: IApiRelation[];
     arenas: IApiRelation[];
-    abilityText: IRichText | null;
-    auxiliaryText: IRichText | null;
+
+    /** HTML, empty when the card has no text. See abilityText.ts. */
+    abilityText_html: string;
+    auxiliaryText_html: string;
     reverse: IApiCardReverse | null;
 }
 
@@ -107,10 +100,10 @@ interface IApiListingResponse {
 
 const listingGroups = ['leaders', 'bases', 'other'] as const;
 
-async function fetchListingPageAsync(printingType: PrintingType, page: number): Promise<IApiListingResponse> {
+async function fetchListingPageAsync(printingType: PrintingType, page: number, language: CardLanguage): Promise<IApiListingResponse> {
     const response = await axios.get<IApiListingResponse>(`${apiBaseUrl}/card-database/cards`, {
         params: {
-            locale: 'en',
+            locale: language,
             limit: pageSize,
             page,
             'filters[printingType]': printingType,
@@ -124,13 +117,15 @@ async function fetchListingPageAsync(printingType: PrintingType, page: number): 
 /**
  * Downloads every printing of the given type. The first page says how many more there are; those are fetched in
  * parallel. Throws unless each list arrives whole and non-empty: as many printings as the API says it has.
+ *
+ * The API gives a name or text in English where it has no translation.
  */
-export async function fetchPrintingsAsync(printingType: PrintingType): Promise<IApiPrinting[]> {
-    const firstPage = await fetchListingPageAsync(printingType, 1);
+export async function fetchPrintingsAsync(printingType: PrintingType, language: CardLanguage): Promise<IApiPrinting[]> {
+    const firstPage = await fetchListingPageAsync(printingType, 1, language);
     const pageCount = Math.max(...listingGroups.map((group) => firstPage[group].totalPages));
 
     const remainingPages = await Promise.all(
-        Array.from({ length: pageCount - 1 }, (_, index) => fetchListingPageAsync(printingType, index + 2))
+        Array.from({ length: pageCount - 1 }, (_, index) => fetchListingPageAsync(printingType, index + 2, language))
     );
     const pages = [firstPage, ...remainingPages];
 
@@ -147,4 +142,24 @@ export async function fetchPrintingsAsync(printingType: PrintingType): Promise<I
     }
 
     return pages.flatMap((page) => listingGroups.flatMap((group) => page[group].docs));
+}
+
+/** A value the listing can be filtered by: `value` is its slug, and `label` its name in the language asked for. */
+interface IApiFilterOption {
+    value: string;
+    label: string;
+}
+
+/** Downloads the name of every trait in the given language, by the trait's slug. */
+export async function fetchTraitNamesAsync(language: CardLanguage): Promise<Map<string, string>> {
+    const response = await axios.get<{ traits: IApiFilterOption[] }>(`${apiBaseUrl}/card-database/filters`, {
+        params: { locale: language },
+        timeout: requestTimeoutMs,
+    });
+
+    if (response.data.traits.length === 0) {
+        throw new Error(`The official data has no trait names in '${language}'`);
+    }
+
+    return new Map(response.data.traits.map(({ value, label }) => [value, label]));
 }

@@ -1884,7 +1884,8 @@ export class Lobby {
                         // the engine keeps optionSettings flat. Anonymous users have no persisted
                         // preferences; default to off to preserve prior behavior.
                         autoSingleTarget: preferences?.gameOptions?.autoResolve?.singleTarget ?? false,
-                    }
+                    },
+                    cardLanguage: user.socket.user.getCardLanguage(),
                 },
                 cosmetics: resolvedCosmetics,
             });

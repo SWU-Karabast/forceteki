@@ -112,6 +112,9 @@ interface PlayerInfo {
 type SwuSetupPlayerOptions = import('../../server/game/Interfaces').IPlayerSerializedState & {
     // Per-player override of the game-level autoSingleTarget setting.
     autoSingleTarget?: boolean;
+
+    /** The language card and trait names are listed in when this player names one. Defaults to English. */
+    cardLanguage?: import('../../server/utils/cardData/CardLanguage').CardLanguage | `${import('../../server/utils/cardData/CardLanguage').CardLanguage}`;
 };
 
 interface SwuSetupTestOptions extends Omit<ISerializedGameState, 'player1' | 'player2'> {

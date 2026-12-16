@@ -141,6 +141,13 @@ class GameStateBuilder {
             context.player2Object.user.settings.optionSettings.autoSingleTarget = !!options.player2.autoSingleTarget;
         }
 
+        if (options.player1.hasOwnProperty('cardLanguage')) {
+            context.player1Object.user.settings.cardLanguage = options.player1.cardLanguage;
+        }
+        if (options.player2.hasOwnProperty('cardLanguage')) {
+            context.player2Object.user.settings.cardLanguage = options.player2.cardLanguage;
+        }
+
         // pass decklists to players. they are initialized into real card objects in the startGame() call
         const [deck1, namedCards1, resources1, drawDeck1] = this.deckBuilder.customDeck(1, player1OwnedCards, options.phase);
         const [deck2, namedCards2, resources2, drawDeck2] = this.deckBuilder.customDeck(2, player2OwnedCards, options.phase);
@@ -316,7 +323,8 @@ class GameStateBuilder {
             'resource',
             'hasForceToken',
             'credits',
-            'autoSingleTarget'
+            'autoSingleTarget',
+            'cardLanguage'
         ];
         // list of approved property names for setup phase
         const setupPhase = [
@@ -326,7 +334,8 @@ class GameStateBuilder {
             'base',
             'hand',
             'hasInitiative',
-            'autoSingleTarget'
+            'autoSingleTarget',
+            'cardLanguage'
         ];
 
         // Check for unknown properties

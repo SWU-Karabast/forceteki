@@ -19,16 +19,21 @@
 //      game-relevant field, or the run fails.
 //   3. Apply the corrections in scripts/cardData/patches/ (the run fails if one matches no card), add the tokens and
 //      the mock cards (scripts/mockdata.js), validate, and write the files.
-//   4. Report each patch the official data no longer needs.
+//   4. Download the card titles and trait names again in each other language the cards are printed in, for
+//      _nameTranslations.json (see nameTranslations.ts).
+//   5. Report each patch the official data no longer needs.
 
 import fs from 'fs/promises';
 import path from 'path';
-import type { ISetCode } from '../../server/utils/cardData/CardDataInterfaces';
+import type { INameTranslationsJson, ISetCode } from '../../server/utils/cardData/CardDataInterfaces';
+import { CardLanguage } from '../../server/utils/cardData/CardLanguage';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile, CardMapFileEntry } from './cardDataFile';
 import { renderAbilityText } from './abilityText';
+import type { IOfficialNames, ITitledRecord } from './nameTranslations';
+import { buildNameTranslations, normalizeQuotes, translatedLanguages } from './nameTranslations';
 import type { IApiCard, IApiPrinting, IApiRelation } from './officialApi';
-import { fetchPrintingsAsync, PrintingType } from './officialApi';
+import { fetchPrintingsAsync, fetchTraitNamesAsync, PrintingType } from './officialApi';
 import type { ICardPatch, PatchableCardFields } from './patches';
 import { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } from './patches';
 import { addMockCards } from '../mockdata';
@@ -85,13 +90,6 @@ function relationNames(relations: IApiRelation[] | null | undefined): string[] {
     return (relations ?? []).map((relation) => relation.name.toLowerCase());
 }
 
-/** Straight quotes in titles, so the same title is always spelled the same way (e.g., 'Benthic "Two Tubes"'). */
-function normalizeTitle(title: string) {
-    return title
-        .replace(/“|”/g, '"')
-        .replace(/‘|’/g, '\'');
-}
-
 /** Maps a card record to the engine's card data, without its set codes. */
 function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
     const types = card.types.map((type) => type.slug);
@@ -107,7 +105,7 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
 
     // The leader's back face (the deployed unit) carries its text and deploy cost. Every other card's secondary
     // text box is either its Piloting ability or, rarely, an "Epic Action"-style ability.
-    const auxiliaryText = renderAbilityText(card.auxiliaryText);
+    const auxiliaryText = renderAbilityText(card.auxiliaryText_html);
     const hasPilotText = !isLeader && keywords.includes('piloting');
 
     if (card.cardUID == null || card.cardUID === '') {
@@ -118,13 +116,13 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
     const hasUpgradeStats = isUpgrade && (card.power || card.hp);
 
     const data: MappedCard = {
-        title: normalizeTitle(title),
+        title: normalizeQuotes(title),
         subtitle,
         cost: isBase ? null : (isLeader ? card.reverse?.cost : card.cost) ?? null,
         hp: isEvent ? null : card.hp,
         power: isEvent || isBase ? null : card.power,
-        text: renderAbilityText(card.abilityText) ?? '',
-        deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText) : null,
+        text: renderAbilityText(card.abilityText_html) ?? '',
+        deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText_html) : null,
         epicAction: hasPilotText ? null : auxiliaryText ?? '',
         unique: card.unique === true,
         rules: null, // rulings cost a request per card, and nothing reads them; see card-librarian.md for looking one up
@@ -583,12 +581,56 @@ function buildCardLists(cards: CardDataFile[]) {
     };
 }
 
+// ############################# Translated names #############################
+
+/**
+ * Lists the records of the cards a title list can hold, newest printing first. Leaders are never in one, so a leader's
+ * title does not decide the translation of a unit's with the same name.
+ */
+function listTitledRecords(printings: IApiPrinting[], rankOf: (setCode: string) => number, patcher: CardPatcher): ITitledRecord[] {
+    const byOrder = compareSetCodes(rankOf);
+
+    return printings
+        .filter((printing) => !printing.card.types.some((type) => type.slug === 'leader'))
+        .sort((a, b) => -byOrder(
+            { set: a.set.code, number: a.cardNumber },
+            { set: b.set.code, number: b.cardNumber }
+        ))
+        .map(({ card }) => ({ recordId: card.id, title: normalizeQuotes(patcher.correctTitle(card.title, card.subtitle ?? '')) }));
+}
+
+async function downloadNamesAsync(language: CardLanguage, printings: IApiPrinting[]): Promise<IOfficialNames> {
+    return {
+        titles: new Map(printings.map(({ card }) => [card.id, card.title])),
+        traits: await fetchTraitNamesAsync(language),
+    };
+}
+
+/** Downloads the official names in every language. One language at a time, since each is as big a download as the card pool. */
+async function downloadAllNamesAsync(englishPrintings: IApiPrinting[]): Promise<Record<CardLanguage, IOfficialNames>> {
+    const names: Partial<Record<CardLanguage, IOfficialNames>> = {
+        [CardLanguage.English]: await downloadNamesAsync(CardLanguage.English, englishPrintings),
+    };
+
+    for (const language of translatedLanguages) {
+        console.log(`downloading card and trait names in '${language}'`);
+        names[language] = await downloadNamesAsync(language, await downloadPrintingsAsync(language));
+    }
+
+    return names as Record<CardLanguage, IOfficialNames>;
+}
+
 async function writeJsonAsync(fileName: string, value: unknown) {
     await fs.writeFile(path.join(pathToJSON, fileName), JSON.stringify(value, null, 2));
 }
 
-async function writeOutputAsync(cards: CardDataFile[], mockCardNames: string[]) {
-    const { cardMap, setCodeMap, allNonLeaderCardTitles, playableCardTitles, leaderNames } = buildCardLists(cards);
+async function writeOutputAsync(
+    cards: CardDataFile[],
+    cardLists: ReturnType<typeof buildCardLists>,
+    mockCardNames: string[],
+    nameTranslations: INameTranslationsJson
+) {
+    const { cardMap, setCodeMap, allNonLeaderCardTitles, playableCardTitles, leaderNames } = cardLists;
 
     // Removed first and written last, so an interrupted run never passes for a complete one.
     await fs.rm(path.join(pathToJSON, 'card-data-hash.txt'), { force: true });
@@ -606,6 +648,7 @@ async function writeOutputAsync(cards: CardDataFile[], mockCardNames: string[]) 
     await writeJsonAsync('_setCodeMap.json', setCodeMap);
     await writeJsonAsync('_mockCardNames.json', mockCardNames);
     await writeJsonAsync('_leaderNames.json', leaderNames);
+    await writeJsonAsync('_nameTranslations.json', nameTranslations);
 
     // written last: its presence says the rest is complete
     await fs.writeFile(path.join(pathToJSON, 'card-data-hash.txt'), computeCardDataHash());
@@ -654,11 +697,17 @@ function filterKnownSets(printings: IApiPrinting[], report: IPatchReport): IApiP
     return kept;
 }
 
+/** Downloads every printing of every card: its first and its reprints (variants are other art for the same card). */
+async function downloadPrintingsAsync(language: CardLanguage): Promise<IApiPrinting[]> {
+    const printingTypes = [PrintingType.Original, PrintingType.Reprint];
+    return (await Promise.all(printingTypes.map((printingType) => fetchPrintingsAsync(printingType, language)))).flat();
+}
+
 async function mainAsync() {
     const report: IPatchReport = { obsolete: [], unmatched: [], notes: [] };
 
     console.log('downloading card printings');
-    const allPrintings = (await Promise.all([PrintingType.Original, PrintingType.Reprint].map(fetchPrintingsAsync))).flat();
+    const allPrintings = await downloadPrintingsAsync(CardLanguage.English);
     const printings = filterKnownSets(allPrintings, report);
     console.log(`downloaded ${allPrintings.length} printings (${printings.length} in known sets)`);
 
@@ -680,8 +729,17 @@ async function mainAsync() {
 
     validate(cards);
 
+    const cardLists = buildCardLists(cards);
+    const { nameTranslations, obsolete, notes } = buildNameTranslations({
+        cardTitles: cardLists.allNonLeaderCardTitles,
+        records: listTitledRecords(printings, rankOf, patcher),
+        officialNames: await downloadAllNamesAsync(printings),
+    });
+    report.obsolete.push(...obsolete);
+    report.notes.push(...notes);
+
     console.log('writing card definition files');
-    await writeOutputAsync(cards, mockCardNames);
+    await writeOutputAsync(cards, cardLists, mockCardNames, nameTranslations);
 
     console.log(`\n${cards.length} card definition files written to ${pathToJSON} (${officialCards.length} official cards, ${tokens.length} tokens, ${mockCardNames.length} mocks)`);
     printReport(report);

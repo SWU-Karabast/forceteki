@@ -16,7 +16,7 @@ const installedHashPath = path.join(cardDataDir, 'card-data-hash.txt');
 const builtHashPath = path.join(projectRoot, 'build', 'server', 'card-data-hash.txt');
 
 // files the card data loader cannot run without
-const requiredEntries = ['_cardMap.json', '_setCodeMap.json', 'Card'];
+const requiredEntries = ['_cardMap.json', '_setCodeMap.json', '_nameTranslations.json', 'Card'];
 
 function readTrimmedOrNull(filePath) {
     return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : null;

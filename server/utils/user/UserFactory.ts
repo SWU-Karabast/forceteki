@@ -6,10 +6,11 @@ import { getUserStoreAsync } from './UserStore';
 import { Contract } from '../../game/core/utils/Contract';
 import type { ParsedUrlQuery } from 'node:querystring';
 import type { IUserDataEntity, IUserPreferences, IUserProfileDataEntity, IModActionEntity, IUsernameChangeEntity } from '../../services/DynamoDBInterfaces';
-import { CardImageLocale, DateFormat, ModerationType, TimerVisibility, UsernameChangeSource } from '../../services/DynamoDBInterfaces';
+import { DateFormat, ModerationType, TimerVisibility, UsernameChangeSource } from '../../services/DynamoDBInterfaces';
 import { evaluateUsernameChangeEligibility } from './UsernameRules';
 import { RefreshTokenSource } from '../statHandlers/StatHandlerTypes';
 import { UserProfileCache } from './UserProfileCache';
+import { CardLanguage, parseCardLanguage } from '../cardData/CardLanguage';
 
 
 const getDefaultSoundPreferences = () => ({
@@ -27,7 +28,7 @@ const getDefaultCosmeticsPreferences = () => ({
 
 const getDefaultGameOptionsPreferences = () => ({
     muteChat: false,
-    cardLanguage: CardImageLocale.English,
+    cardLanguage: CardLanguage.English,
     timerVisibility: TimerVisibility.Standard,
     dateFormat: DateFormat.MMDDYYYY,
     autoResolve: {
@@ -393,8 +394,9 @@ export class UserFactory {
     /**
      * Creates an anonymous user from the `user` field of a socket handshake query or request body.
      *
-     * Only the id is taken from the client, and it must be a UUID. The
-     * username is always derived from the id, so a client cannot choose its own anonymous name.
+     * Only the id, which must be a UUID, and the card language, which has no saved preference to come from, are
+     * taken from the client. The username is always derived from the id, so a client cannot choose its own
+     * anonymous name.
      */
     public createAnonymousUserFromQuery(query?: ParsedUrlQuery): AnonymousUser {
         const queryUser = typeof query.user === 'string'
@@ -415,7 +417,7 @@ export class UserFactory {
             logger.info(`Auth Anon-creation: ignoring client-supplied username '${String(queryUser.username).substring(0, 64)}' for user ${id}`, { userId: id });
         }
 
-        return new AnonymousUser(id, username, true);
+        return new AnonymousUser(id, username, true, parseCardLanguage(queryUser.cardLanguage));
     }
 
     public async setWelcomeMessageStatus(userId: string): Promise<boolean> {
