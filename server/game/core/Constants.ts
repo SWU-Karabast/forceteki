@@ -120,6 +120,7 @@ export enum EffectName {
     DamageDealtByThisCardIsUnpreventable = 'damageDealtByThisCardIsUnpreventable',
     DealsCombatDamageFirst = 'dealsCombatDamageFirst',
     DealsCombatDamageLast = 'dealsCombatDamageLast',
+    DealsCombatDamageEqualToRemainingHp = 'dealsCombatDamageEqualToRemainingHp',
     DrawAdditionalCardsInRegroup = 'drawAdditionalCardsInRegroup',
     EntersPlayReady = 'entersPlayReady',
     GainAbility = 'gainAbility',
