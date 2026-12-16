@@ -37,24 +37,14 @@ export interface IApiRelation {
     name: string;
 }
 
-/** A rich-text node from the Lexical editor. Only the fields the text renderer reads are listed. */
-export interface ILexicalNode {
-    type: string;
-    text?: string;
-    icon?: string;
-    children?: ILexicalNode[];
-}
-
-export interface IRichText {
-    root: ILexicalNode;
-}
-
 /** The back face of a card (leaders' deployed side). Every field may be missing. */
 export interface IApiCardReverse {
     title?: string | null;
     subtitle?: string | null;
     cost?: number | null;
-    abilityText?: IRichText | null;
+
+    /** The deployed side's text box, as HTML (see abilityText.ts). */
+    abilityText_html?: string | null;
 }
 
 /** A card record: the gameplay data shared by all of a card's printings. */
@@ -72,8 +62,15 @@ export interface IApiCard {
     keywords: IApiRelation[];
     types: IApiRelation[];
     arenas: IApiRelation[];
-    abilityText: IRichText | null;
-    auxiliaryText: IRichText | null;
+    // The text boxes come as HTML rendered from the CMS's rich-text editor (see abilityText.ts): the listing stopped
+    // serving the editor's own JSON (`abilityText`, `auxiliaryText`) in December 2026. `abilityTextOriginalHtml` and
+    // `auxiliaryTextOriginalHtml` are not used: some records lack them, and their icons are image URLs.
+
+    /** The main text box, as HTML. */
+    abilityText_html: string | null;
+
+    /** The secondary text box (a leader's Epic Action, a Piloting ability, ...), as HTML. */
+    auxiliaryText_html: string | null;
     reverse: IApiCardReverse | null;
 }
 
