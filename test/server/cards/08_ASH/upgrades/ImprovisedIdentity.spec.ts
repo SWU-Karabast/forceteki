@@ -573,6 +573,57 @@ describe('Improvised Identity', function() {
                 });
             });
 
+            it('should give each attacker its own use of a limited ability gained from the discarded unit', async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['restock'],
+                        groundArena: [
+                            { card: 'wampa', upgrades: ['improvised-identity'] },
+                            { card: 'atst', upgrades: ['improvised-identity'] }
+                        ],
+                        deck: ['agent-kallus#seeking-the-rebels', 'battlefield-marine', 'pyke-sentinel']
+                    },
+                    player2: {
+                        groundArena: ['anakin-skywalker#ill-try-spinning', 'frisk#vanguard-loudmouth']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Wampa discards Agent Kallus and gains his "When another unique unit is defeated: You may draw a card. Use this ability only once each round."
+                context.player1.clickCard(context.wampa);
+                context.player1.clickPrompt(abilityTitle);
+                context.player1.clickCardInDisplayCardPrompt(context.agentKallus);
+                context.player1.clickCard(context.anakinSkywalker);
+
+                expect(context.anakinSkywalker).toBeInZone('discard');
+                expect(context.player1).toHavePassAbilityPrompt('Draw a card');
+                context.player1.clickPrompt('Trigger');
+                expect(context.player1.handSize).toBe(2);
+
+                context.player2.passAction();
+
+                // Restock puts the same Agent Kallus back in the deck
+                context.player1.clickCard(context.restock);
+                context.player1.clickCard(context.agentKallus);
+                context.player1.clickDone();
+                expect(context.agentKallus).toBeInBottomOfDeck(context.player1, 1);
+
+                context.player2.passAction();
+
+                // AT-ST discards him again with its own Improvised Identity. It hasn't used his draw this round
+                context.player1.clickCard(context.atst);
+                context.player1.clickPrompt(abilityTitle);
+                context.player1.clickCardInDisplayCardPrompt(context.agentKallus);
+                context.player1.clickCard(context.frisk);
+
+                expect(context.frisk).toBeInZone('discard');
+                expect(context.player1).toHavePassAbilityPrompt('Draw a card');
+                context.player1.clickPrompt('Trigger');
+                expect(context.player1.handSize).toBe(2);
+            });
+
             it('should still allow the search/discard step when the attached unit is exhausted', async function() {
                 await contextRef.setupTestAsync({
                     phase: 'action',
