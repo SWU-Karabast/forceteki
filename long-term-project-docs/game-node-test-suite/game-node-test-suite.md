@@ -654,7 +654,7 @@ forceteki-client is covered by separate work: see decision 3.)
   - *Since #3210 (merged 2026-11-24; re-read and probed in step c, 2026-11-30):* `enter-queue` checks the three fields
     together against the server's own table of queues (`queueFormatConfigs` in `QueueHandler`, kept apart from the
     client's `QueueFormatConfigs`, as decision 1 has it), so any other combination, an unknown or missing
-    `gamesToWinMode` included, gets a 400. A Faux Suns lobby needs the `fauxSunsAccess` feature flag (a 403 otherwise).
+    `gamesToWinMode` included, gets a 400. (A Faux Suns lobby needed the `fauxSunsAccess` feature flag until the format went live for everyone.)
     `create-lobby` is unchanged: a missing or unknown `gamesToWinMode`, and a missing `lobbyName` or one that is not a
     string, each get a 500.
 
@@ -680,7 +680,7 @@ asserted on the wire (what the sender and the others in the lobby receive), apar
 | P8 | the socket events: `requeue` and `manualDisconnect` (core's specs), an event the server does not register | ✅ covered (core), apart from an event the server does not register: waived, since socket.io drops it before any server code runs (the server has no catch-all listener), so a spec could only show that the fake socket does the same |
 | P9 | the client contract: a change on one side that the other relies on fails CI | not this area's: covered by separate work on the captured states (decision 3) |
 | P10 | each field `create-lobby` and `enter-queue` take is checked: `format`, `cardPool`, `gamesToWinMode`, the preference and the lobby name, with a 400 naming the field | ✅ covered (`protocol/MatchConfiguration`; the preference in `GameServerMatchmaking`). `enter-queue`'s `gamesToWinMode` is checked by its table of queues, whose 400 names no one field |
-| P11 | the legal combinations, as the server's own table has them (decision 1): one spec per legal and illegal combination on each route | ✅ covered (`protocol/MatchConfiguration`, against decision 1's tables written out in the spec: every queue and lobby they list, and every other combination of format, card pool and best-of mode refused by each route); Faux Suns lobbies, which also need their feature flag, in `FeatureFlags` |
+| P11 | the legal combinations, as the server's own table has them (decision 1): one spec per legal and illegal combination on each route | ✅ covered (`protocol/MatchConfiguration`, against decision 1's tables written out in the spec: every queue and lobby they list, and every other combination of format, card pool and best-of mode refused by each route), Faux Suns lobbies included |
 | P12 | `resetActionTimer` is gone: the game channel treats it as any unknown command | ✅ done (step d; `protocol/CommandRejections`) |
 | P13 | the wrapper's own event | ✅ covered (2026-12-09, V-4's fix: the wrapper handles no event of its own; `SocketConnectionRouting`, core's row C21) |
 | P14 | the most characters a chat message may have (1,000, `maxChatMessageLength`), in the lobby and in a game, and the most commands a participant may send (100 within 10 s, `Lobby.CommandLimit`; past it the sender is told once, until a command of theirs is taken again) | ✅ covered (2026-12-09, the fixes for V-12 and V-28; `protocol/CommandRejections`) |

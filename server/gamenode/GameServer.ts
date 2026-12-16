@@ -44,7 +44,8 @@ import { authMiddleware, getSessionToken } from '../middleware/AuthMiddleWare';
 import { NotStoredAdminError, ServerRoleUsersCache } from '../utils/ServerRoleUsersCache';
 import { ServerSettingsCache } from '../utils/ServerSettingsCache';
 import { FeatureFlagsCache, type IFeatureFlagState } from '../utils/featureFlags/FeatureFlagsCache';
-import { FeatureFlag, featureFlagDefinitions, isFeatureFlag } from '../utils/featureFlags/FeatureFlags';
+import type { FeatureFlagDefinitions } from '../utils/featureFlags/FeatureFlags';
+import { featureFlagDefinitions, isDefinedFeatureFlag } from '../utils/featureFlags/FeatureFlags';
 import { signInRefusalCode, UserFactory } from '../utils/user/UserFactory';
 import { validateUsernameFormat } from '../utils/user/UsernameRules';
 import { DeckService } from '../utils/deck/DeckService';
@@ -207,6 +208,13 @@ export interface IGameServerOptions {
      * `SwuBaseHandler` still runs for real while the actual network call does not.
      */
     httpClient?: IHttpClient;
+
+    /**
+     * The feature flags that exist, for the admin panel's routes and what the client is told. Defaults to
+     * production's {@link featureFlagDefinitions}. Tests pass flags of their own to exercise the flag system;
+     * a feature flag cache handed to the constructor must have been built with the same ones.
+     */
+    featureFlagDefinitions?: FeatureFlagDefinitions;
 }
 
 // Interface for GC performance entries using the modern 'detail' property
@@ -465,6 +473,7 @@ export class GameServer {
     public readonly serverRoleUsersCache?: ServerRoleUsersCache;
     public readonly serverSettingsCache?: ServerSettingsCache;
     public readonly featureFlagsCache?: FeatureFlagsCache;
+    private readonly featureFlagDefinitions: FeatureFlagDefinitions;
     public readonly modActionService?: ModActionService;
     public readonly playerReportService: PlayerReportService;
     private readonly modActionSubmissionHandler?: ModActionSubmissionHandler;
@@ -506,7 +515,8 @@ export class GameServer {
             listen = true,
             scheduler = new RealScheduler(),
             config = buildGameNodeConfigFromEnvironment(),
-            httpClient = new RealHttpClient()
+            httpClient = new RealHttpClient(),
+            featureFlagDefinitions: flagDefinitions = featureFlagDefinitions
         } = options;
 
         const app = express();
@@ -529,6 +539,7 @@ export class GameServer {
         this.serverRoleUsersCache = serverRoleUsersCache;
         this.serverSettingsCache = serverSettingsCache;
         this.featureFlagsCache = featureFlagsCache;
+        this.featureFlagDefinitions = flagDefinitions;
         this.cosmeticsService = cosmeticsService;
         this.modActionService = modActionCache;
         this.userFactory = userFactory ?? new UserFactory();
@@ -1825,11 +1836,6 @@ export class GameServer {
                     return res.status(400).json({ success: false, message: 'A lobby cannot be created for that format, card pool and best-of mode' });
                 }
 
-                if (format === SwuGameFormat.FauxSuns && !this.isFeatureEnabledFor(FeatureFlag.FauxSunsAccess, user)) {
-                    logger.info(`GameServer (create-lobby): User ${user.getId()} blocked from creating a Faux Suns lobby`);
-                    return res.status(403).json({ success: false, message: 'Faux Suns is not available yet' });
-                }
-
                 // Check Bo3 access restrictions for anonymous users
                 const bo3AccessError = this.validateBo3Access(user, gamesToWinMode, isPrivate, 'create a public best of three lobby');
                 if (bo3AccessError) {
@@ -2501,7 +2507,7 @@ export class GameServer {
         app.post('/api/mod/feature-flags/:flag', this.buildAuthMiddleware('mod-feature-flags-update', ServerRole.Admin), async (req, res, next) => {
             try {
                 const flag = req.params.flag;
-                if (!isFeatureFlag(flag)) {
+                if (!isDefinedFeatureFlag(flag, this.featureFlagDefinitions)) {
                     return res.status(404).json({ success: false, message: `Unknown feature flag '${flag}'` });
                 }
 
@@ -2556,7 +2562,7 @@ export class GameServer {
      * Every flag is on when there is no feature flag cache, which is the case on a local dev box running
      * without DynamoDB, so that local development can reach everything that is behind a flag.
      */
-    private isFeatureEnabledFor(flag: FeatureFlag, user: User): boolean {
+    private isFeatureEnabledFor(flag: string, user: User): boolean {
         return this.featureFlagsCache?.isEnabledFor(flag, user) ?? true;
     }
 
@@ -2564,10 +2570,10 @@ export class GameServer {
      * The value of every flag the client is told about, for this user. Only the answer goes out, never
      * who the flag is on for.
      */
-    private getClientFeatureFlags(user: User): Partial<Record<FeatureFlag, boolean>> {
-        const flags: Partial<Record<FeatureFlag, boolean>> = {};
-        for (const flag of Object.values(FeatureFlag)) {
-            if (featureFlagDefinitions[flag].exposeToClient) {
+    private getClientFeatureFlags(user: User): Partial<Record<string, boolean>> {
+        const flags: Partial<Record<string, boolean>> = {};
+        for (const [flag, definition] of Object.entries(this.featureFlagDefinitions)) {
+            if (definition.exposeToClient) {
                 flags[flag] = this.isFeatureEnabledFor(flag, user);
             }
         }

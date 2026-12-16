@@ -46,8 +46,7 @@ export const queueFormatKeys = combinationsOf([
 /**
  * The custom lobbies a player may create: each format with the card pools and best-of modes it can be played in.
  * `create-lobby` refuses anything else. The client's `LobbyFormatConfigs` (`forceteki-client`, `_constants/constants.ts`)
- * decides what the create-lobby form offers, which must be a subset of this. A Faux Suns lobby also needs the
- * `fauxSunsAccess` feature flag.
+ * decides what the create-lobby form offers, which must be a subset of this.
  */
 export const lobbyFormatKeys = combinationsOf([
     { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
