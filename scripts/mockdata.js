@@ -532,7 +532,7 @@ const mockCards = [
 // Instead of a buildMockCard entry - which would shadow the official card data and drop
 // the real card's other printings - the new set code is grafted onto the official card's
 // setCodes, so the real stats and the existing card implementation are reused as-is.
-// Note: `set` must exist in the `setNumber` map in fetchdata.js to be picked up.
+// A set the official data does not have yet counts as the newest, so the reprint becomes the card's `setId`.
 const mockReprints = [
 ];
 // -------- End Mock Reprints --------

@@ -1,7 +1,8 @@
 import type { TokenName } from '../../game/core/Constants';
 import { TokenCardName, TokenUnitName, TokenUpgradeName } from '../../game/core/Constants';
 import { Contract } from '../../game/core/utils/Contract';
-import type { ICardDataJson, ICardMap, ICardMapEntry, ICardMapJson, INameTranslationsJson, NameType } from './CardDataInterfaces';
+import type { ICardDataJson, ICardMap, ICardMapEntry, ICardMapJson, INameTranslationsJson } from './CardDataInterfaces';
+import { NameType } from './CardDataInterfaces';
 import type { CardLanguage } from './CardLanguage';
 
 export type ITokenCardsData = Record<TokenName, ICardDataJson>;
@@ -78,7 +79,8 @@ export abstract class CardDataGetter {
      * stays in English. No two card titles, and no two traits, have the same translation.
      */
     public translateName(name: string, type: NameType, language: CardLanguage): string {
-        return this.nameTranslations[language]?.[type][name] ?? name;
+        const key = type === NameType.Trait ? name.toLowerCase() : name;
+        return this.nameTranslations[language]?.[type][key] ?? name;
     }
 
     protected abstract getCardInternalAsync(relativePath: string): Promise<ICardDataJson>;

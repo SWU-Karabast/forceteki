@@ -25,7 +25,7 @@ export interface INameList {
     names: string[];
 }
 
-/** For each language, the translation of every name that differs from English. */
+/** For each language, the translation of every name that differs from English. Traits are lowercase, as in the card data. */
 export type INameTranslationsJson = Partial<Record<CardLanguage, Record<NameType, Record<string, string>>>>;
 
 export interface ISetCode {
