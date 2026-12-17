@@ -51,6 +51,19 @@ export const cardImagesStageOrder: readonly CardImagesStage[] = [
     CardImagesStage.Upload,
 ];
 
+/** How a `run` finds a set's revealed cards on swudb. */
+export enum CardDiscoveryMode {
+
+    /** swudb's API lists the cards, with their names; if the API fails, the run probes image URLs instead. */
+    Api = 'api',
+
+    /** Probe image URLs from card 1 up, as the Python script does. Finds no names. */
+    Probe = 'probe',
+}
+
+/** The Content-Type every uploaded image has. */
+export const cardImageContentType = 'image/webp';
+
 /** The tool's exit codes, which match the Python script's. */
 export enum CardImagesExitCode {
     Success = 0,
