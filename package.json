@@ -42,7 +42,8 @@
     "test-card-images-s3": "cross-env NODE_ENV=test node scripts/build-test.js --fast-build && cross-env NODE_ENV=test node --enable-source-maps node_modules/jasmine/bin/jasmine --config=./jasmine-card-images-s3.json --random=false",
     "lki-audit": "node scripts/lki-audit/run.js",
     "lki-codemod": "ts-node --transpile-only scripts/lki-codemod/run.ts",
-    "lki-codemod-test": "ts-node --transpile-only scripts/lki-codemod/test.ts"
+    "lki-codemod-test": "ts-node --transpile-only scripts/lki-codemod/test.ts",
+    "lki-codemod-swept": "ts-node --transpile-only scripts/lki-codemod/run.ts --swept"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.758.0",

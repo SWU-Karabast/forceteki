@@ -161,8 +161,8 @@ all three at once, option (c): it changed 26 other answers in the suite and impr
 | Finding | Pending spec | What goes wrong | Proposed fix | Status |
 |---|---|---|---|---|
 | **F1.** A defeated leader unit's leader side keeps the unit's identity, though it enters play as a new copy (SWU 3.4.5, 8.7) | "A leader unit": reads the leader as the leader it has become | For the rest of the action, a read of the leader answers from the unit's record: a ready unit. [GroguCharmingCompanion.ts:35](../server/game/cards/08_ASH/leaders/GroguCharmingCompanion.ts) checks that its leader side is ready, so once it opts in it would offer to deploy again straight after its unit side was defeated | A new identity for the leader side, after checking what keys on identity (watchers comparing `mostRecentInPlayId`, `AbilityLimit`); the unit side's "When Defeated" then reads its own record through the event's reference. Or, narrower, the codemod reads `context.source` as the present inside `setupLeaderSideAbilities` | open |
-| **F2.** Card code that filters a zone itself reads a card that just went there from its record | "A pilot": reads a pilot taken from the discard pile as the unit he is there | A pilot defeated with his vehicle reads as an upgrade, not a unit; a stolen unit in its owner's discard pile reads its thief as controller. Exposed: zone helpers' `condition` callbacks and filters over a zone's cards, such as [TheEmperorsLegion.ts](../server/game/cards/01_SOR/events/TheEmperorsLegion.ts)'s | Extend D-38's present read to cards that card code takes from a zone, in the codemod | settled with D-38 (2026-12-03): the codemod reads such a card with `getCurrentProperties`, and the selector lint rule covers zone filters too. The pending spec asks the getter's last-known view, which still answers from the record by design, so it is rewritten for the decided mechanism when the sweep lands |
-| **F3.** First record wins, so a reference bound to a later move of the same identity reads the departure's record | "When a unit leaves play and moves into a hidden zone": reads the card as it was in the discard pile through the reference of the move | The move's own `event.cardRef` answers as the unit was in the arena, with its old controller, where SWU 8.11 makes it the card in the discard pile. The legacy `event.lastKnownInformation` on the same event is right. No card reads it today; phase 4 moving move-event readers onto `event.cardRef` would expose it | A record per event, when phase 4 makes that move | open |
+| **F2.** Card code that filters a zone itself reads a card that just went there from its record | "A pilot": reads a pilot taken from the discard pile as the unit he is there | A pilot defeated with his vehicle reads as an upgrade, not a unit; a stolen unit in its owner's discard pile reads its thief as controller. Exposed: zone helpers' `condition` callbacks and filters over a zone's cards, such as [TheEmperorsLegion.ts](../server/game/cards/01_SOR/events/TheEmperorsLegion.ts)'s | Read the card as it is now: directly for now, and as its current view from D-40's present switch (C5) | settled for now with D-38 (2026-12-03), revised 2026-12-10; interim under D-40 (2026-12-12): card code reads such a card directly, as the card it is now, and the codemod leaves the read as it is. The pending spec asks the getter's last-known view, which still answers from the record by design, so it is rewritten for the present switch (D-40, C5), which hands such a card over as its current view |
+| **F3.** First record wins, so a reference bound to a later move of the same identity reads the departure's record | "When a unit leaves play and moves into a hidden zone": reads the card as it was in the discard pile through the reference of the move | The move's own `event.cardRef` answers as the unit was in the arena, with its old controller, where SWU 8.11 makes it the card in the discard pile. The legacy `event.lastKnownInformation` on the same event is right. No card reads it today; a card that opts in and reads a move event's `card`, a reference from D-40's flip, would expose it | A record per event, before such a card opts in | open |
 
 ---
 
@@ -291,7 +291,7 @@ the default cannot recognize by itself. The audit (§G.2) found no other.
 |---|---|---|
 | [TargetingComputer.spec.ts:68](../test/server/cards/04_JTL/upgrades/TargetingComputer.spec.ts) | A granted ability is not active from the discard pile while a When Defeated ability resolves (rulings 2025-03-25 and 2025-04-30), so Targeting Computer does not let its controller assign that indirect damage. | pending |
 | [Clone.spec.ts:2027](../test/server/cards/03_TWI/units/Clone.spec.ts) | A defeated Clone reverts completely (ruling 2024), so it is not eligible for effects based on traits it had only while it was a copy. Under D-37 a trait read on the defeated Clone returns the copied traits, so the trigger that implements this must read the present explicitly. The review of 2026-11-17 points out that the ruling reads as covering every trait-based defeat trigger, not only this one, and [Bothan5NewRepublicPrisonShip.ts](../server/game/cards/08_ASH/units/Bothan5NewRepublicPrisonShip.ts) already reads the defeated unit's traits from last known information. How this ruling and the Annihilator ruling (a defeated Clone keeps its copied name) fit together is an open rules question | pending |
-| [DarthMaulsLightsaber.spec.ts:273](../test/server/cards/05_LOF/upgrades/DarthMaulsLightsaber.spec.ts) | An ability whose source left play before it resolved, asking about the source's *current* attachment, gets the present answer. A Lightsaber defeated by the uniqueness rule is attached to nothing, so its When Played grants no attack (ruling 2025-09-29). The card reads `context.source.parentCard`, a characteristic that D-37 serves from the record, so it must read the present explicitly when it migrates. | pending |
+| [DarthMaulsLightsaber.spec.ts:273](../test/server/cards/05_LOF/upgrades/DarthMaulsLightsaber.spec.ts) | An ability whose source left play before it resolved, asking about the source's *current* attachment, gets the present answer. A Lightsaber defeated by the uniqueness rule is attached to nothing, so its When Played grants no attack (ruling 2025-09-29). The card reads `context.source.parentCard`, a characteristic that D-37 serves from the record, so it must read the present explicitly when it migrates. Since 2026-12-13 the sweep reads the `isAttached()` before it from the current view, which is that explicit read; Vader's Lightsaber and The Mandalorian's Rifle ask the same question and get it the same way. | pending |
 
 ---
 
@@ -948,3 +948,44 @@ landed on `main` since `445792e61`.
   `validate-specs` and `capture-states -- --check` pass.
 - **The audit:** 9,446 game specs, 0 failures. The getter check is unchanged at 237 sites and 0
   disagreements. Option (c) is unchanged: 127 sites checked, 26 differ. `--self-check` passes.
+
+**2026-12-12 — branch `ammayberry1/lki-sweep-sor-shd`, presence through a reference.**
+
+- **Why.** Through a reference, the current view answered only `isInPlay()`, `isAttached()` and
+  `isResource()` before `isSameCopy()`. Card code gets its events and `context.target` untyped, so a
+  zone or attack read of one reached the reference's view, and the sweep asserted the copy still existed
+  with `.asSameCopy()` (31 reads on the full dry run) or annotated a callback's parameter `Card`. A copy
+  that no longer exists is an object the ability has lost track of (SWU 8.5.4), so it is in no zone and
+  no attack: presence has an answer for it. A maintainer approved the change and three decisions with
+  it: the attack members answer for every card, `asSameCopy()` is removed, and the change lands on this
+  branch (PR #3247).
+- **Built:**
+  - `ICurrentRefProperties` holds every presence member: `isInPlay()`, `isAttached()`, `isResource()`,
+    `zoneName`, `zone`, `isAttacking()`, `isDefending()` and `activeAttack`. `CurrentOfFormerCopy` answers
+    them as nowhere (false, or null) and still refuses everything else, which needs `isSameCopy()`.
+  - `asSameCopy()` is removed, from the views and from the presence list the audit reads.
+  - On the full current view, the attack members answer for every card: false or null for a card that is
+    neither a unit in an arena nor a base, where `Card`'s fail. So `getCurrentProperties(context.source)`
+    needs no `.asUnit()` before one.
+  - The `Card` overload of `getCurrentProperties` is marked `LKI migration, temporary:`. It goes with the
+    other card overloads once events and contexts carry references (phase 4, D-28) and selectors hand card
+    code views (the switch, D-38). *Since D-40 (2026-12-12):* once no channel hands card code a card, not
+    with phase 4.
+  - The codemod emits neither `.asSameCopy()` nor the `Card` annotation. The switch lists a read of a
+    member the reference's view lacks for a hand fix. Three fixtures changed (UntypedParameter,
+    SwitchAttachment, SwitchRelatedCards).
+  - SOR and SHD regenerated: 13 `.asUnit()` before an attack member removed in 11 files, and Gideon's
+    Light Cruiser reads `zoneName` without `.asSameCopy()`. `lki-codemod-swept` passes.
+  - The full dry run: `.asSameCopy()` 31 → 0, `.asUnit()` 39 → 6, card-valued reads left live 7 → 1
+    (Jedi Trials), reads rewritten 624 → 630, files changed 414 as before, exclusions unchanged.
+- **Specs** in [LkiProperties.spec.ts](../test/scenarios/lki/LkiProperties.spec.ts):
+  - the former-copy spec reads every presence member as nowhere, with no check first, and keeps
+    `@ts-expect-error` checks for `arena`, `asUnit()` and `hasWhenPlayedAbility()` before `isSameCopy()`,
+    and for `arena` through an untyped `event.cardRef`;
+  - the hidden-zone spec reads a former copy's `zoneName` as null, and the attack members of a unit in
+    hand and of an upgrade as false and null, where the unit's own `isAttacking()` throws;
+  - the check that the last-known view has no `asSameCopy()` went with the method.
+- **Gates:** `npm run test-parallel` 10,999 specs (68 pending) and the undo suite on the same build
+  (`jasmine-undo-parallel`) 9,410 (74 pending), 0 failures. `tsc`, `eslint --quiet`, `validate-cards`,
+  `validate-specs`, `capture-states -- --check`, the codemod's fixtures (34 of 34, stable) and
+  `lki-codemod-swept` pass.

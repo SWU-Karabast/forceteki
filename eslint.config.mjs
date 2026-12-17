@@ -10,7 +10,10 @@ import noRawTokenText from './eslint-rules/no-raw-token-text.mjs';
 import stateRefArrayRequiresIStateArray from './eslint-rules/state-ref-array-requires-istatearray.mjs';
 import noEventGeneratedTokens from './eslint-rules/no-event-generated-tokens.mjs';
 import noLkiEngineAccess from './eslint-rules/no-lki-engine-access.mjs';
-import lkiReadCandidatesNow from './eslint-rules/lki-read-candidates-now.mjs';
+import lkiCandidateName from './eslint-rules/lki-candidate-name.mjs';
+import noLkiViewIdentity from './eslint-rules/no-lki-view-identity.mjs';
+import preferExcludeSelf from './eslint-rules/prefer-exclude-self.mjs';
+import { readFileSync } from 'node:fs';
 
 // One object for every block that uses it: flat config refuses a plugin redefined with a different object.
 const forcetekiPlugin = {
@@ -19,15 +22,17 @@ const forcetekiPlugin = {
         'state-ref-array-requires-istatearray': stateRefArrayRequiresIStateArray,
         'no-event-generated-tokens': noEventGeneratedTokens,
         'no-lki-engine-access': noLkiEngineAccess,
-        'lki-read-candidates-now': lkiReadCandidatesNow,
+        'lki-candidate-name': lkiCandidateName,
+        'no-lki-view-identity': noLkiViewIdentity,
+        'prefer-exclude-self': preferExcludeSelf,
     }
 };
 
-// LKI migration, temporary: the card set folders (`01_SOR`, …) the LKI codemod (scripts/lki-codemod) has swept, where
-// the rule `forceteki/lki-read-candidates-now` is on. Before the sweep every selector reads its candidate directly.
-// Each sweep PR adds its sets here; once every set is swept, the rule is on for all card code and this list goes
-// (long-term-project-docs/lki-migration-guide.md, "Sweeping a set").
-const LKI_SWEPT_SETS = [];
+// The card sets the LKI sweep has rewritten, as the codemod's `--sets` takes them (`SOR` is the folder `01_SOR`).
+// LKI migration, temporary: goes, with the block below that reads it, once every set is swept and the codemod is
+// deleted (when the migration is complete); see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+// Final form: deleted at C13, with the block below that reads it and the `readFileSync` import; `'forceteki/prefer-exclude-self': 'error',` then joins the rules for `server/game/cards/**/*.ts`.
+const lkiSweptSets = JSON.parse(readFileSync(new URL('./scripts/lki-codemod/sweptSets.json', import.meta.url), 'utf8'));
 
 export default tseslint.config(
     {
@@ -301,17 +306,39 @@ export default tseslint.config(
         },
         rules: {
             'forceteki/no-lki-engine-access': 'error',
+
+            // LKI migration, temporary: off until the PR after the SOR and SHD sweep hands every selector callback
+            // its candidate's current view (D-38). That PR renames the candidates and turns both rules on; see
+            // "Coming next" in long-term-project-docs/lki-migration-guide.md.
+            // Final form, roughly: `'forceteki/lki-candidate-name': 'error',` and `'forceteki/no-lki-view-identity': 'error',`.
+            'forceteki/lki-candidate-name': 'off',
+            'forceteki/no-lki-view-identity': 'off',
         }
     },
-    // A selector's candidate, and a card card code takes from a zone, is read with getCurrentProperties (D-38). Only
-    // in the sets the LKI codemod has swept (see LKI_SWEPT_SETS); flat config refuses a block with no files.
-    ...(LKI_SWEPT_SETS.length === 0 ? [] : [{
-        files: LKI_SWEPT_SETS.map((set) => `server/game/cards/${set}/**/*.ts`),
+    {
+        // A read through the getter narrows its view with calls, as in
+        // `cardStates.getLastKnownProperties(card).asUnit().asInPlay().isUpgraded()`, so card code keeps a chain of up
+        // to four calls on one line, where the default breaks it after two. The LKI codemod's fixtures are card code,
+        // formatted as card code by its tests.
+        // LKI migration, temporary: the fixtures' glob goes with the codemod, which is deleted once the migration is
+        // complete; see "Coming next" in long-term-project-docs/lki-migration-guide.md.
+        // Final form, roughly: `files: ["server/game/cards/**/*.ts"],`, without the sentence above on the fixtures.
+        files: ["server/game/cards/**/*.ts", "scripts/lki-codemod/fixtures/**/*.ts"],
+        rules: {
+            '@stylistic/newline-per-chained-call': ['error', { ignoreChainWithDepth: 4 }],
+        }
+    },
+    ...(lkiSweptSets.length === 0 ? [] : [{
+        // LKI migration, temporary: only in the sets the sweep has rewritten, until it has rewritten every set. The PR
+        // that sweeps a set adds it to scripts/lki-codemod/sweptSets.json, which turns these on there; see "Sweeping
+        // a set" in long-term-project-docs/lki-migration-guide.md.
+        // Final form: deleted at C13 with this block; `'forceteki/prefer-exclude-self': 'error',` then joins the rules for `server/game/cards/**/*.ts` above.
+        files: lkiSweptSets.map((set) => `server/game/cards/*_${set}/**/*.ts`),
         plugins: {
             forceteki: forcetekiPlugin
         },
         rules: {
-            'forceteki/lki-read-candidates-now': 'error',
+            'forceteki/prefer-exclude-self': 'error',
         }
     }]),
     {

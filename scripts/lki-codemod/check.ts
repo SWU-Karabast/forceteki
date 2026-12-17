@@ -1,15 +1,18 @@
 /**
- * The type-check loop: renders every file, type-checks it in memory, and turns each error into either the
- * narrowing the rewritten read needs or the exclusion of the reads it came from (a card-valued read alone, which
- * then gives a card again). Then re-renders from the original text, until nothing changes.
+ * The type-check loop: renders every file, type-checks in memory each that rewrites a read (one that only gets notes
+ * needs none), and turns each error into either the narrowing the rewritten read needs or the exclusion of the reads
+ * it came from (a card-valued read alone, which then gives a card again). Then re-renders from the original text,
+ * until nothing changes.
  */
 
 import { Node, SyntaxKind } from 'ts-morph';
 import type { Diagnostic, SourceFile } from 'ts-morph';
 import { narrowingChecks } from './cardMembers';
+import type { GuardCheck } from './narrowing';
+import { ASSERTION_FOR, narrowingFor } from './narrowing';
 import type { IFilePlan, IReadPlan } from './plan';
-import type { GuardCheck, IReadHint, IRenderResult } from './render';
-import { renderFile } from './render';
+import type { IReadHint, IRenderResult } from './render';
+import { renderFile, SENTINEL } from './render';
 
 export interface IFileState {
     readonly plan: IFilePlan;
@@ -29,9 +32,6 @@ export interface IFileState {
     /** Card-valued reads left on the live card because the view could not give their value there. */
     readonly cardValuedReverted: Set<number>;
 
-    /** Reads whose view is narrowed with `.asSameCopy()`: an untyped receiver got the reference's overload. */
-    readonly sameCopy: Set<number>;
-
     /** Reads whose narrowing has been redone once, after a guard before them was kept on the live card. */
     readonly redone: Set<number>;
     readonly repairs: Record<string, number>;
@@ -45,10 +45,7 @@ export interface ICheckOutcome {
     readonly unresolved: { file: string; message: string }[];
 }
 
-const UNIT_NARROWED = /Unit(InPlay)?Properties/;
-const UPGRADE_NARROWED = /Upgrade(InPlay)?Properties/;
-
-function messageOf(diagnostic: Diagnostic): string {
+export function messageOf(diagnostic: Diagnostic): string {
     const text = diagnostic.getMessageText();
     if (typeof text === 'string') {
         return text;
@@ -58,6 +55,27 @@ function messageOf(diagnostic: Diagnostic): string {
         parts.push(chain.getMessageText());
     }
     return parts.join(' ');
+}
+
+/** An argument that is a card, not a view, which the parameter does not accept. */
+const REJECTED_CARD_ARGUMENT = /^Argument of type '(?![^']*Properties)[^']+' is not assignable to parameter of type/;
+
+/**
+ * Whether an error rejects a card passed as an argument: its own error, or for a call with overloads (a watcher query
+ * that takes a reference or a unit), the error each overload gives.
+ */
+function rejectsCardArgument(diagnostic: Diagnostic): boolean {
+    const text = diagnostic.getMessageText();
+    if (typeof text === 'string') {
+        return REJECTED_CARD_ARGUMENT.test(text);
+    }
+    if (REJECTED_CARD_ARGUMENT.test(text.getMessageText())) {
+        return true;
+    }
+    // "No overload matches this call.", then for each overload "Overload i of n, … gave the following error." and its error
+    const overloads = text.getMessageText().startsWith('No overload matches this call') ? (text.getNext() ?? []) : [];
+    return overloads.length > 0 &&
+      overloads.every((overload) => (overload.getNext() ?? []).some((error) => REJECTED_CARD_ARGUMENT.test(error.getMessageText())));
 }
 
 /** The rendered range of each rewritten read, from its sentinels. */
@@ -89,69 +107,34 @@ function innermostSpanAt(spans: Map<number, { start: number; end: number }>, pos
 }
 
 /**
- * A guard that keeps today's answer where the card lacks the member. Inside a relational comparison the guard wraps
- * the comparison, `x.check() && x.member <= n`, which is false where today's `undefined <= n` is false.
+ * The narrowing for a member that only some kinds of card have, on a card the original code did not narrow, where
+ * today's read is `undefined` on a card without it. Where only its truth matters, a guard keeps that answer: inside a
+ * relational comparison it wraps the comparison, `x.check() && x.member <= n`, which is false where today's
+ * `undefined <= n` is false. Where its value is used, an assertion narrows instead (`x.asDamageable().damage`), since
+ * no use of the value wants that `undefined`; the report lists each one, because it fails where today's read did not.
+ * The views' `canBeDamaged()` and `canBeExhausted()` also ask about the view's moment, so for a unit out of play the
+ * guard answers false where today's read throws.
  */
-function guardFor(read: IReadPlan, check: GuardCheck): IReadHint {
+function capabilityFor(read: IReadPlan, check: GuardCheck): IReadHint {
     if (read.comparison) {
-        return { guard: { check, form: 'and' }, wrap: read.comparison };
+        return { guard: { check }, wrap: read.comparison };
     }
-    return { guard: { check, form: read.booleanContext ? 'and' : 'conditional' } };
+    if (read.booleanContext) {
+        return { guard: { check } };
+    }
+    return { chain: ASSERTION_FOR[check], asserted: true };
 }
 
-/** The narrowing a rewritten read needs, from the member the compiler cannot find and the type it looked on. */
+/**
+ * The narrowing a rewritten read needs, from the member the compiler cannot find and the type it looked on
+ * (`narrowing.ts`), with a check written as {@link capabilityFor} writes it there.
+ */
 function repairFor(read: IReadPlan, member: string, type: string): IReadHint | null {
-    // Narrowing to a kind: empty when the view is already narrowed; an assertion when the original code's type said
-    // the card is that kind, so today's read would throw on any other; `null` when neither holds.
-    const asUnit = UNIT_NARROWED.test(type) ? '' : (read.receiverKind === 'unit' ? '.asUnit()' : null);
-    const asUpgrade = UPGRADE_NARROWED.test(type) ? '' : (read.receiverKind === 'upgrade' ? '.asUpgrade()' : null);
-    switch (member) {
-        // only a unit has these, and only in play: today's read throws on anything else
-        case 'power':
-        case 'hasShield':
-        case 'hasExperience':
-        case 'hasWeakness':
-            return { chain: `${asUnit ?? '.asUnit()'}.asInPlay()` };
-        case 'printedPower':
-        case 'printedHp':
-        case 'defaultArena':
-        case 'isAttacking':
-            return { chain: asUnit ?? '.asUnit()' };
-        case 'printedUpgradePower':
-        case 'printedUpgradeHp':
-            return { chain: asUpgrade ?? '.asUpgrade()' };
-
-        // a unit in play has these, and so does a base
-        case 'isUpgraded':
-        case 'damage':
-        case 'hp':
-        case 'remainingHp':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : guardFor(read, 'canBeDamaged');
-        case 'isDefending':
-        case 'activeAttack':
-            return asUnit !== null ? { chain: asUnit } : guardFor(read, 'canBeDamaged');
-        case 'exhausted':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : guardFor(read, 'canBeExhausted');
-
-        // a card with no cost reads `undefined` today
-        case 'cost':
-        case 'printedCost':
-            if (asUnit !== null || asUpgrade !== null) {
-                return { chain: asUnit ?? asUpgrade };
-            }
-            return guardFor(read, 'hasCost');
-
-        // card-valued: on `Card`, `parentCard` fails unless the card is attached and in play, which on the views means
-        // an upgrade in play; a unit's `upgrades` and `capturedUnits` fail unless it is in play
-        case 'parentCard':
-        case 'parentUnit':
-            return { chain: `${UPGRADE_NARROWED.test(type) ? '' : '.asUpgrade()'}.asInPlay()` };
-        case 'upgrades':
-        case 'capturedUnits':
-            return asUnit !== null ? { chain: `${asUnit}.asInPlay()` } : null;
-        default:
-            return null;
+    const narrowing = narrowingFor(member, read.receiverKind, type);
+    if (narrowing === null) {
+        return null;
     }
+    return 'check' in narrowing ? capabilityFor(read, narrowing.check) : { chain: narrowing.chain };
 }
 
 /** The reads in the innermost function around a position that has any, as a fallback for an error elsewhere. */
@@ -200,8 +183,6 @@ function readsFlowingInto(state: IFileState, position: number, spans: Map<number
     }
     return [...spans].filter(([, span]) => ranges.some((range) => range.start <= span.start && span.end <= range.end)).map(([id]) => id);
 }
-
-const SENTINEL = /\/\*@\/?R\d+\*\//g;
 
 /**
  * The live use an error about a lost narrowing is about, for the note above the guard kept for it: the member read on
@@ -318,7 +299,7 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
 
         // The live card lost the narrowing its own guard gave it, which a live access after the guard needs (a
         // card-valued member, or passing the card on): keep the guard on the card, and rewrite the other reads.
-        const rejectsArgument = (/^Argument of type '(?![^']*Properties)[^']+' is not assignable to parameter of type/).test(message);
+        const rejectsArgument = rejectsCardArgument(diagnostic);
         const lostNarrowing = (missing && !(/Properties/).test(missing[2])) || rejectsArgument;
         if (lostNarrowing) {
             const kept = guardsToKeep(state, position, rejectsArgument, spans, readsById);
@@ -338,24 +319,17 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
             }
         }
 
-        // A read of a card-valued read's value, which is a reference, cannot have the current view's characteristics
-        // without `.asSameCopy()`, and that fails once the card it names has moved on: leave the card-valued read live.
+        // A reference's current view has presence only; anything else needs `isSameCopy()` first, which is a branch the
+        // rewrite cannot add. A read of a card-valued read's value, which is a reference: leave the card-valued read live.
         const owners = id !== null ? (ownersOf.get(id) ?? []).filter((owner) => !state.cardValuedReverted.has(owner)) : [];
         if (owners.length > 0 && missing && (/RefProperties/).test(missing[2])) {
             owners.forEach(revert);
             continue;
         }
 
-        // An untyped receiver got the reference's overload: narrow its view to the same copy, which a card always is.
-        // On the view rather than on the read, so that a guard can narrow the local after it.
+        // An untyped receiver, which gets the reference's overload: leave the read on the live card, for a hand fix.
         if (id !== null && missing && (/RefProperties/).test(missing[2])) {
-            if (state.sameCopy.has(id)) {
-                exclude([id], `no narrowing for '${missing[1]}' on ${missing[2]}`);
-            } else {
-                state.sameCopy.add(id);
-                bump(state, 'narrowed the view with .asSameCopy()');
-                changed = true;
-            }
+            exclude([id], `'${missing[1]}' is on a reference's current view only after isSameCopy()`);
             continue;
         }
 
@@ -375,7 +349,9 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
             }
             if (repair) {
                 state.hints.set(id, repair);
-                bump(state, repair.chain ? `narrowed with ${repair.chain}` : `guarded with ${repair.guard.check}() (${repair.guard.form})`);
+                bump(state, repair.asserted
+                    ? `asserted with ${repair.chain} where today's read is undefined`
+                    : (repair.chain ? `narrowed with ${repair.chain}` : `guarded with ${repair.guard.check}()`));
                 changed = true;
             } else {
                 exclude([id], `no narrowing for '${missing[1]}' on ${missing[2]}`);
@@ -394,11 +370,12 @@ function learnFrom(state: IFileState, diagnostics: Diagnostic[]): boolean {
 function render(state: IFileState, sentinels: boolean): IRenderResult {
     return renderFile(state.original, state.plan, {
         hints: state.hints, excludedGroups: state.excludedGroups, excludedReads: state.excludedReads, keptUses: state.keptUses,
-        cardValuedReverted: state.cardValuedReverted, sameCopy: state.sameCopy, sentinels
+        cardValuedReverted: state.cardValuedReverted, sentinels
     });
 }
 
 export function checkLoop(states: IFileState[], log: (line: string) => void, maxPasses = 10): ICheckOutcome {
+    // a file that only gets notes needs no type-check
     let active = states.filter((state) => state.plan.reads.length > 0);
     let passes = 0;
     let unresolved: { file: string; message: string }[] = [];
@@ -431,10 +408,8 @@ export function checkLoop(states: IFileState[], log: (line: string) => void, max
 
     // leave every file with its final text, without sentinels
     for (const state of states) {
-        if (state.plan.reads.length > 0) {
-            state.result = render(state, false);
-            state.sourceFile.replaceWithText(state.result.text);
-        }
+        state.result = render(state, false);
+        state.sourceFile.replaceWithText(state.result.text);
     }
     return { passes, unresolved };
 }

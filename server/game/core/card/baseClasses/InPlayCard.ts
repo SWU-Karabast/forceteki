@@ -28,6 +28,8 @@ import type { IAdjustCostAbilityProps, IDecreaseCostAbilityProps, IIgnoreAllAspe
 import { PlayableOrDeployableCard } from './PlayableOrDeployableCard';
 import { getPrintedAttributesOverride } from '../../ongoingEffect/effectImpl/PrintedAttributesOverride';
 import { registerStateBase, stateRef, stateRefArray, statePrimitive } from '../../GameObjectUtils';
+import type { ICardReference } from '../../lki/CardRef';
+import { currentCardOf } from '../../lki/CardStateGetter';
 
 const InPlayCardParent = WithAllAbilityTypes(WithCost(PlayableOrDeployableCard));
 
@@ -51,7 +53,7 @@ export interface IInPlayCard extends IPlayableOrDeployableCard, ICardWithCostPro
     attachTo(newParentCard: ICardWithUpgrades, newController?: Player);
     isAttached(): boolean;
     unattach(event?: any);
-    canAttach(targetCard: Card, context: AbilityContext, controller?: Player): boolean;
+    canAttach(targetCard: Card | ICardReference, context: AbilityContext, controller?: Player): boolean;
     checkRegisterWhenAttackOrDefenseEndsAbilities(event: GameEvent): void;
 }
 
@@ -312,10 +314,19 @@ export class InPlayCard extends InPlayCardParent implements IInPlayCard {
     }
 
     /**
+     * Checks whether the passed card meets any attachment restrictions for this card: the card, or the
+     * current copy a reference names. Upgrade implementations with specific attachment conditions override
+     * {@link canAttachTo}, which always receives the card.
+     */
+    public canAttach(targetCard: Card | ICardReference, context: AbilityContext, controller: Player = this.controller): boolean {
+        return this.canAttachTo(currentCardOf(targetCard), context, controller);
+    }
+
+    /**
      * Checks whether the passed card meets any attachment restrictions for this card. Upgrade
      * implementations must override this if they have specific attachment conditions.
      */
-    public canAttach(targetCard: Card, context: AbilityContext, controller: Player = this.controller): boolean {
+    protected canAttachTo(targetCard: Card, context: AbilityContext, controller: Player): boolean {
         this.checkIsAttachable();
 
         const attachContext: IAttachCardContext<this> = {

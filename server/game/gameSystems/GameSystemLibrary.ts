@@ -111,6 +111,7 @@ import type { ISearchDeckProperties } from './SearchDeckSystem';
 import { SearchDeckSystem } from './SearchDeckSystem';
 import type { ISelectCardProperties } from './SelectCardSystem';
 import { SelectCardSystem } from './SelectCardSystem';
+import type { CardTypeFilterValue, DefaultCardTypeFilter, DefaultZoneFilter, ZoneFilterValue } from '../TargetInterfaces';
 import type { ISequentialSystemProperties } from './SequentialSystem';
 import { SequentialSystem } from './SequentialSystem';
 import type { IShuffleDeckProperties } from './ShuffleDeckSystem';
@@ -781,6 +782,17 @@ export function randomSelection<TContext extends AbilityContext = AbilityContext
 // export function menuPrompt(propertyFactory: PropsFactory<MenuPromptProperties>) {
 //     return new MenuPromptAction(propertyFactory);
 // }
+/**
+ * Props written as an object: the callbacks' candidates are typed by the filters written there (see the
+ * `Candidate` type). Props built from the context are the next overload: their filters are not known
+ * until the context is, so their candidates are typed as any card's would be.
+ */
+export function selectCard<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = DefaultCardTypeFilter,
+    TZone extends ZoneFilterValue = DefaultZoneFilter
+>(properties: ISelectCardProperties<TContext, TType, TZone>): SelectCardSystem<TContext>;
+export function selectCard<TContext extends AbilityContext = AbilityContext>(propertyFactory: (context: TContext) => ISelectCardProperties<TContext>): SelectCardSystem<TContext>;
 export function selectCard<TContext extends AbilityContext = AbilityContext>(propertyFactory: PropsFactory<ISelectCardProperties<TContext>, TContext>) {
     return new SelectCardSystem<TContext>(propertyFactory);
 }

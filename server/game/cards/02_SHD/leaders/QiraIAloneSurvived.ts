@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { ILeaderUnitAbilityRegistrar, ILeaderUnitLeaderSideAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { RelativePlayer, WildcardCardType } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class QiraIAloneSurvived extends LeaderUnitCard {
     protected override getImplementationId () {
@@ -26,7 +27,7 @@ export default class QiraIAloneSurvived extends LeaderUnitCard {
         });
     }
 
-    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Heal all damage from each unit. Then, deal damage to each unit equal to half its remaining HP, rounded down',
             when: {
@@ -37,12 +38,12 @@ export default class QiraIAloneSurvived extends LeaderUnitCard {
             immediateEffect: AbilityHelper.immediateEffects.sequential([
                 AbilityHelper.immediateEffects.heal((context) => {
                     const allUnits = context.player.getArenaUnits().concat(context.player.opponent.getArenaUnits());
-                    const healAmount = (card) => card.damage;
+                    const healAmount = (card) => cardStates.getLastKnownProperties(card).asDamageable().damage;
                     return { amount: healAmount, target: allUnits };
                 }),
                 AbilityHelper.immediateEffects.damage((context) => {
                     const allUnits = context.player.getArenaUnits().concat(context.player.opponent.getArenaUnits());
-                    const damageAmount = (card) => Math.floor(card.getHp() / 2);
+                    const damageAmount = (card) => Math.floor(cardStates.getLastKnownProperties(card).asDamageable().hp / 2);
                     return { amount: damageAmount, target: allUnits };
                 })
             ])

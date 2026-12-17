@@ -50,6 +50,10 @@ export interface ICostAdjusterPropertiesBase {
     limit?: AbilityLimit;
 
     /** Conditional card matching for things like aspects, traits, etc. */
+    // LKI migration, temporary: adjusterSource is the live Card: it converts at D-40's flip with the other
+    // channels; the candidate itself becomes a view at the switch (D-38).
+    // The flip makes adjusterSource a reference, bound at each call (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `match?: (cardCurrent: ICurrentCardProperties, adjusterSource?: ICardReference) => boolean;`, called as `this.match(viewOf(card), exposeCard(this.sourceCard))`.
     match?: (card: Card, adjusterSource?: Card) => boolean;
 
     /** Whether the cost adjuster should adjust activation costs for abilities. Defaults to false. */
@@ -62,6 +66,10 @@ export interface ICostAdjusterPropertiesBase {
     playType?: PlayType;
 
     /** If the cost adjustment is related to upgrades, this creates a condition for the card that the upgrade is being attached to */
+    // LKI migration, temporary: adjusterSource is the live Card: it converts at D-40's flip with the other
+    // channels; the candidate itself becomes a view at the switch (D-38).
+    // The flip makes adjusterSource a reference, bound at each call (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `attachTargetCondition?: (attachTargetCurrent: ICurrentInPlayCardProperties, context: AbilityContext, adjusterSource?: ICardReference) => boolean;`, called with `exposeCard(this.sourceCard)`.
     attachTargetCondition?: (attachTarget: Card, context: AbilityContext, adjusterSource?: Card) => boolean;
 }
 
@@ -69,6 +77,10 @@ export interface IIncreaseOrDecreaseCostAdjusterProperties extends ICostAdjuster
     costAdjustType: CostAdjustType.Increase | CostAdjustType.Decrease;
 
     /** The amount to adjust the cost by */
+    // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
+    // present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `amount?: number | ((cardCurrent: ICurrentCardProperties, player: Player, context: AbilityContext) => number);`.
     amount?: number | ((card: Card, player: Player, context: AbilityContext) => number);
 }
 
@@ -83,6 +95,10 @@ export interface IExploitCostAdjusterProperties extends ICostAdjusterPropertiesB
 
 export interface IExhaustUnitsCostAdjusterProperties extends ICostAdjusterPropertiesBase {
     costAdjustType: CostAdjustType.ExhaustUnits;
+    // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
+    // present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `canExhaustUnitCondition: (unitCurrent: ICurrentUnitInPlayProperties, context: AbilityContext) => boolean;`.
     canExhaustUnitCondition: (card: IUnitCard, context: AbilityContext) => boolean;
 }
 
@@ -106,6 +122,10 @@ export interface IDamageUnitsCostAdjusterProperties extends ICostAdjusterPropert
     amountPerUnit: number;
 
     /** Optional condition for which friendly units may be chosen. Defaults to any friendly unit. */
+    // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
+    // present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `canDamageUnitCondition?: (unitCurrent: ICurrentUnitInPlayProperties, context: AbilityContext) => boolean;`.
     canDamageUnitCondition?: (card: IUnitCard, context: AbilityContext) => boolean;
 }
 

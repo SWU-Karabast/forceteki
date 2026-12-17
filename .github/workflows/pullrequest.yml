@@ -68,6 +68,10 @@ jobs:
 
   # The LKI codemod's own tests (scripts/lki-codemod): its fixtures, transformed and type-checked against the real
   # engine, then transformed again to show a rerun changes nothing, since swept sets are swept again when it changes.
+  # Then the sets already swept (scripts/lki-codemod/sweptSets.json), which the codemod must leave as they are.
+  # LKI migration, temporary: this job goes with the codemod, which is deleted once the migration is complete; see
+  # "Coming next" in long-term-project-docs/lki-migration-guide.md.
+  # Final form: deleted at C13, with the description above; no job takes its place.
   lki-codemod:
     if: github.event_name == 'merge_group' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
@@ -89,6 +93,7 @@ jobs:
         run: npm run get-cards
 
       - run: npm run lki-codemod-test
+      - run: npm run lki-codemod-swept
 
   test:
     if: github.event_name == 'merge_group' || github.event.pull_request.draft == false

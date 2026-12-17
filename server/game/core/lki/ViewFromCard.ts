@@ -10,7 +10,8 @@ import type { Player } from '../Player';
 import { Contract } from '../utils/Contract';
 import { EnumHelpers } from '../utils/EnumHelpers';
 import type { CardRef } from './CardRef';
-import type { ICardKeyword, ICostCharacteristics } from './CardPropertiesInterfaces';
+import type { CardCopy, ICardKeyword, ICostCharacteristics } from './CardPropertiesInterfaces';
+import { namesAnyOf, namesSameCopy, notCapable, notOfKind } from './ViewHelpers';
 
 /**
  * The reads both views backed by the live card share: {@link LastKnownFromCard}, the last-known view of
@@ -35,6 +36,16 @@ export abstract class ViewFromCard {
 
     /** The view's in-play guard, for failure messages: `wasInPlay()` or `isInPlay()`. */
     protected abstract get inPlayGuardName(): string;
+
+    // ----- comparing copies
+
+    public is(other: CardCopy | null | undefined): boolean {
+        return namesSameCopy(this.ref, other);
+    }
+
+    public isOneOf(others: Iterable<CardCopy>): boolean {
+        return namesAnyOf(this.ref, others);
+    }
 
     // ----- characteristics
 
@@ -86,6 +97,11 @@ export abstract class ViewFromCard {
         return this.card.hasCost();
     }
 
+    public asCosted(): this & ICostCharacteristics {
+        Contract.assertTrue(this.card.hasCost(), notOfKind(this.ref, 'a card with a cost', this.card.type));
+        return this;
+    }
+
     public get cost(): number {
         const card = this.card;
         Contract.assertTrue(card.hasCost(), () => `'cost' does not apply to ${this.ref}, which has no cost. Check hasCost() first`);
@@ -128,48 +144,12 @@ export abstract class ViewFromCard {
         return this.card.canBeInPlay();
     }
 
-    public isEvent(): boolean {
-        return this.card.isEvent();
-    }
-
     public isLeader(): boolean {
         return this.card.isLeader();
     }
 
-    public isLeaderUnit(): boolean {
-        return this.card.isLeaderUnit();
-    }
-
-    public isNonLeaderUnit(): boolean {
-        return this.card.isNonLeaderUnit();
-    }
-
     public isToken(): boolean {
         return this.card.isToken();
-    }
-
-    public isTokenUnit(): boolean {
-        return this.card.isTokenUnit();
-    }
-
-    public isTokenUpgrade(): boolean {
-        return this.card.isTokenUpgrade();
-    }
-
-    public isShield(): boolean {
-        return this.card.isShield();
-    }
-
-    public isExperience(): boolean {
-        return this.card.isExperience();
-    }
-
-    public isAdvantage(): boolean {
-        return this.card.isAdvantage();
-    }
-
-    public isWeakness(): boolean {
-        return this.card.isWeakness();
     }
 
     public isCreditToken(): boolean {
@@ -212,6 +192,14 @@ export abstract class ViewFromCard {
 
     public isUpgraded(): boolean {
         return this.cardWithUpgrades('isUpgraded').isUpgraded();
+    }
+
+    public hasUpgrade(upgrade: CardCopy): boolean {
+        return this.cardWithUpgrades('hasUpgrade').upgrades.some((card) => namesSameCopy(this.identityOf(card), upgrade));
+    }
+
+    public hasUpgradeWithTrait(trait: Trait): boolean {
+        return this.cardWithUpgrades('hasUpgradeWithTrait').upgrades.some((card) => card.hasSomeTrait(trait));
     }
 
     // ----- a unit
@@ -264,6 +252,44 @@ export abstract class ViewFromCard {
 
     public get parentCardController(): Player {
         return this.upgradeCardInPlay('parentCardController').parentCard.controller;
+    }
+
+    public isAttachedTo(card: CardCopy): boolean {
+        return namesSameCopy(this.identityOf(this.upgradeCardInPlay('isAttachedTo').parentCard), card);
+    }
+
+    public isAttachedToBase(): boolean {
+        return this.upgradeCardInPlay('isAttachedToBase').parentCard.isBase();
+    }
+
+    // ----- what the card holds now, for each view's capability checks
+
+    /**
+     * Whether the card has a ready or exhausted state now, so that `exhausted` can be read: a unit in play,
+     * a leader, or any card in the resource zone. `Card.canBeExhausted()` asks about the kind only, and so
+     * answers true for a unit in the discard pile, where reading `exhausted` fails.
+     */
+    protected hasReadyStateNow(): boolean {
+        return this.card.canBeExhausted() && this.card.isExhaustedEnabledForZone();
+    }
+
+    /** Fails unless {@link hasReadyStateNow}, naming the card's type and zone. */
+    protected assertHasReadyStateNow(): void {
+        Contract.assertTrue(this.hasReadyStateNow(), notCapable(this.ref, 'a card that can be exhausted', this.card.type, this.card.zoneName));
+    }
+
+    /**
+     * Whether the card takes damage now, so that `damage`, `hp` and `remainingHp` can be read: a base
+     * always, a unit only in play. `Card.canBeDamaged()` asks about the kind only, and so answers true for
+     * a unit in hand, where reading `damage` fails.
+     */
+    protected takesDamageNow(): boolean {
+        return this.card.isBase() || (this.card.isUnit() && this.isInPlayNow());
+    }
+
+    /** Fails unless {@link takesDamageNow}, naming the card's type and zone. */
+    protected assertTakesDamageNow(): void {
+        Contract.assertTrue(this.takesDamageNow(), notCapable(this.ref, 'a card that can be damaged', this.card.type, this.card.zoneName));
     }
 
     // ----- the card, narrowed to the kind a member needs

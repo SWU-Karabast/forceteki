@@ -1,7 +1,9 @@
 // A card-valued member whose value is only read in turn goes through the view, and each read of its value goes
-// through the getter, since the view gives a reference, which has no members of its own: a member read through it
-// (Rose Tico's shape), the element of a callback over it (Poe Dameron's), and a filter's length (General Grievous's).
-// No guard has to stay on the live card for it.
+// through the getter, since the view gives a reference, which has no members of its own: the element of a callback
+// over it and a filter's length (General Grievous's shape). No guard has to stay on the live card for it. On a
+// candidate, which is read directly, the member stays as it is, but the card it gives is not a candidate, so reads of
+// it go through the getter too: a member read through it (Rose Tico's shape) and the element of a callback over it
+// (Poe Dameron's).
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
