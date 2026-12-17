@@ -107,11 +107,17 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
 
     // The leader's back face (the deployed unit) carries its text and deploy cost. Every other card's secondary
     // text box is either its Piloting ability or, rarely, an "Epic Action"-style ability.
-    const auxiliaryText = renderAbilityText(card.auxiliaryText);
+    const auxiliaryText = renderAbilityText(card.auxiliaryText_html);
     const hasPilotText = !isLeader && keywords.includes('piloting');
 
     if (card.cardUID == null || card.cardUID === '') {
         throw new Error(`The card record ${card.id} (${title}${subtitle ? ' | ' + subtitle : ''}) has no cardUID`);
+    }
+
+    // Every record has its text fields, empty or not: one without them means the API has renamed or dropped them, which
+    // would otherwise leave every card's text blank.
+    if (!('abilityText_html' in card) || !('auxiliaryText_html' in card) || (isLeader && !('abilityText_html' in (card.reverse ?? {})))) {
+        throw new Error(`The card record ${card.id} (${title}${subtitle ? ' | ' + subtitle : ''}) has no abilityText_html or auxiliaryText_html field: has the API changed how it serves card text?`);
     }
 
     // The API gives every upgrade 0/0, so 0/0 here means unknown: validate() fails unless upgradeStats.ts has the card.
@@ -123,8 +129,8 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
         cost: isBase ? null : (isLeader ? card.reverse?.cost : card.cost) ?? null,
         hp: isEvent ? null : card.hp,
         power: isEvent || isBase ? null : card.power,
-        text: renderAbilityText(card.abilityText) ?? '',
-        deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText) : null,
+        text: renderAbilityText(card.abilityText_html) ?? '',
+        deployBox: isLeader ? renderAbilityText(card.reverse?.abilityText_html) : null,
         epicAction: hasPilotText ? null : auxiliaryText ?? '',
         unique: card.unique === true,
         rules: null, // rulings cost a request per card, and nothing reads them; see card-librarian.md for looking one up
