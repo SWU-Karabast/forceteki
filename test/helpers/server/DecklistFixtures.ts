@@ -35,6 +35,30 @@ export class DecklistFixtures {
     }
 
     /**
+     * {@link validDecklist} with one card in its sideboard that its deck does not hold. The deck is the minimum size, so
+     * a player who sideboards between a set's games must swap a card in for each card out to keep a deck the next game
+     * can start with.
+     */
+    public validDecklistWithSideboard(options: IDecklistFixtureOptions = {}): ISwuDbFormatDecklist {
+        const format = options.format ?? SwuGameFormat.Premier;
+        const cardPool = options.cardPool ?? CardPool.Current;
+        const decklist = this.validDecklist(options);
+        const inDeck = new Set(decklist.deck.map((entry) => entry.id));
+        const spare = this.deckValidator.getDeckbuildingCandidates(format, cardPool).deckCards.find((id) => !inDeck.has(id));
+        if (!spare) {
+            throw new Error(`DecklistFixtures: every legal card for ${format}/${cardPool} is already in the deck, so none is left for a sideboard`);
+        }
+
+        const withSideboard: ISwuDbFormatDecklist = { ...decklist, sideboard: [{ id: spare, count: 1 }] };
+        const failures = this.deckValidator.validateSwuDbDeck(withSideboard, { format, cardPool });
+        if (Object.keys(failures).length > 0) {
+            throw new Error(`DecklistFixtures: the decklist with a sideboard is not legal for ${format}/${cardPool}: ${JSON.stringify(failures)}`);
+        }
+
+        return withSideboard;
+    }
+
+    /**
      * A decklist that is structurally well formed but too small to be legal, for exercising the
      * rejection path on endpoints that validate decks.
      */

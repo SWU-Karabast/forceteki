@@ -2,6 +2,7 @@ import { RematchMode } from '../../../../server/game/core/Constants';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import { LobbySettingKeys } from '../../../../server/gamenode/SocketCommands';
+import { gameWonOnBaseDamageAsync } from '../../../helpers/server/GameEndSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
@@ -250,15 +251,7 @@ describe('Spectator connections', function () {
 
             it('opens the game to new spectators, and lists it, again once an undo takes it back into play', async function () {
                 const { harness } = contextRef;
-                // a Wampa's attack defeats a 30-HP base with 26 damage on it, an end an undo can go back past
-                const { lobbyId, player1, player2 } = await harness.startScriptedGameAsync({
-                    phase: 'action',
-                    player1: { groundArena: ['wampa'] },
-                    player2: { base: { card: 'kestro-city', damage: 26 } },
-                }, { undoMode: UndoMode.Request });
-                await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
-                await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
-                expect(player1.gameState.winners).toEqual([player1.username]);
+                const { lobbyId, player1, player2 } = await gameWonOnBaseDamageAsync(harness, { undoMode: UndoMode.Request });
                 await expectNewSpectatorRefusedAsync(harness, lobbyId, 'after the end');
 
                 // an undo past the end of the game needs the opponent's approval

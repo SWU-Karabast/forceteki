@@ -1,3 +1,4 @@
+import { RematchMode } from '../../../../server/game/core/Constants';
 import { Lobby } from '../../../../server/gamenode/Lobby';
 import { mintSessionToken, signInClaims } from '../../../helpers/server/AuthTokens';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
@@ -179,6 +180,24 @@ describe('Socket connection routing', function () {
                 expect(latecomer.receivedEvents()).toEqual([]);
                 expect(await latecomer.hasNoPlaceAsync()).withContext('the link gave no seat')
                     .toBeTrue();
+            });
+
+            it('is disconnected, and told nothing, between the games of a rematch, even with a seat free', async function () {
+                const { harness } = contextRef;
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+                await guest.concedeAsync();
+                await guest.requestRematchAsync(RematchMode.Regular);
+                await owner.rematchAsync();
+                await guest.manualDisconnectAsync();
+                expect(owner.lobbyState.gameOngoing).withContext('between games')
+                    .toBeFalse();
+                const latecomer = harness.createClient();
+
+                await latecomer.connectAsync({ lobbyId });
+
+                expect(latecomer.isConnected).toBeFalse();
+                expect(latecomer.receivedEvents()).toEqual([]);
+                expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).toEqual([owner.id]);
             });
 
             it('is told to try again, and disconnected, when its seat could not be set up', async function () {

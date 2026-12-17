@@ -4,8 +4,8 @@ Status: **in progress.** Phases 0–2.5 and the account-auth guards are merged t
 #2950, #3021, #3117, #3129, #3152 and #3169). The remaining work is split by topic area (core server logic, game timers, stats and so on),
 each taken through the same five steps, from planning to an independent review. The core area, which gates the lobby /
 queue / connection refactor, is finished: the four checklist rows it held for security fixes were covered on 2026-12-09,
-so a coverage run is all that stands before the refactor can start. Game timers and protocol surface are done, and undo
-in live games apart from its held rows.
+so a coverage run is all that stands before the refactor can start. Game timers, protocol surface, and best-of-three and
+rematch are done, and undo in live games apart from its held rows.
 
 This document is the plan: the current state, the decisions in force, the roadmap, and the reference material for working
 on the suite. The working record (what each phase built, what the reviews found, how each merge by other contributors was
@@ -39,14 +39,14 @@ merged in (Node 26.13):
 
 *Covered:* the connection layer the refactor will move, branch by branch (see [Refactor readiness](#refactor-readiness)):
 where a socket is routed, lobbies and their life, the queue and matchmaking, reconnects and grace windows in a lobby and in
-a game, spectators, and shutdown; the action timer during a game (see [Game timers](#2-game-timers---done)); the
+a game, spectators, and shutdown; the action timer during a game (see [Game timers](#2-game-timers---done)); what
+happens between a lobby's games (see [Best-of-three and rematch](#9-best-of-three-and-rematch---done)); the
 anonymous-versus-logged-in rules (chat, reports, best-of-three and spectator gating);
 the command allowlist; stats-site token flows at handler level; saving and renaming a deck, and adding a cosmetic (specs from other work, still to be
 brought into line with the suite: see those areas); and authentication and authorisation for logged-in accounts
 (credential verification, account creation and login, account resolution and the server's profile cache, roles, service
 secrets, and a manifest that forces every HTTP route to declare who may call it). *Not covered:* the game-mode
-stats payloads, the best-of-three and rematch flows,
-spectator flows beyond the connection, most deck routes, and most moderation and account routes beyond who may call them. The
+stats payloads, spectator flows beyond the connection, most deck routes, and most moderation and account routes beyond who may call them. The
 [Roadmap](#roadmap) says where to begin.
 
 ### Core merges
@@ -89,7 +89,7 @@ the profile cache), evaluated under [Account resolution and the profile cache](g
 | Moving socket handling out of `GameServer` | **Not yet.** Only the auth slice (`IRawGameSocket`, `SocketData`, `ISocketAuthResult`, `authenticateSocketAsync`, `runSocketAuthMiddlewareAsync`; about 90 lines) is isolated. `onConnectionAsync` (about 180 lines when assessed), `handleSocketConnectionAsync` and the disconnect paths are entangled with `lobbies`, `userLobbyMap`, `queue` and the matchmaking-penalty map, so a real extraction is the lobby / queue / connection refactor this suite exists to make safe. It starts when *Refactor readiness* is met | *Refactor readiness* |
 | Refactor start | When every row of the *Refactor readiness* checklist is covered, or waived there with a reason, and a coverage run of the non-game group finds no unlisted gap in those paths | *Refactor readiness* |
 | Topic areas | Since 2026-11-06 the remaining work is split by topic area, each taken through five steps: plan, set up, fill out the suite, resolve what it found, and finalise with an independent review. Areas follow their dependencies; game timers come straight after core | *Roadmap* |
-| Fixing what the specs find | A production issue an area's specs find is fixed in that area's step d, as its own commit with the spec that was waiting on it, unless the owner says otherwise; never inside a test change. Security fixes are the owner's call, by severity (decided 2026-12-08, replacing "never in step d"): each is its own neutrally worded commit unless the owner rolls them into one, and one may ship inside an area's PR, which mentions it only briefly in its description. A low-severity one is included once the owner confirms it; a medium or higher one is proposed to the owner, who decides. Before each PR, the local security documents are scanned for open items it could carry. Each one found is called out to the owner for an acknowledgement | *Roadmap*, *Working agreements*, `CLAUDE.md` |
+| Fixing what the specs find | A production issue an area's specs find is fixed in that area's step d, as its own commit with the spec that was waiting on it, unless the owner says otherwise; never inside a test change. Security fixes go by severity (decided 2026-12-08, replacing "never in step d"; thresholds changed 2026-12-13): each is its own neutrally worded commit unless the owner rolls them into one, and one may ship inside an area's PR, which does not say that it carries one (since 2026-12-14). One below High (Low or Medium) is included without asking; one of High or Critical is proposed to the owner, who decides. Before each PR, the local security documents are scanned for open items it could carry, and the owner is told in the session which were included and which were left out | *Roadmap*, *Working agreements*, `CLAUDE.md` |
 | Dead and unreachable code | Removed in the step d of the area it belongs to. A checklist row the API cannot reach is waived and goes on that area's list. An unreachable check that rejects or repairs a state other code maintains is kept as a safety net (core's step d, 2026-11-06); only code with no such purpose is removed. The inactivity kick is a dead feature to remove (decided 2026-11-06, game-timer area) | *Topic areas* |
 | Plan and record | This document holds only what is current. The record of finished work is the history document, which gains a section for each merge evaluated and each area step finished, and is otherwise not edited | the history document |
 | CI | No path-based filtering. A game / non-game job split is wanted eventually (undo mode is meaningless for the non-game group) but is not urgent; `validate-specs` keeps the two groups honest | *CI structure* |
@@ -138,7 +138,7 @@ code for anything the plan did not cover; the areas after protocol surface were 
 | 6 | **Decks:** deck routes, deck-link resolution, and deck checks in lobbies and at game start | core; the database layer | step a |
 | 7 | **Stats:** game results reported to Karabast, SWUStats and SWUBase | core; decks (the fake's deck tables) | step a |
 | 8 | **Reports and moderation** | core | step a |
-| 9 | **Best-of-three and rematch** | core; game timers | step a |
+| 9 | **Best-of-three and rematch** | core; game timers | ✅ done (2026-12-13) |
 | 10 | **Accounts and settings** | core | step a; much is covered by the account-auth work |
 | 11 | **Cosmetics** | core | step a |
 | 12 | **Resilience:** error handling and reporting, retransmission, serialization failures | reports and moderation | step a |
@@ -147,7 +147,7 @@ code for anything the plan did not cover; the areas after protocol surface were 
 Suite work that no single area owns (I-12, the CI split, the formal parallel-safety review) is listed under *Suite
 infrastructure* and goes with the first area that needs it.
 
-Open findings that still need a production fix or a decision are #10, #15 and #21, each of which belongs to an area,
+Open findings that still need a production fix or a decision are #10, #31 and #32, each of which belongs to an area,
 and #22, which belongs to the captured states.
 Anything exploitable is tracked privately with the maintainers, not here.
 
@@ -159,13 +159,15 @@ Anything exploitable is tracked privately with the maintainers, not here.
   server). A spec that exposes wrong behaviour does not assert it: leave a `TODO` where it belongs and record the finding.
 - **Server-only work does not need the card suites.** `npm run test-nongame` is the loop; CI runs everything.
 - **The owner reviews, stages and commits.** An assistant working on this does not run `git commit`.
-- **Security fixes can ride in this project's PRs** (decided 2026-12-08). Before every PR of this project (an area's, or a
-  follow-up's), scan the local security documents for open items whose fix fits it: in its area, or in code it already
-  changes. A low-severity one is included once the owner confirms; a medium or higher one is proposed to the owner, who
-  decides. Each fix is its own neutrally worded commit, with its spec, unless the owner chooses to roll them into one
-  (as for the undo area, 2026-12-08). The PR's description mentions them only briefly, never how one could be
-  exploited, and the plan and history list them by number only, not which change fixed which. A fix that does not ride
-  in such a PR ships in a neutral PR of its own, merged and deployed the same day.
+- **Security fixes can ride in this project's PRs** (decided 2026-12-08; by severity as below since 2026-12-13). Before
+  every PR of this project (an area's, or a follow-up's), scan the local security documents for open items whose fix
+  fits it: in its area, or in code it already changes. One below High (Low or Medium) is included without asking, and the
+  owner is told in the session which ones were; one of High or Critical is proposed to the owner, who decides. Each fix
+  is its own neutrally worded commit, with its spec, unless the owner chooses to roll them into one
+  (as for the undo area, 2026-12-08). Nothing public says that a PR carries one (decided 2026-12-14): not its title,
+  description, comments or commit messages, nor this plan or the history, which describe the change as the ordinary
+  behaviour it is. The local documents record which PR fixed what. A fix that does not ride in such a PR ships in a
+  neutral PR of its own, merged and deployed the same day.
 
 ### Running and verifying
 
@@ -202,7 +204,7 @@ should not need to change.
 | `Lobby.prototype` (`addLobbyUserAsync`, `startTestGameAsync` and `cleanLobby` are spied) and `Lobby`'s private `discordDispatcher` (overwritten in `LobbyReports`, the one `eslint-disable`) | specs | listed in the fragility register |
 | `SocketCommands.ts` (`LobbyCommand`, `GameCommand`, `LobbySettingKeys`, `commandRejectedEvent`, `ICommandRejection`) and `DecklistSection` (`DeckInterfaces.ts`) | `TestClient`, `StateCapture` (`GameCommand`), the protocol specs | the client's commands and the rejection event by name, as the server defines them |
 | `server/logger`'s `warn` and `error` (spied) | `watchServerLog` (`ServerLog.ts`) | which level a refusal is logged at; listed in the fragility register |
-| `GameServer.startScriptedGameAsync()` (`protected`, which `start-test-game` uses too), `IScriptedGameOptions` (`Lobby.ts`), and `getUserFactory().createAnonymousUserFromQuery()`; through `Lobby.startTestGameAsync`, the engine harness's `GameStateBuilder` and `GameFlowWrapper` with their `liveGameOptions` | `TestGameServer`, `ServerTestHarness.startScriptedGameAsync` | a game on a board a spec writes, seated with the harness's anonymous clients as the server would make their users; listed in the fragility register |
+| `GameServer.startScriptedGameAsync()` (`protected`, which `start-test-game` uses too), `IScriptedGameOptions` (`Lobby.ts`), and `getUserFactory().createAnonymousUserFromQuery()`; through `Lobby.startTestGameAsync`, the engine harness's `GameStateBuilder` and `GameFlowWrapper` with their `liveGameOptions` | `TestGameServer`, `ServerTestHarness.startScriptedGameAsync` | a game on a board a spec writes, seated with the harness's anonymous clients as the server would make their users, and a best-of-three set's game when asked: its first (the set's bookkeeping in `recordSetPlayersAtFirstGame` and `buildBo3SetForfeitHandler`, which both start paths call), or a later one (`earlierSetGames`, a list of `ScriptedSetGameResult`, through `recordScriptedEarlierSetGames`). Only the harness passes any of the options (`start-test-game` takes the defaults); they are kept as an accepted seam, since each makes a scripted game behave as a live one does; listed in the fragility register |
 
 ### Hazards to know about
 
@@ -327,7 +329,7 @@ their private tracking). A row waived as unreachable also goes on its area's dea
 | C3 | a logged-in socket finds an anonymous registration on its id | the impostor is evicted | covered (`AnonymousIdentity`) |
 | C4 | spectator, anonymous, while `allowAnonymousSpectators` is false | disconnect | covered (`SpectatorConnections`). On the wire it cannot be told apart from C5: with the gate on, no anonymous user can register to spectate |
 | C5 | spectator who is not registered as one | disconnect | covered (`SpectatorConnections`) |
-| C6 | spectator whose lobby is gone or has no game running | mapping removed, disconnect | covered for a lobby that has gone (`SpectatorConnections`). "No game running" cannot happen once a lobby has had a game: `hasOngoingGame()` stays true between the games of a rematch (open finding #15) |
+| C6 | spectator whose lobby is gone or has no game running | mapping removed, disconnect | covered for a lobby that has gone (`SpectatorConnections`). "No game running" cannot happen once a lobby has had a game: `hasStartedGame()` (formerly `hasOngoingGame()`) stays true between the games of a rematch (open finding #15, kept so by the best-of-three area's decision 1) |
 | C7 | spectator in a lobby that does not allow spectators | mapping removed, disconnect | covered (`SpectatorConnections`) |
 | C8 | spectator admitted, including a second tab | the spectator's game state | covered (`SpectatorConnections`), including updates as the game goes on and the spectator's place in the players' lobby state |
 | C9 | mapped user whose role is not Player | disconnect | covered (`SocketConnectionRouting`: a registered spectator connecting as a player) |
@@ -884,7 +886,7 @@ in `Game.ts`, `Player.ts`, `UndoConfirmationPrompt.js`, `UndoLimit.ts` and `Lobb
 | U10 | what each player is shown of the undo they can make (`availableSnapshots`), through each `QuickUndoAvailableState`, and `undoEnabled` | covered (each state in request mode in `UndoRequests`, *what each player is shown of their undo*, for the quick undo and, since step e, for an undo to the start of a phase; the counts, and both kinds free, in `UndoPolicy`, *free undo*; none after a concession in `UndoPastTheEnd`; `undoEnabled` is true in every game, since no lobby runs with undo off) |
 | U11 | free mode: the start of the action or regroup phase ("Advanced Undo") rolls back at once | covered (`UndoPolicy`, *free undo*, with the round each chat line names: open finding #23, fixed in step d) |
 | U12 | request mode: an undo to the start of a phase ("Advanced Undo", which the client offers in a private lobby) asks the opponent, even as the player's first undo, and rolls back once allowed; an undo to an earlier action or a bookmark, which no client sends, is refused (`notAllowed`) in any mode, changing nothing and leaving the free undo unused | covered (`UndoRequests`: the phase in *the request*, the others in *an undo the server refuses in any state*), step e. The game refuses a bookmark too (there is none to go back to), so the server's own refusal of it is defence in depth that no spec can single out. The game-timer area's `RoundEndMainTime`, which goes back two rounds with a phase undo, now has the opponent allow it |
-| U13 | undo past the end of a game ended by its rules: the game goes on, and the win history the players are shown reverts (best of one and best of three) | covered for best of one (`UndoPastTheEnd`; the timers picking back up are T11's, in `TimedGames`); best of three is the best-of-three area's, since a scripted game cannot be one: the lobby keeps its set's bookkeeping in its game-start path, which a scripted game skips |
+| U13 | undo past the end of a game ended by its rules: the game goes on, and the win history the players are shown reverts (best of one and best of three) | covered for best of one (`UndoPastTheEnd`; the timers picking back up are T11's, in `TimedGames`); best of three is covered by the best-of-three area's row S17, on scripted set games |
 | U14 | after a concession, a player leaving or a timeout: no undo is shown, a request is refused, and one already open cannot be allowed | covered for a concession, all three (`UndoPastTheEnd`, *after a concession*); for a timeout and a player leaving, that a request already open cannot be allowed (`TimedGames`). The other two halves are waived for those endings: they rest on the same check (`isUndoBlockedByGameEnd`), whose clause for each ending is caught by that spec |
 | U15 | a refused undo (nothing to undo, requests blocked, a request already open, the game over) changes nothing for anyone, and the sender gets the rejection event, `notAllowed` (decision 3); an undo with nothing to undo neither asks the opponent nor uses the free undo | covered (`UndoRequests`: nothing to undo in *a player's free undo*, requests blocked in *blocking requests*, a request already open in *the request* (U9 and U20); `UndoPastTheEnd`: the game over, in *after a concession*), with step d's fix; since step e each checks what both players are sent |
 | U16 | the timers during an undo request and after an undo | covered (the game-timer area's T9 to T11) |
@@ -1090,7 +1092,13 @@ queries and paging, conditional writes beyond those, and whether the fake still 
   Renaming another user's deck is not covered.
 - **Deck management.** *Left,* beyond saving and renaming: reading, deleting and favouriting decks, deck-link resolution across the supported sources, and validation failures surfaced to the client. Needs I-1 and I-3.
 - **Deck gates.** `change-deck` legality and the start-time deck-size check. (The identity gate on `change-deck`
-  is covered by `AnonymousIdentity`; `TestClient.changeDeckAsync` already exists.)
+  is covered by `AnonymousIdentity`; `TestClient.changeDeckAsync` already exists.) Since the best-of-three area's step d,
+  `updateDeck` is refused from a ready player and in a matched lobby before its first game, and a player readies only
+  with a deck that can start a game; `change-deck` still takes a new deck in both cases (a quick lobby's must be fully
+  legal), so in a custom lobby it is now the only way to reach the start-time check with a deck that blocks the start.
+  Whether `change-deck` should follow `updateDeck`'s refusals is for this area's step a. `SpectatorIdentity`'s *names a
+  player whose deck is too small to start* reaches that check with a guest who has no deck: its `updateDeck` is refused
+  (`the sender has no deck`), so the deck it means to shrink is never there.
 - The deck checks found by core's coverage run: `change-deck` refusing a deck that cannot be resolved or applied, and the
   deck resolution in `create-lobby` and `enter-queue`.
 
@@ -1123,17 +1131,354 @@ The fake's remaining deck tables come first (the decks area adds them).
   evaluates the restriction (see *Merged since Phase 2.5* in the history document); Discord delivery failure → `success: false`; and the
   `reportedBugs` counter and in-game alert after a successful bug report. Needs I-1 and I-2.
 
-### 9. Best-of-three and rematch — step a
+### 9. Best-of-three and rematch — ✅ done
 
-- **Best-of-three flow.** *Done:* only that `concedeBo3` and `proceedToNextBo3Game` are allowlisted and take
-  effect. *Left:* set progression, the sideboarding window, ready timer, timeout paths, and `winHistory` as
-  sent to the client. Start from `harness.startQuickGameAsync` or `startLiveGameAsync` with `premierBestOfThree`.
-- **Rematch:** `requestRematch` and `rematch` in each mode, who chooses who goes first in the next game, and a quick lobby
-  becoming a public one. Open finding #15 (what `hasOngoingGame` means between games) belongs here.
-- **Undo past the end of a best-of-three game** (the undo area's row U13, its best-of-three half): the game's result, the
-  set's end and the transition timer reverted (`Lobby.handleUndoGameEnd`), with open finding #21. A scripted game is
-  always best of one, and the lobby keeps a set's bookkeeping in its game-start path, which a scripted game skips, so
-  this needs either a set played to a base-damage win or a scripted best-of-three game that goes through that path.
+What happens between a lobby's games. A best-of-three set, from its first game to its result: the score, the confirmation
+to go on, the sideboarding window and its ready timer, the timed move to the next game, a concession, the set forfeited
+on a timeout, and a player leaving. A rematch in each mode: who asks, who accepts, what the lobby becomes, and who chooses
+the initiative next. Depends on core and game timers. The timers within a game are the game-timer area's, apart from the
+forfeit of the set.
+
+**What the code does** (read on 2026-12-13; `Lobby.ts` unless named):
+
+- *The win history.* Best of one keeps the last winner (`lastWinnerId`), and `deckChangedSinceLastGame`, which only picks
+  the next first player. Best of three keeps `currentGameNumber`, `winnerIdsInOrder`, `setEndResult` and `playerNames`
+  (recorded as game 1 starts). Each player's lobby state carries `winHistory`; for a set that is the game number,
+  `winsPerPlayer` (every player of the set, at 0 or more) and `setEndResult`, sent as `wonTwoGames` whenever a player has
+  two wins, whatever is stored. Alongside it come `hasConfirmedNextGame` and `sideboardTimeoutStatus` (the ready timer's
+  warning state). `recordGameResult` keeps each game's result: a draw when the game has two winners, and in a set a game
+  with no winner is a `Contract` failure. The stored `setEndResult` (`concede`, `onePlayerLobbyTimeout`,
+  `bothPlayersLobbyTimeout` or `wonTwoGames`) is written by a concession, by the ready timer, and by `isBo3SetComplete`,
+  which records two wins only when something calls it: `isMatchComplete` (which lets a player leave for another lobby or
+  the queue, core's row B3), and `handleGameEnd`, in a timed set only. Since step d a set's result, once stored, is
+  final; the game that gives a player their second win stores `wonTwoGames` as it ends, timed or not
+  (`recordBo3SetWonOnTwoWins`, in place of `isBo3SetComplete`), and `isMatchComplete` only reads; and
+  `bothPlayersLobbyTimeout` is gone, with the ready timer's branch that wrote it.
+- *Between the games of a set.* The client's end-of-game screen (`EndGameOptions`) offers "Ready for Next Game"
+  (`proceedToNextBo3Game`) and "Concede Bo3 Set" (`concedeBo3`) while the set is undecided, and a new set once it is over.
+  One player's confirmation adds a game chat line and a lobby alert. Once both have confirmed, `transitionToNextBo3Game`
+  moves to the next game ("Both players confirmed. Proceeding to game N."): the game is replaced with none, both players
+  are unready, and the client shows the lobby. `proceedToNextBo3Game`'s checks are `Contract` assertions, which the server
+  logs as errors without a rejection event (the protocol area's P7 exception). It checks that the game has ended, but not
+  that the set is undecided. In a timed set (a public or quick lobby with action timers), a game that does not decide the
+  set starts a 30-second transition timer ("The game will be ended and moved to the next lobby in 30 seconds."), which
+  then moves on by itself ("Time expired. …"). Nothing caps the game number (draws). Since step d
+  `proceedToNextBo3Game`'s checks are refusals (`notAllowed`, S15), which also refuse it once the set has a result
+  (decision 2), and one player's confirmation sends the game state, so the other player sees the chat line (#30).
+  Since step e a player who has already confirmed is refused.
+- *The sideboarding window.* From a set's second game, `updateDeck` moves cards between the deck and the sideboard
+  (refused before then), and `change-deck` is refused. The lobby starts the
+  next game by itself once both players are ready (`setReadyStatus`); the owner's start is for best of one and a set's
+  first game. In a timed set the ready timer starts at the first ready ("Timer started because a player has readied. …"),
+  running for 120 seconds less the time since the lobby loaded, and at least 30. It warns at 20 seconds (`Warning`) and
+  10 (`Danger`), stops when neither player is ready ("Timer stopped. …"), and at zero ends the set:
+  `onePlayerLobbyTimeout` naming the player who is not ready, or `bothPlayersLobbyTimeout`. Its branch for both players
+  ready is reached only when the automatic start did not start a game. Every game of a set goes through the game-start
+  deck-size gate (`startNewGameAsync`; the decks area's). Since step d a player's ready status is taken only while the
+  lobby has no game and the set has not ended, and for a deck a game can start with; `updateDeck` is refused from a
+  ready player, and in a matched lobby until its first game; and every game's start clears both players' ready statuses. The timer
+  therefore runs out only with one player ready, and its branches for both and for neither are gone (S13).
+- *A concession.* `concedeBo3` concedes the running game if it has not ended and stores `concede` if the set has no
+  result yet. It then says so in the game chat ("{0} concedes the best-of-three set") or the lobby chat ("{0} has conceded
+  the set."). In best of one it is a `Contract` failure. The client offers it in a set's end-of-game screen, and in the
+  lobby from the second game while not both players are ready. Since step d it is refused (`notAllowed`) in best of one,
+  before the set's first game and once the set has ended (decision 4, S15), and a concession during a game is stored
+  before that game ends, so the game's end finds the set over (no transition timer, no move to the next game). Since
+  step e a concession after a game has ended is final too: that game can no longer be undone past its end (decision 10).
+- *A timeout.* A player whose time runs out in a game of a timed set forfeits the set first
+  (`Game.onGameTimerExpired` → `onBo3SetForfeit` → `concedeBo3ByUserId`), then loses the game by timeout.
+- *Leaving.* Once a set has started (its first game running, or a later game number) and while it has no result,
+  `removeUser` concedes the set for the player leaving; a running game then ends with `PlayerLeft`.
+  Before the first game a player leaves a set freely.
+- *The first player.* A set's first game and a new set are a coin flip ("You won the flip. …"); later games go to the
+  loser of the latest game that was not a draw ("You lost the previous game. …"), and to a coin flip when every earlier
+  game was a draw. In best of one the loser of the last game chooses, unless a deck has changed since that game, which
+  makes it a coin flip. After a drawn best-of-one game it goes to the first player in the lobby's list (open finding #28).
+  Since step d (#25, #28, `determineInitiativeChooser`): a set's later games go to the loser of the previous game, or
+  after a draw to the player who chose for it ("The previous game was a draw. …"), which the engine now records
+  (`Game.initiativeChooser`); a best-of-one rematch after a draw is a coin flip; and a deck chosen before the lobby's
+  first game no longer counts as a change, since each game's start clears the flag.
+- *A rematch.* `requestRematch(mode)` is refused while a game is in progress. After best of one it takes `regular`,
+  `reset` (the client's "Quick Rematch", offered in custom lobbies only) or `bo1ConvertToBo3`; after best of three only
+  `newBo3`. It takes them whenever no game is in progress: mid-set, and before the lobby's first game. A second request
+  while one is open is ignored, without a rejection. Each mode has its alert. `rematch` (the other player accepting, since
+  2026-12-09) replaces the game with none, turns a quick lobby into a public one and unreadies both players. Then `regular` and
+  `reset` keep the win history; `bo1ConvertToBo3` starts a set with the best-of-one game as its first (so the lobby is at
+  game 2 when that game had a winner); `newBo3` starts a new set and restores the sideboards. A `reset` request is
+  accepted instead by the other player's `startGameAsync`, which starts the game at once and leaves the lobby as it was:
+  a quick lobby stays quick. The conversion to best of three does not check that the players may play a public set
+  (decision 9). Since step d a request is refused (`notAllowed`) before the lobby's first game and while one is open
+  (decision 6), for a quick rematch after a quick match (decision 7), for a new set until the set has ended (decision
+  5), and for the conversion outside a private lobby when both players are anonymous, unless the server allows anonymous
+  sets (decision 9); an undo past the end of the game it followed withdraws it; and the conversion records the set's
+  players and when its lobby opened (#29). Since step e either player leaving withdraws it (decision 11), and after best
+  of one it needs a game to follow, so it is also refused between a rematch's acceptance and the game it starts
+  (decision 12).
+- *`hasOngoingGame()`* is `game !== undefined`, so a lobby between games counts as having one (open finding #15). Since
+  step d it is `hasStartedGame()`, set as the lobby's first game starts and never cleared (decision 1).
+- *Undo past the end of a set's game* (`handleUndoGameEnd`) removes the game's result, the stored set result, the
+  transition timer and the confirmations. `Game.finishedAt` is not restored (open finding #21). Since step d it is
+  cleared, and the lobby reads whether its game has ended from `isEnded` alone. Since step e the undo is refused once a
+  player has conceded the set after the game (`Game.blockUndoPastEnd`, decision 10).
+- *Specs before this area* (2026-12-13):
+  - that both best-of-three commands are allowlisted and take effect, and a quick rematch through `startGameAsync`
+    (`protocol/SocketCommands`);
+  - the refusals of `requestRematch`, `rematch` and `startGameAsync` during a game or from a player who may not send them
+    (`protocol/CommandRejections`);
+  - spectators between the games of a rematch or a set (`lobby/SpectatorConnections`, `SpectatorIdentity`);
+  - a player held between the games of an undecided set, and let go after a concession (`lobby/CompletedMatchSession`);
+  - anonymous players and public sets (`auth/authorization/GameServerAnonymousRestrictions`);
+  - the undo policy across a rematch (`undo/UndoPolicy`);
+  - a link refused between games (`lobby/GameServerLobbyApi`).
+
+**The local security documents** were read on 2026-12-13, and the plan accounts for them.
+
+**Definition of done.** Every row below is covered, waived with a reason, or held. A coverage run over the paths above
+finds no unlisted gap: in `Lobby.ts` the win history, the set's commands and timers, `removeUser`'s set branch,
+`determineFirstPlayer` (`determineInitiativeChooser` since step d), `requestRematch`, `rematch` and
+`handleUndoGameEnd`'s best-of-three branch; in `Game.ts` the forfeit of the set; and `SimpleActionTimer`'s status. Every
+row is asserted on the wire.
+
+| Row | Behaviour | Status |
+|---|---|---|
+| S1 | a set's first game: started by the owner once both players are ready, the initiative by a coin flip, and the win history each player is sent (game 1, every player at 0 wins, no result) | covered (`SetProgress`) |
+| S2 | a game that does not decide the set: the score each player is sent, and no set result | covered (`SetProgress`; a drawn game in S7) |
+| S3 | going on: one player's confirmation (the game chat line, sent to the other player, the lobby alert, `hasConfirmedNextGame` for that player only), then both (the alert, the next game number, both players unready, no game) | covered (`SetProgress`; the game chat line since step d, open finding #30); that the command takes effect: `protocol/SocketCommands` |
+| S4 | the sideboarding window: `updateDeck` refused in a set's first game and accepted from its second; `change-deck` refused from the second; the next game starts by itself once both players are ready, without the owner, both ready statuses spent on it, with the initiative chosen by the loser of the previous game, or after a drawn game by the player who chose for it | covered: `updateDeck` refused before the second game (`protocol/CommandRejections`), the deck commands from the second (`Sideboarding`), the start and the initiative (`SetProgress`, the drawn game in a timed set; open finding #28, step d) |
+| S5 | a set decided by two wins: `wonTwoGames` to both players, in a timed set and an untimed one, and stored as the set's result | covered (`SetProgress`, both; the stored result since step d, open finding #27: a player who leaves after the win is not announced as conceding) |
+| S6 | a decided set does not go on: `proceedToNextBo3Game` is refused once the set has a result | covered (`protocol/CommandRejections`, a set won and one conceded), step d (open finding #26, decision 2) |
+| S7 | games past the third, after draws: the set goes on until a player has two wins, a drawn game counting for nobody (decision 3) | covered (`SetProgress`, in a timed set, where a game can be drawn by both timers running out) |
+| S8 | conceding the set during a game (the game conceded, the game chat line, `concede` naming the player) and between games (the lobby chat line) | covered (`SetForfeits`) |
+| S9 | a set's result is final: what follows it (a player leaving after a win, the ready timer after a concession) leaves it as it is, and the timers stop as the set ends | covered (`SetProgress`, `SetTimers`), step d; a set conceded after a game stays conceded, with that game no longer undone past its end (`undo/UndoPastTheEnd`), step e (decision 10) |
+| S10 | leaving a set: before its first game (no concession), during a game (the set conceded, and the game ended with `PlayerLeft` for the other player), between games (the set conceded); a drop past the 20-second grace window as leaving | covered (`SetForfeits`) |
+| S11 | the transition timer (timed sets): started by a game that does not decide the set, with its alert; at 30 seconds, to the millisecond, the move to the next game ("Time expired"); none after the deciding game, or a game in which the set is conceded; stopped by a concession after the game; nothing more once both players have confirmed first | covered (`SetTimers`; the concessions since step d) |
+| S12 | the ready timer (timed sets): started by the first ready, for 120 seconds less the time since the lobby loaded and at least 30, with its alert; `sideboardTimeoutStatus` from no alert to `Warning` at 20 seconds and `Danger` at 10, with their alerts; stopped with its alert when neither player is ready, and started again by the next ready; none in an untimed set | covered (`SetTimers`; after a conversion from best of one since step d, open finding #29) |
+| S13 | the ready timer running out: with one player ready, `onePlayerLobbyTimeout` naming the other, with its alert. It runs only while one player is ready, so it cannot run out with both or neither | covered (`SetTimers`); the branches for both and for neither removed in step d as unreachable, with `bothPlayersLobbyTimeout` |
+| S14 | time running out in a game of a timed set forfeits the set: conceded by that player, the game lost by timeout | covered (`SetForfeits`; the scripted set game's own spec in `ServerTestHarness`, step b) |
+| S15 | the commands' state checks, refused with `notAllowed` and changing nothing: `concedeBo3` in best of one, before the set's first game (decision 4) and once the set has ended; `proceedToNextBo3Game` in best of one, before the set's first game, while its game is being played, and from a player who has already confirmed | covered (`protocol/CommandRejections`), step d (P7's exception closed); the repeated confirmation, step e |
+| S16 | the deck commands: `updateDeck` refused from a player who is ready, and in a matched lobby before its first game | covered (`protocol/CommandRejections`), step d |
+| S17 | undo past the end of a set's game (U13's other half): the game goes on, its result and the set's end revert, the transition timer stops and the confirmations are cleared; going on is refused while it goes on, and conceding the set concedes it (open finding #21); refused once a player has conceded the set after the game, as is allowing a request for it that was open then (decision 10) | covered (`undo/UndoPastTheEnd`, on scripted set games; the deciding game since step d, as a scripted set game given the earlier games' results, and #21's fix; the refusals since step e) |
+| S18 | the ready status: `setReadyStatus` refused while the lobby has a game, once the set has ended, and with a deck that cannot start a game | covered (`protocol/CommandRejections`), step d |
+| R1 | a rematch after best of one (`regular`): the request's alert, its acceptance by the other player, both players unready, the last winner kept, and its loser choosing the initiative; a request withdrawn by an undo past the end of the game, or by either player leaving (decision 11) | covered (`Rematch`, the leaving since step e; the loser's choice in R2; the undo's withdrawal in `undo/UndoPastTheEnd`, step d) |
+| R2 | the first player after a rematch: a coin flip when a deck has changed since the last game, or after a draw (decision 3), otherwise the loser, a deck chosen before the lobby's first game not counting as a change | covered (`Rematch`; the first rematch after a deck chosen in the lobby, open finding #25, and after a draw, #28, since step d) |
+| R3 | a quick rematch (`reset`), accepted by the other player's start, which starts the game at once; refused (`notAllowed`) after a quick match (decision 7) | covered (`protocol/SocketCommands`; the refusal in `protocol/CommandRejections`, step d) |
+| R4 | the conversion to best of three: the best-of-one game counted as the set's first, so the lobby is at game 2 with sideboarding open and decks fixed, both players in the score each is sent, and that game's loser chooses the initiative | covered (`Rematch`; the score since step d, open finding #29) |
+| R5 | a new set after a set (`newBo3`): game 1, the score cleared, the sideboards restored, both players unready, a coin flip | covered (`Rematch`; a player who had readied before the set was conceded, since step e) |
+| R6 | a quick lobby becomes a public one on a rematch (`gameType`) | covered (`Rematch`) |
+| R7 | the rematch requests refused: during a game, by the player who asked, or with none to accept (covered: `protocol/CommandRejections`); after best of three, any mode but a new set; a new set before the set has ended (decision 5); a request before the lobby's first game, and a second while one is open (decision 6); after best of one, a request between a rematch's acceptance and the game it starts (decision 12) | covered (`protocol/CommandRejections`; decisions 5 and 6 since step d, decision 12 since step e) |
+| R8 | what "a game" means between games (open finding #15; decision 1 keeps the meaning): the lobby is not open to join, a link is refused, a spectator may watch | covered: off the open-seat list and `join-lobby` refused (`GameServerLobbyApi`), the link refused (`SocketConnectionRouting`), a spectator admitted (`SpectatorConnections`; core's C22); renamed `hasStartedGame` in step d |
+| R9 | the conversion to best of three in a public lobby or after a quick match, while the server does not allow anonymous best of three: refused (`notAllowed`) when both players are anonymous; accepted when either is signed in, whichever asks, in a private lobby, and on a server that allows anonymous sets (decision 9) | covered (`protocol/CommandRejections`, `Rematch`), step d; the client's button follows the rule on forceteki-client's `ammayberry1/bo3-button-fix` |
+
+**Decisions for the owner** (step a):
+
+The owner took all nine on 2026-12-13: decision 3 from the official rules, decision 9 with a rule of their own, and
+the others as recommended. Step d carried them out, decision 8's seam extended to a set's later games for S17's
+deciding game; decision 9's client half is a forceteki-client change.
+
+1. **Open finding #15, what `hasOngoingGame()` means — decided: the meaning is kept, and the method renamed.** It means
+   "a game has started in this lobby", so a lobby between games counts as having one. That lobby is off the open-seat
+   list, a link to it is refused, and a spectator is admitted. A matched player's dropped connection is handled as a
+   lobby drop, not matchmaking's. The stale-game clean-up and the count of games being played both see the lobby.
+   Changing it to "a game is being played" would change each of those uses, so each would need its own check. The method
+   becomes `hasStartedGame` (step d), and #15 closes with the specs that pin it (C6, C22, C23, R8).
+2. **A decided set does not go on (open finding #26) — decided: refused.** `proceedToNextBo3Game` is refused
+   (`notAllowed`) once the set has a result; the client offers no next game then (S6, step d).
+3. **Games past the third — decided: as now, by the official rule.** After a draw, nobody may have two wins after three
+   games, and the set goes on to a fourth game and more. The options were (a) as now, until a player has two wins, or
+   (b) end the set after three games. The owner asked for the official rule, which is (a): "players will play games
+   until a player has won two games. Drawn games do not count toward this goal" (*Star Wars: Unlimited Comprehensive
+   Event Guide*, §5.2.2, last updated 2025-09-03). Only a tournament round's time limit ends a match sooner (§5.2.6),
+   and the server has no round clock. The same guide's start-of-game procedure (§5.2.5, step 6) says who chooses the
+   initiative after a drawn game, which the server does not follow (open finding #28). The owner's call for the case
+   the rules do not cover, a best-of-one rematch after a draw: a coin flip.
+4. **`concedeBo3` before a set's first game — decided: refused** (`notAllowed`), with the command's other state checks
+   (S15, step d). The client offers the concession from the second game on, and in the end-of-game screen of a set's game.
+5. **A new set before the set has ended — decided: refused** until the set has a result (R7, step d). The client offers
+   one only once the set is over; the server took it at any point with no game running, so two players who both agreed
+   could clear the score mid-set (probed).
+6. **A rematch request before the lobby's first game, and a second request while one is open — decided: both refused**
+   with `notAllowed`, P7's rule (R7, step d). The client offers a rematch only after a game. The server took any
+   best-of-one mode before the first game, so a lobby could become a set before playing, and ignored a second request
+   while one was open, without telling the sender.
+7. **A quick rematch in a quick lobby — decided: refused** (R3, step d). The client offers it only in custom lobbies. In
+   a quick lobby the server accepted it, and the lobby stayed a quick one, where every other rematch makes it a public
+   one.
+8. **The seam for undo past the end of a set's game (S17) — decided: a best-of-three option for scripted games.** A
+   scripted game is always best of one, and a set's bookkeeping happens in the lobby's game-start path, which a scripted
+   game skips. So the set's bookkeeping moves where both start paths run it, a behaviour-neutral production change
+   (step b), and `start-test-game` can take the option too. The alternative, a live set played to a base-damage win,
+   needs no seam but many moves per spec.
+9. **Anonymous players converting to best of three — decided: refused only when both players are anonymous.** The
+   conversion did not check whether the players may play a public set. A probe (2026-12-13) found it accepted in every
+   case: in a public lobby and after a quick match, with both players anonymous, one of them, or neither, whichever
+   asked; each time the lobby became a public set at game 2, and two anonymous players could then play it. The owner's
+   rule: in a public lobby or after a quick match, while the server does not allow anonymous best of three, the
+   conversion is refused (`notAllowed`) when both players are anonymous. A signed-in player converting against an
+   anonymous opponent is intended, and stays accepted. This differs from joining a public set, which an anonymous player
+   may not do even with a signed-in owner (`GameServerAnonymousRestrictions`). The client's "Convert to Best of 3"
+   button (`EndGameOptions`) should be disabled in the same case, in a forceteki-client PR (R9, step d).
+
+Three more followed from step e's review, taken the same day:
+
+10. **Undo after a set has been conceded — decided: the concession is final.** A set can be conceded after one of its
+    games has ended by its rules, and such a game could still be undone past its end. The undo cleared the set's result,
+    so the set went on although the chat had announced its end. Once the set is conceded that undo is refused
+    (`notAllowed`), and so is allowing a request for it made earlier (S9, S17).
+11. **A rematch request when a player leaves — decided: withdrawn,** whichever of the two leaves. It stayed open, so the
+    player left behind could accept a rematch with an opponent who had gone, and the lobby was reset, or made a set, with
+    one player in it (R1).
+12. **A rematch request after best of one with no game to follow — decided: refused** (`notAllowed`), which widens
+    decision 6: between a rematch's acceptance and the game it starts, as before the lobby's first game. A new set can
+    still be asked for with no game, since a set can end in the lobby between its games (R7).
+
+**Steps.**
+
+- **a: ✅ done (2026-12-13).** Read the code, the client's end-of-game and lobby screens (`EndGameOptions`,
+  `LobbyReadyButtons`, `Deck`, `DeckSelectionCard`) and the local security documents, and checked what the reading
+  suggested with throwaway probe specs (since deleted). Wrote the plan (rows S1 to S17 and R1 to R9). The owner took the
+  nine decisions, decision 3 from the official rules, which also gave open finding #28. Found open findings #25 to #28.
+- **b: ✅ done (2026-12-13).**
+  - *Production (behaviour-neutral), decision 8:* `IScriptedGameOptions.gamesToWinMode` (`Lobby.ts`), which
+    `GameServer.startScriptedGameAsync` gives the lobby it builds (best of one unless asked). Two parts of a set's
+    bookkeeping moved out of the live start path into methods both start paths call: recording the set's players at its
+    first game (`recordSetPlayersAtFirstGame`) and the handler that has a player who runs out of time forfeit the set
+    (`buildBo3SetForfeitHandler`), which the engine harness's `GameFlowWrapper` now passes to a timed scripted game. A
+    scripted set's later games start through the live path, from the decks the board gave the players.
+    `Bo3SetEndedReason` is exported for specs. `start-test-game` does not take the option: no spec needs it, and its
+    setup files would need a field for it.
+  - *The reader:* `TestClient.setHistory`, a set's win history as the lobby state gives it (it throws when the lobby is
+    not playing a set).
+  - *Specs:* the new `bestOfThree/` and `rematch/` areas (with their bullets in `CLAUDE.md`): `SetProgress` (the score
+    after a set's first game, part of S2) and `Rematch` (a best-of-one rematch asked for and accepted, part of R1). The
+    scripted game's own specs in `ServerTestHarness` check the option: a set's first game whose result counts towards
+    the set, and a timed one that a player forfeits by running out of time. Each fails with its half of the seam taken
+    out. Four specs in all; the non-game group passes (1,699 specs).
+  - The best-of-three option added to the scripted game's fragility-register row.
+- **c: ✅ done (2026-12-13).**
+  - *Specs:* the `bestOfThree/` area's `SetProgress` (S1 to S5, S7), `Sideboarding` (S4's deck commands), `SetForfeits`
+    (S8, S10, S14) and `SetTimers` (S11 to S13), and `rematch/Rematch` (R1, R2, R4 to R6, with a new set asked for once a
+    set has ended between games); in other areas' files, `undo/UndoPastTheEnd` (S17), `protocol/CommandRejections` (R7,
+    every mode but a new set after best of three), and `lobby/SocketConnectionRouting` and `GameServerLobbyApi` (R8: the
+    link, and the lobby list). 35 specs. `TODO`s mark open findings #21, #25 and #27 to #30.
+  - *Harness:* `BestOfThreeSteps` (a private or a public set with its first game started, both players going on, the
+    next game started by both readying, a timed set's game drawn, and the win history a set's players are sent);
+    `DecklistFixtures.validDecklistWithSideboard`, since the test decklist is the minimum size with no sideboard, so a
+    player who moves a card out of their deck must move one in before the next game can start; and
+    `TestClient.lobbyChatLines`, which replaced three copies of a local helper and four inline mappings.
+  - *Deliberate breaks:* 43, each made in the compiled server and run against the area's spec files; 41 fail at least
+    one spec, the one aimed at among them. The two that do not: the move to the next game clearing the transition
+    timer, which the timer's own check that its game is still there backs up (either keeps a confirmed move from
+    happening twice; with both broken, a spec fails); and an undo past the end clearing the set's stored result, which
+    S17's spec cannot reach (see that row).
+  - *Found:* open findings #29 (a set converted from best of one skips a set's start-up bookkeeping; its timer half
+    checked with a probe, since deleted) and #30 (one player's confirmation does not reach the other).
+  - *The coverage run* (2026-12-13, `c8` over the non-game group, 1,734 specs) over the area's paths finds no unlisted
+    gap. Every line of the win history and the form each player is sent, the deck commands' set checks,
+    `recordSetPlayersAtFirstGame`, `buildBo3SetForfeitHandler`, `Game.onGameTimerExpired`'s forfeit and
+    `SimpleActionTimer`'s status runs. What does not:
+    - *step d's:* the ready timer running out with neither player ready (S13), and with both ready, which is reached
+      only when the automatic start did not start the game (step d decides whether that is dead code);
+    - *held:* one branch of `removeUser`'s set concession (S9);
+    - *defensive:* the `Contract.fail`s for an unknown mode in `requestRematch`, `rematch`, `recordGameResult`,
+      `determineFirstPlayer`, `handleGameEnd` and `handleUndoGameEnd`; a game recorded with no winner; `setReadyStatus`
+      from a user not in the lobby; `determineFirstPlayer` with the other player gone; and `onBo3TransitionTimerExpired`'s
+      four checks, since the timer is cleared wherever its game goes;
+    - *not this area's:* `handleGameEnd`'s return for a game that is no longer the lobby's, and `SimpleActionTimer`'s
+      pause and resume guards, which the ready timer never uses (both the game-timer area's); and `Lobby.changeDeck`, a
+      socket handler no command list names since the REST route took its place (dead code, for the decks area).
+  - 1,699 → 1,734 non-game specs.
+- **d: ✅ done (2026-12-13).** Each fix was made with the spec that was waiting on it (its `TODO` replaced), or new
+  specs, and checked against a deliberate break in the compiled server (below):
+  - *Decision 1, #15:* `hasOngoingGame()` is `hasStartedGame()`, a flag set as the lobby's first game starts, in place of
+    reading the game field; `GameServer`'s seven uses follow. Behaviour-neutral, so the break putting the old read back
+    fails no spec (the flag never set fails 88).
+  - *S15, decisions 2 and 4, #26:* `proceedToNextBo3Game` and `concedeBo3` refuse with `notAllowed` where they made
+    `Contract` assertions: in best of one, before the set's first game, `proceedToNextBo3Game` while the game goes on,
+    and both once the set has a result (`isBo3SetDecided`). A game that decides the set starts no transition timer.
+  - *#27:* the game that gives a player a second win stores `wonTwoGames` as it ends, timed or not
+    (`recordBo3SetWonOnTwoWins`); `isMatchComplete` no longer writes.
+  - *S9:* a set's result, once stored, is final; storing it stops the ready timer and the transition timer
+    (`recordBo3SetEnd`), and both timers' handlers do nothing once the set has a result. A set concession during a game
+    is stored before the game is conceded, so the game's end finds the set over: no transition timer, no "moved to the
+    next lobby" alert, and the stored result names the concession (each player is still sent `wonTwoGames` when the
+    conceded game is a second win, worked out from the score).
+  - *S18:* `setReadyStatus` is refused while the lobby has a game and once the set has ended, and every
+    game's start clears both ready flags.
+  - *S16, S18:* `updateDeck` is refused from a ready player and in a matched lobby before its first game,
+    and `setReadyStatus(true)` with a deck that has a start-blocking error (`validateLobbyDeck`, `blocksGameStart`, shared
+    with the start-time check). A ready status with no deck yet is still taken: the start tells that player, and
+    `CommandRejections`' refusals before any game rely on toggling it.
+  - *Decisions 5 to 7, R3, R7:* `requestRematch` refuses (`notAllowed`) a request before the lobby's first game, a second
+    while one is open, a quick rematch after a quick match, and a new set until the set has ended. An undo past the end
+    of the game a request followed withdraws it (`handleUndoGameEnd`), so a request cannot outlive its game.
+  - *Decision 9, R9:* the conversion is refused outside a private lobby when neither player is signed in, unless the
+    server allows anonymous sets (`mayBecomeBestOfThree`). The client's button is a forceteki-client change.
+  - *#29:* the conversion records the set's players and when its lobby opened.
+  - *#25:* each game's start clears `deckChangedSinceLastGame`; choosing the next first player no longer does.
+  - *#28, decision 3:* `GameConfiguration.initiativeChooser` (a player and an `InitiativeChoiceReason`) replaces
+    `preselectedFirstPlayerId`; the setup records who chose (`Game.initiativeChooser`, game state) and tells a player who
+    chooses after a draw so ("The previous game was a draw. …"). The lobby keeps each game's chooser as the game ends,
+    and `determineInitiativeChooser` (was `determineFirstPlayer`) applies the rule to the previous game only. The
+    engine's specs that start in setup (183) pass, and the captured states are unchanged.
+  - *#30:* the first confirmation to go on sends the game state.
+  - *#21:* a rollback past the end clears `Game.finishedAt`, and the lobby reads whether its game has ended from
+    `isEnded` alone.
+  - *Decision 8's seam, S17:* `IScriptedGameOptions.earlierSetGames` (`ScriptedSetGameResult`) makes a scripted set game
+    a later one, the earlier results in its score, refusing results that decide the set. The harness's own specs check
+    a later game's score and the refusal; `UndoPastTheEnd` takes back a set's deciding game, which step c could not.
+  - *Dead code removed:* the ready timer's branches for both players ready and for neither (S13), unreachable now that
+    the timer runs only while one player is ready, with `bothPlayersLobbyTimeout`, which only the second wrote (the
+    client still handles it; a forceteki-client clean-up can drop it). Its handler asserts that one player is ready.
+  - *Deliberate breaks:* 45, each made in the compiled server and run against 32 spec files (503 specs: the area's, and
+    the protocol, harness and lobby directories); 40 fail at least one spec, the one aimed at among them. The five that
+    do not: the rename above; `concedeBo3`'s best-of-one check, which the next check (the set has not started) backs up;
+    and three that each back another up, checked as pairs: the write guard that keeps a stored result and the ready
+    timer's stop at the set's end, the transition timer's clearing at the set's end and its handler's check, and the
+    ready timer's handler check and its stop. Each pair broken together fails a spec.
+  - *Found:* open findings #31 (a quick lobby's game that fails to start) and #32 (stats, found
+    reading the setup); and, for the decks area (its section), `change-deck` takes a new deck where `updateDeck` is
+    now refused.
+  - *The coverage run, repeated* (2026-12-13, `c8` over the non-game group, 1,770 specs), finds no unlisted gap. Changes
+    from step c's list:
+    - *step d's* branches of the ready timer are gone, and *held*'s branch of `removeUser` runs;
+    - *defensive,* added: the ready timer's check that the set has not ended; `manageBo3LobbyReadyTimer`'s fallback for
+      a lobby with no opening time, which every way to a set's later game now records; `determineInitiativeChooser`
+      after a draw with no chooser recorded (a scripted game begun past its setup); the `Contract.fail`s for an
+      unknown scripted result and an unknown initiative reason (`SetupPhase`);
+    - *not this area's,* added: the start-time deck check's refusal of a deck that blocks the start, which only
+      `change-deck` reaches now (decks), and `startNewGameAsync`'s handling of a quick lobby's game that throws as it
+      starts, with `matchmakingFailed` (core, #31).
+  - 1,734 → 1,770 non-game specs. ESLint, `validate-specs` and `capture-states --check` pass. The full game group was
+    not run (the engine change is in the setup's initiative choice and a rollback past the end).
+- **e: ✅ done (2026-12-13).** The independent review and the follow-up it led to are recorded in the history document.
+  In short:
+  - *Decided by the owner and fixed, each with its specs:* decisions 10 to 12. `Game.blockUndoPastEnd` keeps a game that
+    has ended from being undone past its end; `removeUser` withdraws the rematch request; `requestRematch` asks for a
+    game after best of one.
+  - *Also fixed:* `proceedToNextBo3Game` refuses a player who has already confirmed (S15).
+  - *Client half of S18:* between a set's games the ready button stayed enabled while sideboarding had left a deck the
+    server refuses, so a click did nothing. It is now disabled, with the message the lobby before game 1 shows, on
+    forceteki-client's `ammayberry1/bo3-button-fix`, with decision 9's half.
+  - *Shared steps:* `test/helpers/server/GameEndSteps.ts` holds the game won on base damage that five spec files each
+    built; `BestOfThreeSteps` gained the set results and chat lines its specs compare with, and `TestClient`
+    `readyStatuses` and `copiesInDeck`.
+  - *Dead code removed:* the ready statuses cleared as a set moves to its next game, which every game's start has done
+    since step d, and the second reading of two wins in `isBo3SetDecided`, whose result is stored.
+  - *What no spec can see,* all backed up by other checks or not sent to a client: the rollback clearing
+    `Game.finishedAt` (#21), since the lobby reads `isEnded` alone; an undo past the end stopping the transition timer,
+    which the timer's own check that its game has ended backs up; and, in R1's and S3's specs, where the ready statuses
+    were cleared, since the game's start does it first (R5's spec covers `rematch`'s own).
+  - 1,770 → 1,776 non-game specs. Each change in behaviour was checked against a deliberate break (eight in all, every one caught).
+- **What remains:** nothing on the server. The client's halves of decision 9 and S18 are on forceteki-client's
+  `ammayberry1/bo3-button-fix`, to be merged with this area's PR or after it.
+- **Not this area's:**
+  - the timers within a game (game timers), apart from the forfeit of the set;
+  - the stats each game of a set reports (stats);
+  - the deck checks at game start (decks), though every game of a set goes through them;
+  - the queue and the quick-lobby countdown (core);
+  - anonymous players creating, joining or queueing for a public set (`GameServerAnonymousRestrictions`); the
+    conversion's rule (decision 9, R9) is this area's;
+  - spectators between games (core).
 
 ### 10. Accounts and settings — step a
 
@@ -1293,17 +1638,20 @@ list exists so none is mistaken for a stable contract when the refactor starts.
 | `GameServerMatchmaking` (*absolute retry scheduling*) and `GameServerScheduling` (the grace-timer shutdown check): exact `pendingTaskCount` deltas | Asserts how many timers the server keeps (one retry task, one announcement task, one grace timer), not only that shutdown leaves none | change with the timer design; the shutdown checks count from a baseline |
 | `GameServerUserApi`, `ChatPermissions`: `harness.server.modActionService.onActionSubmitted(...)` | Applies a mod-action mute through the service rather than the `/api/mod/submit-action` route | use the route once the reports and moderation area covers it |
 | `TestClient.hasNoPlaceAsync` (used across the core specs) | Recognises "the server has this user down for nothing" by the catch-all `connection_error` text (checklist row C20) | update the helper if that message or branch changes |
-| `SpectatorConnections` (C22, and since the undo area's step d *disconnects … once the lobby stops allowing spectators*) and the C6 note: `Lobby.hasOngoingGame()` staying true between games | The rematch spectator specs reach `spectate-game` only because a lobby between games counts as having one (open finding #15); the second turns spectators off between a rematch's games (decision 2 of the undo area), so it needs a spectator admitted there | rewrite with #15's decision |
+| `SpectatorConnections` (C22, and since the undo area's step d *disconnects … once the lobby stops allowing spectators*) and the C6 note: `Lobby.hasStartedGame()` staying true between games | The rematch spectator specs reach `spectate-game` only because a lobby between games counts as having a game (open finding #15, whose meaning the best-of-three area's decision 1 kept); the second turns spectators off between a rematch's games (decision 2 of the undo area), so it needs a spectator admitted there | rewrite if what a lobby between games admits changes |
 | `ServerTestHarness.playThroughSetupAsync` and `TestClient.clickButtonAsync` (the timer specs, and `protocol/SocketCommands`'s `cardClicked` spec) | Plays setup by its prompts' types and button texts (`initiative`, 'Yourself', 'Keep', 'Confirm Resources', `actionWindow`), and resources the first two cards in hand; the specs click 'Pass', 'Skip Resourcing', 'Allow' and 'Deny' by their text too | update the builder if setup changes; it throws, naming the prompt it found, rather than failing a spec obscurely |
 | `ActionTimerPauses`, `TimedGames`, and the undo area's `UndoPolicy` (*the policy each kind of lobby starts with*) and `UndoRequests` (*is made even for a player's first undo*): the undo at the first action | The timer specs raise the request, and the undo specs tell request mode from free undo, with the client's quick undo (`TestClient.quickUndoAsync`) at the first action, which needs the opponent's approval because it would undo the setup; depends on the snapshot rules for when a quick undo needs approval, and on where it lands: the setup's resource step, which waits on both players (the undo specs expect both timers there, or the requester back on the main time it had) | make the request another way if those rules change; the spec checks the opponent was asked before anything else |
 | `ActionTimer` (*running out*): how the draw cases are built | The margin and same-moment cases rely on the setup's resource step running both players' timers at once, the one prompt that does since the mulligan has the player with the initiative choose first (2026-11-24) | rebuild the cases if that changes (`ByoyomiTimer`'s unit spec keeps the rule covered); each spec checks it reached the resource step with both timers running |
-| `ServerTestHarness.startScriptedGameAsync` (`ActionTimerPauses`' cost-payment spec, `TimedGames`' undo past a base-damage win, the undo specs, and its own specs in `ServerTestHarness`) | Builds the game as `start-test-game` does, on a board in the schema `setupTestAsync` takes, through the engine harness (`GameStateBuilder`, `GameFlowWrapper`) rather than a lobby's own start; with `actionTimers`, `Lobby.startTestGameAsync` sets up the timers and the state push itself, mirroring the live-game configuration, and whatever the option says rather than the lobby's rule for which games are timed. Some specs rely on card interactions (`CostPaymentRecovery`'s board, which makes The Marauder's cost unpayable, and the recovery prompt's title and 'Undo' button; a Wampa's 4 power against Kestro City's 30 HP; `SocketCommands`' `toggleOptionSetting` spec, Vanquish against a lone Wampa with the scripted game's `autoSingleTarget` off by default); `UndoPolicy`'s *shows each player how many actions and phases they can go back to* asserts the engine's exact snapshot counts at a scripted board's first action | keep the live-game configuration and `startTestGameAsync`'s in step if either changes (the scripted game's own spec checks the timer starts and pushes); rewrite against whatever replaces `start-test-game`'s set-up; rebuild a board if its cards change (each spec checks the board reached the situation before acting on it) |
+| `BestOfThreeSteps.drawGameAsync` (`SetProgress`'s set that goes past a third game) | Draws a timed set's game as the `ActionTimer` draw cases do: the player choosing the initiative takes it, both keep their hands ('Yourself', 'Keep'), and both run out of time together in the setup's resource step, the one prompt that runs both players' timers at once | rebuild it if setup or that rule changes; it throws, naming the winners it found, rather than failing a spec obscurely |
+| `SetProgress` and `Rematch`: the initiative prompt's titles | Tell who chooses the initiative, and why, by the prompt's title ('You lost the previous game. …', 'The previous game was a draw. …', 'You won the flip. …'), which is all a client is told of it | update with the titles |
+| `ServerTestHarness.startScriptedGameAsync` (`ActionTimerPauses`' cost-payment spec, `TimedGames`' undo past a base-damage win, the undo specs, the best-of-three specs on a set's game, and its own specs in `ServerTestHarness`) | Builds the game as `start-test-game` does, on a board in the schema `setupTestAsync` takes, through the engine harness (`GameStateBuilder`, `GameFlowWrapper`) rather than a lobby's own start; with `actionTimers`, `Lobby.startTestGameAsync` sets up the timers and the state push itself, mirroring the live-game configuration, and whatever the option says rather than the lobby's rule for which games are timed. With `gamesToWinMode` best of three, the game is a set's first, or with `earlierSetGames` the set's game after those results (`recordScriptedEarlierSetGames`, which refuses results that decide the set): `startTestGameAsync` records the set's players and, with timers, gives the game the set's forfeit handler, through the methods the live start calls (`recordSetPlayersAtFirstGame`, `buildBo3SetForfeitHandler`); the set's later games start through the live path. Some specs rely on card interactions (`CostPaymentRecovery`'s board, which makes The Marauder's cost unpayable, and the recovery prompt's title and 'Undo' button; a Wampa's 4 power against Kestro City's 30 HP, built once in `GameEndSteps`, which throws if the attack does not win the game; `SocketCommands`' `toggleOptionSetting` spec, Vanquish against a lone Wampa with the scripted game's `autoSingleTarget` off by default); `UndoPolicy`'s *shows each player how many actions and phases they can go back to* asserts the engine's exact snapshot counts at a scripted board's first action | keep the live-game configuration and `startTestGameAsync`'s in step if either changes (the scripted game's own spec checks the timer starts and pushes); put any new set bookkeeping at a set's first game where both start paths run it, and keep a later game's history in step with the live one's (the scripted game's own specs check the set's score, a later game's, and its forfeit); rewrite against whatever replaces `start-test-game`'s set-up; rebuild a board if its cards change (each spec checks the board reached the situation before acting on it) |
 | `ByoyomiTimer` (unit spec) | Builds the timer directly on a `TestScheduler`, through the narrow `IActionTimerPlayer` / `IActionTimerGame` types, to pin what no game without cards reaches | keep it while those types stay narrow; a card-driven wire spec could replace it |
 | `SaveDeck`: `spyOn(harness.db, 'saveDeckAsync').and.callThrough()` | Checks what the server hands the database through the fake's method name | the decks area's alignment; keep it if the contract suite names that method |
 | `CosmeticCreation`: `spyOn(harness.db, 'getCosmeticsAsync').and.rejectWith(...)` | Forces the cosmetics list's re-read to fail after a save; depends on the route re-reading through that method | the cosmetics area's alignment |
 | `SocketCommands` (protocol): *the command lists name only methods of Lobby / Game* | Reads `Lobby.prototype` and `Game.prototype` (row P1), because `Lobby` runs a command by calling the method of the same name | rewrite against whatever dispatches commands after the refactor; a table of handlers would make the check unnecessary |
 | `protocol/CommandRejections`: `watchServerLog` | Spies `logger.warn` and `logger.error` to show that a refused command is logged as a warning and never as an error, and matches the warning's wording (`refused command '<command>' (<reason>)`); depends on the server logging through those two methods of `server/logger` | the operations area's step a, which may give the harness a log capture instead |
-| `protocol/CommandRejections`: the refresh before any game | After a refused lobby command, the other player changes their ready status, so that everyone is sent the lobby state again and the spec reads the server's state; depends on a player being able to change it before a game | another change of the other player's own, if ready changes are ever restricted |
+| `protocol/CommandRejections`: the refresh before any game; `Sideboarding`'s *refuses another deck …* | After a refused lobby command or deck, the other player changes their ready status, so that everyone is sent the lobby state again and the spec reads the server's state. Since the best-of-three area's step d a ready status is taken only while the lobby has no game and its set has not ended, and to ready only with no deck yet or one a game can start with, so the trick works only in set-ups where the other player meets that (`beforeAnyGame` lists them), and in a set only while the sender is not ready, or the next game starts | another change of the other player's own, if ready changes are restricted further |
+| `DecklistFixtures.validDecklistWithSideboard` (`Rematch`'s new set) | Takes the first legal card the generated deck lacks from the card data for its sideboard, as `validDecklist` builds its deck from it, so the card changes as the card data does | nothing, unless a spec names the card; it throws when no legal card is left over, rather than failing a spec obscurely |
 | The undo area's refusal specs (`UndoRequests`, `UndoPastTheEnd`, `UndoPolicy`) and U21's and `toggleOptionSetting`'s rows in `protocol/CommandRejections`: event counts | Show that a refused undo, setting or option changes nothing by counting the events each client is sent (the sender exactly one more, the rejection; the other player none); depends on nothing else being pushed at that moment, which holds because those games are untimed and nothing is waiting on the clock | count only the game and lobby states if the server starts pushing something else unprompted |
 | `DynamoDBService.spec.ts`: the exact commands sent | Asserts update expressions and placeholder names (`#field0`, `:value0`) as well as keys and items | the database layer's step a, which decides what is the contract |
 | `TestGameServer`, `TestClient` and `FakeIoSocket`: `GameServer`'s `protected` constructor, `lobbies`, `httpServer`, `authenticateSocketAsync` and `handleSocketConnectionAsync` | The harness itself is the main consumer of these members (see *What the harness depends on in production* in the Handoff) | re-wire the three helpers to whatever replaces them; the behaviour specs should not change |
@@ -1364,7 +1712,9 @@ splitting by *what changed* is not.
 Behaviours found while building the suite that are still open. Open items are **not fixed**; where a spec would belong, a
 `TODO` marks it. Numbers are never reused or renumbered, so gaps in the numbering are expected. Statuses were last
 re-verified against `main` on 2026-11-01 (by re-reading the code paths); #10 was added on 2026-11-05, #11 and #12 on 2026-11-06, and #13 to #15 on 2026-11-06 (#13 and #14 were fixed the same day); #16 and #17 on 2026-11-08, and #18 to #21 on 2026-11-09 (#19
-and #20 were fixed the same day); #22 on 2026-11-30; #23 on 2026-12-07; #24 on 2026-12-08. #3 was re-verified on 2026-11-30.
+and #20 were fixed the same day); #22 on 2026-11-30; #23 on 2026-12-07; #24 on 2026-12-08; #25 to #30 on 2026-12-13
+(fixed the same day, with #15 and #21, in the best-of-three and rematch area's step d); #31 and #32 on 2026-12-13. #3 was
+re-verified on 2026-11-30.
 
 10. **A lost account-creation race leaves the losing request's profile behind — open, new (2026-11-05).** When two
     processes create an account for one identity at the same moment, the one whose conditional OAuth-link write fails
@@ -1373,22 +1723,6 @@ and #20 were fixed the same day); #22 on 2026-11-30; #23 on 2026-12-07; #24 on 2
     links to the leftover profile, so it is not found by username, email or sign-in; the cost is one stray record per lost
     race. Within one process the race cannot happen, since #3111 shares concurrent creations. A `TODO` in
     `CredentialVerification`'s race spec says what to add once the profile is deleted.
-
-15. **`Lobby.hasOngoingGame()` means "a game has ever started" — open, new (2026-11-06).** It is `game !== undefined`, and
-    `rematch()` and the best-of-three transition set `game = null`, so between the games of a rematch or a set the lobby
-    still counts as having a game running: it is left off the open-seat list, a link to it is refused, and a spectator can be
-    registered and admitted (who is then sent `gameOngoing: false`). Whether that is the meaning wanted is for the
-    best-of-three and rematch area's step a. Checklist rows C6 and C22 depend on it, and the fragility register lists them.
-    Found by the independent review of core. Since 2026-12-09 `join-lobby`, and the socket of a player it seated, are
-    refused for such a lobby too (row C23): the open-seat list and both checks share `Lobby.isOpenToJoinRequests`, so a
-    change of meaning moves all three, and `GameServerLobbyApi`'s spec of a lobby between games with it.
-
-21. **An undo past the end of a game leaves it marked finished — open, new (2026-11-09).** `Game.finishedAt` is a plain
-    field that `endGame` sets and a rollback does not restore, so after an undo past the end a game that goes on still
-    reads as finished. `Lobby.proceedToNextBo3Game` checks only that, so in a best-of-three, if both players confirm moving
-    on, the set goes to the next game with no result recorded for this one; `concedeBo3ByUserId` and the lobby's other
-    reads of `finishedAt` see the same. It needs both players. For the best-of-three and rematch area. Found by the
-    game-timer area's independent review.
 
 22. **The `setup-initiative-first` control capture depends on a coin flip — open, new (2026-11-30).** Its spec
     (`test/stateCaptures/controls/SetupInitiativeFirst.capture.ts`, from #3214) sets the game's random seed only after
@@ -1409,6 +1743,18 @@ and #20 were fixed the same day); #22 on 2026-11-30; #23 on 2026-12-07; #24 on 2
     enables an undo button only on free or request. Open until the client's half (a forceteki-client PR) ships. Decision
     3 of the undo area records the exception. Found by the undo area's second independent review.
 
+31. **When a quick lobby's game fails to start, its players are sent a blank error and not put back in the queue — open,
+    new (2026-12-13).** `Lobby.matchmakingFailed` removes the lobby before it sends each player `matchmakingFailed`, which
+    the client answers by queueing again (`GameServer.requeueUser`). `removeLobby` sends each player `connection_error`
+    with no message and then empties the lobby's player list (`cleanLobby`), so the loop that follows sends nobody
+    anything. Both players are left with the lobby gone, out of the queue, and shown an empty error. Found by the
+    best-of-three and rematch area's step a. For the core area (matchmaking).
+
+32. **Every game reports to SWUStats that neither player went first — open, new (2026-12-13).** The SWUStats report sets
+    each player's `firstPlayer` from `Game.initialFirstPlayer` (`SwuStatsHandler`), and nothing sets it: the setup's
+    initiative choice sets only `initiativePlayer`. So every player is reported with `firstPlayer: 0`. Found while
+    reading `SetupPhase.chooseFirstPlayer` in the best-of-three and rematch area's step d. For the stats area.
+
 **Resolved** (the full entries are in the history document): #4, `this[command]` dispatch, resolved by #3014; #5, timers
 nothing could cancel, resolved by #3001 (its regression lock is checklist row L5); #8, an account whose profile was missing
 could never sign in, fixed by #3111; #9, a first sign-in with no email claim half-created the account, fixed by #3111
@@ -1421,8 +1767,13 @@ its timers again, all fixed in the game-timer area's step d (2026-11-09); #19, a
 out still counted as on the clock, and #20, the last player to pass started the regroup phase's resource step without
 fresh turn time, fixed in the game-timer area's step e (2026-11-09); #3, game-mode configuration barely validated, fixed
 by #3210 for the queue and in the protocol-surface area's step d for lobbies, and #11, the inactivity kick and
-`resetActionTimer`, whose last part (the server's no-op) went in the same step (2026-11-30); and #23, the chat named the
-wrong round after an undo to the start of the regroup phase, fixed in the undo area's step d (2026-12-07).
+`resetActionTimer`, whose last part (the server's no-op) went in the same step (2026-11-30); #23, the chat named the
+wrong round after an undo to the start of the regroup phase, fixed in the undo area's step d (2026-12-07); and, all fixed
+in the best-of-three and rematch area's step d (2026-12-13), #15, what `hasOngoingGame()` meant (kept, and renamed
+`hasStartedGame`), #21, a game an undo took past its end still read as finished, #25, the first rematch after a deck was
+chosen in the lobby went to a coin flip, #26, a decided set could go on, #27, an untimed set's win was not stored, #28,
+the initiative choice after a drawn game, #29, a set converted from best of one skipped two parts of a set's
+bookkeeping, and #30, one player's confirmation to go on did not reach the other.
 
 *Also noticed, not findings:* three responses spell the success field `succeess` (`toggle-welcome-message`, and
 `change-username`'s two success paths; the FE never reads it, so correcting it is free); and the deck routes
