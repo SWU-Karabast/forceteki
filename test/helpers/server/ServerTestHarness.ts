@@ -9,6 +9,7 @@ import { DeckValidator } from '../../../server/utils/deck/DeckValidator';
 import type { IQueueFormatKey } from '../../../server/gamenode/QueueHandler';
 import type { ISwuDbFormatDecklist } from '../../../server/utils/deck/DeckInterfaces';
 import type { IScriptedGameOptions } from '../../../server/gamenode/Lobby';
+import type { FeatureFlagDefinitions } from '../../../server/utils/featureFlags/FeatureFlags';
 import { Lobby } from '../../../server/gamenode/Lobby';
 import { AnonymousUser } from '../../../server/utils/user/User';
 import { DecklistFixtures } from './DecklistFixtures';
@@ -59,6 +60,12 @@ export interface IServerTestOptions {
      * only exist from a given month). Defaults to the {@link TestScheduler} default.
      */
     clockStart?: Date;
+
+    /**
+     * The feature flags the server knows, in place of production's, so a spec of the flag system has flags to
+     * work with whatever production defines.
+     */
+    featureFlags?: FeatureFlagDefinitions;
 }
 
 /** How {@link ServerTestHarness.openLobbyAsync} and the builders on top of it set a custom lobby up. */
@@ -188,7 +195,7 @@ export class ServerTestHarness {
             // routes are registered during construction, so recording has to start before it
             const routeRecording = options.recordRoutes ? recordRegisteredRoutes() : undefined;
 
-            const server = await TestGameServer.startAsync(setup, { config: options.config, database, clockStart: options.clockStart });
+            const server = await TestGameServer.startAsync(setup, { config: options.config, database, clockStart: options.clockStart, featureFlags: options.featureFlags });
 
             return new ServerTestHarness(
                 server,

@@ -6,6 +6,7 @@ import { ModActionService } from '../../../server/utils/ModActionService';
 import { ServerRoleUsersCache } from '../../../server/utils/ServerRoleUsersCache';
 import { ServerSettingsCache } from '../../../server/utils/ServerSettingsCache';
 import { FeatureFlagsCache } from '../../../server/utils/featureFlags/FeatureFlagsCache';
+import type { FeatureFlagDefinitions } from '../../../server/utils/featureFlags/FeatureFlags';
 import type { FakeDynamoDbService } from './FakeDynamoDbService';
 import { overrideEnv } from './ServerTestEnv';
 
@@ -44,9 +45,10 @@ export function routeDatabaseThrough(fake: FakeDynamoDbService): void {
 
 /**
  * Builds the real role, settings, feature flag, cosmetics and mod-action services over `fake`, driven by `scheduler`
- * so their refresh timers and clocks are the spec's virtual ones.
+ * so their refresh timers and clocks are the spec's virtual ones. The feature flag cache knows `featureFlags`, or
+ * production's flags if none are given.
  */
-export async function createTestDbServicesAsync(fake: FakeDynamoDbService, scheduler: IScheduler): Promise<ITestDbServices> {
+export async function createTestDbServicesAsync(fake: FakeDynamoDbService, scheduler: IScheduler, featureFlags?: FeatureFlagDefinitions): Promise<ITestDbServices> {
     routeDatabaseThrough(fake);
 
     // `CosmeticsService.createAsync` refuses to build in development unless a local DynamoDB is
@@ -57,7 +59,7 @@ export async function createTestDbServicesAsync(fake: FakeDynamoDbService, sched
     try {
         const serverRoleUsersCache = await ServerRoleUsersCache.createAsync(GameServer.ServerCacheRefreshMinutes, scheduler);
         const serverSettingsCache = await ServerSettingsCache.createAsync(GameServer.ServerCacheRefreshMinutes, scheduler);
-        const featureFlagsCache = await FeatureFlagsCache.createAsync(GameServer.ServerCacheRefreshMinutes, serverRoleUsersCache, scheduler);
+        const featureFlagsCache = await FeatureFlagsCache.createAsync(GameServer.ServerCacheRefreshMinutes, serverRoleUsersCache, scheduler, featureFlags);
         const cosmeticsService = await CosmeticsService.createAsync(scheduler);
         const modActionService = await ModActionService.createAsync(scheduler);
 
