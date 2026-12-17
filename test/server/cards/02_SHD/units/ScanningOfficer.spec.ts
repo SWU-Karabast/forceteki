@@ -100,7 +100,7 @@ describe('Scanning Officer', function () {
             });
 
             const { context } = contextRef;
-            context.game.setRandomSeed('abcdefgh');
+            context.game.setRandomSeed('seed1414');
 
             context.player1.clickCard(context.scanningOfficer);
 
@@ -150,6 +150,48 @@ describe('Scanning Officer', function () {
             expect(context.moistureFarmer).toBeInZone('discard');
             expect(context.player2.resources.length).toBe(3);
             expect(context.player2.readyResourceCount).toBe(0);
+        });
+
+        it('should reveal all enemy resources if the opponent has fewer than 3', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['scanning-officer'],
+                },
+                player2: {
+                    resources: ['wampa', 'collections-starhopper']
+                }
+            });
+
+            const { context } = contextRef;
+            context.player1.clickCard(context.scanningOfficer);
+
+            expect(context.player1).toHaveExactViewableDisplayPromptCards([context.wampa, context.collectionsStarhopper]);
+            context.player1.clickDone();
+
+            expect(context.wampa).toBeInZone('resource');
+            expect(context.collectionsStarhopper).toBeInZone('discard');
+            expect(context.player2.resources.length).toBe(2);
+            expect(context.player2).toBeActivePlayer();
+        });
+
+        it('should do nothing if the opponent has no resources', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['scanning-officer'],
+                },
+                player2: {
+                    resources: 0
+                }
+            });
+
+            const { context } = contextRef;
+            context.player1.clickCard(context.scanningOfficer);
+
+            expect(context.scanningOfficer).toBeInZone('groundArena');
+            expect(context.player2.resources.length).toBe(0);
+            expect(context.player2).toBeActivePlayer();
         });
     });
 });
