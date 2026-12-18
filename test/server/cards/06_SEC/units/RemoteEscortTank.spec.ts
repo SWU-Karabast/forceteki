@@ -54,6 +54,7 @@ describe('Remote Escort Tank', function() {
 
                 context.player1.clickCard(context.sabineWren);
                 context.player1.clickPrompt('Deploy Sabine Wren');
+                context.player1.revealPlotCards([context.remoteEscortTank]);
                 context.player1.clickPrompt('Trigger');
                 expect(context.player1).toBeAbleToSelectExactly([context.remoteEscortTank, context.sabineWren, context.battlefieldMarine, context.cartelSpacer]);
 

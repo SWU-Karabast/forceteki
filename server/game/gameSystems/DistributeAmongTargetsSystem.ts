@@ -216,6 +216,7 @@ export abstract class DistributeAmongTargetsSystem<
             canDistributeLess: properties.canDistributeLess,
             maxTargets: properties.maxTargets,
             source: context.source,
+            gainAbilitySource: context.ability?.isCardAbility() ? context.ability.gainAbilitySource : null,
             amount: amountToDistribute,
             resultsHandler: (results: IDistributeAmongTargetsPromptMapResults) => {
                 const individualEvents = Array.from(results.valueDistribution.entries())

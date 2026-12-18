@@ -1,0 +1,190 @@
+{
+    "expansionAbbreviation": "IC27",
+    "expansionName": "Icons 2027 Edition",
+    "logoPath": "/expansions/ic27_logo.png",
+    "expansionType": 4,
+    "printingGroups": [
+        {
+            "header": "Normal",
+            "sortOrder": 1,
+            "printings": [
+                {
+                    "cardName": "Darth Vader",
+                    "cardNumber": "001",
+                    "frontImagePath": "/cards/IC27/001.png",
+                    "backImagePath": "/cards/IC27/001-back.png",
+                    "isFrontPortrait": false,
+                    "isBackPortrait": true,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                },
+                {
+                    "cardName": "City in the Clouds",
+                    "cardNumber": "009",
+                    "frontImagePath": "/cards/IC27/009.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": false,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                },
+                {
+                    "cardName": "Nute Gunray",
+                    "cardNumber": "013",
+                    "frontImagePath": "/cards/IC27/013.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                },
+                {
+                    "cardName": "Dryden Vos",
+                    "cardNumber": "014",
+                    "frontImagePath": "/cards/IC27/014.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                },
+                {
+                    "cardName": "Padmé Amidala",
+                    "cardNumber": "083",
+                    "frontImagePath": "/cards/IC27/083.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                },
+                {
+                    "cardName": "Experience",
+                    "cardNumber": "T01",
+                    "frontImagePath": "/cards/IC27/T01.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                },
+                {
+                    "cardName": "Shield",
+                    "cardNumber": "T02",
+                    "frontImagePath": "/cards/IC27/T02.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                }
+            ]
+        },
+        {
+            "header": "Hyperspace",
+            "sortOrder": 2,
+            "printings": [
+                {
+                    "cardName": "Darth Vader",
+                    "cardNumber": "195",
+                    "frontImagePath": "/cards/IC27/195.png",
+                    "backImagePath": "/cards/IC27/195-back.png",
+                    "isFrontPortrait": false,
+                    "isBackPortrait": true,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                }
+            ]
+        },
+        {
+            "header": "Hyperfoil",
+            "sortOrder": 4,
+            "printings": [
+                {
+                    "cardName": "Nute Gunray",
+                    "cardNumber": "381",
+                    "frontImagePath": "/cards/IC27/381.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": true,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                }
+            ]
+        },
+        {
+            "header": "Showcase",
+            "sortOrder": 5,
+            "printings": [
+                {
+                    "cardName": "Darth Vader",
+                    "cardNumber": "559",
+                    "frontImagePath": "/cards/IC27/559.png",
+                    "backImagePath": "/cards/IC27/559-back.png",
+                    "isFrontPortrait": false,
+                    "isBackPortrait": true,
+                    "isFoil": true,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                }
+            ]
+        },
+        {
+            "header": "Promo",
+            "sortOrder": 6,
+            "printings": [
+                {
+                    "cardName": "Cassian Andor",
+                    "cardNumber": "587",
+                    "frontImagePath": "/cards/IC27/587.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                }
+            ]
+        }
+    ],
+    "children": [
+        {
+            "childExpansionName": "Gift Box 2026",
+            "childExpansionAbbreviation": "G26",
+            "printings": [
+                {
+                    "cardName": "Chewbacca",
+                    "cardNumber": "3",
+                    "frontImagePath": "/cards/G26/3.png",
+                    "backImagePath": "",
+                    "isFrontPortrait": true,
+                    "isBackPortrait": false,
+                    "isFoil": false,
+                    "isNumberDoubleFoiled": false,
+                    "isNumberDoubleStamped": false,
+                    "stamp": null
+                }
+            ]
+        }
+    ]
+}

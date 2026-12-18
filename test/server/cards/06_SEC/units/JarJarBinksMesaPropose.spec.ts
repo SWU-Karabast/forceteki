@@ -43,6 +43,7 @@ describe('Jar Jar Binks, Mesa Propose', function () {
             // Deploy leader to open Plot window
             context.player1.clickCard(context.calKestis);
             context.player1.clickPrompt('Deploy Cal Kestis');
+            context.player1.revealPlotCards([context.jarJarBinksMesaPropose]);
 
             // Play Jar Jar using Plot from resources
             expect(context.player1).toHavePassAbilityPrompt('Play Jar Jar Binks using Plot');

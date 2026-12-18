@@ -87,9 +87,14 @@ export interface ICardWithExhaustProperty extends Card {
     set exhausted(value: boolean);
     exhaust();
     ready();
+
+    /** Whether the card's zone gives it a ready or exhausted state, so that `exhausted` can be read. */
+    isExhaustedEnabledForZone(): boolean;
 }
 
-export interface IPlayableOrDeployableCard extends ICardWithExhaustProperty, ICardCanChangeControllers {}
+export interface IPlayableOrDeployableCard extends ICardWithExhaustProperty, ICardCanChangeControllers {
+    getNumericKeywordTotal(keywordName: NumericKeywordName): number | null;
+}
 
 export interface IPlayableCard extends IPlayableOrDeployableCard, ICardWithCostProperty {
     getPlayCardActions(propertyOverrides?: IPlayCardActionOverrides): PlayCardAction[];
@@ -144,6 +149,16 @@ export class PlayableOrDeployableCard extends Card implements IPlayableOrDeploya
         this._exhausted = val;
     }
 
+    /**
+     * Whether the card's zone gives it a ready or exhausted state, so that {@link exhausted} can be read
+     * without failing: a unit in an arena, a leader, or any card in the resource zone, but not a card in
+     * hand or the discard pile, nor an upgrade attached to a unit. For code that has to ask without
+     * knowing the zone, such as a last-known-information record.
+     */
+    public isExhaustedEnabledForZone(): boolean {
+        return this._exhausted != null;
+    }
+
     // see Card constructor for list of expected args
     public constructor(owner: Player, cardData: ICardDataJson) {
         super(owner, cardData);
@@ -153,8 +168,7 @@ export class PlayableOrDeployableCard extends Card implements IPlayableOrDeploya
 
         // Register Plot keyword
         if (this.hasSomeKeyword(KeywordName.Plot)) {
-            const plotProps = Object.assign(this.buildGeneralAbilityProps('keyword_plot'), PlotAbility.buildPlotAbilityProperties(this.title));
-            const plotAbility = this.createTriggeredAbility(plotProps);
+            const plotAbility = new PlotAbility(this.game, this, this.buildGeneralAbilityProps('keyword_plot'));
             plotAbility.registerEvents();
             this.triggeredAbilities = [...this.triggeredAbilities, plotAbility];
         }

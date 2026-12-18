@@ -200,7 +200,7 @@ export namespace Helpers {
     }
 
     export class IntersectingSet<T> extends Set<T> {
-        public intersect(inputSet: Set<T>): void {
+        public intersect(inputSet: ReadonlySet<T>): void {
             for (const item of this) {
                 if (!inputSet.has(item)) {
                     this.delete(item);

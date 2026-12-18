@@ -201,3 +201,9 @@ export interface IDeckValidationFailures {
     /** A card's set code could not be found in the card database. Includes the unrecognized set code. */
     [DeckValidationFailureReason.UnknownCardId]?: { id: string }[];
 }
+
+/** The two parts of a player's decklist that cards move between when sideboarding, as the `updateDeck` command names them. */
+export enum DecklistSection {
+    Deck = 'Deck',
+    Sideboard = 'Sideboard',
+}

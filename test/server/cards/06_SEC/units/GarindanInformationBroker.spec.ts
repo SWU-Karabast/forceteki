@@ -105,6 +105,7 @@ describe('Garindan, Information Broker', function () {
 
             context.player1.clickCard(context.generalGrievous);
             context.player1.clickPrompt('Deploy General Grievous');
+            context.player1.revealPlotCards([context.garindan]);
             context.player1.clickPrompt('Trigger');
 
             expect(context.player1).toHaveExactDropdownListOptions(context.getPlayableCardTitles());

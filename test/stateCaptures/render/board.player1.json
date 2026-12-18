@@ -295,8 +295,8 @@
             "controllerId": "111",
             "ownerId": "111",
             "aspects": [
-              "heroism",
-              "command"
+              "command",
+              "heroism"
             ],
             "zone": "groundArena",
             "name": "Leia Organa",
@@ -363,8 +363,8 @@
           "controllerId": "111",
           "ownerId": "111",
           "aspects": [
-            "heroism",
-            "command"
+            "command",
+            "heroism"
           ],
           "zone": "groundArena",
           "name": "Leia Organa",
@@ -419,17 +419,6 @@
         "regroup": true
       },
       "user": {
-        "blockList": [],
-        "settings": {
-          "optionSettings": {
-            "autoSingleTarget": false
-          }
-        },
-        "promptedActionWindows": {
-          "setup": true,
-          "action": true,
-          "regroup": true
-        },
         "id": "111",
         "username": "player1"
       },
@@ -462,8 +451,8 @@
       },
       "isActionPhaseActivePlayer": true,
       "aspects": [
-        "heroism",
         "command",
+        "heroism",
         "command"
       ],
       "forceToken": {
@@ -657,8 +646,8 @@
             "controllerId": "222",
             "ownerId": "222",
             "aspects": [
-              "heroism",
-              "command"
+              "command",
+              "heroism"
             ],
             "zone": "groundArena",
             "name": "Leia Organa",
@@ -723,8 +712,8 @@
           "controllerId": "222",
           "ownerId": "222",
           "aspects": [
-            "heroism",
-            "command"
+            "command",
+            "heroism"
           ],
           "zone": "groundArena",
           "name": "Leia Organa",
@@ -778,25 +767,14 @@
         "regroup": true
       },
       "user": {
-        "blockList": [],
-        "settings": {
-          "optionSettings": {
-            "autoSingleTarget": false
-          }
-        },
-        "promptedActionWindows": {
-          "setup": true,
-          "action": true,
-          "regroup": true
-        },
         "id": "222",
         "username": "player2"
       },
       "promptState": {},
       "isActionPhaseActivePlayer": false,
       "aspects": [
-        "heroism",
         "command",
+        "heroism",
         "command"
       ],
       "forceToken": {

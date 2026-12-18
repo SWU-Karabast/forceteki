@@ -52,6 +52,7 @@ describe('Chancellor Palpatine, How Liberty Dies', function () {
                 context.player1.clickCard(context.chancellorPalpatine);
                 context.player1.clickPrompt('Deploy Chancellor Palpatine');
                 expect(context.chancellorPalpatine).toBeInZone('groundArena');
+                context.player1.revealPlotCards([context.dogmaticShockSquad, context.unveiledMight]);
                 expect(context.player1).toHaveExactPromptButtons(['The next card you play using Plot this phase costs 3 resources less.', 'Play Dogmatic Shock Squad using Plot', 'Play Unveiled Might using Plot']);
 
                 // Reduce the next card played using Plot by 3
@@ -91,6 +92,7 @@ describe('Chancellor Palpatine, How Liberty Dies', function () {
                 context.player1.clickCard(context.chancellorPalpatineHowLibertyDies);
                 context.player1.clickPrompt('Deploy Chancellor Palpatine');
                 expect(context.chancellorPalpatineHowLibertyDies).toBeInZone('groundArena');
+                context.player1.revealPlotCards([context.jarJarBinks, context.chancellorPalpatineIAmTheSenate]);
                 expect(context.player1).toHaveExactPromptButtons(['The next card you play using Plot this phase costs 3 resources less.', 'Play Jar Jar Binks using Plot', 'Play Chancellor Palpatine using Plot']);
 
                 // Play Jar Jar Binks for 2
@@ -114,6 +116,43 @@ describe('Chancellor Palpatine, How Liberty Dies', function () {
 
                 expect(context.moistureFarmer).toBeInZone('resource');
                 expect(context.player1.exhaustedResourceCount).toBe(2);
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('should let a Plot card that can only be paid for with the discount be revealed and then played', async function () {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'chancellor-palpatine#how-liberty-dies',
+                        base: 'data-vault',
+                        resources: ['dogmatic-shock-squad', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa', 'wampa'],
+                        deck: ['moisture-farmer']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Leaves 5 resources besides Dogmatic Shock Squad to pay with, too few for its 6
+                context.player1.exhaustResources(3);
+
+                context.player1.clickCard(context.chancellorPalpatine);
+                context.player1.clickPrompt('Deploy Chancellor Palpatine');
+
+                // Dogmatic Shock Squad can't be paid for yet, but can still be revealed
+                expect(context.player1).toHaveExactSelectableDisplayPromptCards([context.dogmaticShockSquad]);
+                context.player1.revealPlotCards([context.dogmaticShockSquad]);
+
+                expect(context.player1).toHaveExactTriggerResolutionPrompt([
+                    'The next card you play using Plot this phase costs 3 resources less.',
+                    { title: 'Play Dogmatic Shock Squad using Plot', optional: true, hasEffect: false },
+                ]);
+                context.player1.clickPrompt('The next card you play using Plot this phase costs 3 resources less.');
+
+                // With the discount it costs 3
+                expect(context.player1).toHavePassAbilityPrompt('Play Dogmatic Shock Squad using Plot');
+                context.player1.clickPrompt('Trigger');
+                expect(context.dogmaticShockSquad).toBeInZone('groundArena');
+                expect(context.moistureFarmer).toBeInZone('resource');
                 expect(context.player2).toBeActivePlayer();
             });
 
@@ -141,6 +180,7 @@ describe('Chancellor Palpatine, How Liberty Dies', function () {
                 expect(context.player2).toBeActivePlayer();
                 context.player2.clickCard(context.calKestis);
                 context.player2.clickPrompt('Deploy Cal Kestis');
+                context.player2.revealPlotCards([context.unveiledMight]);
 
                 expect(context.player2).toHavePassAbilityPrompt('Play Unveiled Might using Plot');
                 context.player2.clickPrompt('Trigger');

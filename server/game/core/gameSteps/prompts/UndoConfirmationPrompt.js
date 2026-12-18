@@ -1,4 +1,4 @@
-const { AlertType } = require('../../Constants.js');
+const { AlertType, UndoRequestAnswer } = require('../../Constants.js');
 const { Player } = require('../../Player');
 const HandlerMenuPrompt = require('./HandlerMenuPrompt.js');
 
@@ -10,7 +10,7 @@ class UndoConfirmationPrompt extends HandlerMenuPrompt {
      * @param {function} rollbackHandler
      */
     constructor(game, promptedPlayer, promptTypeMessage, rollbackHandler) {
-        const choices = ['Allow', 'Deny'];
+        const choices = [UndoRequestAnswer.Allow, UndoRequestAnswer.Deny];
 
         const handlers = [
             () => {
@@ -23,7 +23,7 @@ class UndoConfirmationPrompt extends HandlerMenuPrompt {
         ];
 
         if (promptedPlayer.rejectedOpponentUndoRequests >= 2) {
-            choices.push('Deny and Block Requests');
+            choices.push(UndoRequestAnswer.DenyAndBlock);
             handlers.push(() => {
                 promptedPlayer.opponent.setUndoRequestsBlocked(true);
                 game.addAlert(AlertType.Warning, '{0} has denied the undo request and blocked further undo requests from {1}', promptedPlayer, promptedPlayer.opponent);

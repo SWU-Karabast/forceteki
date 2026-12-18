@@ -3,12 +3,11 @@ import { logger } from '../logger';
 import type { User } from '../utils/user/User';
 import { Contract } from '../game/core/utils/Contract';
 import type { ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { CardPool } from '../game/core/Constants';
-import { GamesToWinMode } from '../game/core/Constants';
-import { SwuGameFormat } from '../game/core/Constants';
+import type { CardPool, GamesToWinMode, SwuGameFormat } from '../game/core/Constants';
 import { MatchmakingCompetitivenessPreference } from '../game/core/Constants';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
 
+import { queueFormatKeys } from './MatchConfigurations';
 import type { IMatchmakingPlayerEntry, IMatchmakingRule } from './MatchmakingRules';
 import { getQueueMatchmakingStatus, MatchmakingRule } from './MatchmakingRules';
 import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
@@ -40,6 +39,9 @@ export interface QueuedPlayer extends QueuedPlayerToAdd {
 interface QueuedPlayerEntry {
     format: IQueueFormatKey;
     player: QueuedPlayer;
+
+    /** For an entry made before its player's socket connected: when it is dropped if that socket has not ({@link QueueHandler.ConnectWindowMs}). */
+    connectWindowTask?: IScheduledTask;
 }
 
 export interface IQueueFormatKey {
@@ -69,6 +71,12 @@ export class QueueHandler {
 
     public static readonly PREFERENCE_EXPANSION_VISIBILITY_DELAY_MS = 1_500;
 
+    /**
+     * How long a player who enters the queue over HTTP has to connect their socket, which their client opens moments
+     * later. An entry still waiting for it after that is dropped.
+     */
+    public static readonly ConnectWindowMs = 60 * 1000;
+
     public constructor(scheduler: IScheduler, config: IGameNodeConfig) {
         this.scheduler = scheduler;
         this.config = config;
@@ -80,13 +88,8 @@ export class QueueHandler {
         this.queues = new Map<string, QueuedPlayer[]>();
         this.playerPreviousMatch = new Map<string, PreviousMatchEntry>();
 
-        for (const format of Object.values(SwuGameFormat)) {
-            for (const cardPool of Object.values(CardPool)) {
-                for (const gamesToWinMode of Object.values(GamesToWinMode)) {
-                    const key: IQueueFormatKey = { format, cardPool, gamesToWinMode };
-                    this.queues.set(JSON.stringify(key), []);
-                }
-            }
+        for (const key of queueFormatKeys) {
+            this.queues.set(this.queueKeyFor(key), []);
         }
 
         // Cleanup previous match entries periodically
@@ -102,6 +105,10 @@ export class QueueHandler {
         this.previousMatchCleanupTask.cancel();
         this.preferenceAnnouncementTask?.cancel();
         this.preferenceAnnouncementTask = undefined;
+        for (const entry of this.playersWaitingToConnect) {
+            entry.connectWindowTask?.cancel();
+            entry.connectWindowTask = undefined;
+        }
     }
 
     /** Adds an entry for a player, but they can't match until they actually connect */
@@ -126,7 +133,7 @@ export class QueueHandler {
             this.removePlayer(player.user.getId(), 'Rejoining into queue');
         }
 
-        this.playersWaitingToConnect.push({
+        const entry: QueuedPlayerEntry = {
             format,
             player: {
                 ...player,
@@ -134,13 +141,23 @@ export class QueueHandler {
                 preferencesPublishedAt: { ...player.preferencesPublishedAt },
                 state: QueuedPlayerState.WaitingForConnection,
             }
-        });
+        };
+        this.playersWaitingToConnect.push(entry);
         logger.info(`QueueHandler: Added user ${player.user.getId()} to waiting list for format ${this.queueKeyToString(format)} until they connect`);
 
         // if the player has an active socket, immediately connect them
         if (player.socket) {
             this.connectPlayer(player.user.getId(), player.socket);
+            return;
         }
+
+        const userId = player.user.getId();
+        entry.connectWindowTask = this.scheduler.setTimeout(() => {
+            entry.connectWindowTask = undefined;
+            if (this.playersWaitingToConnect.includes(entry)) {
+                this.removePlayer(userId, `Did not connect within ${QueueHandler.ConnectWindowMs / 1000}s`);
+            }
+        }, QueueHandler.ConnectWindowMs, { message: 'QueueHandler: error removing a player who never connected', metadata: { userId } });
     }
 
     /** Connects a player that has been added to the queue */
@@ -228,7 +245,9 @@ export class QueueHandler {
         const index = this.playersWaitingToConnect.findIndex((p) => p.player.user.getId() === userId);
         if (index !== -1) {
             logger.info(`QueueHandler: Removing player ${userId} from queue waiting list. Reason: ${reasonStr}`);
-            this.playersWaitingToConnect.splice(index, 1);
+            const [entry] = this.playersWaitingToConnect.splice(index, 1);
+            entry.connectWindowTask?.cancel();
+            entry.connectWindowTask = undefined;
             return;
         }
     }
@@ -512,8 +531,13 @@ export class QueueHandler {
         return player.searchStartedAt == null ? undefined : this.scheduler.now() - player.searchStartedAt;
     }
 
+    /** The map key for a queue, built field by field so it does not depend on the order a caller's object has them in. */
+    private queueKeyFor({ format, cardPool, gamesToWinMode }: IQueueFormatKey): string {
+        return JSON.stringify({ format, cardPool, gamesToWinMode });
+    }
+
     private getQueueByFormat(key: IQueueFormatKey): QueuedPlayer[] | null {
-        const queue = this.queues.get(JSON.stringify(key));
+        const queue = this.queues.get(this.queueKeyFor(key));
         Contract.assertNotNullLike(queue, `No queue found for ${this.queueKeyToString(key)}`);
         return queue;
     }

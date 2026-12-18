@@ -264,6 +264,7 @@ describe('Ryder Azadi, Restored Governor', function () {
             context.player2.clickCard(context.bobaFett);
             context.player2.clickPrompt('Deploy Boba Fett as a Pilot');
             context.player2.clickCard(context.warJuggernaut);
+            context.player2.revealPlotCards([context.toppleTheSummit]);
 
             // two triggers are now pending for player2: Boba's damage ability and Topple's Plot ability.
             // Azadi is still alive here, so the Plot trigger is offered but marked as having no effect
@@ -325,6 +326,7 @@ describe('Ryder Azadi, Restored Governor', function () {
             context.player2.clickCard(context.bobaFett);
             context.player2.clickPrompt('Deploy Boba Fett as a Pilot');
             context.player2.clickCard(context.warJuggernaut);
+            context.player2.revealPlotCards([context.cintaKaz]);
 
             // two triggers are now pending for player2: Boba's damage ability and Cinta Kaz's Plot ability.
             // Azadi is still alive here, so the Plot trigger is offered but marked as having no effect

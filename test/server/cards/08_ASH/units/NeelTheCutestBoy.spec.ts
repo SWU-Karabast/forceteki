@@ -383,7 +383,7 @@ describe('Neel, The Cutest Boy', function() {
                 context.player1.clickCard(context.fellTheDragon);
                 context.player1.clickCard(context.cadBane);
 
-                // Rescued unit enters exhausted (per CR 8.34) and the matcher is not consumed
+                // Rescued unit enters exhausted (per CR 8.33) and the matcher is not consumed
                 expect(context.antDroid).toBeInZone('groundArena', context.player1);
                 expect(context.antDroid.exhausted).toBe(true);
 

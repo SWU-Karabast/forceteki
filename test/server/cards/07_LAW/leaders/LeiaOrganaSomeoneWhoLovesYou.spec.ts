@@ -134,6 +134,7 @@ describe('Leia Organa, Someone who loves you', function() {
                 // Deploy Leia
                 context.player1.clickCard(context.leiaOrganaSomeoneWhoLovesYou);
                 context.player1.clickPrompt('Deploy Leia Organa');
+                context.player1.revealPlotCards([context.talaDurith]);
 
                 expect(context.player1).toHaveExactPromptButtons(['Play Tala Durith using Plot', 'Give 4 Experience tokens to a unit']);
                 context.player1.clickPrompt('Play Tala Durith using Plot');

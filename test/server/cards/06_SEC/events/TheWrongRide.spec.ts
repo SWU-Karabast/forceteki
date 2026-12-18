@@ -116,6 +116,7 @@ describe('The Wrong Ride', function () {
 
             context.player1.clickCard(context.grandInquisitorHuntingTheJedi);
             context.player1.clickPrompt('Deploy Grand Inquisitor');
+            context.player1.revealPlotCards([context.theWrongRide]);
 
             context.player1.clickPrompt('Trigger');
 

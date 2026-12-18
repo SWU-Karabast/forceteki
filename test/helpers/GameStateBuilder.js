@@ -51,14 +51,15 @@ class GameStateBuilder {
      * @param {ReadonlySet<string>} [legalCardTitles] restricts "name a card" options; all titles when omitted
      * @returns {Game}
      */
-    async setUpTestGameAsync(setupTestOptions, cardDataGetter, router, player1Info, player2Info, undoMode, legalCardTitles = undefined) {
+    async setUpTestGameAsync(setupTestOptions, cardDataGetter, router, player1Info, player2Info, undoMode, legalCardTitles = undefined, liveGameOptions = undefined) {
         const gameFlowWrapper = new GameFlowWrapper(
             cardDataGetter,
             router,
             { id: player1Info.id, username: player1Info.username },
             { id: player2Info.id, username: player2Info.username },
             undoMode,
-            legalCardTitles
+            legalCardTitles,
+            liveGameOptions
         );
 
         const testContext = {};

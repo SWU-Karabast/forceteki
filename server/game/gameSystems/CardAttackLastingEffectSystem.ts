@@ -35,7 +35,8 @@ export class CardAttackLastingEffectSystem<TContext extends AbilityContext = Abi
     }
 
     public override canAffectInternal(card: Card, context: TContext) {
-        if (!card.isUnit()) {
+        // a unit that has left play (e.g. defeated by its own On Attack ability) is no longer in the attack
+        if (!card.isUnit() || !card.isInPlay() || card.activeAttack == null) {
             return false;
         }
 

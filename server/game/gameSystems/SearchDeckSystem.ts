@@ -299,7 +299,7 @@ export class SearchDeckSystem<TContext extends AbilityContext = AbilityContext, 
 
         // Shuffle if needed
         if (
-            // Whole-deck searches (CR 8.27.2) always shuffle.
+            // Whole-deck searches (CR 8.26.2) always shuffle.
             properties.searchWholeDeck ||
             this.shouldShuffle(properties.shuffleWhenDone, context)
         ) {
@@ -310,7 +310,7 @@ export class SearchDeckSystem<TContext extends AbilityContext = AbilityContext, 
     }
 
     protected remainingCardsDefaultHandler(context: TContext, event: any, cardsToMove: Card[], effectMessages: FormatMessage[]) {
-        // Whole-deck searches always shuffle (CR 8.27.2), so moving unchosen cards to the bottom first
+        // Whole-deck searches always shuffle (CR 8.26.2), so moving unchosen cards to the bottom first
         // would be redundant — and produce an awkward "move N cards to the bottom, and shuffle" chat message.
         if (event.searchWholeDeck) {
             return;

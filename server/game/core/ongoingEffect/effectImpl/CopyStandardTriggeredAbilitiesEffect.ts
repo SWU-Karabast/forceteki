@@ -63,12 +63,13 @@ export class CopyStandardTriggeredAbilitiesEffect extends OngoingEffectValueWrap
         // Access the target's registrar. Cards using this effect must expose getAbilityRegistrar() publicly
         // (following the same pattern as Clone).
         const realRegistrar = (target as unknown as { getAbilityRegistrar(): IUnitAbilityRegistrar<IUnitCard> }).getAbilityRegistrar();
-        const filteredRegistrar = this.createFilteredRegistrar(realRegistrar);
 
-        // Call each source unit's setupCardAbilities with the filtered registrar, so only the matching
+        // Call each source unit's setupCardAbilities with a filtered registrar, so only the matching
         // triggered abilities get registered on the target. A single snapshot above covers all sources, so
         // unapply cleanly removes every copied ability regardless of how many sources were copied.
         for (const sourceUnit of this.getValue()) {
+            const filteredRegistrar = this.createFilteredRegistrar(realRegistrar, sourceUnit);
+
             // the abilities' code belongs to the source unit, so the getter follows that card's opt-in
             sourceUnit.setupCardAbilities(filteredRegistrar, this.game.abilityHelper, this.game.cardStates.forCard(sourceUnit));
         }
@@ -99,8 +100,11 @@ export class CopyStandardTriggeredAbilitiesEffect extends OngoingEffectValueWrap
      * 2. addTriggeredAbility - intercepted to filter the `when` object so only
      *    matching trigger types are registered (e.g., strips onAttack from a
      *    combined whenPlayed/onAttack ability)
+     *
+     * Every ability registered through it is marked as gained from `sourceUnit`, so prompts and chat
+     * can say which card a copied ability came from when the target copies from more than one unit.
      */
-    private createFilteredRegistrar(realRegistrar: IUnitAbilityRegistrar<IUnitCard>): IUnitAbilityRegistrar<IUnitCard> {
+    private createFilteredRegistrar(realRegistrar: IUnitAbilityRegistrar<IUnitCard>, sourceUnit: Card): IUnitAbilityRegistrar<IUnitCard> {
         const noop = (() => null) as any;
         const allowedShorthandMethod = abilityTypeToRegistrarMethod[this.abilityType];
         const matchingTriggerKeys = this.getMatchingTriggerKeys();
@@ -109,7 +113,7 @@ export class CopyStandardTriggeredAbilitiesEffect extends OngoingEffectValueWrap
         const filteredEntries = registrarKeys.map((key) => {
             // Allow the shorthand method for this ability type (e.g., addWhenPlayedAbility)
             if (key === allowedShorthandMethod) {
-                return [key, realRegistrar[key]];
+                return [key, (props: any) => (realRegistrar as any)[key]({ ...props, gainAbilitySource: sourceUnit })];
             }
 
             // Intercept addTriggeredAbility to filter trigger types
@@ -129,7 +133,7 @@ export class CopyStandardTriggeredAbilitiesEffect extends OngoingEffectValueWrap
                             filteredWhen[triggerKey] = props.when[triggerKey];
                         }
                     }
-                    return (realRegistrar as any).addTriggeredAbility({ ...props, when: filteredWhen });
+                    return (realRegistrar as any).addTriggeredAbility({ ...props, when: filteredWhen, gainAbilitySource: sourceUnit });
                 }];
             }
 
