@@ -1,95 +1,90 @@
 /* eslint no-console:0 */
-// Generates the card data in test/json (`npm run generate-cards`) unless it is already the card data of the commit
-// checked out. Every build script runs this first, and writes the hash it returns (test/json's card-data-hash.txt) to
+// Generates the card data in test/json (`npm run generate-cards`) unless it is already the card data of its inputs
+// (cardDataHash.js) as they are: their hash is the one it was generated with. Every build script runs this first, so
+// editing a mock, switching branches or pulling needs nothing more than a build, and writes the hash it returns to
 // build/server/card-data-hash.txt, which the server checks the card data against at startup.
 //
-// The card data changes only with its inputs (cardDataHash.js), and those change in practice only when a commit,
-// checkout, pull or rebase brings in other versions of them. So the check follows git rather than hashing the inputs,
-// which takes about 0.1 s on Windows:
-//   - test/json/card-data-commit.json records the commit test/json was last found current at, and git's ids of the
-//     inputs there. When HEAD still points at that commit (read from the .git files: gitHead.js), test/json is current.
-//   - When HEAD has moved, git gives the inputs' ids at the new commit (tens of milliseconds). The same ids, and only
-//     the record moves on; other ids, and the card data is generated again.
-// Uncommitted changes to the inputs are not seen: after editing them, run `npm run generate-cards`
-// (`npm run check-card-data` says whether test/json is the card data of the inputs as they are). Where git cannot
-// answer (no checkout, as in the Docker build, or no git), the inputs are hashed and compared, as builds used to.
+// The inputs rarely change, and hashing them takes 0.1 s or more on Windows, so git saves most builds from doing it.
+// One `git status` tells whether they are exactly as the commit checked out has them, and their hash at that commit is
+// recorded (test/json/card-data-commit.json) by the first build there. They are hashed while they have uncommitted
+// changes, and where git cannot tell (the Docker build has no checkout). `git status` would not do by itself: it looks
+// the same after another edit of a file not committed yet, and shows nothing once an edit is discarded, which
+// test/json may still have.
 
-const { execSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { HASH_INPUTS, computeCardDataHash } = require('./cardDataHash');
-const { gitOutput, headCommit } = require('./gitHead');
+const { HASH_INPUTS, computeCardDataHash, readCardDataHash } = require('./cardDataHash');
 
 const projectRoot = path.join(__dirname, '..');
-const hashFileName = 'card-data-hash.txt';
 const recordFileName = 'card-data-commit.json';
 
 const cardDataFolder = (root) => path.join(root, 'test', 'json');
 
-function readText(filePath) {
-    return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').trim() : null;
+/**
+ * The commit checked out at `root`, when the inputs are exactly as it has them. Null when they are not (an edited, new
+ * or deleted file, staged or not), or when git cannot tell.
+ */
+function findCommitOfInputs(root) {
+    // Without a .git of its own, git would answer for a repository around the project, which may well ignore it.
+    if (!fs.existsSync(path.join(root, '.git'))) {
+        return null;
+    }
+
+    let status;
+    try {
+        status = execFileSync('git', [
+            '--no-optional-locks', // leave the index alone: an editor may be using it
+            'status', '--porcelain=v2', '--branch', '--no-ahead-behind', '--untracked-files=normal', '--', ...HASH_INPUTS
+        ], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    } catch {
+        return null;
+    }
+
+    // Header lines, `# branch.oid <commit>` among them, then a line for each file that is not as the commit has it.
+    if (status.trimEnd().split('\n')
+        .some((line) => !line.startsWith('# '))) {
+        return null;
+    }
+    const match = (/^# branch\.oid ([0-9a-f]+)$/m).exec(status);
+    return match ? match[1] : null;
 }
 
-function readRecord(root) {
+/** The hash of the inputs at `commit`, when that is the commit recorded. */
+function readRecordedHash(root, commit) {
     try {
         const record = JSON.parse(fs.readFileSync(path.join(cardDataFolder(root), recordFileName), 'utf8'));
-        return typeof record.commit === 'string' && typeof record.inputs === 'string' ? record : null;
+        return record.commit === commit && typeof record.hash === 'string' ? record.hash : null;
     } catch {
         return null;
     }
 }
 
-/**
- * Whether test/json under `root` is the card data of the commit checked out, and the record to write once it is
- * (null when there is nothing new to record, or git cannot tell).
- * @returns {{ current: boolean, record: { commit: string, inputs: string } | null }}
- */
-function checkCardData(root) {
-    const installedHash = readText(path.join(cardDataFolder(root), hashFileName));
-    const commit = headCommit(root);
-    if (commit !== null) {
-        const recorded = readRecord(root);
-        if (installedHash !== null && recorded !== null && recorded.commit === commit) {
-            return { current: true, record: null };
-        }
-
-        // one line per input: its mode, type, id and path (a missing input is left out)
-        const inputs = gitOutput(root, ['ls-tree', commit, '--', ...HASH_INPUTS]);
-        if (inputs !== null) {
-            const current = installedHash !== null && recorded !== null && recorded.inputs === inputs;
-            return { current, record: { commit, inputs } };
-        }
-    }
-
-    return { current: installedHash !== null && installedHash === computeCardDataHash(root), record: null };
-}
-
-function writeRecord(root, record) {
-    fs.writeFileSync(path.join(cardDataFolder(root), recordFileName), JSON.stringify(record, null, 4) + '\n');
-}
-
 function runGenerateCards(root) {
     console.log('----------------------');
-    console.log('RUNNING: npm run generate-cards (test/json is not the card data of the commit checked out)');
+    console.log('RUNNING: npm run generate-cards (test/json is out of date)');
     execSync('npm run generate-cards', { stdio: 'inherit', cwd: root });
 }
 
 /**
- * Generates the card data unless it is current, and returns its hash (test/json/card-data-hash.txt). A spec gives
- * another project and a stand-in for `npm run generate-cards`.
+ * Generates the card data unless it is current, and returns the hash of its inputs. A spec gives another project and a
+ * stand-in for `npm run generate-cards`.
  */
 function generateCardsIfStale(root = projectRoot, generate = runGenerateCards) {
-    const { current, record } = checkCardData(root);
-    if (current) {
+    const commit = findCommitOfInputs(root);
+    const recordedHash = commit === null ? null : readRecordedHash(root, commit);
+    const hash = recordedHash ?? computeCardDataHash(root);
+
+    if (readCardDataHash(cardDataFolder(root)) === hash) {
         console.log('Card data in test/json is current.');
     } else {
         generate(root);
     }
 
-    if (record !== null) {
-        writeRecord(root, record);
+    if (commit !== null && recordedHash === null) {
+        fs.writeFileSync(path.join(cardDataFolder(root), recordFileName), `${JSON.stringify({ commit, hash }, null, 4)}\n`);
     }
-    return readText(path.join(cardDataFolder(root), hashFileName));
+    return hash;
 }
 
 module.exports = { generateCardsIfStale, recordFileName };

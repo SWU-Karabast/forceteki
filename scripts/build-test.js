@@ -1,15 +1,12 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
+const { readCardDataHash } = require('./cardDataHash');
 const { generateCardsIfStale } = require('./generateCardsIfStale');
 
 function runCommand(command) {
     console.log('----------------------');
     console.log('RUNNING: ' + command);
     execSync(command, { stdio: 'inherit' });
-}
-
-function readHash(hashPath) {
-    return fs.existsSync(hashPath) ? fs.readFileSync(hashPath, 'utf8').trim() : null;
 }
 
 const cardDataHash = generateCardsIfStale();
@@ -24,8 +21,8 @@ if (!fs.existsSync('./build/server')) {
 
 // build/test/json is a copy of the card data, which the LKI audit (scripts/lki-audit) checks against test/json; the
 // specs and the dev server read test/json itself. A full build always copies it afresh; a fast build only when it is
-// not the card data in test/json (a branch switch or a pull changed it).
-const copyCardData = buildAll || readHash('./build/test/json/card-data-hash.txt') !== readHash('./test/json/card-data-hash.txt');
+// not the card data in test/json (an edit, a branch switch or a pull changed it).
+const copyCardData = buildAll || readCardDataHash('./build/test/json') !== readCardDataHash('./test/json');
 if (copyCardData) {
     fs.rmSync('./build/test/json', { recursive: true, force: true });
 }
