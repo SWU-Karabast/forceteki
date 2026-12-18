@@ -483,4 +483,104 @@ describe('Ty Yorrick, Monster Hunter', function() {
             });
         });
     });
+
+    integration(function(contextRef) {
+        describe('Ty Yorrick, Monster Hunter\'s damage modification with excess damage', function() {
+            beforeEach(async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: ['ty-yorrick#monster-hunter', 'blizzard-assault-atat']
+                    },
+                    player2: {
+                        groundArena: ['wampa', 'atst']
+                    }
+                });
+            });
+
+            it('should increase the excess damage dealt by Blizzard Assault AT-AT by 1', function() {
+                const { context } = contextRef;
+
+                // Blizzard Assault AT-AT deals 9 damage to Wampa, 4 of it is excess damage
+                context.player1.clickCard(context.blizzardAssaultAtat);
+                context.player1.clickCard(context.wampa);
+                context.player1.clickCard(context.atst);
+
+                expect(context.player1).toHavePassAbilityPrompt('Increase damage by 1');
+                context.player1.clickPrompt('Trigger');
+
+                expect(context.atst.damage).toBe(5);
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('should not change the excess damage if the increase is passed', function() {
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.blizzardAssaultAtat);
+                context.player1.clickCard(context.wampa);
+                context.player1.clickCard(context.atst);
+
+                expect(context.player1).toHavePassAbilityPrompt('Increase damage by 1');
+                context.player1.clickPrompt('Pass');
+
+                expect(context.atst.damage).toBe(4);
+                expect(context.player2).toBeActivePlayer();
+            });
+        });
+    });
+
+    integration(function(contextRef) {
+        describe('Ty Yorrick, Monster Hunter\'s damage modification with other excess damage cases', function() {
+            it('should increase the excess damage before Numa, Still Fighting prevents 1 of it', async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        groundArena: ['ty-yorrick#monster-hunter', 'blizzard-assault-atat']
+                    },
+                    player2: {
+                        groundArena: ['wampa', 'numa#still-fighting']
+                    }
+                });
+                const { context } = contextRef;
+
+                // Blizzard Assault AT-AT deals 9 damage to Wampa, 4 of it is excess damage
+                context.player1.clickCard(context.blizzardAssaultAtat);
+                context.player1.clickCard(context.wampa);
+                context.player1.clickCard(context.numa);
+
+                expect(context.player1).toHavePassAbilityPrompt('Increase damage by 1');
+                context.player1.clickPrompt('Trigger');
+
+                // 4 excess + 1 from Ty Yorrick, then Numa prevents 1: 4 damage defeats Numa (4 HP)
+                expect(context.numa).toBeInZone('discard');
+                expect(context.player2).toBeActivePlayer();
+            });
+
+            it('should increase the excess damage dealt by Wipe Them Out by 1', async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        hand: ['wipe-them-out'],
+                        groundArena: ['ty-yorrick#monster-hunter', 'consular-security-force']
+                    },
+                    player2: {
+                        groundArena: ['death-star-stormtrooper', 'atst']
+                    }
+                });
+                const { context } = contextRef;
+
+                // Consular Security Force deals 3 damage to Death Star Stormtrooper, 2 of it is excess damage
+                context.player1.clickCard(context.wipeThemOut);
+                context.player1.clickCard(context.consularSecurityForce);
+                context.player1.clickCard(context.deathStarStormtrooper);
+                context.player1.clickCard(context.atst);
+
+                expect(context.player1).toHavePassAbilityPrompt('Increase damage by 1');
+                context.player1.clickPrompt('Trigger');
+
+                expect(context.atst.damage).toBe(3);
+                expect(context.player2).toBeActivePlayer();
+            });
+        });
+    });
 });
