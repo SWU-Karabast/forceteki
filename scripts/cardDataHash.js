@@ -31,8 +31,10 @@ function computeCardDataHash(root = projectRoot) {
     const hash = crypto.createHash('sha256');
     for (const file of HASH_INPUTS.flatMap((input) => listFiles(root, input))) {
         // the path counts too, so moving or renaming a file changes the hash; posix separators keep it the same on every OS
-        hash.update(file.split(path.sep).join('/'));
-        hash.update(fs.readFileSync(path.join(root, file), 'utf8'));
+        const posixPath = file.split(path.sep).join('/');
+
+        // a null character ends each path and each file, so text that moves from one to the next changes the hash
+        hash.update(`${posixPath}\0${fs.readFileSync(path.join(root, file), 'utf8')}\0`);
     }
     return hash.digest('hex');
 }

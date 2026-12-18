@@ -217,6 +217,17 @@ describe('generateCardsIfStale', function() {
             expect(build()).toBeTrue();
         });
 
+        it('generates it again when a file is merged into the one before it, name and all', function() {
+            write(mock, 'one');
+            write(newMock, 'two');
+            build();
+
+            // the names and contents, one after another, are the same text as before
+            fs.rmSync(path.join(project, newMock));
+            write(mock, `one${newMock}two`);
+            expect(build()).toBeTrue();
+        });
+
         it('does not ask a repository around the project, which may ignore it', function() {
             git(folder, 'init', '--quiet');
             fs.writeFileSync(path.join(folder, '.gitignore'), 'project/\n');
