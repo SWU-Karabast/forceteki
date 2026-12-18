@@ -12,7 +12,7 @@ Node 22.x. TypeScript, CommonJS, compiled with `tsc` into `build/` and run from 
 
 ```bash
 npm install
-npm run generate-cards     # card-data/ -> test/json/ (gitignored); builds run it when a commit brings other card data
+npm run generate-cards     # card-data/ -> test/json/ (gitignored); every build runs it when test/json/ is stale
 npm run check-card-data    # checks card-data/ without writing anything (CI gate)
 npm run fetch-cards        # downloads FFG's card data into card-data/official/ (the only thing that contacts FFG)
 npm run build              # tsc -> build/server
@@ -27,7 +27,7 @@ npm run test-parallel      # 4 workers; on failure it may only name the suite â€
 npm run test-undo          # runs every test twice with a snapshot rollback in between (see Undo below)
 ```
 
-**The card data is generated from what is committed.** Every build (`npm test`, `test-fast`, `build`, `dev`) regenerates `test/json/` from `card-data/` when the commit checked out has other versions of its inputs (`card-data/`, `scripts/cardData/`, the set list) than the one it was generated at, so switching branches or pulling needs nothing more, and nothing is downloaded. Uncommitted changes to them are not seen: after editing them, or discarding such edits, run `npm run generate-cards`. Running jasmine alone against an old build can still stop with `Card data hash mismatch`: build again.
+**The card data is generated from files in the repository.** Every build (`npm test`, `test-fast`, `build`, `dev`) regenerates `test/json/` from `card-data/` when its inputs (`card-data/`, `scripts/cardData/`, the set list) have changed since it was written, uncommitted changes included, so editing a mock, switching branches or pulling needs nothing more, and nothing is downloaded. Running jasmine alone against an old build can still stop with `Card data hash mismatch`: build again.
 
 ### Running a single test
 
@@ -94,13 +94,13 @@ Every engine object extends `GameObjectBase` and must carry `@registerState()` /
 
 ### Card data pipeline
 
-The card data is committed in `card-data/`, and `npm run generate-cards` (`scripts/cardData/generateCards.ts`) turns it into the engine's `test/json/` (gitignored): one file per card, `_cardMap.json` and friends. Every build runs it when `test/json/` is not the card data of the commit checked out (`scripts/generateCardsIfStale.js`): it reads HEAD from the `.git` files, and asks git for the inputs' ids only when HEAD has moved since the last check, so a build that needs nothing pays under a millisecond.
+The card data is committed in `card-data/`, and `npm run generate-cards` (`scripts/cardData/generateCards.ts`) turns it into the engine's `test/json/` (gitignored): one file per card, `_cardMap.json` and friends. Every build runs it when `test/json/` is stale, that is when the hash of its inputs is not the one it was generated with (`scripts/generateCardsIfStale.js`). A `git status` of the inputs saves most builds from hashing them: their hash is recorded for the commit checked out, and stands while they have no uncommitted changes.
 
 - `card-data/official/`: FFG's card data, one file per FFG card record (`<SET>/<NNN>-<name>.ts`), and `sets.ts`. Only `npm run fetch-cards` writes it, and it is the only thing that contacts FFG. Each file carries a checksum, and generation fails for a file edited by hand (`.claude/settings.json` denies edits there too); correct a card in `card-data/patches/` instead. `fetch-cards` reports what changes in the generated card data apart from what changes only in FFG's records (a patch or the mapping covers it), and each patch the official data no longer needs. It writes nothing when FFG's response has no printing in a set `sets.ts` lists, or when two records would go to one file. A committed record FFG no longer lists is kept and reported, unless FFG now lists all its printings under another record; `--retire <id>` drops one for good.
 - `card-data/mocks/`: cards FFG hasn't published yet, one hand-written file per card (`mocks/<SET>/<NNN>-<name>.ts`, `defineMock`; copy an existing one), and `reprints.ts` for upcoming printings of published cards. A card is either mocked or official: generation fails when a mock has an official card's name or one of its printings, and `fetch-cards` does not write the official record of a card that is still mocked, but lists it. Once FFG has the card, delete the mock and run `fetch-cards`, keeping in a patch any value the mock has right and FFG has wrong.
 - `card-data/patches/`: corrections to FFG's data (upgrade stats, doubled aspects, tokens, special leaders, misspelled names, wrong fields).
 
-`card-data/`, `scripts/cardData/` and the set list (`SwuSetId` in `server/utils/deck/SwuSetData.ts`, whose order decides which printing is a card's newest) hash into `card-data-hash.txt`, which generation writes beside the card data and the server checks at startup against the copy the build made. `npm run check-card-data` (CI) checks `card-data/` without writing anything, and says when `test/json/` is not the card data of the inputs as they are, and `npx tsc -p card-data` type-checks it. `npm run fetch-cards -- --from <file>` reads a saved response instead of downloading: each download is saved to `.cache/fetch-cards/response.json`. Aspects, traits and keywords are in alphabetical order, both in the official files (whose check fails otherwise) and in the generated data, so a change of order at FFG changes nothing.
+`card-data/`, `scripts/cardData/` and the set list (`SwuSetId` in `server/utils/deck/SwuSetData.ts`, whose order decides which printing is a card's newest) hash into `card-data-hash.txt`, which the builds compare to decide whether to regenerate and the server checks at startup. `npm run check-card-data` (CI) checks `card-data/` without writing anything, and `npx tsc -p card-data` type-checks it. `npm run fetch-cards -- --from <file>` reads a saved response instead of downloading: each download is saved to `.cache/fetch-cards/response.json`. Aspects, traits and keywords are in alphabetical order, both in the official files (whose check fails otherwise) and in the generated data, so a change of order at FFG changes nothing.
 
 ## Testing
 

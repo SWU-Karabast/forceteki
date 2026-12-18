@@ -4,11 +4,10 @@ const path = require('path');
 
 const projectRoot = path.join(__dirname, '..');
 
-// The inputs of `npm run generate-cards`. It writes their hash next to the card data (test/json/card-data-hash.txt),
-// the builds copy it for the server's startup check, and `npm run check-card-data` says whether test/json is still the
-// card data of the inputs as they are. The builds themselves ask git whether the inputs have changed
-// (generateCardsIfStale.js). A directory stands for every file in it. What the scripts read from the server only to
-// check the data (Constants.ts) is left out: a change there can only make generation fail.
+// The inputs of `npm run generate-cards`: the card data in test/json/ is stale when their hash is no longer the one it
+// was generated with, and the next build regenerates it (generateCardsIfStale.js). A directory stands for every file
+// in it. What the scripts read from the server only to check the data (Constants.ts) is left out: a change there can
+// only make generation fail.
 const HASH_INPUTS = [
     'card-data', // the official records, the mocks and the patches
     'scripts/cardData', // the scripts that generate the card data from them
@@ -38,4 +37,10 @@ function computeCardDataHash(root = projectRoot) {
     return hash.digest('hex');
 }
 
-module.exports = { HASH_INPUTS, computeCardDataHash };
+/** The hash the card data in `folder` was generated with (its card-data-hash.txt), or null when it has none. */
+function readCardDataHash(folder) {
+    const hashPath = path.join(folder, 'card-data-hash.txt');
+    return fs.existsSync(hashPath) ? fs.readFileSync(hashPath, 'utf8').trim() : null;
+}
+
+module.exports = { HASH_INPUTS, computeCardDataHash, readCardDataHash };
