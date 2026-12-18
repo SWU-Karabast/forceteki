@@ -20,11 +20,12 @@ export default class C3POImpulseBuy extends NonLeaderUnitCard {
                 cardCondition: (card, context) => card !== context.source,
                 immediateEffect: abilityHelper.immediateEffects.giveExperience()
             },
-            then: (thenContext) => ({
+            // only checked once the Experience token has been given, so there is always a target here
+            ifYouDo: {
                 title: 'If that unit has 6 or more power, draw a card',
-                thenCondition: (thenContext) => thenContext?.target.getPower() >= 6,
+                ifYouDoCondition: (context) => context.target.getPower() >= 6,
                 immediateEffect: abilityHelper.immediateEffects.draw()
-            }),
+            },
         });
     }
 }

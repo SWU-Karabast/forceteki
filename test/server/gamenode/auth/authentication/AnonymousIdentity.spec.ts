@@ -99,7 +99,8 @@ describe('Anonymous user identity', function () {
             it('cannot claim a seat registered over HTTP before the owner\'s socket connects', async function () {
                 const { harness } = contextRef;
                 const owner = harness.createClient();
-                await harness.openLobbyAsync(owner, { isPrivate: true, connect: false });
+                // public, since `join-lobby` is how the lobby browser seats a player in one
+                await harness.openLobbyAsync(owner, { connect: false });
                 await owner.connectAsync();
                 const lobbyId = owner.lobbyId;
 

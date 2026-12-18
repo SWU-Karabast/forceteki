@@ -161,6 +161,51 @@ describe('L3-37: We\'re Programmed To Learn', function() {
                 expect(context.player2).toBeActivePlayer();
             });
 
+            it('should repeatedly replay A New Adventure when it returns and replays L3-37', async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'asajj-ventress#unparalleled-adversary',
+                        base: 'jedha-city',
+                        hand: ['a-new-adventure', 'daring-raid'],
+                        groundArena: ['l337#were-programmed-to-learn']
+                    }
+                });
+
+                const { context } = contextRef;
+
+                context.player1.clickCard(context.aNewAdventure);
+
+                // Each return to play gives L3-37 a fresh once-per-phase ability,
+                // allowing the same event to be replayed indefinitely.
+                const repetitions = 60;
+                for (let i = 0; i < repetitions; i++) {
+                    expect(context.player1).toHavePrompt('Return a non-leader unit that costs 6 or less to its owner\'s hand');
+                    context.player1.clickCard(context.l337);
+                    expect(context.l337).toBeInZone('hand', context.player1);
+                    expect(context.player1).toHavePassAbilityPrompt('Play L3-37 for free');
+                    context.player1.clickPrompt('Trigger');
+
+                    expect(context.l337).toBeInZone('groundArena', context.player1);
+                    expect(context.aNewAdventure).toBeInZone('discard', context.player1);
+                    expect(context.player1.exhaustedResourceCount).toBe(2);
+                    expect(context.player1).toHavePassAbilityPrompt(replayPrompt(context.aNewAdventure.title));
+                    context.player1.clickPrompt(i < repetitions - 1 ? 'Trigger' : 'Pass');
+                }
+
+                expect(context.player2).toBeActivePlayer();
+                context.player2.passAction();
+
+                // Declining the loop leaves the returned L3-37's use available.
+                context.player1.clickCard(context.daringRaid);
+                context.player1.clickCard(context.p2Base);
+                expect(context.player1).toHavePassAbilityPrompt(replayPrompt(context.daringRaid.title));
+                context.player1.clickPrompt('Trigger');
+                context.player1.clickCard(context.p2Base);
+                expect(context.p2Base.damage).toBe(4);
+                expect(context.player2).toBeActivePlayer();
+            });
+
             it('should share the original limit between pending triggers after L3-37 is replayed', async function() {
                 await contextRef.setupTestAsync({
                     phase: 'action',

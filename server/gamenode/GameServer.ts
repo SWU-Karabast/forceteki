@@ -18,6 +18,7 @@ import {
     PerformanceObserver
 } from 'perf_hooks';
 import { jsonOnlyLogger, logger } from '../logger';
+import type { IScriptedGameOptions } from './Lobby';
 import { Lobby, MatchmakingType } from './Lobby';
 import Socket from '../socket';
 import type { AuthenticatedUser, User } from '../utils/user/User';
@@ -35,14 +36,14 @@ import { MeleeDeckFetcher } from '../utils/deck/MeleeDeckFetcher';
 import { DeckFetchError } from '../utils/deck/DeckFetchError';
 import { DeckLinkResolver } from '../utils/deck/DeckLinkResolver';
 import type { IQueueFormatKey, QueuedPlayer } from './QueueHandler';
-import { isQueueFormatKey, QueueHandler } from './QueueHandler';
+import { QueueHandler } from './QueueHandler';
+import { isLobbyFormatKey, isQueueFormatKey } from './MatchConfigurations';
 import { getMatchmakingSearchContext } from './MatchmakingRules';
 import type { IMatchmakingSearchContext } from './MatchmakingRules';
-import { Helpers } from '../game/core/utils/Helpers';
 import { authMiddleware, getSessionToken } from '../middleware/AuthMiddleWare';
 import { NotStoredAdminError, ServerRoleUsersCache } from '../utils/ServerRoleUsersCache';
 import { ServerSettingsCache } from '../utils/ServerSettingsCache';
-import { FeatureFlagsCache } from '../utils/featureFlags/FeatureFlagsCache';
+import { FeatureFlagsCache, type IFeatureFlagState } from '../utils/featureFlags/FeatureFlagsCache';
 import { FeatureFlag, featureFlagDefinitions, isFeatureFlag } from '../utils/featureFlags/FeatureFlags';
 import { signInRefusalCode, UserFactory } from '../utils/user/UserFactory';
 import { validateUsernameFormat } from '../utils/user/UsernameRules';
@@ -96,6 +97,7 @@ import type { IScheduledTask, IScheduler } from '../utils/IScheduler';
 import { minimumSchedulerDelayMs } from '../utils/IScheduler';
 import { RealScheduler } from '../utils/RealScheduler';
 import { SchedulerTaskScope } from '../utils/SchedulerTaskScope';
+import { SlidingWindowRateLimiter } from '../utils/SlidingWindowRateLimiter';
 import type { IGameNodeConfig } from './GameNodeConfig';
 import type { IHttpClient } from '../utils/IHttpClient';
 import { RealHttpClient } from '../utils/RealHttpClient';
@@ -218,6 +220,98 @@ interface GCPerformanceEntry {
     };
 }
 
+/**
+ * How many games one account may start spectating within a window, counted on `POST /api/spectate-game`. Every
+ * successful registration counts, including another for a game the account is already spectating. A refresh does not
+ * register again (its socket reconnects to the game it is registered for), so it does not count.
+ */
+const spectatorJoinLimit = {
+    windowMs: 10 * 60 * 1000,
+    perWindow: 15,
+} as const;
+
+/**
+ * How many clock hours (UTC) in any 24 one account may spend spectating, the current hour included. An hour counts once
+ * the account is sent the game it is watching during it, which `Lobby` does each time the game changes, so watching one
+ * game for hours counts as much as moving between games. At the limit the account may not start spectating another game
+ * until enough of those hours are 24 hours old.
+ *
+ * Like {@link spectatorJoinLimit}, it is checked only on `POST /api/spectate-game`, the one way to register as a
+ * spectator: a spectator's socket can only reach the game its account registered for. So the game an account is watching
+ * goes on at the limit, through a dropped connection, a refresh or a second tab. Checking the socket as well would refuse
+ * nothing else: an account registers below the limit, and its hours rise only while it watches, which it does only in
+ * the game it registered for.
+ */
+const spectatingHoursLimit = {
+    windowMs: 24 * 60 * 60 * 1000,
+    hourMs: 60 * 60 * 1000,
+    maxHours: 18,
+} as const;
+
+/** The limits that can stop a user spectating, named as the log names them. */
+enum SpectatingLimit {
+    JoinRate = 'the spectator join limit',
+    Hours = 'the spectating hours limit',
+}
+
+/** Why a user may not spectate a game yet, and for how long. */
+interface ISpectatingRefusal {
+    limit: SpectatingLimit;
+    waitMs: number;
+
+    /** For the player: what they reached and when they can spectate again. */
+    message: string;
+}
+
+/** A wait for a player to read: whole minutes, rounded up, given as hours and minutes once it is an hour or more. */
+function describeWait(waitMs: number): string {
+    const totalMinutes = Math.ceil(waitMs / (60 * 1000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    const parts: string[] = [];
+    if (hours > 0) {
+        parts.push(`${hours} ${hours === 1 ? 'hour' : 'hours'}`);
+    }
+    if (minutes > 0 || hours === 0) {
+        parts.push(`${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`);
+    }
+    return parts.join(' and ');
+}
+
+/** What a connecting socket's handshake asks for in its `lobby` field: the lobby whose link it came by, if any. */
+interface IRequestedLobby {
+    lobbyId: string | null;
+}
+
+/**
+ * Reads the `lobby` field of a socket's handshake, which the client sends as `JSON.stringify({ lobbyId })`, the id being
+ * a lobby's or null. Null for anything else, a missing field included.
+ */
+function parseRequestedLobby(value: string | string[] | undefined): IRequestedLobby | null {
+    if (typeof value !== 'string') {
+        return null;
+    }
+
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(value);
+    } catch {
+        return null;
+    }
+
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return null;
+    }
+
+    const lobbyId: unknown = (parsed as { lobbyId?: unknown }).lobbyId;
+    if (lobbyId == null) {
+        return { lobbyId: null };
+    }
+
+    return typeof lobbyId === 'string' ? { lobbyId } : null;
+}
+
 export class GameServer {
     private static readonly DOCKER_CARD_DATA_PATH = '/app/data';
 
@@ -229,6 +323,9 @@ export class GameServer {
 
     /** How long a game can go without any player activity before its lobby is removed. */
     private static readonly StaleGameInactivityMs = 2 * 60 * 60 * 1000;
+
+    /** How long a player in the queue, or matched into a quick lobby whose game has not started, may lose their connection before being let go. */
+    private static readonly MatchmakingDisconnectGraceSeconds = 3;
 
     public static async createAsync(): Promise<GameServer> {
         let cardDataGetter: CardDataGetter;
@@ -316,6 +413,8 @@ export class GameServer {
     protected readonly lobbies = new Map<string, Lobby>();
     private readonly playerMatchmakingDisconnectedTime = new Map<string, Date>();
     private readonly userLobbyMap = new Map<string, ILobbyMapping>();
+    private readonly spectatorJoins: SlidingWindowRateLimiter;
+    private readonly spectatingHours: SlidingWindowRateLimiter;
     private readonly dailyActiveUserIds = new Set<string>();
     public swuStatsTokenMapping = new Map<string, IToken>();
     public swuBaseTokenMapping = new Map<string, IToken>();
@@ -419,6 +518,8 @@ export class GameServer {
         this.config = config;
         this.httpClient = httpClient;
         this.queue = new QueueHandler(this.scheduler, config);
+        this.spectatorJoins = new SlidingWindowRateLimiter(spectatorJoinLimit.windowMs, this.scheduler);
+        this.spectatingHours = new SlidingWindowRateLimiter(spectatingHoursLimit.windowMs, this.scheduler, { periodMs: spectatingHoursLimit.hourMs });
         this.httpServer = server;
         this.cardDataGetter = cardDataGetter;
         this.testGameBuilder = testGameBuilder;
@@ -606,6 +707,14 @@ export class GameServer {
                     });
                 }
 
+                // checked before anything below changes the user's state, so a refused request changes nothing
+                const refusal = this.spectatingRefusal(user);
+                if (refusal) {
+                    logger.warn(`GameServer (spectate-game): User ${user.getId()} refused, over ${refusal.limit}`, { userId: user.getId() });
+                    res.set('Retry-After', String(Math.ceil(refusal.waitMs / 1000)));
+                    return res.status(429).json({ success: false, message: refusal.message });
+                }
+
                 // if they are in a game already we give them 403 forbidden
                 if (!this.canUserJoinNewLobby(user)) {
                     logger.error(`GameServer (spectate-game): User ${user.getId()} attempted to spectate a game while playing a game`);
@@ -621,9 +730,17 @@ export class GameServer {
                         message: 'Game not found or does not allow spectators'
                     });
                 }
+                if (!lobby.isOpenToNewSpectators) {
+                    logger.info(`GameServer (spectate-game): User ${user.getId()} refused, the game in lobby ${lobby.id} has ended`, { userId: user.getId(), lobbyId: lobby.id });
+                    return res.status(404).json({
+                        success: false,
+                        message: 'This game has ended'
+                    });
+                }
 
                 // Register this user as a spectator for the game
                 this.setUserLobbyMapping(user, lobby.id, UserRole.Spectator);
+                this.spectatorJoins.record(user.getId());
                 return res.status(200).json({ success: true });
             } catch (err) {
                 logger.error('GameServer (spectate-game) Server error: ', err);
@@ -1655,6 +1772,11 @@ export class GameServer {
                     this.dailyActiveUserIds.add(req.user.getId());
                 }
 
+                if (typeof lobbyName !== 'string') {
+                    logger.warn(`GameServer (create-lobby): User ${user.getId()} sent a lobby name that is not a string`);
+                    return res.status(400).json({ success: false, message: 'Invalid lobby name' });
+                }
+
                 // Check for profanity
                 if (userOrLobbyNameContainsProfanity(lobbyName)) {
                     logger.warn(`GameServer (create-lobby): User ${user.getId()} attempted to use a lobby name containing profanity: ${lobbyName}`);
@@ -1691,6 +1813,16 @@ export class GameServer {
                 if (!EnumHelpers.isEnumValue(cardPool, CardPool)) {
                     logger.error(`GameServer (create-lobby): Invalid card pool parameter ${cardPool}`);
                     return res.status(400).json({ success: false, message: `Invalid card pool '${cardPool}'` });
+                }
+
+                if (!EnumHelpers.isEnumValue(gamesToWinMode, GamesToWinMode)) {
+                    logger.warn(`GameServer (create-lobby): Invalid games to win mode parameter ${gamesToWinMode}`);
+                    return res.status(400).json({ success: false, message: `Invalid games to win mode '${gamesToWinMode}'` });
+                }
+
+                if (!isLobbyFormatKey({ format, cardPool, gamesToWinMode })) {
+                    logger.warn(`GameServer (create-lobby): User ${user.getId()} asked for a lobby that cannot be created: ${format} / ${cardPool} / ${gamesToWinMode}`);
+                    return res.status(400).json({ success: false, message: 'A lobby cannot be created for that format, card pool and best-of mode' });
                 }
 
                 if (format === SwuGameFormat.FauxSuns && !this.isFeatureEnabledFor(FeatureFlag.FauxSunsAccess, user)) {
@@ -1776,8 +1908,18 @@ export class GameServer {
                     return res.status(404).json({ success: false, message: 'Lobby not found' });
                 }
 
+                // a private lobby is joined by its link, so to this route it is not there
+                if (lobby.isPrivate) {
+                    logger.warn(`GameServer (join-lobby): User ${user.getId()} asked to join private lobby ${lobby.id} through join-lobby`, { userId: user.getId(), lobbyId: lobby.id });
+                    return res.status(404).json({ success: false, message: 'Lobby not found' });
+                }
+
                 if (lobby.isFilled()) {
                     return res.status(400).json({ success: false, message: 'Lobby is full' });
+                }
+
+                if (!lobby.isOpenToJoinRequests) {
+                    return res.status(400).json({ success: false, message: 'Lobby is not open to join' });
                 }
 
                 // Check Bo3 access restrictions for anonymous users
@@ -1853,11 +1995,7 @@ export class GameServer {
                 }
 
                 await this.processDeckValidation(resolvedDeck, false, { format, cardPool }, res, () => {
-                    const success = this.enterQueue(format, cardPool, gamesToWinMode, user, resolvedDeck, matchmakingCompetitivenessPreference);
-                    if (!success) {
-                        logger.error(`GameServer (enter-queue): Error in enter-queue User ${user.getId()} failed to enter queue`);
-                        return res.status(500).json({ success: false, message: 'Failed to enter queue' });
-                    }
+                    this.enterQueue(format, cardPool, gamesToWinMode, user, resolvedDeck, matchmakingCompetitivenessPreference);
                     res.status(200).json({ success: true });
                 });
             } catch (err) {
@@ -2347,13 +2485,13 @@ export class GameServer {
             }
         });
 
-        app.get('/api/mod/feature-flags', this.buildAuthMiddleware('mod-feature-flags-list', ServerRole.Admin), (req, res, next) => {
+        app.get('/api/mod/feature-flags', this.buildAuthMiddleware('mod-feature-flags-list', ServerRole.Admin), async (req, res, next) => {
             try {
                 if (!this.featureFlagsCache) {
                     return this.sendFeatureFlagsUnavailableResponse(res);
                 }
 
-                return res.status(200).json({ success: true, flags: this.featureFlagsCache.getAllStates() });
+                return res.status(200).json({ success: true, flags: await this.withFeatureFlagUsersAsync(this.featureFlagsCache.getAllStates()) });
             } catch (err) {
                 logger.error('GameServer (mod-feature-flags-list) Server error:', err);
                 next(err);
@@ -2389,7 +2527,8 @@ export class GameServer {
                     userCount: updated.userIds.length
                 });
 
-                return res.status(200).json({ success: true, flag: updated });
+                const [flagWithUsers] = await this.withFeatureFlagUsersAsync([updated]);
+                return res.status(200).json({ success: true, flag: flagWithUsers });
             } catch (err) {
                 logger.error('GameServer (mod-feature-flags-update) Server error:', err);
                 next(err);
@@ -2488,6 +2627,16 @@ export class GameServer {
             // the username, as the role editor shows it; the stored lists keep the id
             updatedBy: lists.updatedById !== undefined ? usernames.get(lists.updatedById) ?? lists.updatedById : null
         };
+    }
+
+    /** Each flag as the admin panel shows it: with the users in `userIds` and their usernames, null for an id with no account. */
+    private async withFeatureFlagUsersAsync(flags: IFeatureFlagState[]) {
+        const usernames = await this.userFactory.getUsernamesAsync(flags.flatMap((flag) => flag.userIds));
+
+        return flags.map((flag) => ({
+            ...flag,
+            users: flag.userIds.map((id) => ({ id, username: usernames.get(id) ?? null }))
+        }));
     }
 
     /**
@@ -2638,6 +2787,44 @@ export class GameServer {
 
     private setUserLobbyMapping(user: User, lobbyId: string, role: UserRole): void {
         this.userLobbyMap.set(user.getId(), { lobbyId, role, isAuthenticated: user.isAuthenticatedUser() });
+    }
+
+    /**
+     * Whether `user` may not start spectating another game yet: of the limits it has reached, the one with the longest
+     * wait, so that once the wait is over no limit still refuses it. Null if it may.
+     */
+    private spectatingRefusal(user: User): ISpectatingRefusal | null {
+        const refusals = [this.spectatingHoursRefusal(user), this.spectatorJoinRefusal(user)].filter((refusal): refusal is ISpectatingRefusal => refusal !== null);
+        return refusals.reduce<ISpectatingRefusal | null>((longest, refusal) => (longest && longest.waitMs >= refusal.waitMs ? longest : refusal), null);
+    }
+
+    /** Whether `user` has started spectating too many games recently to start another ({@link spectatorJoinLimit}). */
+    private spectatorJoinRefusal(user: User): ISpectatingRefusal | null {
+        const waitMs = this.spectatorJoins.msUntilAllowed(user.getId(), spectatorJoinLimit.perWindow);
+        return waitMs > 0
+            ? {
+                limit: SpectatingLimit.JoinRate,
+                waitMs,
+                message: `You have started spectating too many games recently. You can spectate another game in ${describeWait(waitMs)}.`,
+            }
+            : null;
+    }
+
+    /** Whether `user` has spectated in too many of the last 24 hours to start spectating another game ({@link spectatingHoursLimit}). */
+    private spectatingHoursRefusal(user: User): ISpectatingRefusal | null {
+        const waitMs = this.spectatingHours.msUntilAllowed(user.getId(), spectatingHoursLimit.maxHours);
+        return waitMs > 0
+            ? {
+                limit: SpectatingLimit.Hours,
+                waitMs,
+                message: `You have spectated games for most of the last 24 hours. You can spectate again in ${describeWait(waitMs)}.`,
+            }
+            : null;
+    }
+
+    /** Records that the spectator `userId` is watching a game this hour, an hour toward {@link spectatingHoursLimit}. */
+    public recordSpectatingHour(userId: string): void {
+        this.spectatingHours.record(userId);
     }
 
     /**
@@ -2856,8 +3043,9 @@ export class GameServer {
                 if (gameState) {
                     numberOfOngoingGames++;
 
-                    // don't show entries for private games
-                    if (lobby.matchmakingType !== MatchmakingType.PrivateLobby) {
+                    // don't show entries for private games, nor for a game that has ended, which is counted until its
+                    // lobby moves on but can't be joined
+                    if (lobby.matchmakingType !== MatchmakingType.PrivateLobby && lobby.isOpenToNewSpectators) {
                         ongoingGames.push(gameState);
                     }
                 }
@@ -2904,9 +3092,7 @@ export class GameServer {
         return new Map(
             Array.from(this.lobbies.entries()).filter(([, lobby]) =>
                 !lobby.isFilled() &&
-                !lobby.isPrivate &&
-                lobby.matchmakingType !== MatchmakingType.Quick &&
-                !lobby.hasOngoingGame() &&
+                lobby.isOpenToJoinRequests &&
                 lobby.hasConnectedPlayer()
             )
         );
@@ -2950,6 +3136,18 @@ export class GameServer {
         lobby.createLobbyUser(user, deck);
         lobby.setLobbyOwner(user.getId());
         this.setUserLobbyMapping(user, lobby.id, UserRole.Player);
+        lobby.startOwnerConnectWindow();
+    }
+
+    /**
+     * Lets go of `userId`, who was given a seat in `lobby` but never connected to it ({@link Lobby.startOwnerConnectWindow}),
+     * and of the lobby if nobody else is in it.
+     */
+    public removeUserWhoNeverConnected(lobby: Lobby, userId: string): void {
+        if (this.userLobbyMap.get(userId)?.lobbyId === lobby.id) {
+            this.userLobbyMap.delete(userId);
+        }
+        this.removeUserMaybeCleanupLobby(lobby, userId);
     }
 
     private async startTestGame(filename: string, requestingUser: User) {
@@ -2969,6 +3167,17 @@ export class GameServer {
         Contract.assertTrue(fs.existsSync(testJSONPath), `Test game setup file ${testJSONPath} doesn't exist`);
         const setupData = JSON.parse(fs.readFileSync(testJSONPath, 'utf8'));
 
+        await this.startScriptedGameAsync(setupData, order66, theWay);
+    }
+
+    /**
+     * Builds a lobby whose game is set up from `setupData` (a board in the `setupTestAsync` schema), with `player1` and
+     * `player2` seated in it, ready for their sockets to connect. `start-test-game` uses it with a file and the
+     * development accounts; the server test harness, with a board written in a spec. A test game runs free undo and has no
+     * action timers unless `options` say otherwise; a setup with `enableConfirmationToUndo` and no `options.undoMode` runs
+     * request mode.
+     */
+    protected async startScriptedGameAsync(setupData: any, player1: User, player2: User, options: IScriptedGameOptions = {}): Promise<Lobby> {
         // A setup may pin a format and card pool so format-dependent behavior (e.g. "name a card" options) can be
         // tested locally. Without one, test games stay Open / Unlimited.
         const format = setupData.format != null
@@ -2993,20 +3202,22 @@ export class GameServer {
             this.testGameBuilder
         );
         try {
-            lobby.createLobbyUser(order66);
-            lobby.createLobbyUser(theWay);
+            lobby.createLobbyUser(player1);
+            lobby.createLobbyUser(player2);
             await lobby.startTestGameAsync(
                 setupData,
-                { id: order66.getId(), username: order66.getUsername() },
-                { id: theWay.getId(), username: theWay.getUsername() }
+                { id: player1.getId(), username: player1.getUsername() },
+                { id: player2.getId(), username: player2.getUsername() },
+                options
             );
         } catch (error) {
             lobby.cleanLobby();
             throw error;
         }
         this.lobbies.set(lobby.id, lobby);
-        this.setUserLobbyMapping(order66, lobby.id, UserRole.Player);
-        this.setUserLobbyMapping(theWay, lobby.id, UserRole.Player);
+        this.setUserLobbyMapping(player1, lobby.id, UserRole.Player);
+        this.setUserLobbyMapping(player2, lobby.id, UserRole.Player);
+        return lobby;
     }
 
     private getTestSetupGames() {
@@ -3028,6 +3239,20 @@ export class GameServer {
 
         socket.registerEvent('disconnect', () => {
             this.onSocketDisconnected(socket.socket, userId);
+        });
+    }
+
+    /**
+     * As {@link registerDisconnect}, for a player matched into a quick lobby whose game has not started: the shorter
+     * grace window of matchmaking, after which they are held out of it for a while ({@link removePlayerWhoLeftMatch}).
+     */
+    private registerMatchmakingDisconnect(socket: Socket, userId: string) {
+        if (socket.eventContainsListener('disconnect')) {
+            socket.removeEventsListeners(['disconnect']);
+        }
+
+        socket.registerEvent('disconnect', () => {
+            this.onSocketDisconnected(socket.socket, userId, GameServer.MatchmakingDisconnectGraceSeconds, true);
         });
     }
 
@@ -3098,16 +3323,29 @@ export class GameServer {
             });
         } catch (err) {
             logger.error('GameServer: Error in socket connection:', err);
+
+            // a socket the server failed to route is closed rather than left open with nothing to do
+            if (socket.connected) {
+                socket.emit('connection_error', 'Connection error, please try again');
+                socket.disconnect();
+            }
         }
     }
 
     public async onConnectionAsync(ioSocket: IRawGameSocket): Promise<void> {
         const user = ioSocket.data.user as User;
-        const requestedLobby = JSON.parse(Helpers.getSingleOrThrow(ioSocket.handshake.query.lobby));
         const isSpectator = ioSocket.handshake.query.spectator === 'true';
 
         if (!ioSocket.data.user) {
             logger.warn('GameServer: socket connected with no user, disconnecting');
+            ioSocket.disconnect();
+            return Promise.resolve();
+        }
+
+        const requestedLobby = parseRequestedLobby(ioSocket.handshake.query.lobby);
+        if (!requestedLobby) {
+            logger.warn(`GameServer: socket for user ${user.getId()} connected without a readable lobby field, disconnecting`, { userId: user.getId() });
+            ioSocket.emit('connection_error', 'Connection error, please try again');
             ioSocket.disconnect();
             return Promise.resolve();
         }
@@ -3151,6 +3389,15 @@ export class GameServer {
                 return Promise.resolve();
             }
 
+            // once the game has ended, only those already watching it get back in (a reconnect or a second tab)
+            if (!lobby.hasSpectator(user.getId()) && !lobby.isOpenToNewSpectators) {
+                logger.info(`GameServer: Game in lobby ${lobby.id} has ended, disconnecting new spectator ${user.getId()}`, { userId: user.getId(), lobbyId: lobby.id });
+                this.userLobbyMap.delete(user.getId());
+                ioSocket.emit('connection_error', 'This game has ended');
+                ioSocket.disconnect();
+                return Promise.resolve();
+            }
+
             const socket = new Socket(ioSocket);
             this.registerDisconnect(socket, user.getId());
             lobby.addSpectator(user, socket);
@@ -3181,7 +3428,18 @@ export class GameServer {
                 logger.warn(`GameServer: Lobby is full for user ${user.getId()}, disconnecting`);
                 ioSocket.emit('connection_error', 'Lobby is full');
                 this.userLobbyMap.delete(user.getId());
-                return;
+                ioSocket.disconnect();
+                return Promise.resolve();
+            }
+
+            // a user mapped here who is not in the lobby yet came through `join-lobby`, which only seats a player in a
+            // public lobby that has not had a game; the lobby may have changed since that call
+            if (!lobby.hasPlayer(user.getId()) && !lobby.isOpenToJoinRequests) {
+                logger.warn(`GameServer: Lobby ${lobby.id} no longer takes a player through join-lobby, disconnecting user ${user.getId()}`, { userId: user.getId(), lobbyId: lobby.id });
+                ioSocket.emit('connection_error', 'Lobby is not open to join');
+                this.userLobbyMap.delete(user.getId());
+                ioSocket.disconnect();
+                return Promise.resolve();
             }
 
             // we get the user from the lobby since this way we can be sure it's the correct one.
@@ -3211,7 +3469,13 @@ export class GameServer {
                 }
             }
 
-            this.registerDisconnect(socket, user.getId());
+            // a matched player keeps matchmaking's handling of a dropped connection until their game starts, whether or
+            // not they reconnected in between
+            if (lobby.matchmakingType === MatchmakingType.Quick && !lobby.hasOngoingGame()) {
+                this.registerMatchmakingDisconnect(socket, user.getId());
+            } else {
+                this.registerDisconnect(socket, user.getId());
+            }
             return Promise.resolve();
         }
 
@@ -3296,7 +3560,7 @@ export class GameServer {
         user: User,
         deck: ISwuDbFormatDecklist,
         matchmakingPreference: MatchmakingCompetitivenessPreference
-    ): boolean {
+    ): void {
         const formatKey: IQueueFormatKey = {
             format,
             cardPool,
@@ -3312,8 +3576,6 @@ export class GameServer {
                 socket: null
             }
         );
-
-        return true;
     }
 
     private async matchmakeAllQueuesAsync(): Promise<void> {
@@ -3550,7 +3812,23 @@ export class GameServer {
         socket: Socket,
         player: QueuedPlayer
     ) {
-        this.onSocketDisconnected(socket.socket, player.user.getId(), 3, true);
+        this.onSocketDisconnected(socket.socket, player.user.getId(), GameServer.MatchmakingDisconnectGraceSeconds, true);
+    }
+
+    /**
+     * Removes `userId` from `lobby`, a quick lobby whose game has not started, which they left: by losing their
+     * connection for longer than {@link MatchmakingDisconnectGraceSeconds}, or by not being back when its countdown
+     * ended. They are held out of new games for a while, and the lobby is told, so that whoever is left goes back in the
+     * queue ({@link Lobby.handleMatchmakingDisconnect}) once every such player has been removed.
+     */
+    public removePlayerWhoLeftMatch(lobby: Lobby, userId: string): void {
+        logger.info(
+            `GameServer: User ${userId} left matchmaking during countdown for lobby ${lobby.id}, setting 20s restriction for joining new game`,
+            { userId, lobbyId: lobby.id }
+        );
+        this.userLobbyMap.delete(userId);
+        this.playerMatchmakingDisconnectedTime.set(userId, this.scheduler.currentDate());
+        lobby.removeUser(userId);
     }
 
     public handleIntentionalDisconnect(id: string, wasManualDisconnect: boolean, lobby?: Lobby) {
@@ -3596,18 +3874,11 @@ export class GameServer {
                 if (lobby?.isDisconnected(id, socket.id)) {
                     logger.info(`GameServer: User ${id} on socket id ${socket.id} is disconnected from lobby ${lobby.id} for more than ${timeoutSeconds}s, removing from lobby`, { userId: id, lobbyId: lobby.id });
 
-                    this.userLobbyMap.delete(id);
-
                     if (isMatchmaking) {
-                        logger.info(
-                            `GameServer: User ${id} disconnected from matchmaking during countdown for lobby ${lobby.id}, setting 20s restriction for joining new game`,
-                            { userId: id, lobbyId: lobby.id }
-                        );
-                        this.playerMatchmakingDisconnectedTime.set(id, this.scheduler.currentDate());
-
-                        lobby.removeUser(id);
+                        this.removePlayerWhoLeftMatch(lobby, id);
                         lobby.handleMatchmakingDisconnect();
                     } else {
+                        this.userLobbyMap.delete(id);
                         this.removeUserMaybeCleanupLobby(lobby, id);
                     }
                 }

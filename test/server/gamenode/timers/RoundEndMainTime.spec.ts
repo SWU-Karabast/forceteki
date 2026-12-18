@@ -1,4 +1,4 @@
-import { PhaseName, SnapshotType } from '../../../../server/game/core/Constants';
+import { PhaseName, SnapshotType, UndoRequestAnswer } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { spendMainTimeAsync, startTimedGameAtFirstActionAsync } from '../../../helpers/server/ActionTimerSteps';
@@ -126,9 +126,9 @@ describe('Main time given back at the end of a round', function () {
             await playToNextRoundAsync(active, waiting);
             const mainTimeWithGrants = fullMainTimeSeconds - 60 + 2 * grantSeconds;
 
-            // back to the start of the first round's regroup phase, before both grants (the player's one free undo, so the
-            // opponent is not asked)
+            // back to the start of the first round's regroup phase, before both grants, which the opponent allows
             await active.rollbackToSnapshotAsync({ type: SnapshotType.Phase, phaseName: PhaseName.Regroup, phaseOffset: -1 });
+            await waiting.answerUndoRequestAsync(UndoRequestAnswer.Allow);
 
             expect(active.prompt.promptType).withContext('back in the first round\'s resource step')
                 .toBe(PromptType.Resource);

@@ -825,7 +825,7 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
         return false;
     }
 
-    public hasSomeKeyword(keywords: Set<KeywordName> | KeywordName | KeywordName[]): boolean {
+    public hasSomeKeyword(keywords: ReadonlySet<KeywordName> | KeywordName | readonly KeywordName[]): boolean {
         // Fast path for single keyword string - avoids array allocation from this.keywords getter
         if (typeof keywords === 'string') {
             return this.hasSingleKeyword(keywords);
@@ -833,7 +833,7 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
         return this.hasSome(keywords, this.keywords.map((keyword) => keyword.name));
     }
 
-    public hasEveryKeyword(keywords: Set<KeywordName> | KeywordName[]): boolean {
+    public hasEveryKeyword(keywords: ReadonlySet<KeywordName> | readonly KeywordName[]): boolean {
         return this.hasEvery(keywords, this.keywords.map((keyword) => keyword.name));
     }
 
@@ -870,20 +870,20 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
         return traits;
     }
 
-    public hasSomeTrait(traits: Set<Trait> | Trait | Trait[]): boolean {
+    public hasSomeTrait(traits: ReadonlySet<Trait> | Trait | readonly Trait[]): boolean {
         return this.hasSome(traits, this.traits);
     }
 
-    public hasEveryTrait(traits: Set<Trait> | Trait[]): boolean {
+    public hasEveryTrait(traits: ReadonlySet<Trait> | readonly Trait[]): boolean {
         return this.hasEvery(traits, this.traits);
     }
 
     // ******************************************* ASPECT HELPERS *******************************************
-    public hasSomeAspect(aspects: Set<Aspect> | Aspect | Aspect[]): boolean {
+    public hasSomeAspect(aspects: ReadonlySet<Aspect> | Aspect | readonly Aspect[]): boolean {
         return this.hasSome(aspects, this.aspects);
     }
 
-    public hasEveryAspect(aspects: Set<Aspect> | Aspect[]): boolean {
+    public hasEveryAspect(aspects: ReadonlySet<Aspect> | readonly Aspect[]): boolean {
         return this.hasEvery(aspects, this.aspects);
     }
 
@@ -1363,7 +1363,7 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
         );
     }
 
-    private hasSome<T>(valueOrValuesToCheck: T | Set<T> | T[], cardValues: Set<T> | T[]): boolean {
+    private hasSome<T>(valueOrValuesToCheck: T | ReadonlySet<T> | readonly T[], cardValues: Set<T> | T[]): boolean {
         const valuesToCheck = this.asSetOrArray(valueOrValuesToCheck);
         const cardValuesContains = Array.isArray(cardValues)
             ? (value: T) => cardValues.includes(value)
@@ -1377,7 +1377,7 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
         return false;
     }
 
-    private hasEvery<T>(valueOrValuesToCheck: T | Set<T> | T[], cardValues: Set<T> | T[]): boolean {
+    private hasEvery<T>(valueOrValuesToCheck: T | ReadonlySet<T> | readonly T[], cardValues: Set<T> | T[]): boolean {
         const valuesToCheck = this.asSetOrArray(valueOrValuesToCheck);
         const cardValuesContains = Array.isArray(cardValues)
             ? (value: T) => cardValues.includes(value)
@@ -1391,11 +1391,12 @@ export class Card extends OngoingEffectSourceBase implements IGameStatisticsTrac
         return true;
     }
 
-    private asSetOrArray<T>(valueOrValuesToCheck: T | Set<T> | T[]): Set<T> | T[] {
+    private asSetOrArray<T>(valueOrValuesToCheck: T | ReadonlySet<T> | readonly T[]): ReadonlySet<T> | readonly T[] {
+        // a read-only set or array is a `Set` or an `Array` at runtime, which the compiler cannot narrow to
         if (!(valueOrValuesToCheck instanceof Set) && !(valueOrValuesToCheck instanceof Array)) {
-            return [valueOrValuesToCheck];
+            return [valueOrValuesToCheck as T];
         }
-        return valueOrValuesToCheck;
+        return valueOrValuesToCheck as ReadonlySet<T> | readonly T[];
     }
 
     public getModifiedAbilityLimitMax(player: Player, ability: CardAbility, max: number): number {

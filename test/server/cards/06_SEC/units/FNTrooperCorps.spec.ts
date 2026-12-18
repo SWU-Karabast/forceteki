@@ -47,6 +47,7 @@ describe('FN Trooper Corps', function() {
 
             context.player1.clickCard(context.hondoOhnaka);
             context.player1.clickPrompt('Deploy Hondo Ohnaka');
+            context.player1.revealPlotCards([context.fnTrooperCorps]);
 
             expect(context.player1).toHavePassAbilityPrompt('Play FN Trooper Corps using Plot');
             context.player1.clickPrompt('Trigger');

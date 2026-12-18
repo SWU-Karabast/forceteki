@@ -88,15 +88,7 @@ describe('Chat permissions', function () {
                 expect(owner.lobbyChatFrom(guest)).toEqual([]);
             });
 
-            it('ignores a typing state that is not a boolean', async function () {
-                const { owner, guest } = await contextRef.harness.createLobbyWithGuestAsync(loggedIn, loggedIn);
-
-                await owner.sendLobbyMessageAsync('typingState', { payload: 'not a boolean' });
-                expect(guest.lobbyState.gameChat.typingState[owner.id]).toBeUndefined();
-
-                await owner.typingStateAsync(true);
-                expect(guest.lobbyState.gameChat.typingState[owner.id]).toBeTrue();
-            });
+            // a typing state that is not a boolean is refused: `protocol/CommandRejections`
 
             it('ignores the typing indicator from a user who cannot chat', async function () {
                 const { owner, guest } = await contextRef.harness.createLobbyWithGuestAsync({}, loggedIn);

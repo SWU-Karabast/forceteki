@@ -30,3 +30,6 @@ docs/superpowers/
 
 # Git worktree checkouts
 .worktrees/
+
+# The card image tool's local working folder (npm run card-images)
+card-images/

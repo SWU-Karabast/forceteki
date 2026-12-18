@@ -3,9 +3,23 @@ import { v4 as uuid, v4 as uuidv4 } from 'uuid';
 import type Socket from '../socket';
 import { Contract } from '../game/core/utils/Contract';
 import { EnumHelpers } from '../game/core/utils/EnumHelpers';
+import type { ICommandRejection } from './SocketCommands';
+import {
+    CommandRejectedError,
+    CommandRejectionReason,
+    commandRejectedEvent,
+    GameCommand,
+    isChatMessage,
+    LobbyCommand,
+    LobbySettingKeys,
+    maxChatMessageLength,
+    rejectCommandUnless,
+    spectatorCommands
+} from './SocketCommands';
 import { logger } from '../logger';
 import { GameChat } from '../game/core/chat/GameChat';
 import { SpectatorView } from './SpectatorView';
+import type { ISpectatorGameState, ISpectatorLobbyState, ISpectatorMessage } from './SpectatorView';
 import type { IChatPlayer } from '../game/core/chat/GameChat';
 import type { User } from '../utils/user/User';
 import type { IUser } from '../Settings';
@@ -14,7 +28,7 @@ import type { CardDataGetter } from '../utils/cardData/CardDataGetter';
 import { Deck } from '../utils/deck/Deck';
 import { DeckValidator } from '../utils/deck/DeckValidator';
 import type { IDeckValidationFailures, IDeckValidationProperties, ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
-import { DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
+import { DecklistSection, DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
 import type { GameConfiguration } from '../game/core/GameInterfaces';
 import type { GameServer } from './GameServer';
 import { CosmeticsService } from '../utils/cosmetics/CosmeticsService';
@@ -29,6 +43,8 @@ import {
     SwuGameFormat
 } from '../game/core/Constants';
 import { UndoMode } from '../game/core/snapshot/SnapshotManager';
+import { UndoOutcome } from '../game/core/snapshot/SnapshotInterfaces';
+import { rejectUnusableGameCommandArguments } from './GameCommandArguments';
 import type { DiscordDispatcher } from './DiscordDispatcher';
 import type { Player } from '../game/core/Player';
 import type { IQueueFormatKey } from './QueueHandler';
@@ -42,6 +58,7 @@ import type { IGameNodeConfig } from './GameNodeConfig';
 import { PlayerReportType, ReportType } from '../game/Interfaces';
 import type { IStatsMessageFormat } from '../utils/stats/statsMessages';
 import { ReportDimensionsSchema } from '../services/DynamoDBInterfaceSchemas';
+import { SlidingWindowRateLimiter } from '../utils/SlidingWindowRateLimiter';
 import {
     createStatsMessage,
     StatsMessageKey,
@@ -58,6 +75,19 @@ interface LobbySpectatorWrapper {
     user?: User;
 }
 
+/** How a scripted game (`GameServer.startScriptedGameAsync`, a test game) is played. */
+export interface IScriptedGameOptions {
+
+    /** The game's undo policy. Default `UndoMode.Free`. */
+    undoMode?: UndoMode;
+
+    /**
+     * Whether the players have action timers, running on the lobby's scheduler, with the game pushing each change to the
+     * players as a live game does. Default false: a test game is never timed and pushes nothing on its own.
+     */
+    actionTimers?: boolean;
+}
+
 /**
  * Who is watching a lobby's game, as sent to its players and spectators. It counts spectators rather than naming
  * them, so that nobody learns who is watching.
@@ -66,11 +96,6 @@ export interface ISpectatorSummary {
 
     /** Spectators connected now. One inside the reconnect grace window is not counted. */
     count: number;
-}
-
-enum LobbySettingKeys {
-    RequestUndo = 'requestUndo',
-    AllowSpectators = 'allowSpectators',
 }
 
 enum Bo3SetEndedReason {
@@ -126,6 +151,32 @@ interface IBestOfThreeHistory {
 
 type IGameWinHistory = IBestOfOneHistory | IBestOfThreeHistory;
 
+/** A best-of-one's win history, as the client is sent it in the lobby state. */
+export interface IBestOfOneClientWinHistory {
+    gamesToWinMode: GamesToWinMode.BestOfOne;
+    lastWinnerId?: string;
+}
+
+/** A best-of-three's win history, as the client is sent it in the lobby state. */
+export interface IBestOfThreeClientWinHistory {
+    gamesToWinMode: GamesToWinMode.BestOfThree;
+
+    /** The current game number (1, 2, or 3) */
+    currentGameNumber: number;
+
+    /** Games won so far by each player id, including players who have won none */
+    winsPerPlayer: Record<string, number>;
+
+    /** How the set ended. Undefined if the set is ongoing. */
+    setEndResult?: IBo3SetEndResult;
+
+    /** Map of player IDs to usernames, initialized when game 1 starts */
+    playerNames?: Record<string, string>;
+}
+
+/** The `winHistory` the client is sent in the lobby state. */
+export type IClientWinHistory = IBestOfOneClientWinHistory | IBestOfThreeClientWinHistory;
+
 export interface LobbyUserWrapper extends LobbySpectatorWrapper {
     ready: boolean;
     deck?: Deck;
@@ -166,6 +217,26 @@ export class Lobby {
      * any more within this time are combined into one push when it ends.
      */
     public static readonly SpectatorSummaryPushIntervalMs = 2000;
+
+    /**
+     * How often each player or spectator may ask for game log entries again (`retransmitGameMessages`): at most
+     * `perWindow` times within any `windowMs`. The client asks once whenever it finds entries missing from its copy of
+     * the log, as it does after a reload, so this leaves room for many reloads a minute.
+     */
+    public static readonly GameMessageResendLimit = { perWindow: 10, windowMs: 60 * 1000 };
+
+    /**
+     * How many commands each player or spectator may send the lobby, on the `lobby` and `game` events together: at most
+     * `perWindow` within any `windowMs`. Someone playing sends a command per click and a few more besides, far fewer than
+     * this. Past it, the sender's commands are refused until enough of theirs leave the window.
+     */
+    public static readonly CommandLimit = { perWindow: 100, windowMs: 10 * 1000 };
+
+    /**
+     * How long the user who creates a lobby has to connect to it. The lobby is made over HTTP and its owner's client then
+     * opens a socket to it, which takes moments.
+     */
+    public static readonly OwnerConnectWindowMs = 60 * 1000;
 
     private readonly _id: string;
     private readonly _lobbyName: string;
@@ -212,6 +283,24 @@ export class Lobby {
     private spectatorSummaryCooldownTask?: IScheduledTask;
     private spectatorSummaryPushPending = false;
 
+    /** The owner the lobby is waiting on to connect, and when it stops waiting ({@link startOwnerConnectWindow}). */
+    private ownerConnectWindow?: { userId: string; task: IScheduledTask };
+
+    /** Each participant's requests for game log entries again, by user id ({@link GameMessageResendLimit}). */
+    private readonly gameMessageResends: SlidingWindowRateLimiter;
+
+    /** Each participant's commands, by user id ({@link CommandLimit}). */
+    private readonly commandsSent: SlidingWindowRateLimiter;
+
+    /** The participants whose commands are being refused under {@link CommandLimit}, until one of theirs is accepted again. */
+    private readonly usersOverCommandLimit = new Set<string>();
+
+    /**
+     * How spectators see the players of the lobby's latest game, by seat. Kept after the game is gone, so a spectator
+     * sent the lobby state between games is told the score by the same seats it watched.
+     */
+    private spectatorView: SpectatorView | null = null;
+
     public constructor(
         lobbyName: string,
         matchmakingType: MatchmakingType,
@@ -232,6 +321,8 @@ export class Lobby {
         );
         this.scheduler = scheduler;
         this.config = config;
+        this.gameMessageResends = new SlidingWindowRateLimiter(Lobby.GameMessageResendLimit.windowMs, scheduler);
+        this.commandsSent = new SlidingWindowRateLimiter(Lobby.CommandLimit.windowMs, scheduler);
         this.lobbyCreateTime = scheduler.currentDate();
         this._id = uuid();
         this._lobbyName = lobbyName || `Game #${this._id.substring(0, 6)}`;
@@ -275,6 +366,33 @@ export class Lobby {
 
     public get spectationAllowed(): boolean {
         return this.allowSpectators;
+    }
+
+    /**
+     * Whether someone not already watching may start to: the lobby allows spectators and its game is being played. A game
+     * that has ended takes no new spectators, nor does a lobby between games; those already watching stay. An undo that
+     * takes the game back into play opens it again, since whether it has ended follows the game's state.
+     */
+    public get isOpenToNewSpectators(): boolean {
+        return this.allowSpectators && this.hasGameInProgress;
+    }
+
+    /** Whether the lobby has a game that has not ended. An undo past a game's end puts it back in progress. */
+    private get hasGameInProgress(): boolean {
+        return this.game != null && !this.game.isEnded;
+    }
+
+    /**
+     * Whether the lobby takes a new player through `join-lobby`, the way the lobby browser offers it: a public lobby that
+     * has not had a game. A private lobby is joined by its link, and a matched lobby only by the players matched into it.
+     */
+    public get isOpenToJoinRequests(): boolean {
+        return !this.isPrivate && this.matchmakingType !== MatchmakingType.Quick && !this.hasOngoingGame();
+    }
+
+    /** Whether `userId` is one of the lobby's spectators, including one inside the reconnect grace window. */
+    public hasSpectator(userId: string): boolean {
+        return this.spectators.some((spectator) => spectator.id === userId);
     }
 
     public get gamesToWinMode(): GamesToWinMode {
@@ -338,7 +456,7 @@ export class Lobby {
     /**
      * Get win history data formatted for the frontend client
      */
-    private getWinHistoryForClient() {
+    private getWinHistoryForClient(): IClientWinHistory {
         if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfOne) {
             return {
                 gamesToWinMode: this.winHistory.gamesToWinMode,
@@ -362,7 +480,7 @@ export class Lobby {
         // If someone has 2 wins, the set is won - return WonTwoGames result
         // Otherwise, use the stored setEndResult (which may indicate concede/timeout)
         const hasWinner = Object.values(winsPerPlayer).some((wins) => wins >= 2);
-        const setEndResult = hasWinner
+        const setEndResult: IBo3SetEndResult = hasWinner
             ? { endedReason: Bo3SetEndedReason.WonTwoGames }
             : this.winHistory.setEndResult;
 
@@ -547,8 +665,12 @@ export class Lobby {
         // if we received a message we know the user is connected
         this.getUser(id).state = 'connected';
 
-        const now = this.scheduler.currentDate();
-        this.userLastActivity.set(id, now);
+        this.recordUserActivity(id);
+    }
+
+    /** Records that the user did something now, which says nothing about whether they are connected. */
+    private recordUserActivity(id: string): void {
+        this.userLastActivity.set(id, this.scheduler.currentDate());
     }
 
     public hasPlayer(id: string) {
@@ -581,7 +703,37 @@ export class Lobby {
         logger.info(`Lobby: creating username: ${user.getUsername()}, id: ${user.getId()} and adding to users list (${this.users.length} user(s))`, { lobbyId: this.id, userName: user.getUsername(), userId: user.getId() });
         this.gameChat.addMessage('{0} has created and joined the lobby', this.lobbyChatPlayer({ id: user.getId(), username: user.getUsername() }));
 
-        this.updateUserLastActivity(user.getId());
+        // the user has a seat but no socket yet, so they count as connected only once their socket arrives
+        this.recordUserActivity(user.getId());
+    }
+
+    /**
+     * Gives the lobby's owner, seated by `create-lobby` before their client connects, {@link OwnerConnectWindowMs} to
+     * connect. An owner who has not connected by then is let go as one whose connection dropped would be, and the lobby
+     * with them if nobody else is in it.
+     */
+    public startOwnerConnectWindow(): void {
+        const ownerId = this.lobbyOwnerId;
+        Contract.assertTrue(this.hasPlayer(ownerId), `Lobby ${this.id} has no owner to wait for`);
+
+        this.cancelOwnerConnectWindow();
+        this.ownerConnectWindow = {
+            userId: ownerId,
+            task: this.buildSafeTimeout(() => {
+                this.ownerConnectWindow = undefined;
+                if (this.users.some((u) => u.id === ownerId && !u.socket)) {
+                    logger.info(`Lobby: owner ${ownerId} did not connect within ${Lobby.OwnerConnectWindowMs / 1000}s, removing them`, { lobbyId: this.id, userId: ownerId });
+                    this.server.removeUserWhoNeverConnected(this, ownerId);
+                }
+            }, Lobby.OwnerConnectWindowMs, 'Lobby: error removing an owner who never connected'),
+        };
+    }
+
+    private cancelOwnerConnectWindow(userId?: string): void {
+        if (this.ownerConnectWindow && (userId == null || this.ownerConnectWindow.userId === userId)) {
+            this.ownerConnectWindow.task.cancel();
+            this.ownerConnectWindow = undefined;
+        }
     }
 
     public addSpectator(user: User, socket: Socket): void {
@@ -611,6 +763,12 @@ export class Lobby {
                 user: socket.user,
                 state: 'connected'
             });
+
+            // a spectator joining a game under way sees only the end of its log; one returning inside the grace window
+            // keeps where theirs started
+            if (this.game) {
+                this.game.startMessageLogAt(user.getId(), SpectatorView.logStartForJoiningSpectator(this.game.messages));
+            }
         } else {
             existingSpectator.state = 'connected';
             this.checkUpdateSocket(existingSpectator, socket);
@@ -669,6 +827,8 @@ export class Lobby {
 
         socket.registerEvent('game', (socket, command, ...args) => this.onGameMessage(socket, command, ...args));
         socket.registerEvent('lobby', (socket, command, ...args) => this.onLobbyMessage(socket, command, ...args));
+
+        this.cancelOwnerConnectWindow(user.getId());
 
         if (existingUser) {
             existingUser.state = 'connected';
@@ -746,13 +906,18 @@ export class Lobby {
             this.matchingCountdownText = 'Waiting for opponent to connect...';
 
             if (this.users.length === 2 && this.users.every((u) => u.state === 'connected')) {
-                return this.startGameAsync();
+                return this.startNewGameAsync();
             }
 
             this.sendLobbyState(true);
         } else {
-            logger.warn('Lobby: both users failed to connect within 3s, removing lobby and requeuing users', { lobbyId: this.id });
-            this.server.removeLobby(this);
+            logger.warn('Lobby: a matched player failed to connect within 3s, removing lobby and requeuing the players who did', { lobbyId: this.id });
+
+            // whoever is not connected now has left the match, as one whose connection stayed down would have
+            for (const user of this.users.filter((u) => u.state !== 'connected')) {
+                this.server.removePlayerWhoLeftMatch(this, user.id);
+            }
+            this.handleMatchmakingDisconnect();
             return Promise.resolve();
         }
 
@@ -764,7 +929,7 @@ export class Lobby {
     }
 
     private async setReadyStatus(socket: Socket, ...args) {
-        Contract.assertTrue(args.length === 1 && typeof args[0] === 'boolean', 'Ready status arguments aren\'t boolean or present');
+        rejectCommandUnless(args.length === 1 && typeof args[0] === 'boolean', CommandRejectionReason.InvalidArguments, 'the ready status is not a boolean');
         const currentUser = this.users.find((u) => u.id === socket.user.getId());
         if (!currentUser) {
             return;
@@ -784,7 +949,7 @@ export class Lobby {
             this.users.length === 2 &&
             this.users.every((u) => u.ready)
         ) {
-            await this.startGameAsync();
+            await this.startNewGameAsync();
         }
     }
 
@@ -831,7 +996,11 @@ export class Lobby {
     private sendChatMessage(socket: Socket, ...args) {
         const existingUser = this.users.find((u) => u.id === socket.user.getId());
         Contract.assertNotNullLike(existingUser, `Unable to find user with id ${socket.user.getId()} in lobby ${this.id}`);
-        Contract.assertTrue(args.length === 1 && typeof args[0] === 'string', 'Chat message arguments are not present or not of type string');
+        rejectCommandUnless(
+            args.length === 1 && isChatMessage(args[0]),
+            CommandRejectionReason.InvalidArguments,
+            `the chat message is not a string of at most ${maxChatMessageLength} characters`
+        );
         if (!existingUser || !this.checkUserCanChat(existingUser.id, 'lobby chat message')) {
             return;
         }
@@ -846,19 +1015,22 @@ export class Lobby {
     }
 
     private requestRematch(socket: Socket, ...args: any[]): void {
-        Contract.assertTrue(args.length === 1, 'Expected rematch mode argument but argument length is: ' + args.length);
-
-        // Convert and validate the mode is a valid RematchMode value (throws if invalid)
-        const mode = EnumHelpers.checkConvertToEnum(args[0], RematchMode)[0];
+        rejectCommandUnless(args.length === 1 && EnumHelpers.isEnumValue(args[0], RematchMode), CommandRejectionReason.InvalidArguments, 'not a rematch mode');
+        const mode: RematchMode = args[0];
+        rejectCommandUnless(!this.hasGameInProgress, CommandRejectionReason.NotAllowed, 'a game is in progress');
 
         // Validate mode transitions based on current game mode
         switch (this.gamesToWinMode) {
             case GamesToWinMode.BestOfOne:
-                Contract.assertTrue(mode === RematchMode.Regular || mode === RematchMode.Reset || mode === RematchMode.Bo1ConvertToBo3);
+                rejectCommandUnless(
+                    mode === RematchMode.Regular || mode === RematchMode.Reset || mode === RematchMode.Bo1ConvertToBo3,
+                    CommandRejectionReason.NotAllowed,
+                    'that kind of rematch is not offered after a best-of-one game'
+                );
                 break;
             case GamesToWinMode.BestOfThree:
                 // Bo3 mode - only NewBo3 is allowed for rematch (regular/reset should use proceedToNextBo3Game)
-                Contract.assertTrue(mode === RematchMode.NewBo3);
+                rejectCommandUnless(mode === RematchMode.NewBo3, CommandRejectionReason.NotAllowed, 'only a new set is offered after a best-of-three set');
                 break;
             default:
                 Contract.fail(`Unknown games to win mode: ${this.gamesToWinMode}`);
@@ -901,8 +1073,13 @@ export class Lobby {
         this.sendLobbyState();
     }
 
-    private rematch() {
-        const mode = this.rematchRequest?.mode;
+    /** The `rematch` command: a player accepts the rematch the other player asked for, once no game is in progress. */
+    private rematch(socket: Socket) {
+        rejectCommandUnless(!this.hasGameInProgress, CommandRejectionReason.NotAllowed, 'a game is in progress');
+        rejectCommandUnless(this.rematchRequest != null, CommandRejectionReason.NotAllowed, 'no rematch has been asked for');
+        rejectCommandUnless(this.rematchRequest.initiator !== socket.user.getId(), CommandRejectionReason.NotAllowed, 'a rematch is accepted by the other player');
+
+        const mode = this.rematchRequest.mode;
 
         // Clear the rematch request and reset the game.
         this.rematchRequest = null;
@@ -931,9 +1108,6 @@ export class Lobby {
                 // For Bo1, lastWinnerId is already set by handleGameEnd
                 // Clear Bo3 confirmation tracking since we're staying in Bo1
                 this.bo3NextGameConfirmedBy = undefined;
-                break;
-            case undefined:
-                // No mode specified (shouldn't happen, but handle gracefully)
                 break;
             default:
                 Contract.fail(`Unknown rematch mode: ${mode}`);
@@ -1134,20 +1308,23 @@ export class Lobby {
 
     private updateDeck(socket: Socket, ...args) {
         // Sideboarding is only allowed after game 1 in a Bo3 set
-        Contract.assertFalse(
-            this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber <= 1,
-            'Sideboarding is not allowed before game 2 in a Bo3 set'
+        rejectCommandUnless(
+            !(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber <= 1),
+            CommandRejectionReason.NotAllowed,
+            'sideboarding is not allowed before game 2 of a best-of-three set'
         );
 
-        const source = args[0]; // [<'Deck'|'Sideboard>'<cardID>]
+        const source = args[0];
         const cardId = args[1];
 
-        Contract.assertTrue(source === 'Deck' || source === 'Sideboard', `source isn't 'Deck' or 'Sideboard' but ${source}`);
+        rejectCommandUnless(EnumHelpers.isEnumValue(source, DecklistSection), CommandRejectionReason.InvalidArguments, 'the list is neither the deck nor the sideboard');
 
         const user = this.getUser(socket.user.getId());
         const userDeck = user.deck;
+        rejectCommandUnless(userDeck != null, CommandRejectionReason.NotAllowed, 'the sender has no deck');
+        rejectCommandUnless(userDeck.hasCopyIn(source, cardId), CommandRejectionReason.InvalidArguments, 'the card has no copy in that list');
 
-        if (source === 'Deck') {
+        if (source === DecklistSection.Deck) {
             userDeck.moveToSideboard(cardId);
         } else {
             userDeck.moveToDeck(cardId);
@@ -1167,7 +1344,7 @@ export class Lobby {
     }
 
     private typingState(socket: Socket, isTyping: boolean) {
-        Contract.assertTrue(typeof isTyping === 'boolean', 'Typing state argument is not a boolean');
+        rejectCommandUnless(typeof isTyping === 'boolean', CommandRejectionReason.InvalidArguments, 'the typing state is not a boolean');
 
         const userId = socket.user.getId();
         if (isTyping && !this.checkUserCanChat(userId, 'typing state')) {
@@ -1298,6 +1475,8 @@ export class Lobby {
         // Record matchmaking entry for quick match to prevent immediate rematches (before removing user)
         this.tryRecordExpiringMatchmakingEntry(id);
 
+        this.cancelOwnerConnectWindow(id);
+
         if (this.lobbyOwnerId === id) {
             const newOwner = this.users.find((u) => u.id !== id);
             this.lobbyOwnerId = newOwner?.id;
@@ -1369,6 +1548,14 @@ export class Lobby {
             this.game.dispose();
         }
         this.game = game;
+        if (game) {
+            this.spectatorView = SpectatorView.of(game);
+
+            // whoever is already watching when a game begins sees all of it
+            for (const spectator of this.spectators) {
+                game.startMessageLogAt(spectator.id, 0);
+            }
+        }
     }
 
     public cleanLobby(): void {
@@ -1386,19 +1573,26 @@ export class Lobby {
         this.spectatorSummaryCooldownTask = undefined;
         this.spectatorSummaryPushPending = false;
 
+        this.cancelOwnerConnectWindow();
+
         this.replaceGame(null);
         this.users = [];
         this.spectators = [];
         logger.info('Lobby: cleaning lobby', { lobbyId: this.id });
     }
 
+    /** Sets up the lobby's game from `testSetupData`, a board in the `setupTestAsync` schema, played as `options` say. */
     public async startTestGameAsync(
         testSetupData: any,
         player1Info: Pick<IUser, 'id' | 'username'>,
-        player2Info: Pick<IUser, 'id' | 'username'>
+        player2Info: Pick<IUser, 'id' | 'username'>,
+        options: IScriptedGameOptions = {}
     ) {
-        // cardPool is a lobby setting, not a board-setup option, so it is not passed on to the test harness
-        const { cardPool, ...setupData } = testSetupData;
+        // cardPool and the undo mode are lobby settings, not board-setup options, so they are not passed on to the test
+        // harness. The game runs the undo mode its lobby reports: `options.undoMode`, or else request mode for a setup
+        // that asks for undo confirmation (`enableConfirmationToUndo`, as a setup file for `start-test-game` may), or else free
+        const { cardPool, enableConfirmationToUndo, ...setupData } = testSetupData;
+        const undoMode = options.undoMode ?? (enableConfirmationToUndo === true ? UndoMode.Request : UndoMode.Free);
         if (setupData.autoSingleTarget == null) {
             setupData.autoSingleTarget = false;
         }
@@ -1420,10 +1614,23 @@ export class Lobby {
             router,
             player1Info,
             player2Info,
-            UndoMode.Free,
-            legalCardTitles
+            undoMode,
+            legalCardTitles,
+            options.actionTimers
+                ? {
+                    useActionTimer: true,
+                    scheduler: this.scheduler,
+                    // the board is set up before the lobby holds the game, so nothing is pushed until it does
+                    pushUpdate: () => {
+                        if (this.game) {
+                            this.sendGameState(this.game);
+                        }
+                    },
+                }
+                : undefined
         );
 
+        this.undoMode = undoMode;
         this.replaceGame(game);
 
         for (const player of this.game.getPlayers()) {
@@ -1434,7 +1641,31 @@ export class Lobby {
         }
     }
 
-    private async startGameAsync() {
+    /**
+     * The `startGameAsync` command. With no game in the lobby, its owner starts one once both players are ready. After a
+     * game, the player who did not ask for a quick rematch accepts it with this, which starts the next game at once.
+     * Nothing starts a game while one is being played.
+     */
+    private async startGameAsync(socket: Socket): Promise<void> {
+        const userId = socket.user.getId();
+        rejectCommandUnless(!this.hasGameInProgress, CommandRejectionReason.NotAllowed, 'a game is in progress');
+
+        if (this.game) {
+            rejectCommandUnless(
+                this.rematchRequest?.mode === RematchMode.Reset && this.rematchRequest.initiator !== userId,
+                CommandRejectionReason.NotAllowed,
+                'after a game, only the opponent of the player who asked for a quick rematch starts the next one'
+            );
+        } else {
+            rejectCommandUnless(userId === this.lobbyOwnerId, CommandRejectionReason.NotAllowed, 'only the lobby owner starts a game');
+            rejectCommandUnless(this.users.length === 2 && this.users.every((u) => u.ready), CommandRejectionReason.NotAllowed, 'both players must be ready');
+        }
+
+        await this.startNewGameAsync();
+    }
+
+    /** Starts a new game in the lobby, in place of any it had. Every way a game starts comes through here. */
+    private async startNewGameAsync() {
         // Authoritative deck-size gate. Various flows allow an undersized/oversized deck to be held
         // while editing (size errors are filtered at import time), so we re-validate here - the single
         // entry point for starting a game - to guarantee no game begins with an illegal deck.
@@ -1681,63 +1912,76 @@ export class Lobby {
         };
     }
 
-    /**
-     * What a spectator's client may ask of the lobby, by the command name it sends, and the Lobby method that answers
-     * it. A spectator's commands have their own methods, so what a spectator is sent follows the handler its request
-     * came in on.
-     */
-    private static readonly allowedSpectatorCommands = new Map([
-        ['retransmitGameMessages', 'retransmitGameMessagesToSpectator'],
-    ]);
-
-    /** Lobby methods a player's client may invoke by name. Everything else on Lobby is server-internal. */
-    private static readonly allowedLobbyCommands = new Set([
-        'concedeBo3',
-        'muteChat',
-        'proceedToNextBo3Game',
-        'rematch',
-        'reportScreenResolution',
-        'requestRematch',
-        'retransmitGameMessages',
-        'sendChatMessage',
-        'setReadyStatus',
-        'startGameAsync',
-        'submitReport',
-        'typingState',
-        'updateDeck',
-        'updateSetting',
-    ]);
-
-    /** Game methods a player's client may invoke by name, including the commands the engine puts on prompt buttons. */
-    private static readonly allowedGameCommands = new Set([
-        'cardClicked',
-        'chat',
-        'concede',
-        'menuButton',
-        'perCardMenuButton',
-        'rollbackToSnapshot',
-        'statefulPromptResults',
-        'toggleOptionSetting',
-    ]);
-
     private async onSpectatorLobbyMessage(socket: Socket, command: string, ...args): Promise<void> {
         try {
-            const method = Lobby.allowedSpectatorCommands.get(command);
+            if (!this.withinCommandLimit(socket, command)) {
+                return;
+            }
+
+            const method = spectatorCommands.get(command);
             if (!method || typeof this[method] !== 'function') {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a spectator command');
                 return;
             }
 
             await this[method](socket, ...args);
         } catch (error) {
+            if (error instanceof CommandRejectedError) {
+                this.rejectCommand(socket, command, error.reason, error.message);
+                return;
+            }
+
             logger.error('Lobby: error processing spectator lobby message', { error: { message: error.message, stack: error.stack }, lobbyId: this.id });
         }
+    }
+
+    /**
+     * Tells the sender that their command was refused, with the {@link commandRejectedEvent}, and logs it as a warning: a
+     * client sending something the server cannot use is not an error of the server's. `detail` is for the log only.
+     */
+    private rejectCommand(socket: Socket, command: unknown, reason: CommandRejectionReason, detail: string): void {
+        // a client may send anything as the command, including an object that cannot be turned into a string
+        const rejection: ICommandRejection = { command: typeof command === 'string' ? command.substring(0, 64) : `<${typeof command}>`, reason };
+
+        logger.warn(`Lobby: refused command '${rejection.command}' (${reason}): ${detail}`, { lobbyId: this.id, userId: socket.user.getId() });
+        socket.send(commandRejectedEvent, rejection);
+    }
+
+    /**
+     * Counts a command, whatever it is, against the sender's {@link CommandLimit}, and says whether it may go on. Past the
+     * limit it is refused, and the sender is told (and it is logged) only for the first of a run of refused commands, so
+     * that sending more makes the server do no more.
+     */
+    private withinCommandLimit(socket: Socket, command: unknown): boolean {
+        const userId = socket.user.getId();
+        if (this.commandsSent.msUntilAllowed(userId, Lobby.CommandLimit.perWindow) > 0) {
+            if (!this.usersOverCommandLimit.has(userId)) {
+                this.usersOverCommandLimit.add(userId);
+                this.rejectCommand(
+                    socket,
+                    command,
+                    CommandRejectionReason.RateLimited,
+                    `more than ${Lobby.CommandLimit.perWindow} commands within ${Lobby.CommandLimit.windowMs / 1000}s; refusing the rest without notice until one is accepted`
+                );
+            }
+            return false;
+        }
+
+        this.usersOverCommandLimit.delete(userId);
+        this.commandsSent.record(userId);
+        return true;
     }
 
     private async onLobbyMessage(socket: Socket, command: string, ...args): Promise<void> {
         const start = process.hrtime.bigint();
         try {
-            if (!Lobby.allowedLobbyCommands.has(command) || typeof this[command] !== 'function') {
-                throw new Error(`Incorrect command or command format expected function but got: ${command}`);
+            if (!this.withinCommandLimit(socket, command)) {
+                return;
+            }
+
+            if (!EnumHelpers.isEnumValue(command, LobbyCommand) || typeof this[command] !== 'function') {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a lobby command');
+                return;
             }
 
             this.updateUserLastActivity(socket.user.getId());
@@ -1757,6 +2001,11 @@ export class Lobby {
                 });
             }
         } catch (error) {
+            if (error instanceof CommandRejectedError) {
+                this.rejectCommand(socket, command, error.reason, error.message);
+                return;
+            }
+
             logger.error('Lobby: error processing lobby message', { error: { message: error.message, stack: error.stack }, lobbyId: this.id });
         }
     }
@@ -1765,34 +2014,53 @@ export class Lobby {
         const start = process.hrtime.bigint();
 
         try {
+            if (!this.withinCommandLimit(socket, command)) {
+                return;
+            }
+
             this.gameMessageErrorCount = 0;
 
+            if (!EnumHelpers.isEnumValue(command, GameCommand)) {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a game command');
+                return;
+            }
+
             if (!this.game) {
+                this.rejectCommand(socket, command, CommandRejectionReason.NoGame, 'the lobby has no game');
                 return;
             }
 
             this.updateUserLastActivity(socket.user.getId());
 
-            // A player's messages do not affect their action timer. Clients still send this when a report dialog opens, so
-            // it is accepted and ignored until they stop.
-            if (command === 'resetActionTimer') {
-                return;
-            }
-
             // if (command === 'leavegame') {
             //     return this.onLeaveGame(socket);
             // }
 
-            if (!Lobby.allowedGameCommands.has(command) || typeof this.game[command] !== 'function') {
-                logger.warn(`Lobby: ignoring unknown game command '${String(command).substring(0, 64)}'`, { lobbyId: this.id, userId: socket.user.getId() });
+            if (typeof this.game[command] !== 'function') {
+                this.rejectCommand(socket, command, CommandRejectionReason.UnknownCommand, 'not a method of the game');
                 return;
             }
 
-            if (command === 'chat' && (typeof args[0] !== 'string' || !this.checkUserCanChat(socket.user.getId(), 'game chat message'))) {
-                return;
+            if (command === GameCommand.Chat) {
+                if (!isChatMessage(args[0])) {
+                    this.rejectCommand(socket, command, CommandRejectionReason.InvalidArguments, `the message is not a string of at most ${maxChatMessageLength} characters`);
+                    return;
+                }
+                if (!this.checkUserCanChat(socket.user.getId(), 'game chat message')) {
+                    return;
+                }
             }
 
-            await this.game[command](socket.user.getId(), ...args);
+            rejectUnusableGameCommandArguments(command, args, socket.user.getId());
+
+            const result = await this.game[command](socket.user.getId(), ...args);
+
+            // an undo the game refuses has changed nothing, and the sender is told so; a failed one is the server's error,
+            // already reported, and the players are sent what the game restored. Other commands' results are not reported.
+            if (command === GameCommand.RollbackToSnapshot && result === UndoOutcome.Refused) {
+                this.rejectCommand(socket, command, CommandRejectionReason.NotAllowed, 'the game refused the undo');
+                return;
+            }
 
             this.game.continue();
 
@@ -1812,7 +2080,13 @@ export class Lobby {
                 });
             }
         } catch (error) {
+            if (error instanceof CommandRejectedError) {
+                this.rejectCommand(socket, command, error.reason, error.message);
+                return;
+            }
+
             logger.error('Game: error processing game message', { error: { message: error.message, stack: error.stack }, lobbyId: this.id });
+            this.game?.recordError(error);
         }
     }
 
@@ -1900,7 +2174,8 @@ export class Lobby {
                 player2Id,
                 this.gameFormat,
                 this.matchmakingType,
-                this.game.gameStepsSinceLastUndo
+                this.game.gameStepsSinceLastUndo,
+                game.getErrorHistory()
             )
                 .catch((e) => logger.error('Server error could not be sent to Discord: Unhandled error', { error: { message: e.message, stack: e.stack }, lobbyId: this.id }));
 
@@ -1935,7 +2210,8 @@ export class Lobby {
             player2Id,
             this.gameFormat,
             this.matchmakingType,
-            this.game.gameStepsSinceLastUndo
+            this.game.gameStepsSinceLastUndo,
+            game.getErrorHistory()
         )
             .catch((e) => logger.error('Server error could not be sent to Discord: Unhandled error', { error: { message: e.message, stack: e.stack }, lobbyId: this.id }));
 
@@ -2239,8 +2515,17 @@ export class Lobby {
 
     private sendGameStateToSpectator(socket: Socket, spectatorId: string): void {
         if (this.game) {
-            socket.send('gamestate', this.buildSpectatorGameState(this.game, spectatorId, this.getSpectatorSummary()));
+            this.sendSpectatorGameState(socket, this.game, spectatorId, this.getSpectatorSummary());
         }
+    }
+
+    /**
+     * Sends a spectator the game, which also counts the current hour as one the spectator spent watching
+     * ({@link GameServer.recordSpectatingHour}). Every game state a spectator is sent goes through here.
+     */
+    private sendSpectatorGameState(socket: Socket, game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary): void {
+        socket.send('gamestate', this.buildSpectatorGameState(game, spectatorId, spectatorSummary));
+        this.server.recordSpectatingHour(spectatorId);
     }
 
     /** What the lobby sends as `gamestate` to one player: the engine's state for them, plus who is watching. */
@@ -2249,8 +2534,19 @@ export class Lobby {
     }
 
     /** What the lobby sends as `gamestate` to one spectator: as for a player, but seen through {@link SpectatorView}. */
-    private buildSpectatorGameState(game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary) {
-        return { ...SpectatorView.of(game).gameState(game.getState(spectatorId)), spectatorSummary };
+    private buildSpectatorGameState(game: Game, spectatorId: string, spectatorSummary: ISpectatorSummary): ISpectatorGameState & { spectatorSummary: ISpectatorSummary } {
+        return { ...this.getSpectatorView().gameState(game.getState(spectatorId)), spectatorSummary };
+    }
+
+    /** What the lobby sends as `lobbystate` to a spectator: only what its client reads, seen through {@link SpectatorView}. */
+    private buildSpectatorLobbyState(): ISpectatorLobbyState {
+        return this.getSpectatorView().lobbyState(this.getLobbyState());
+    }
+
+    /** There is a spectator only once a game has started, and so a view of its players. */
+    private getSpectatorView(): SpectatorView {
+        Contract.assertNotNullLike(this.spectatorView, 'Lobby: a spectator is being sent a state before any game has started');
+        return this.spectatorView;
     }
 
     public getSpectatorSummary(): ISpectatorSummary {
@@ -2304,7 +2600,7 @@ export class Lobby {
     }
 
     private sendLobbyStateToSpectator(socket: Socket): void {
-        socket.send('lobbystate', this.getLobbyState());
+        socket.send('lobbystate', this.buildSpectatorLobbyState());
     }
 
     public handleGameEnd(game: Game): void {
@@ -2501,7 +2797,7 @@ export class Lobby {
         if (readyUsers.length >= 2) {
             // Both players are ready - start the game
             logger.info('Lobby: Bo3 lobby ready timer expired, both players ready - starting game', { lobbyId: this.id });
-            this.startGameAsync();
+            this.startNewGameAsync();
         } else if (readyUsers.length === 1 && notReadyUsers.length === 1) {
             // One player ready, one not - timeout the player who is not ready
             const timeoutPlayer = notReadyUsers[0];
@@ -2568,7 +2864,7 @@ export class Lobby {
         }
         for (const spectator of this.spectators) {
             if (spectator.socket && (spectator.socket.socket.connected || forceSend)) {
-                spectator.socket.send('gamestate', this.buildSpectatorGameState(game, spectator.id, spectatorSummary));
+                this.sendSpectatorGameState(spectator.socket, game, spectator.id, spectatorSummary);
             }
         }
     }
@@ -2583,37 +2879,41 @@ export class Lobby {
 
     /** {@link retransmitGameMessages} for a spectator: the messages are always seen through {@link SpectatorView}. */
     private retransmitGameMessagesToSpectator(socket: Socket, startIndex: number, endIndex: number): void {
-        this.sendRetransmitResponse(socket, startIndex, endIndex, (messages) => SpectatorView.of(this.game).messages(messages));
+        this.sendRetransmitResponse(socket, startIndex, endIndex, (messages) => this.getSpectatorView().messages(messages));
     }
 
-    /** Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. */
-    private sendRetransmitResponse(
+    /**
+     * Sends the game messages from `startIndex` up to `endIndex`, as `view` shows them to the client asking. The indices
+     * are in the client's own numbering of the log, which for a spectator starts where they joined
+     * ({@link Game.startMessageLogAt}), and are kept within it. Answers each client at most as often as
+     * {@link GameMessageResendLimit} allows.
+     */
+    private sendRetransmitResponse<T extends ISpectatorMessage>(
         socket: Socket,
         startIndex: number,
         endIndex: number,
-        view: (messages: ISerializedMessage[]) => ISerializedMessage[]
+        view: (messages: ISerializedMessage[]) => T[]
     ): void {
-        if (!this.game) {
-            return;
-        }
-
-        const allMessages = this.game.messages;
-        const totalCount = allMessages.length;
-
-        // Clamp indices to valid range
-        const safeStart = Math.max(0, Math.min(startIndex, totalCount));
-        const safeEnd = Math.max(safeStart, Math.min(endIndex, totalCount));
+        rejectCommandUnless(this.game != null, CommandRejectionReason.NoGame, 'the lobby has no game');
+        rejectCommandUnless(Number.isInteger(startIndex) && Number.isInteger(endIndex), CommandRejectionReason.InvalidArguments, 'the indices are not whole numbers');
 
         const userId = socket.user.getId();
-        const requestedMessages = view(allMessages.slice(safeStart, safeEnd));
+        rejectCommandUnless(
+            this.gameMessageResends.msUntilAllowed(userId, Lobby.GameMessageResendLimit.perWindow) === 0,
+            CommandRejectionReason.RateLimited,
+            'game messages were asked for again too often'
+        );
 
-        logger.warn('Lobby: retransmitting game messages', { lobbyId: this.id, userId, requestedStart: startIndex, requestedEnd: endIndex, lastMessageOffset: this.game.getChatMessageOffset(userId) });
+        const range = this.game.getMessageRange(userId, startIndex, endIndex);
+
+        logger.warn('Lobby: retransmitting game messages', { lobbyId: this.id, userId, requestedStart: startIndex, requestedEnd: endIndex, sentStart: range.startIndex, totalCount: range.totalCount });
 
         socket.send('retransmitResponse', {
-            messages: requestedMessages,
-            startIndex: safeStart,
-            totalCount: totalCount
+            messages: view(range.messages),
+            startIndex: range.startIndex,
+            totalCount: range.totalCount
         });
+        this.gameMessageResends.record(userId);
     }
 
     public sendLobbyState(forceSend = false): void {
@@ -2626,13 +2926,21 @@ export class Lobby {
 
     private updateSetting(socket: Socket, ...args: any[]): void {
         // Expect the rematch mode to be passed as the first argument: 'reset' or 'regular'
-        Contract.assertTrue(args.length === 2, 'Expected setting name and value arguments but argument length is: ' + args.length);
+        rejectCommandUnless(args.length === 2, CommandRejectionReason.InvalidArguments, 'expected a setting name and a value');
         const settingName = args[0];
         const settingValue = args[1];
-        Contract.assertTrue(typeof settingName === 'string', 'Invalid setting argument, expected string name but received: ' + settingName);
+        rejectCommandUnless(typeof settingName === 'string', CommandRejectionReason.InvalidArguments, 'the setting name is not a string');
 
         const user = this.getUser(socket.user.getId());
-        Contract.assertTrue(user.id === this.lobbyOwnerId, `User ${user.id} attempted to change lobby settings but is not the lobby owner (${this.lobbyOwnerId})`);
+        rejectCommandUnless(user.id === this.lobbyOwnerId, CommandRejectionReason.NotAllowed, 'only the lobby\'s owner may change its settings');
+
+        // the settings belong to a private lobby's pre-game screen, the only place the client offers them; public and quick
+        // lobbies keep the policy they were made with
+        rejectCommandUnless(this.isPrivate, CommandRejectionReason.NotAllowed, 'the settings can be changed only in a private lobby');
+
+        // a game takes the lobby's undo mode when it starts, so a change while it is there, even ended (it can be undone
+        // past its end), would reach only the next; a rematch or the next game of a set replaces it with none
+        rejectCommandUnless(this.game == null, CommandRejectionReason.NotAllowed, 'the lobby settings cannot be changed while the lobby has a game');
 
         switch (settingName) {
             case LobbySettingKeys.RequestUndo:
@@ -2641,20 +2949,19 @@ export class Lobby {
                 this.gameChat.addAlert(AlertType.Warning, `{0} has ${settingValue ? 'enabled' : 'disabled'} undo confirmation`, this.lobbyChatPlayer(user));
                 break;
             case LobbySettingKeys.AllowSpectators:
-                Contract.assertTrue(this.isPrivate, 'The allowSpectators setting can only be changed in private lobbies');
                 this.assertSettingType(settingName, settingValue, 'boolean');
                 this.allowSpectators = settingValue;
                 this.gameChat.addAlert(AlertType.Warning, `{0} has ${settingValue ? 'enabled' : 'disabled'} spectation`, this.lobbyChatPlayer(user));
                 break;
             default:
-                Contract.fail(`Unknown setting name: ${settingName}`);
+                throw new CommandRejectedError(CommandRejectionReason.InvalidArguments, 'not a lobby setting');
         }
 
         this.sendLobbyState();
     }
 
     private assertSettingType(settingName: string, settingValue: any, expectedType: string): void {
-        Contract.assertTrue(typeof settingValue === expectedType, `Invalid setting value for ${settingName}, expected ${expectedType} but received: ` + settingValue);
+        rejectCommandUnless(typeof settingValue === expectedType, CommandRejectionReason.InvalidArguments, `the value of ${settingName} is not a ${expectedType}`);
     }
 
     /**
@@ -2692,12 +2999,7 @@ export class Lobby {
             !Number.isInteger(width) || !Number.isInteger(height) ||
             width <= 0 || height <= 0
         ) {
-            logger.warn('Lobby: received invalid screen resolution payload', {
-                lobbyId: this.id,
-                userId,
-                payload,
-            });
-            return;
+            throw new CommandRejectedError(CommandRejectionReason.InvalidArguments, 'the screen resolution is not two positive whole numbers');
         }
 
         logger.info(`[Lobby] Player screen resolution at game start: ${width}x${height}`, {
@@ -2710,10 +3012,7 @@ export class Lobby {
     }
 
     private async submitReport(socket: Socket, ...args: any[]): Promise<void> {
-        Contract.assertTrue(
-            args[0] === 'bugReport' || args[0] === 'playerReport',
-            `Invalid report type: expected 'bug' or 'player' but received '${args[0]}'`
-        );
+        rejectCommandUnless(EnumHelpers.isEnumValue(args[0], ReportType), CommandRejectionReason.InvalidArguments, 'not a kind of report');
         const reportType = args[0] as ReportType;
         const reportMessage = args[1];
         const playerReportType = Object.values(PlayerReportType).includes(args[2]) ? args[2] as PlayerReportType : null;
@@ -2873,7 +3172,9 @@ export class Lobby {
                 this.game?.snapshotManager.gameStepsSinceLastUndo,
                 this.game?.id,
                 screenResolution,
-                viewport
+                viewport,
+                undefined,
+                this.game?.getErrorHistory()
             );
 
             const success = await this.discordDispatcher.formatAndSendReportAsync(report, reportType);

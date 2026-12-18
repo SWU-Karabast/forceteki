@@ -1,5 +1,6 @@
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
+import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import { initiativeChooserOf } from '../../../helpers/server/ServerTestHarness';
@@ -60,7 +61,7 @@ describe('Timed games', function () {
 
                     await harness.clock.advanceAsync(mainTimeMs);
                     expect(active.gameState.winners).toEqual([active.username]);
-                    expect(active.gameChat.map((entry) => entry.text).some((text) => text.includes('timing out'))).toBeFalse();
+                    expect(active.gameChatLines.some((text) => text.includes('timing out'))).toBeFalse();
                 });
 
                 it('stops both timers when the game ends, and starts neither while the players play on', async function () {
@@ -83,7 +84,7 @@ describe('Timed games', function () {
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
                     expect(active.receivedEvents('gamestate').length).withContext('nothing sent by a timer')
                         .toBe(statesWhilePlayingOn);
-                    expect(active.gameChat.map((entry) => entry.text).some((text) => text.includes('main time remaining'))).toBeFalse();
+                    expect(active.gameChatLines.some((text) => text.includes('main time remaining'))).toBeFalse();
                 });
 
                 it('keeps the game over and both timers stopped when an undo request is allowed after the requesting player has left', async function () {
@@ -108,7 +109,7 @@ describe('Timed games', function () {
                     expect(waiting.timerOf(active)).toEqual(notTimed);
                     expect(waiting.timerOf(waiting)).toEqual(notTimed);
                     await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
-                    expect(waiting.gameChat.map((entry) => entry.text).some((text) => text.includes('main time remaining'))).toBeFalse();
+                    expect(waiting.gameChatLines.some((text) => text.includes('main time remaining'))).toBeFalse();
                 });
 
                 it('keeps the game over and both timers stopped when the player deciding on an undo request runs out of time, then allows it', async function () {
@@ -131,7 +132,7 @@ describe('Timed games', function () {
 
                     expect(waiting.gameState.winners).withContext('the game stays over')
                         .toEqual([active.username]);
-                    expect(waiting.gameChat.map((entry) => entry.text).some((text) => text.includes('can no longer be allowed'))).toBeTrue();
+                    expect(waiting.gameChatLines.some((text) => text.includes('can no longer be allowed'))).toBeTrue();
                     expect(waiting.timerOf(active).isRunning).toBeFalse();
                     expect(waiting.timerOf(waiting).isRunning).toBeFalse();
                     const statesAfterAllowing = waiting.receivedEvents('gamestate').length;
@@ -154,6 +155,33 @@ describe('Timed games', function () {
                     expect(waiting.prompt.buttons.map((button) => button.text)).not.toContain('Allow');
                     expect(waiting.gameState.winners).withContext('the game stays over')
                         .toEqual([waiting.username]);
+                });
+
+                it('picks the timers back up after an undo past a base-damage win', async function () {
+                    const { harness } = contextRef;
+                    // the only end an undo can go back past; a Wampa's attack defeats a 30-HP base with 26 damage on it
+                    const { player1, player2 } = await harness.startScriptedGameAsync({
+                        phase: 'action',
+                        player1: { groundArena: ['wampa'] },
+                        player2: { base: { card: 'kestro-city', damage: 26 } },
+                    }, { undoMode: UndoMode.Request, actionTimers: true });
+
+                    await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
+                    await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
+
+                    expect(player1.gameState.winners).toEqual([player1.username]);
+                    expect(player1.timerOf(player1)).toEqual(notTimed);
+                    expect(player1.timerOf(player2)).toEqual(notTimed);
+
+                    // an undo past the end of the game needs the opponent's approval
+                    await player1.quickUndoAsync();
+                    await player2.clickButtonAsync('Allow');
+
+                    expect(player1.gameState.winners).withContext('the game goes on')
+                        .toEqual([]);
+                    expect(player2.timerOf(player1).isRunning).withContext('the player whose action it is')
+                        .toBeTrue();
+                    expect(player2.timerOf(player2).isRunning).toBeFalse();
                 });
             });
 

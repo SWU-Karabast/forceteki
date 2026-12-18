@@ -50,6 +50,7 @@ import { NoopActionTimer } from './actionTimer/NoopActionTimer';
 import type { IByoyomiTimer } from './actionTimer/IByoyomiTimer';
 import { PlayerTimeRemainingStatus } from './actionTimer/IActionTimer';
 import type { IGameStatisticsTrackable } from '../../gameStatistics/GameStatisticsTracker';
+import type { IAvailableSnapshotsState } from './snapshot/SnapshotInterfaces';
 import { QuickUndoAvailableState } from './snapshot/SnapshotInterfaces';
 import type { User } from '../../utils/user/User';
 import { DefeatCreditTokensCostAdjuster } from './cost/DefeatCreditTokensCostAdjuster';
@@ -74,6 +75,9 @@ export interface IPlayerState extends IGameObjectState {
 
 @registerState()
 export class Player extends GameObject implements IGameStatisticsTrackable {
+    /** How many cards from each end of the deck go into a captured game state (e.g. for bug reports) */
+    private static readonly CapturedDeckCardsPerEnd = 5;
+
     public user: IUser;
     private _lobbyUser?: User;
     public printedType: string;
@@ -1130,6 +1134,21 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         }) ?? [];
     }
 
+    /**
+     * The resource zone is hidden from the opponent, except for a card revealed to be played using Plot: for as long
+     * as it stays revealed, every participant is shown it, with where it stands (a `PlotRevealStatus`) as
+     * `revealedForPlot`.
+     */
+    private getResourcesSummary(activePlayer: Player) {
+        const plotRevealStatuses = this.game.getPlotRevealStatuses();
+
+        return this.getCardsInZone(ZoneName.Resource).map((card) => (
+            plotRevealStatuses.has(card)
+                ? { ...card.getSummary(activePlayer, true), revealedForPlot: plotRevealStatuses.get(card) }
+                : card.getSummary(activePlayer)
+        ));
+    }
+
     public getSortedSummaryForCardList(list, activePlayer) {
         const cards = list.map((card) => card);
         cards.sort((a, b) => a.printedName.localeCompare(b.printedName));
@@ -1206,7 +1225,7 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
                 hand: this.getSummaryForZone(ZoneName.Hand, activePlayer),
                 outsideTheGame: this.getSummaryForZone(ZoneName.OutsideTheGame, activePlayer),
                 capturedZone: this.getSummaryForZone(ZoneName.Capture, activePlayer),
-                resources: this.getSummaryForZone(ZoneName.Resource, activePlayer),
+                resources: this.getResourcesSummary(activePlayer),
                 groundArena: this.getSummaryForZone(ZoneName.GroundArena, activePlayer),
                 spaceArena: this.getSummaryForZone(ZoneName.SpaceArena, activePlayer),
                 discard: this.getSummaryForZone(ZoneName.Discard, activePlayer),
@@ -1265,13 +1284,19 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         return this.baseZone.credits.map((credit) => credit.getSummary(activePlayer));
     }
 
-    private buildAvailableSnapshotsState(isActionPhaseActivePlayer = false) {
+    private buildAvailableSnapshotsState(isActionPhaseActivePlayer = false): IAvailableSnapshotsState | null {
         if (!this.game.isUndoEnabled) {
             return null;
         }
 
         if (this.game.isUndoBlockedByGameEnd) {
-            return { quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable };
+            return {
+                quickSnapshotAvailable: QuickUndoAvailableState.NoSnapshotAvailable,
+                phaseSnapshotsAvailable: {
+                    action: QuickUndoAvailableState.NoSnapshotAvailable,
+                    regroup: QuickUndoAvailableState.NoSnapshotAvailable,
+                },
+            };
         }
 
         let availableActionSnapshots = this.countAvailableActionSnapshots();
@@ -1288,6 +1313,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
             actionPhaseSnapshots: this.game.countAvailablePhaseSnapshots(PhaseName.Action),
             regroupPhaseSnapshots: this.game.countAvailablePhaseSnapshots(PhaseName.Regroup),
             quickSnapshotAvailable: this.game.hasAvailableQuickSnapshot(this.id),
+            phaseSnapshotsAvailable: {
+                action: this.game.availablePhaseUndo(this.id, PhaseName.Action),
+                regroup: this.game.availablePhaseUndo(this.id, PhaseName.Regroup),
+            },
         };
     }
 
@@ -1332,8 +1361,17 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
                 state.discard = [...this.discardZone.cards].reverse().map((card) => card.internalName);
             }
 
-            // Deck (top few cards only to avoid excessive data)
-            state.deck = this.deckZone.cards.slice(0, 5).map((card) => card.internalName);
+            // Deck, top card first. A short deck is listed completely, otherwise only a few cards from the top and the bottom
+            // to avoid excessive data, since effects mostly look at either end
+            const deckCardNames = this.deckZone.cards.map((card) => card.internalName);
+            if (deckCardNames.length > 2 * Player.CapturedDeckCardsPerEnd) {
+                state.deck = {
+                    topCards: deckCardNames.slice(0, Player.CapturedDeckCardsPerEnd),
+                    bottomCards: deckCardNames.slice(-Player.CapturedDeckCardsPerEnd)
+                };
+            } else {
+                state.deck = deckCardNames;
+            }
 
             // Resources
             if (this.resourceZone.count > 0) {

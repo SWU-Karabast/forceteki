@@ -30,6 +30,9 @@ interface IViewCardPropertiesBase extends ICardTargetSystemProperties {
 
     activePromptTitle?: string;
 
+    /** The display prompt's title. Defaults to the name of the ability's source. */
+    promptTitle?: string;
+
     /** The player who is viewing or revealing the card. */
     player?: Player;
 
@@ -133,6 +136,7 @@ export abstract class ViewCardSystem<TContext extends AbilityContext = AbilityCo
             promptedPlayer,
             {
                 activePromptTitle: properties.activePromptTitle,
+                promptTitle: properties.promptTitle,
                 displayCards: cards,
                 source: context.source,
                 displayTextByCardUuid: properties.displayTextByCardUuid
@@ -163,6 +167,7 @@ export abstract class ViewCardSystem<TContext extends AbilityContext = AbilityCo
             promptedPlayer,
             {
                 activePromptTitle: properties.activePromptTitle,
+                promptTitle: properties.promptTitle,
                 source: context.source,
                 displayCards: cards,
                 maxCards: properties.maxCards ?? 1,
@@ -212,6 +217,7 @@ export abstract class ViewCardSystem<TContext extends AbilityContext = AbilityCo
             promptedPlayer,
             {
                 activePromptTitle: properties.activePromptTitle,
+                promptTitle: properties.promptTitle,
                 source: context.source,
                 displayCards: cards,
                 perCardButtons: buttonDefinitions,

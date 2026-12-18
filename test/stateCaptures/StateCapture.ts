@@ -12,10 +12,11 @@
 // the engine no longer produces exactly what is committed. Clients fetch these files at a given
 // commit to test their board against; nothing here knows about any client.
 
+import { GameCommand } from '../../server/gamenode/SocketCommands';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { CaptureRun } from './CaptureRun';
-import type { ISpectatedGame } from '../../server/gamenode/SpectatorView';
+import type { ISpectatedGame, ISpectatorGameState } from '../../server/gamenode/SpectatorView';
 import { SpectatorView } from '../../server/gamenode/SpectatorView';
 
 /** The participants a state can be captured for, and the id each is read with. */
@@ -27,21 +28,13 @@ const Participants = {
 
 export type Participant = keyof typeof Participants;
 
-/**
- * The commands `Lobby` accepts on the `game` socket event (its `allowedGameCommands`), apart from
- * chat. A chain records every one of them, so no move between steps goes unrecorded.
- */
-const RecordedCommands = [
-    'cardClicked',
-    'concede',
-    'menuButton',
-    'perCardMenuButton',
-    'rollbackToSnapshot',
-    'statefulPromptResults',
-    'toggleOptionSetting',
-] as const;
+type RecordedCommand = Exclude<GameCommand, GameCommand.Chat>;
 
-type RecordedCommand = typeof RecordedCommands[number];
+/**
+ * The commands `Lobby` accepts on the `game` socket event (`GameCommand`), apart from chat. A chain records every one
+ * of them, so no move between steps goes unrecorded.
+ */
+const RecordedCommands = Object.values(GameCommand).filter((command): command is RecordedCommand => command !== GameCommand.Chat);
 
 /** A message as the client sends it: `socket.emit('game', command, ...args)`. */
 type GameMessage = [RecordedCommand, ...unknown[]];
@@ -50,7 +43,7 @@ type GameMessage = [RecordedCommand, ...unknown[]];
 type CapturedGame = ISpectatedGame & { getState: (participantId: string) => Record<string, any> } & Record<RecordedCommand, (playerId: string, ...args: unknown[]) => unknown>;
 
 /** The state `participant` is sent: a spectator's goes through `SpectatorView`, as the Lobby sends it. */
-const stateFor = (game: CapturedGame, participant: Participant) => {
+const stateFor = (game: CapturedGame, participant: Participant): Record<string, any> | ISpectatorGameState => {
     const state = game.getState(Participants[participant]);
     return participant === 'spectator' ? SpectatorView.of(game).gameState(state) : state;
 };

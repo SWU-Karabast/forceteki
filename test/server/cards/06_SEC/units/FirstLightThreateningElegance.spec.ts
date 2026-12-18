@@ -63,6 +63,7 @@ describe('First Light Threatening Elegance', function() {
             const { context } = contextRef;
             context.player1.clickCard(context.grandMoffTarkin);
             context.player1.clickPrompt('Deploy Grand Moff Tarkin');
+            context.player1.revealPlotCards([context.firstLightThreateningElegance]);
 
             expect(context.player1).toHavePassAbilityPrompt('Play First Light using Plot');
             context.player1.clickPrompt('Trigger');
