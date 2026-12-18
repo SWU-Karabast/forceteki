@@ -1,7 +1,7 @@
 // The +power/+HP a card gives when it is attached as an upgrade (printed on upgrades, and in the Piloting box of
 // Pilot units and leaders). The official API has no field for it, and gives every upgrade 0 power and 0 HP.
 //
-// Every upgrade and every card with Piloting needs an entry, including those that give +0/+0: `get-cards` fails
+// Every upgrade and every card with Piloting needs an entry, including those that give +0/+0: generation fails
 // for a card without one, so a newly released upgrade or Pilot is added here with its printed values. A card that
 // becomes an upgrade only through an ability (Pantoran Starship Thief) is listed too.
 //

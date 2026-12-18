@@ -1,7 +1,7 @@
 // Token cards. The official card listing does not include tokens, so they are defined here in full.
-// `get-cards` reports a token the listing starts to include, so its definition can be checked against it.
+// `fetch-cards` reports a token the listing starts to include, so its definition can be checked against it.
 
-import type { CardDataFile } from '../cardDataFile';
+import type { CardDataFile } from '../../scripts/cardData/cardDataFile';
 
 /** Tokens have no card number, so no `setCodes`: `setId` holds only the set that introduced them. */
 export const tokens: CardDataFile[] = [

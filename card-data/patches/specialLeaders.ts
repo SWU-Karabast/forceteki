@@ -1,7 +1,7 @@
 // Leaders whose back face the official data gets wrong: double-sided leaders whose back is a different character
 // (the engine reads the back from the `backSide*` fields), and leaders whose deployed side is stored on another card.
 
-import { Aspect, Trait } from '../../../server/game/core/Constants';
+import { Aspect, Trait } from '../../server/game/core/Constants';
 import type { CardPatches } from './index';
 
 export const specialLeaders: CardPatches = {

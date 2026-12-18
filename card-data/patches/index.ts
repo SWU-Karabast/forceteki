@@ -1,14 +1,14 @@
-// The single source of truth for corrections to the official card data. `npm run get-cards` applies everything
-// exported here, and reports each patch the official data no longer needs (it already has the patched value) so
-// it can be deleted.
+// The single source of truth for corrections to the official card data (card-data/official). Generating the card data
+// applies everything exported here, and `npm run fetch-cards` reports each patch the official data no longer needs
+// (it already has the patched value) so it can be deleted.
 //
-// Every file in scripts/cardData/ is part of the card data hash, so editing a patch makes `npm run check-card-data`
-// ask for a fresh `npm run get-cards`.
+// Every file in card-data/ is part of the card data hash, so the next build after a patch changes regenerates the
+// card data.
 //
 // Patches are keyed by internal name (`title#subtitle`, lowercased and hyphenated: see `buildInternalName`), which
 // identifies a card across all of its printings.
 
-import type { CardDataFile } from '../cardDataFile';
+import type { CardDataFile } from '../../scripts/cardData/cardDataFile';
 import { cardCorrections } from './cardCorrections';
 import { duplicateAspects } from './duplicateAspects';
 import { specialLeaders } from './specialLeaders';

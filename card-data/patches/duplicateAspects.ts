@@ -1,7 +1,7 @@
 // Cards whose cost has the same aspect icon twice. The official API lists each aspect once, so these cards would
 // lose the second icon (and be cheaper to play off-aspect than they are).
 
-import { Aspect } from '../../../server/game/core/Constants';
+import { Aspect } from '../../server/game/core/Constants';
 import type { CardPatches, ICardPatch } from './index';
 
 function aspectPatch(aspects: Aspect[]): ICardPatch {

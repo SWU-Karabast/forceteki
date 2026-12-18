@@ -4,7 +4,7 @@
 // missing from the list disables it, while an extra one (a keyword the card gives to other units) is harmless;
 // the extra ones are removed anyway, to keep each card's keywords its own.
 
-import { Aspect, KeywordName, Trait } from '../../../server/game/core/Constants';
+import { Aspect, KeywordName, Trait } from '../../server/game/core/Constants';
 import type { CardPatches, ICardPatch } from './index';
 
 const plotOnly: ICardPatch = {
