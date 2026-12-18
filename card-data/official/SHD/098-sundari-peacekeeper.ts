@@ -1,0 +1,20 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 39f0a66534aa421d
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '5977238053',
+    title: 'Sundari Peacekeeper',
+    type: 'unit',
+    cost: 3,
+    power: 1,
+    hp: 5,
+    arena: 'ground',
+    aspects: ['command', 'heroism'],
+    traits: ['mandalorian', 'trooper'],
+    keywords: ['raid', 'restore'],
+    text: 'Raid 2 (This unit gets +2/+0 while attacking.)\nRestore 2 (When this unit attacks, heal 2 damage from your base.)',
+    printings: [
+        { set: 'SHD', number: 98 },
+    ],
+});
