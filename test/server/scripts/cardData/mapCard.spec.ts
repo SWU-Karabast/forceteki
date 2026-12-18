@@ -132,7 +132,8 @@ describe('Card data mapping', function() {
         });
 
         it('fails for a record without exactly one card type', function() {
-            expect(() => mapCard(apiCard('Unit', { types: relations('Unit', 'Upgrade') }), printings)).toThrowError(/exactly one/);
+            expect(() => mapCard(apiCard('Unit', { types: relations('Unit', 'Upgrade') }), printings)).toThrowError(/exactly one of leader, base, unit, event, upgrade$/);
+            expect(() => mapCard(apiCard('Token', {}), printings)).toThrowError(/exactly one of leader, base, unit, event, upgrade$/);
         });
 
         it('fails for a record without its text fields', function() {

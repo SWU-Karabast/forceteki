@@ -1,7 +1,7 @@
 // What the card data build makes of a card record (card-data/official), shared by `fetch-cards` and `generate-cards`:
-// internal names, set order, and the engine's card data a record maps to before patches.
+// internal names, file paths, set order, and the engine's card data a record maps to before patches.
 
-import type { IOfficialCard } from '../../card-data/defineCard';
+import type { IOfficialCard, IPrinting } from '../../card-data/defineCard';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile } from './cardDataFile';
 
@@ -33,6 +33,11 @@ export function normalizeTitle(title: string) {
 /** `SOR_005`. */
 export function formatSetCode(setCode: { set: string; number?: number }) {
     return `${setCode.set}_${String(setCode.number).padStart(3, '0')}`;
+}
+
+/** Where a card's file goes, relative to card-data/official or card-data/mocks: `SOR/005-luke-skywalker-faithful-friend.ts`. */
+export function cardFilePath(printing: IPrinting, internalName: string): string {
+    return `${printing.set}/${String(printing.number).padStart(3, '0')}-${internalName.replace('#', '-')}.ts`;
 }
 
 export function valuesMatch(field: string, a: unknown, b: unknown): boolean {

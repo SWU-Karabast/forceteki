@@ -4,7 +4,7 @@
 import type { IMockCard, IMockReprint } from '../../card-data/defineCard';
 import { mockTypeFields } from '../../card-data/defineCard';
 import type { CardDataFile } from './cardDataFile';
-import { buildInternalName, formatSetCode } from './cardRecord';
+import { buildInternalName, cardFilePath, formatSetCode } from './cardRecord';
 import type { FieldRules } from './fieldRules';
 import { basicRules, checkFields, checkTypeFields } from './fieldRules';
 
@@ -52,8 +52,7 @@ export function mockInternalName(mock: IMockCard) {
 
 /** Where a mock's file goes, relative to card-data/mocks. */
 export function mockCardPath(mock: IMockCard): string {
-    const fileName = mockInternalName(mock).replace('#', '-');
-    return `${mock.printing.set}/${String(mock.printing.number).padStart(3, '0')}-${fileName}.ts`;
+    return cardFilePath(mock.printing, mockInternalName(mock));
 }
 
 /** The problems with a mock read from `filePath` (relative to card-data/mocks). */
