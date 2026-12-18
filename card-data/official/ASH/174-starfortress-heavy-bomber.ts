@@ -1,0 +1,20 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 78185dd412b2a988
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '6004226019',
+    title: 'StarFortress Heavy Bomber',
+    type: 'unit',
+    cost: 5,
+    power: 3,
+    hp: 3,
+    arena: 'space',
+    aspects: ['aggression'],
+    traits: ['resistance', 'transport', 'vehicle'],
+    keywords: [],
+    text: 'When Played: You may deal 6 damage to a non-<uq> ground unit.',
+    printings: [
+        { set: 'ASH', number: 174 },
+    ],
+});

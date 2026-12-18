@@ -1,0 +1,18 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 11e0d9efabed536b
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '6605408513',
+    title: 'I\'ve Found Them',
+    type: 'event',
+    cost: 2,
+    aspects: ['command'],
+    traits: ['gambit'],
+    keywords: [],
+    text: 'Reveal the top 3 cards of your deck. Draw a unit revealed this way, then discard the other revealed cards.',
+    printings: [
+        { set: 'IBH', number: 9 },
+        { set: 'IBH', number: 25 },
+    ],
+});
