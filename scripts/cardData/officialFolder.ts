@@ -38,10 +38,10 @@ export function planOfficialFiles(folder: string, sources: Pick<ICardDataSources
     }
     wanted.set(setsFileName, renderSets(sources.sets));
 
-    const existing = listFiles(folder);
-    const write = new Map([...wanted].filter(([file, content]) => !existing.includes(file) ||
+    const existing = new Set(listFiles(folder));
+    const write = new Map([...wanted].filter(([file, content]) => !existing.has(file) ||
       fs.readFileSync(path.join(folder, file), 'utf8').replace(/\r\n/g, '\n') !== content));
-    const remove = existing.filter((file) => !wanted.has(file));
+    const remove = [...existing].filter((file) => !wanted.has(file));
 
     return { write, remove };
 }
