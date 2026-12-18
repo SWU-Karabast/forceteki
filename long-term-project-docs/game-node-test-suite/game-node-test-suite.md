@@ -181,7 +181,7 @@ npx tsc -p ./test/tsconfig.json --noEmit
   2026-11-01, right after a branch switch, three compiled specs from an unmerged branch produced 19 failures. If a failing
   spec has no `.ts` source, delete its compiled file (or `build/`) and rebuild.
 - **After pulling `main`.** If `tsc` fails in a file nobody touched, `node_modules` may be behind `package.json` (`npm ci`
-  reinstalls from the lockfile); if the jasmine run stops on a card data hash mismatch, run `npm run get-cards`.
+  reinstalls from the lockfile); if the jasmine run stops on a card data hash mismatch, build again (the build regenerates the card data).
 - **Counting specs without running them.** Load a config through Jasmine's API with `specFilter: () => false` and read
   `totalSpecsDefined` from the `jasmineStarted` event; nothing executes, so the card suites cost seconds.
 

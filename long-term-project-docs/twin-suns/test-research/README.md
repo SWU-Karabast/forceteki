@@ -28,7 +28,7 @@ Each test line in `card-notes.json` is `{ "text": ..., "tags": [...] }`. The tag
 
 The area names in capitals are the workstreams of the multiple-opponents plan (`../multiple-opponents/`); "held" are the projects it holds for later.
 
-Tooling (both need the card data from `npm run get-cards`):
+Tooling (both need the card data in test/json: any build writes it, or `npm run generate-cards`):
 - `node card-notes-viewer.js` opens a small local viewer (http://localhost:8123/; `LAN=1` to use it from a phone, on a trusted network only: there is no sign-in, so anyone on the network can edit the notes) to browse the cards and their tests, and to edit them. It saves to `card-notes.json`.
   - Nothing is shown until you pick a filter: type (Base, Leader, Unit, Event, Upgrade), Space or Ground for units, cost for units, upgrades and events, one or more aspects (a card must have all selected), a set, or a search.
   - The top drop-down chooses cards with tests, without tests needed, reviewed or all; with "With tests", a Tests row narrows it to Twin Suns, Always Two, either or both. Cost buttons with no matching cards are grayed out.

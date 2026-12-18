@@ -8,7 +8,7 @@ The deployed game server runs from the multi-stage `Dockerfile` in this folder. 
 - The final image is `node:<version>-slim` with the production `node_modules`, the compiled server (`/app/app/server`) and the card data (`/app/data`). It runs as the non-root `node` user.
 - `.dockerignore` is an allowlist: only the files the Dockerfile copies are sent to Docker. Anything else, including this file, can't change the image.
 
-Card data is the one local input. The build copies `test/json/` and fails if it is stale, so run `npm run get-cards` first if `card-data-version.txt`, `scripts/mockdata.js` or anything in `scripts/cardData/` changed since you last ran it.
+The card data comes from the repository too: the build generates it from `card-data/` (`npm run generate-cards`), so nothing outside the checkout goes into the image.
 
 ## Making changes
 
