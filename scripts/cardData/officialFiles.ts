@@ -6,7 +6,7 @@
 
 import type { IOfficialCard, SetCode } from '../../card-data/defineCard';
 import { officialTypeFields } from '../../card-data/defineCard';
-import { officialInternalName } from './cardRecord';
+import { cardFilePath, officialInternalName } from './cardRecord';
 import { withChecksum } from './checksum';
 import type { FieldRules } from './fieldRules';
 import { basicRules, checkFields, checkTypeFields, isPrinting, isSorted } from './fieldRules';
@@ -82,9 +82,7 @@ export function literal(value: unknown): string {
 
 /** Where a record's file goes, relative to card-data/official: named after its first printing and internal name. */
 export function officialCardPath(card: IOfficialCard): string {
-    const [first] = card.printings;
-    const fileName = officialInternalName(card).replace('#', '-');
-    return `${first.set}/${String(first.number).padStart(3, '0')}-${fileName}.ts`;
+    return cardFilePath(card.printings[0], officialInternalName(card));
 }
 
 /** The problems with a record's fields: each has to be valid, allowed for the record's type, and lists sorted. */

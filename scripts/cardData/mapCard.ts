@@ -4,9 +4,8 @@
 import type { ArenaName, AspectName, CardTypeName, IOfficialCard, IPrinting, KeywordNameText, TraitName } from '../../card-data/defineCard';
 import { cardTypeNames } from '../../card-data/defineCard';
 import { renderAbilityText } from './abilityText';
+import { isCardType } from './fieldRules';
 import type { IApiCard, IApiRelation } from './officialApi';
-
-const cardTypes = new Set<string>(cardTypeNames);
 
 function relationNames(relations: IApiRelation[] | null | undefined): string[] {
     return (relations ?? []).map((relation) => relation.name.toLowerCase());
@@ -24,8 +23,8 @@ function describe(card: IApiCard) {
 /** Maps a card record from FFG's API, with the printings given (oldest set first). */
 export function mapCard(card: IApiCard, printings: IPrinting[]): IOfficialCard {
     const types = card.types.map((type) => type.slug);
-    if (types.length !== 1 || !cardTypes.has(types[0])) {
-        throw new Error(`The card record ${describe(card)} has the types ${JSON.stringify(types)}: a record should have exactly one of ${[...cardTypes].join(', ')}`);
+    if (types.length !== 1 || !isCardType(types[0])) {
+        throw new Error(`The card record ${describe(card)} has the types ${JSON.stringify(types)}: a record should have exactly one of ${cardTypeNames.join(', ')}`);
     }
     const type = types[0] as CardTypeName;
     const isLeader = type === 'leader';
