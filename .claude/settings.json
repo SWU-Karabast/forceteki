@@ -10,7 +10,8 @@
       "Bash(npm run build)",
       "Bash(npm run build-dev)",
       "Bash(npm run build-test)",
-      "Bash(npm run get-cards)",
+      "Bash(npm run generate-cards)",
+      "Bash(npm run check-card-data)",
       "Bash(npm test:*)",
       "Bash(npm run test-fast:*)",
       "Bash(npm run test-fail-fast:*)",
@@ -22,6 +23,9 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)"
+    ],
+    "deny": [
+      "Edit(/card-data/official/**)"
     ]
   }
 }

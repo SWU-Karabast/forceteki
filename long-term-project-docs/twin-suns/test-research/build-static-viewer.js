@@ -1,7 +1,7 @@
 // Builds card-notes-viewer-static.html: the same viewer as card-notes-viewer.html, with the card data and notes
 // embedded so it opens straight from the file (no server) and is read-only. The output is gitignored, since it embeds
 // the full card text: build it when you need it, and share the file directly.
-// Run: node build-static-viewer.js   (needs test/json from `npm run get-cards`).
+// Run: node build-static-viewer.js   (needs test/json: any build writes it, or `npm run generate-cards`).
 const fs = require('fs');
 const path = require('path');
 const { buildCardList, TAGS } = require('./card-text');

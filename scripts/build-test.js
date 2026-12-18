@@ -1,12 +1,19 @@
 const { execSync } = require('child_process');
 const fs = require('fs');
 const { computeCardDataHash } = require('./cardDataHash');
+const { generateCardsIfStale } = require('./generateCardsIfStale');
 
 function runCommand(command) {
     console.log('----------------------');
     console.log('RUNNING: ' + command);
     execSync(command, { stdio: 'inherit' });
 }
+
+function readHash(hashPath) {
+    return fs.existsSync(hashPath) ? fs.readFileSync(hashPath, 'utf8').trim() : null;
+}
+
+generateCardsIfStale();
 
 const isFast = process.argv.length > 2 && process.argv[2] === '--fast-build';
 let buildAll = !isFast;
@@ -16,12 +23,17 @@ if (!fs.existsSync('./build/server')) {
     buildAll = true;
 }
 
-if (!buildAll && !fs.existsSync('./build/test/json')) {
-    fs.mkdirSync('./build/test/json', { recursive: true });
-    runCommand('cpy ./test/json/ ./build/');
+// The tests read the copy of the card data in build/. A full build always copies it afresh; a fast build only when it
+// is not the card data in test/json (a branch switch or a pull changed it).
+const copyCardData = buildAll || readHash('./build/test/json/card-data-hash.txt') !== readHash('./test/json/card-data-hash.txt');
+if (copyCardData) {
+    fs.rmSync('./build/test/json', { recursive: true, force: true });
 }
 
 if (!buildAll) {
+    if (copyCardData) {
+        runCommand('cpy ./test/json/ ./build/');
+    }
     runCommand('tsc -p ./test/tsconfig.json');
 } else {
     /*

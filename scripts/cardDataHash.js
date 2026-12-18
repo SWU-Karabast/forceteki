@@ -4,12 +4,11 @@ const path = require('path');
 
 const projectRoot = path.join(__dirname, '..');
 
-// The inputs of `npm run get-cards`: the card data in test/json/ is stale when any of them changes. A directory
-// stands for every file in it. Keep the CI cache keys (`hashFiles(...)` in .github/workflows/) in step with this.
+// The inputs of `npm run generate-cards`: the card data in test/json/ is stale when any of them changes, and the next
+// build regenerates it (generateCardsIfStale.js). A directory stands for every file in it.
 const HASH_INPUTS = [
-    'card-data-version.txt',
-    'scripts/mockdata.js',
-    'scripts/cardData', // the fetch script and its patches
+    'card-data', // the official records, the mocks and the patches
+    'scripts/cardData', // the scripts that generate the card data from them
 ];
 
 function listFiles(relativePath) {
