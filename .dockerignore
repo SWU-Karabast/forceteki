@@ -8,11 +8,6 @@
 !/.npmrc
 !/.tool-versions
 !/tsconfig.json
-!/card-data-version.txt
+!/card-data
 !/scripts
 !/server
-
-# Card data from `npm run get-cards`: re-include only test/json
-!/test
-/test/*
-!/test/json

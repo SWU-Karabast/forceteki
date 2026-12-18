@@ -24,8 +24,9 @@ jobs:
       - run: npm install
 
       - run: npx eslint --quiet
-      # the card data build runs with --transpile-only, so its types (patches included) are checked only here
+      # the card data build runs with --transpile-only, so its types (card-data/ included) are checked only here
       - run: npx tsc -p scripts/cardData
+      - run: npx tsc -p card-data
 
   # Builds the production Docker image and checks it the same way `npm run docker-prod-test` does locally:
   # no dev-only packages, runs as non-root, and the server starts and answers /api/health. This catches a
@@ -40,15 +41,6 @@ jobs:
           node-version-file: .tool-versions
           cache: "npm"
       - run: npm install
-
-      - name: cache card data json files
-        id: cache-card-data
-        uses: actions/cache@v5
-        with:
-          path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
-      - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
-        run: npm run get-cards
 
       - run: npm run docker-prod-test
 
@@ -65,6 +57,8 @@ jobs:
 
       - run: npm run validate-cards
       - run: npm run validate-specs
+      # card-data/: no official file edited by hand, every file well formed, and card data that generates
+      - run: npm run check-card-data
 
   # The LKI codemod's own tests (scripts/lki-codemod): its fixtures, transformed and type-checked against the real
   # engine, then transformed again to show a rerun changes nothing, since swept sets are swept again when it changes.
@@ -79,15 +73,6 @@ jobs:
           cache: "npm"
       - run: npm install
 
-      - name: cache card data json files
-        id: cache-card-data
-        uses: actions/cache@v5
-        with:
-          path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
-      - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
-        run: npm run get-cards
-
       - run: npm run lki-codemod-test
 
   test:
@@ -100,15 +85,6 @@ jobs:
           node-version-file: .tool-versions
           cache: "npm"
       - run: npm install
-
-      - name: cache card data json files
-        id: cache-card-data
-        uses: actions/cache@v5
-        with:
-          path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
-      - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
-        run: npm run get-cards
 
       - run: npm run test-parallel
 
@@ -123,15 +99,6 @@ jobs:
           cache: "npm"
       - run: npm install
 
-      - name: cache card data json files
-        id: cache-card-data
-        uses: actions/cache@v5
-        with:
-          path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
-      - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
-        run: npm run get-cards
-
       - run: npm run test-parallel-undo
 
   state-captures:
@@ -144,14 +111,5 @@ jobs:
           node-version-file: .tool-versions
           cache: "npm"
       - run: npm install
-
-      - name: cache card data json files
-        id: cache-card-data
-        uses: actions/cache@v5
-        with:
-          path: ./test/json
-          key: card-data-${{ hashFiles('card-data-version.txt', 'scripts/mockdata.js', 'scripts/cardData/**') }}
-      - if: ${{ steps.cache-card-data.outputs.cache-hit != 'true' }}
-        run: npm run get-cards
 
       - run: npm run capture-states -- --check

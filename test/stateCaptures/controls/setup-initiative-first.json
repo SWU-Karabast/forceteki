@@ -343,8 +343,8 @@
                 "controllerId": "222",
                 "ownerId": "222",
                 "aspects": [
-                  "vigilance",
-                  "heroism"
+                  "heroism",
+                  "vigilance"
                 ],
                 "zone": "base",
                 "name": "Luke Skywalker",
@@ -423,8 +423,8 @@
               "opponentMulliganChoice": "notChosen"
             },
             "aspects": [
-              "vigilance",
               "heroism",
+              "vigilance",
               "cunning"
             ],
             "forceToken": {
@@ -803,8 +803,8 @@
                 "controllerId": "222",
                 "ownerId": "222",
                 "aspects": [
-                  "vigilance",
-                  "heroism"
+                  "heroism",
+                  "vigilance"
                 ],
                 "zone": "base",
                 "name": "Luke Skywalker",
@@ -880,8 +880,8 @@
               "perCardButtons": []
             },
             "aspects": [
-              "vigilance",
               "heroism",
+              "vigilance",
               "cunning"
             ],
             "forceToken": {
@@ -1260,8 +1260,8 @@
                 "controllerId": "222",
                 "ownerId": "222",
                 "aspects": [
-                  "vigilance",
-                  "heroism"
+                  "heroism",
+                  "vigilance"
                 ],
                 "zone": "base",
                 "name": "Luke Skywalker",
@@ -1340,8 +1340,8 @@
               "opponentMulliganChoice": "notChosen"
             },
             "aspects": [
-              "vigilance",
               "heroism",
+              "vigilance",
               "cunning"
             ],
             "forceToken": {
@@ -1734,8 +1734,8 @@
                 "controllerId": "222",
                 "ownerId": "222",
                 "aspects": [
-                  "vigilance",
-                  "heroism"
+                  "heroism",
+                  "vigilance"
                 ],
                 "zone": "base",
                 "name": "Luke Skywalker",
@@ -1789,8 +1789,8 @@
             },
             "promptState": {},
             "aspects": [
-              "vigilance",
               "heroism",
+              "vigilance",
               "cunning"
             ],
             "forceToken": {
@@ -2169,8 +2169,8 @@
                 "controllerId": "222",
                 "ownerId": "222",
                 "aspects": [
-                  "vigilance",
-                  "heroism"
+                  "heroism",
+                  "vigilance"
                 ],
                 "zone": "base",
                 "name": "Luke Skywalker",
@@ -2249,8 +2249,8 @@
               "opponentMulliganChoice": "mulligan"
             },
             "aspects": [
-              "vigilance",
               "heroism",
+              "vigilance",
               "cunning"
             ],
             "forceToken": {
@@ -2641,8 +2641,8 @@
                 "controllerId": "222",
                 "ownerId": "222",
                 "aspects": [
-                  "vigilance",
-                  "heroism"
+                  "heroism",
+                  "vigilance"
                 ],
                 "zone": "base",
                 "name": "Luke Skywalker",
@@ -2716,8 +2716,8 @@
               "playerIsNewlyActive": false
             },
             "aspects": [
-              "vigilance",
               "heroism",
+              "vigilance",
               "cunning"
             ],
             "forceToken": {
