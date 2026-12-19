@@ -334,6 +334,11 @@ export const PlayerReportIdParamsSchema = z.object({
     reportId: z.string().uuid('reportId must be a report id'),
 });
 
+export const ModPlayerIdParamsSchema = z.object({
+    playerId: z.string().min(1, 'playerId is required')
+        .max(100, 'playerId must be 100 characters or fewer'),
+});
+
 const ClosingNoteSchema = z.string().max(2000, 'closingNote must be 2000 characters or fewer');
 
 /** The state a moderator puts a report into: closed with an outcome, or open again */
