@@ -67,7 +67,8 @@ export interface ISameUsernameSummary {
 
 /**
  * Accounts sharing a name are looked up one by one, so a name taken by very many accounts is only sampled.
- * Real names are shared by a handful of accounts at most.
+ * Real names are shared by a handful of accounts at most. The lookup is not part of the ticket: the client asks for
+ * it when a moderator opens the player's profile on hover, so it costs nothing for tickets nobody looks into.
  */
 export const MAX_SAME_USERNAME_ACCOUNTS_CHECKED = 10;
 
@@ -85,9 +86,6 @@ export interface IPlayerReportPlayerContext {
 
     /** Whether the player has an active or past mute or forced rename */
     standing: ModerationStanding;
-
-    /** Other accounts with the same current username; null if they could not be looked up */
-    sameUsername: ISameUsernameSummary | null;
     activeRename: IActiveModActionCacheEntry | null;
 
     /** Id of the active ReportingDisabled mod action, if the player may currently not file reports */
@@ -660,11 +658,6 @@ export class PlayerReportService {
         const isMuted = modActionService?.isPlayerMuted(playerId) ?? false;
         const activeRename = modActionService?.playerActiveRename(playerId) ?? null;
 
-        // Players without a profile have no username link, so there is nothing to compare against
-        const sameUsername = profile
-            ? await this.getSameUsernameSummaryAsync(profile.username, playerId)
-            : { total: 0, accounts: [] };
-
         return {
             playerId,
             username: profile?.username ?? usernameAtReport,
@@ -672,7 +665,6 @@ export class PlayerReportService {
             lastLogin: profile?.lastLogin,
             isMuted,
             standing: getModerationStanding(modActions, { isMuted, hasPendingRename: !!activeRename }),
-            sameUsername,
             activeRename,
             activeReportingDisabledId: modActionService?.getActiveReportingDisabledActionId(playerId) ?? null,
             activeUsernameChangesBlockedId: modActionService?.getActiveUsernameChangesBlockedActionId(playerId) ?? null,
@@ -684,46 +676,44 @@ export class PlayerReportService {
     }
 
     /**
-     * The other accounts named like the player, through the username links Find User searches as well. A failure
-     * here only loses this hint, so it is logged and reported as null instead of failing the whole ticket.
+     * The other accounts named like the player, through the username links Find User searches as well. A player
+     * without a profile (playing without an account) has no username link, so there is nothing to compare against.
      */
-    private async getSameUsernameSummaryAsync(username: string, playerId: string): Promise<ISameUsernameSummary | null> {
-        try {
-            const dbService = await this.requireDbServiceAsync();
-            const modActionService = this.getModActionService();
-            const otherIds = (await dbService.getUserIdsByUsernameAsync(username)).filter((id) => id !== playerId);
-
-            const accounts = await Promise.all(otherIds.slice(0, MAX_SAME_USERNAME_ACCOUNTS_CHECKED).map(async (id): Promise<ISameUsernameAccount | null> => {
-                const [profile, modActions] = await Promise.all([
-                    dbService.getUserProfileAsync(id),
-                    this.userFactory.getModActionHistoryAsync(id),
-                ]);
-                if (!profile) {
-                    return null;
-                }
-                const isMuted = modActionService?.isPlayerMuted(id) ?? false;
-                const hasPendingRename = !!modActionService?.playerActiveRename(id);
-                return {
-                    playerId: id,
-                    username: profile.username,
-                    createdAt: profile.createdAt,
-                    lastLogin: profile.lastLogin,
-                    standing: getModerationStanding(modActions, { isMuted, hasPendingRename }),
-                };
-            }));
-
-            const found = accounts
-                .filter((account): account is ISameUsernameAccount => !!account)
-                .sort((a, b) => bySeverityDescending(a.standing, b.standing) || b.lastLogin.localeCompare(a.lastLogin));
-
-            // A link whose profile is gone is not an account, so it is not counted either
-            return { total: otherIds.length - (accounts.length - found.length), accounts: found };
-        } catch (error) {
-            logger.error(`PlayerReportService: Could not look up accounts named like player ${playerId}`, {
-                error: { message: error.message, stack: error.stack },
-            });
-            return null;
+    public async getSameUsernameAccountsAsync(playerId: string): Promise<ISameUsernameSummary> {
+        const dbService = await this.requireDbServiceAsync();
+        const profile = await dbService.getUserProfileAsync(playerId);
+        if (!profile) {
+            return { total: 0, accounts: [] };
         }
+
+        const modActionService = this.getModActionService();
+        const otherIds = (await dbService.getUserIdsByUsernameAsync(profile.username)).filter((id) => id !== playerId);
+
+        const accounts = await Promise.all(otherIds.slice(0, MAX_SAME_USERNAME_ACCOUNTS_CHECKED).map(async (id): Promise<ISameUsernameAccount | null> => {
+            const [otherProfile, modActions] = await Promise.all([
+                dbService.getUserProfileAsync(id),
+                this.userFactory.getModActionHistoryAsync(id),
+            ]);
+            if (!otherProfile) {
+                return null;
+            }
+            const isMuted = modActionService?.isPlayerMuted(id) ?? false;
+            const hasPendingRename = !!modActionService?.playerActiveRename(id);
+            return {
+                playerId: id,
+                username: otherProfile.username,
+                createdAt: otherProfile.createdAt,
+                lastLogin: otherProfile.lastLogin,
+                standing: getModerationStanding(modActions, { isMuted, hasPendingRename }),
+            };
+        }));
+
+        const found = accounts
+            .filter((account): account is ISameUsernameAccount => !!account)
+            .sort((a, b) => bySeverityDescending(a.standing, b.standing) || b.lastLogin.localeCompare(a.lastLogin));
+
+        // A link whose profile is gone is not an account, so it is not counted either
+        return { total: otherIds.length - (accounts.length - found.length), accounts: found };
     }
 
     private buildLog(

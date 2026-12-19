@@ -25,6 +25,10 @@ describe('PlayerReportService', function() {
     const reportedPlayer = { id: 'reported-id', username: 'Offender' };
     const moderator = { id: 'mod-id', username: 'ModAlice' };
 
+    const modAction = (id: string, playerId: string, actionType: ModActionType, cancelledAt?: string): IModActionEntity => ({
+        id, playerId, actionType, moderatorId: 'mod-id', moderatorUsername: 'ModAlice', createdAt: '2026-09-01T00:00:00.000Z', cancelledAt,
+    });
+
     let db: FakeDynamoDbService;
     let scheduler: TestScheduler;
     let modActionsByPlayer: Map<string, IModActionEntity[]>;
@@ -309,10 +313,6 @@ describe('PlayerReportService', function() {
         });
 
         describe('player profile and standing', function() {
-            const modAction = (id: string, playerId: string, actionType: ModActionType, cancelledAt?: string): IModActionEntity => ({
-                id, playerId, actionType, moderatorId: 'mod-id', moderatorUsername: 'ModAlice', createdAt: '2026-09-01T00:00:00.000Z', cancelledAt,
-            });
-
             it('includes the last login and creation date from the profile', async function() {
                 db.addProfile({ id: reporter.id, username: 'current-reporter-id', createdAt: '2025-03-04T00:00:00.000Z', lastLogin: '2026-09-30T12:00:00.000Z' });
                 const report = await service.createReportAsync(newReport());
@@ -350,67 +350,80 @@ describe('PlayerReportService', function() {
                 expect(getModerationStanding([], { isMuted: false, hasPendingRename: true })).toBe(ModerationStanding.Active);
             });
 
-            it('lists other accounts with the same name, ignoring case, most severe standing first', async function() {
-                db.addProfile({ id: 'twin-clean', username: 'CURRENT-REPORTED-ID', lastLogin: '2026-09-20T00:00:00.000Z' });
-                db.addProfile({ id: 'twin-history', username: 'current-reported-id', lastLogin: '2026-09-10T00:00:00.000Z' });
-                db.addProfile({ id: 'someone-else', username: 'unrelated' });
-                modActionsByPlayer.set('twin-history', [modAction('r', 'twin-history', ModActionType.Rename)]);
+            it('leaves the same-name lookup out of the ticket', async function() {
+                db.addProfile({ id: 'twin', username: 'current-reported-id' });
+                const lookup = spyOn(db, 'getUserIdsByUsernameAsync').and.callThrough();
                 const report = await service.createReportAsync(newReport());
 
                 const detail = await service.getReportDetailAsync(report.id);
 
-                expect(detail.reportedPlayer.sameUsername.total).toBe(2);
-                expect(detail.reportedPlayer.sameUsername.accounts.map((account) => [account.playerId, account.standing])).toEqual([
-                    ['twin-history', ModerationStanding.History],
-                    ['twin-clean', ModerationStanding.Clean],
-                ]);
-                expect(detail.reporter.sameUsername).toEqual({ total: 0, accounts: [] });
+                expect('sameUsername' in detail.reportedPlayer).toBeFalse();
+                expect(lookup).not.toHaveBeenCalled();
             });
 
-            it('checks only a limited number of accounts but still counts all of them', async function() {
-                const extra = MAX_SAME_USERNAME_ACCOUNTS_CHECKED + 2;
-                for (let i = 0; i < extra; i++) {
-                    db.addProfile({ id: `twin-${i}`, username: 'current-reported-id' });
-                }
-                const getHistory = spyOn(db, 'getUserProfileAsync').and.callThrough();
-                const report = await service.createReportAsync(newReport());
-
-                const detail = await service.getReportDetailAsync(report.id);
-
-                expect(detail.reportedPlayer.sameUsername.total).toBe(extra);
-                expect(detail.reportedPlayer.sameUsername.accounts.length).toBe(MAX_SAME_USERNAME_ACCOUNTS_CHECKED);
-                const twinLookups = getHistory.calls.allArgs().filter(([id]) => String(id).startsWith('twin-'));
-                expect(twinLookups.length).toBe(MAX_SAME_USERNAME_ACCOUNTS_CHECKED);
-            });
-
-            it('does not count a username link whose profile no longer exists', async function() {
-                await db.saveUsernameLinkAsync('current-reported-id', 'deleted-account');
-                const report = await service.createReportAsync(newReport());
-
-                const detail = await service.getReportDetailAsync(report.id);
-
-                expect(detail.reportedPlayer.sameUsername).toEqual({ total: 0, accounts: [] });
-            });
-
-            it('still opens the ticket when the same-name lookup fails', async function() {
-                spyOn(db, 'getUserIdsByUsernameAsync').and.rejectWith(new Error('throttled'));
-                const report = await service.createReportAsync(newReport());
-
-                const detail = await service.getReportDetailAsync(report.id);
-
-                expect(detail.reportedPlayer.sameUsername).toBeNull();
-                expect(detail.reportedPlayer.username).toBe('current-reported-id');
-            });
-
-            it('gives players without a profile no dates and no same-name accounts', async function() {
-                db.addProfile({ id: 'other-guest', username: 'Guest' });
+            it('gives players without a profile no dates', async function() {
                 const report = await service.createReportAsync(newReport({ reportedPlayer: { id: 'anonymous-id', username: 'Guest' } }));
 
                 const detail = await service.getReportDetailAsync(report.id);
 
+                expect(detail.reportedPlayer.createdAt).toBeUndefined();
                 expect(detail.reportedPlayer.lastLogin).toBeUndefined();
-                expect(detail.reportedPlayer.sameUsername).toEqual({ total: 0, accounts: [] });
             });
+        });
+    });
+
+    describe('getSameUsernameAccountsAsync', function() {
+        it('lists other accounts with the same name, ignoring case, most severe standing first', async function() {
+            db.addProfile({ id: 'player', username: 'Shared-Name' });
+            db.addProfile({ id: 'twin-clean', username: 'SHARED-NAME', lastLogin: '2026-09-20T00:00:00.000Z' });
+            db.addProfile({ id: 'twin-history', username: 'shared-name', lastLogin: '2026-09-10T00:00:00.000Z' });
+            db.addProfile({ id: 'someone-else', username: 'unrelated' });
+            modActionsByPlayer.set('twin-history', [modAction('r', 'twin-history', ModActionType.Rename)]);
+
+            const summary = await service.getSameUsernameAccountsAsync('player');
+
+            expect(summary.total).toBe(2);
+            expect(summary.accounts.map((account) => [account.playerId, account.standing])).toEqual([
+                ['twin-history', ModerationStanding.History],
+                ['twin-clean', ModerationStanding.Clean],
+            ]);
+        });
+
+        it('finds nothing for a name no other account uses', async function() {
+            db.addProfile({ id: 'player', username: 'only-one' });
+
+            expect(await service.getSameUsernameAccountsAsync('player')).toEqual({ total: 0, accounts: [] });
+        });
+
+        it('checks only a limited number of accounts but still counts all of them', async function() {
+            db.addProfile({ id: 'player', username: 'shared-name' });
+            const extra = MAX_SAME_USERNAME_ACCOUNTS_CHECKED + 2;
+            for (let i = 0; i < extra; i++) {
+                db.addProfile({ id: `twin-${i}`, username: 'shared-name' });
+            }
+            const getProfile = spyOn(db, 'getUserProfileAsync').and.callThrough();
+
+            const summary = await service.getSameUsernameAccountsAsync('player');
+
+            expect(summary.total).toBe(extra);
+            expect(summary.accounts.length).toBe(MAX_SAME_USERNAME_ACCOUNTS_CHECKED);
+            const twinLookups = getProfile.calls.allArgs().filter(([id]) => String(id).startsWith('twin-'));
+            expect(twinLookups.length).toBe(MAX_SAME_USERNAME_ACCOUNTS_CHECKED);
+        });
+
+        it('does not count a username link whose profile no longer exists', async function() {
+            db.addProfile({ id: 'player', username: 'shared-name' });
+            await db.saveUsernameLinkAsync('shared-name', 'deleted-account');
+
+            expect(await service.getSameUsernameAccountsAsync('player')).toEqual({ total: 0, accounts: [] });
+        });
+
+        it('finds nothing for a player without a profile', async function() {
+            db.addProfile({ id: 'other-guest', username: 'Guest' });
+            const lookup = spyOn(db, 'getUserIdsByUsernameAsync').and.callThrough();
+
+            expect(await service.getSameUsernameAccountsAsync('anonymous-id')).toEqual({ total: 0, accounts: [] });
+            expect(lookup).not.toHaveBeenCalled();
         });
     });
 
