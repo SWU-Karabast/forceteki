@@ -112,6 +112,30 @@ export interface IPlayerReportDetail {
 
     /** Mod actions issued from this ticket, against either player */
     ticketActions: IModActionEntity[];
+
+    /** Other open reports against the same player or from the same lobby, from the in-memory report list */
+    relatedOpenReports: IRelatedOpenReports;
+}
+
+export interface IRelatedOpenReport {
+    id: string;
+    createdAt: string;
+    offense: string;
+    reporterUsername: string;
+    reportedPlayerId: string;
+    reportedPlayerUsername: string;
+
+    /** Filed from the same lobby as the ticket, e.g. the other player reporting back */
+    sameLobby: boolean;
+}
+
+export interface IRelatedOpenReports {
+
+    /** Oldest first, at most PlayerReportService.MaxRelatedOpenReports */
+    reports: IRelatedOpenReport[];
+
+    /** All related open reports, also those left out of `reports` */
+    total: number;
 }
 
 export type PlayerReportUpdateResult =
@@ -166,6 +190,9 @@ export class PlayerReportService {
 
     /** How long the report list is served from memory before it is read from DynamoDB again */
     public static readonly ListCacheMaxAgeMs = 10 * 60 * 1000;
+
+    /** Related open reports listed on a ticket; more are only counted */
+    public static readonly MaxRelatedOpenReports = 20;
 
     /** Close/reopen tries before giving up when the report keeps changing underneath */
     private static readonly TransitionAttempts = 3;
@@ -325,6 +352,7 @@ export class PlayerReportService {
         const ticketActions = [...reporter.modActions, ...reportedPlayer.modActions]
             .filter((action) => action.relatedReportId === report.id)
             .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const relatedOpenReports = await this.getRelatedOpenReportsAsync(report);
 
         return {
             report,
@@ -333,6 +361,28 @@ export class PlayerReportService {
             reporter,
             reportedPlayer,
             ticketActions,
+            relatedOpenReports,
+        };
+    }
+
+    /** Read from the in-memory report list, so a ticket costs no extra DynamoDB reads for it */
+    private async getRelatedOpenReportsAsync(report: IPlayerReportEntity): Promise<IRelatedOpenReports> {
+        const related = (await this.listCache.getOpenReportsAsync())
+            .filter((other) => other.id !== report.id)
+            .filter((other) => other.reportedPlayerId === report.reportedPlayerId || other.lobbyId === report.lobbyId)
+            .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+
+        return {
+            reports: related.slice(0, PlayerReportService.MaxRelatedOpenReports).map((other) => ({
+                id: other.id,
+                createdAt: other.createdAt,
+                offense: other.offense,
+                reporterUsername: other.reporterUsername,
+                reportedPlayerId: other.reportedPlayerId,
+                reportedPlayerUsername: other.reportedPlayerUsername,
+                sameLobby: other.lobbyId === report.lobbyId,
+            })),
+            total: related.length,
         };
     }
 
