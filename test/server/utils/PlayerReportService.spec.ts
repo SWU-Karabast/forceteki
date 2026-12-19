@@ -623,4 +623,51 @@ describe('PlayerReportService', function() {
             expect(PlayerReportService.nextWeeklyCleanup(new Date('2026-12-28T00:00:00.000Z')).toISOString()).toBe('2027-01-03T03:00:00.000Z');
         });
     });
+
+    describe('related open reports', function() {
+        const bystander = { id: 'bystander-id', username: 'Bystander' };
+
+        it('lists other open reports against the same player or from the same lobby, oldest first', async function() {
+            const ticket = await service.createReportAsync(newReport());
+            await scheduler.advanceAsync(1000);
+            const sameLobbyBack = await service.createReportAsync(newReport({ reporter: reportedPlayer, reportedPlayer: reporter }));
+            await scheduler.advanceAsync(1000);
+            const otherLobby = await service.createReportAsync(newReport({ reporter: bystander, lobbyId: 'other-lobby' }));
+            const closed = await service.createReportAsync(newReport({ reporter: bystander, lobbyId: 'third-lobby' }));
+            await service.closeReportAsync(closed.id, PlayerReportOutcome.NoAction, undefined, moderator);
+            await service.createReportAsync(newReport({ reporter: bystander, reportedPlayer: reporter, lobbyId: 'unrelated-lobby' }));
+
+            const detail = await service.getReportDetailAsync(ticket.id);
+
+            expect(detail.relatedOpenReports.total).toBe(2);
+            expect(detail.relatedOpenReports.reports).toEqual([
+                jasmine.objectContaining({ id: sameLobbyBack.id, reportedPlayerId: reporter.id, sameLobby: true }),
+                jasmine.objectContaining({ id: otherLobby.id, reporterUsername: bystander.username, sameLobby: false }),
+            ]);
+        });
+
+        it('lists at most MaxRelatedOpenReports and counts the rest', async function() {
+            const ticket = await service.createReportAsync(newReport());
+            for (let i = 0; i <= PlayerReportService.MaxRelatedOpenReports; i++) {
+                await service.createReportAsync(newReport({ reporter: { id: `reporter-${i}`, username: `Reporter${i}` }, lobbyId: `lobby-${i}` }));
+            }
+
+            const { relatedOpenReports } = await service.getReportDetailAsync(ticket.id);
+
+            expect(relatedOpenReports.reports.length).toBe(PlayerReportService.MaxRelatedOpenReports);
+            expect(relatedOpenReports.total).toBe(PlayerReportService.MaxRelatedOpenReports + 1);
+        });
+
+        it('counts the open reports against each player on a list page, regardless of the filters', async function() {
+            await service.createReportAsync(newReport());
+            await service.createReportAsync(newReport({ offense: PlayerReportType.Other, lobbyId: 'other-lobby' }));
+            const closed = await service.createReportAsync(newReport({ lobbyId: 'third-lobby' }));
+            await service.closeReportAsync(closed.id, PlayerReportOutcome.NoAction, undefined, moderator);
+            await service.createReportAsync(newReport({ reporter: reportedPlayer, reportedPlayer: reporter }));
+
+            const page = await service.listReportsAsync({ limit: 10, offense: PlayerReportType.ChatHarrasment, status: PlayerReportStatus.Open });
+
+            expect(page.openReportCountByReportedPlayer).toEqual({ [reportedPlayer.id]: 2, [reporter.id]: 1 });
+        });
+    });
 });
