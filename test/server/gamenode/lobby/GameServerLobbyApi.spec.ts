@@ -163,6 +163,20 @@ describe('GameServer lobby API', function () {
 
                 expect(response.body.some((lobby) => lobby.name === lobbyName)).toBe(false);
             });
+
+            it('does not advertise a lobby between games, after a rematch, though a seat is free', async function () {
+                const { owner, guest, lobbyId } = await harness.startLiveGameAsync();
+                await guest.concedeAsync();
+                await guest.requestRematchAsync(RematchMode.Regular);
+                await owner.rematchAsync();
+                await guest.manualDisconnectAsync();
+                expect(owner.lobbyState.users.map((user: { id: string }) => user.id)).withContext('the guest has left')
+                    .toEqual([owner.id]);
+
+                const response = await harness.api.get('/api/available-lobbies');
+
+                expect(response.body.some((lobby) => lobby.id === lobbyId)).toBe(false);
+            });
         });
 
         describe('POST /api/join-lobby', function () {

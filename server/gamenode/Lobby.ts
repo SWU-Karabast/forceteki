@@ -29,7 +29,7 @@ import { Deck } from '../utils/deck/Deck';
 import { DeckValidator } from '../utils/deck/DeckValidator';
 import type { IDeckValidationFailures, IDeckValidationProperties, ISwuDbFormatDecklist } from '../utils/deck/DeckInterfaces';
 import { DecklistSection, DeckSource, DeckValidationFailureReason, ScoreType } from '../utils/deck/DeckInterfaces';
-import type { GameConfiguration } from '../game/core/GameInterfaces';
+import type { GameConfiguration, IInitiativeChooser } from '../game/core/GameInterfaces';
 import type { GameServer } from './GameServer';
 import { CosmeticsService } from '../utils/cosmetics/CosmeticsService';
 import type { CardPool } from '../game/core/Constants';
@@ -39,6 +39,7 @@ import {
     GameEndReason,
     GameErrorSeverity,
     GamesToWinMode,
+    InitiativeChoiceReason,
     RematchMode,
     SwuGameFormat
 } from '../game/core/Constants';
@@ -86,6 +87,29 @@ export interface IScriptedGameOptions {
      * players as a live game does. Default false: a test game is never timed and pushes nothing on its own.
      */
     actionTimers?: boolean;
+
+    /**
+     * The lobby's best-of mode. Best of three makes the game a set's, its first unless {@link earlierSetGames} says
+     * otherwise, kept as a live set's game is: its players are recorded as the set's, its result counts towards the set's
+     * score, and, with action timers, a player who runs out of time forfeits the set. The set's later games start from the
+     * players' decks, as in a live set, so they are refused when the board's decks are too small to start a game. Default
+     * best of one.
+     */
+    gamesToWinMode?: GamesToWinMode;
+
+    /**
+     * In best of three, how the set's games before this one ended, in order, which makes the game the set's next: its game
+     * number follows theirs, and they count towards the set's score. They must leave the set undecided, with no player on
+     * two wins. Default none: the game is the set's first.
+     */
+    earlierSetGames?: ScriptedSetGameResult[];
+}
+
+/** How one of a scripted set game's earlier games ended ({@link IScriptedGameOptions.earlierSetGames}). */
+export enum ScriptedSetGameResult {
+    Player1Won = 'player1Won',
+    Player2Won = 'player2Won',
+    Draw = 'draw',
 }
 
 /**
@@ -98,10 +122,10 @@ export interface ISpectatorSummary {
     count: number;
 }
 
-enum Bo3SetEndedReason {
+/** How a best-of-three set ended, as its `setEndResult` says. */
+export enum Bo3SetEndedReason {
     Concede = 'concede',
     OnePlayerLobbyTimeout = 'onePlayerLobbyTimeout',
-    BothPlayersLobbyTimeout = 'bothPlayersLobbyTimeout',
     WonTwoGames = 'wonTwoGames',
 }
 
@@ -115,15 +139,11 @@ interface IBo3OnePlayerTimeoutResult {
     timeoutPlayerId: string;
 }
 
-interface IBo3BothPlayersTimeoutResult {
-    endedReason: Bo3SetEndedReason.BothPlayersLobbyTimeout;
-}
-
 interface IBo3WonGamesResult {
     endedReason: Bo3SetEndedReason.WonTwoGames;
 }
 
-type IBo3SetEndResult = IBo3ConcedeResult | IBo3OnePlayerTimeoutResult | IBo3BothPlayersTimeoutResult | IBo3WonGamesResult;
+type IBo3SetEndResult = IBo3ConcedeResult | IBo3OnePlayerTimeoutResult | IBo3WonGamesResult;
 
 interface IBestOfOneHistory {
     gamesToWinMode: GamesToWinMode.BestOfOne;
@@ -261,6 +281,15 @@ export class Lobby {
     private allowSpectators = false;
 
     private game?: Game;
+
+    /** Whether a game has started in the lobby ({@link hasStartedGame}); set as the first starts, and never cleared. */
+    private gameStarted = false;
+
+    /**
+     * Who chose who started the lobby's latest game with the initiative, recorded as it ends, which a set gives the next
+     * game's choice to after a draw; undefined for a game that began past its setup, as a scripted one may.
+     */
+    private latestGameInitiativeChooserId?: string;
     public users: LobbyUserWrapper[] = [];
     public spectators: LobbySpectatorWrapper[] = [];
     private lobbyOwnerId: string;
@@ -387,7 +416,7 @@ export class Lobby {
      * has not had a game. A private lobby is joined by its link, and a matched lobby only by the players matched into it.
      */
     public get isOpenToJoinRequests(): boolean {
-        return !this.isPrivate && this.matchmakingType !== MatchmakingType.Quick && !this.hasOngoingGame();
+        return !this.isPrivate && this.matchmakingType !== MatchmakingType.Quick && !this.hasStartedGame();
     }
 
     /** Whether `userId` is one of the lobby's spectators, including one inside the reconnect grace window. */
@@ -399,10 +428,44 @@ export class Lobby {
         return this.winHistory.gamesToWinMode;
     }
 
+    /**
+     * Whether the lobby's best-of-three set has started: its first game has begun. Before that, a player may leave it
+     * freely, and nobody may concede it. False in best of one.
+     */
+    private get hasBo3SetStarted(): boolean {
+        return this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && (this.winHistory.currentGameNumber > 1 || this.game != null);
+    }
+
+    /**
+     * Whether the lobby's best-of-three set has ended: its result is recorded, which the game that gives a player a
+     * second win does as it ends. False in best of one.
+     */
+    private get isBo3SetDecided(): boolean {
+        return this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.setEndResult != null;
+    }
+
+    /**
+     * Whether the lobby's best-of-one may become a best-of-three set (`bo1ConvertToBo3`). A private lobby's may, as may any
+     * while the server allows anonymous players a set. Otherwise a public lobby's, or a matched one's, needs a signed-in
+     * player, and one is enough: a signed-in player may play a set against an anonymous one.
+     */
+    private get mayBecomeBestOfThree(): boolean {
+        if (this.isPrivate || this.config.allowAnonymousBestOfThree) {
+            return true;
+        }
+        return this.users.some((user) => this.getLobbyUserAccount(user)?.isAuthenticatedUser() === true);
+    }
+
+    /** Whether a player of the lobby's best-of-three set has won two of its games. */
+    private hasBo3PlayerWithTwoWins(): boolean {
+        Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree);
+        return Object.values(this.countWinsPerPlayer(this.winHistory.winnerIdsInOrder)).some((wins) => wins >= 2);
+    }
+
     /** A finished game releases a Bo1 player; a Bo3 player must finish the whole set. */
     public get isMatchComplete(): boolean {
         if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree) {
-            return !!this.winHistory.setEndResult || this.isBo3SetComplete();
+            return this.isBo3SetDecided;
         }
 
         // Use the current game state so undoing a win makes the match active again.
@@ -479,8 +542,7 @@ export class Lobby {
         // Dynamically determine setEndResult based on current win counts (supports undo scenarios)
         // If someone has 2 wins, the set is won - return WonTwoGames result
         // Otherwise, use the stored setEndResult (which may indicate concede/timeout)
-        const hasWinner = Object.values(winsPerPlayer).some((wins) => wins >= 2);
-        const setEndResult: IBo3SetEndResult = hasWinner
+        const setEndResult: IBo3SetEndResult = this.hasBo3PlayerWithTwoWins()
             ? { endedReason: Bo3SetEndedReason.WonTwoGames }
             : this.winHistory.setEndResult;
 
@@ -928,12 +990,24 @@ export class Lobby {
         return Promise.resolve();
     }
 
+    /**
+     * The `setReadyStatus` command, from the lobby page: before a game, and between games. From a set's second game, the
+     * lobby starts the next game once both players are ready.
+     */
     private async setReadyStatus(socket: Socket, ...args) {
         rejectCommandUnless(args.length === 1 && typeof args[0] === 'boolean', CommandRejectionReason.InvalidArguments, 'the ready status is not a boolean');
+        rejectCommandUnless(this.game == null, CommandRejectionReason.NotAllowed, 'the lobby has a game');
+        rejectCommandUnless(!this.isBo3SetDecided, CommandRejectionReason.NotAllowed, 'the set has ended');
         const currentUser = this.users.find((u) => u.id === socket.user.getId());
         if (!currentUser) {
             return;
         }
+        // a player readies with a deck a game can start with; one with no deck yet is told so when the game is started
+        rejectCommandUnless(
+            !args[0] || !currentUser.deck || !Lobby.blocksGameStart(this.validateLobbyDeck(currentUser.deck)),
+            CommandRejectionReason.NotAllowed,
+            'the deck cannot start a game'
+        );
         currentUser.ready = args[0];
         logger.info(`Lobby: user ${currentUser.username} set ready status: ${args[0]}`, { lobbyId: this.id, userName: currentUser.username, userId: currentUser.id });
         this.gameChat.addAlert(AlertType.ReadyStatus, `{0} is ${args[0] ? 'ready to start' : 'not ready to start'}`, this.lobbyChatPlayer(currentUser));
@@ -1018,6 +1092,7 @@ export class Lobby {
         rejectCommandUnless(args.length === 1 && EnumHelpers.isEnumValue(args[0], RematchMode), CommandRejectionReason.InvalidArguments, 'not a rematch mode');
         const mode: RematchMode = args[0];
         rejectCommandUnless(!this.hasGameInProgress, CommandRejectionReason.NotAllowed, 'a game is in progress');
+        rejectCommandUnless(this.rematchRequest == null, CommandRejectionReason.NotAllowed, 'a rematch has already been asked for');
 
         // Validate mode transitions based on current game mode
         switch (this.gamesToWinMode) {
@@ -1027,10 +1102,25 @@ export class Lobby {
                     CommandRejectionReason.NotAllowed,
                     'that kind of rematch is not offered after a best-of-one game'
                 );
+                // the lobby has none before its first game, and between a rematch's acceptance and the game it starts
+                rejectCommandUnless(this.game != null, CommandRejectionReason.NotAllowed, 'the lobby has no game to follow');
+                // a quick rematch keeps the lobby as it is, where every other rematch makes a matched lobby a public one
+                rejectCommandUnless(
+                    mode !== RematchMode.Reset || this.matchmakingType !== MatchmakingType.Quick,
+                    CommandRejectionReason.NotAllowed,
+                    'a quick rematch is not offered after a quick match'
+                );
+                rejectCommandUnless(
+                    mode !== RematchMode.Bo1ConvertToBo3 || this.mayBecomeBestOfThree,
+                    CommandRejectionReason.NotAllowed,
+                    'a public best-of-three set needs a signed-in player'
+                );
                 break;
             case GamesToWinMode.BestOfThree:
                 // Bo3 mode - only NewBo3 is allowed for rematch (regular/reset should use proceedToNextBo3Game)
                 rejectCommandUnless(mode === RematchMode.NewBo3, CommandRejectionReason.NotAllowed, 'only a new set is offered after a best-of-three set');
+                // a set can end in the lobby between its games, where there is no game
+                rejectCommandUnless(this.isBo3SetDecided, CommandRejectionReason.NotAllowed, 'a new set is offered once the set has ended');
                 break;
             default:
                 Contract.fail(`Unknown games to win mode: ${this.gamesToWinMode}`);
@@ -1038,37 +1128,34 @@ export class Lobby {
 
         const user = this.getUser(socket.user.getId());
 
-        // Set the rematch request property (allow only one request at a time)
-        if (!this.rematchRequest) {
-            this.rematchRequest = {
-                initiator: user.id,
-                mode,
-            };
-            logger.info(`Lobby: user ${socket.user.getId()} requested a rematch (${mode})`, { lobbyId: this.id, userName: user.username, userId: user.id });
+        this.rematchRequest = {
+            initiator: user.id,
+            mode,
+        };
+        logger.info(`Lobby: user ${socket.user.getId()} requested a rematch (${mode})`, { lobbyId: this.id, userName: user.username, userId: user.id });
 
-            let alertMessage: string;
-            switch (mode) {
-                case RematchMode.Reset:
-                    alertMessage = '{0} has requested a quick rematch!';
-                    break;
-                case RematchMode.Bo1ConvertToBo3:
-                    alertMessage = '{0} has requested to convert to a best-of-three match!';
-                    break;
-                case RematchMode.NewBo3:
-                    alertMessage = '{0} has requested a new best-of-three match!';
-                    break;
-                case RematchMode.Regular:
-                    alertMessage = '{0} has requested a rematch!';
-                    break;
-                default:
-                    Contract.fail(`Unknown rematch mode: ${mode}`);
-            }
+        let alertMessage: string;
+        switch (mode) {
+            case RematchMode.Reset:
+                alertMessage = '{0} has requested a quick rematch!';
+                break;
+            case RematchMode.Bo1ConvertToBo3:
+                alertMessage = '{0} has requested to convert to a best-of-three match!';
+                break;
+            case RematchMode.NewBo3:
+                alertMessage = '{0} has requested a new best-of-three match!';
+                break;
+            case RematchMode.Regular:
+                alertMessage = '{0} has requested a rematch!';
+                break;
+            default:
+                Contract.fail(`Unknown rematch mode: ${mode}`);
+        }
 
-            if (this.game) {
-                this.game.addAlert(AlertType.Notification, alertMessage, this.game.getPlayerById(user.id));
-            } else {
-                this.gameChat.addAlert(AlertType.Notification, alertMessage, this.lobbyChatPlayer(user));
-            }
+        if (this.game) {
+            this.game.addAlert(AlertType.Notification, alertMessage, this.game.getPlayerById(user.id));
+        } else {
+            this.gameChat.addAlert(AlertType.Notification, alertMessage, this.lobbyChatPlayer(user));
         }
         this.sendLobbyState();
     }
@@ -1095,6 +1182,13 @@ export class Lobby {
                 Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfOne, 'Cannot convert to Bo3 from non-Bo1 mode');
                 const previousWinnerId = this.winHistory.lastWinnerId;
                 this.initializeBo3History(previousWinnerId);
+
+                // with the game played as the set's first, its players are the set's, and the lobby before its second
+                // game opens now, as it does when a set moves on
+                if (previousWinnerId) {
+                    this.recordSetPlayers();
+                    this.bo3LobbyLoadedAt = this.scheduler.currentDate();
+                }
                 break;
             }
             case RematchMode.NewBo3:
@@ -1113,7 +1207,7 @@ export class Lobby {
                 Contract.fail(`Unknown rematch mode: ${mode}`);
         }
 
-        // Clear the 'ready' state for all users.
+        // a player can still be ready here: one who readied between a set's games, before the set was conceded there
         this.users.forEach((user) => {
             user.ready = false;
         });
@@ -1121,17 +1215,18 @@ export class Lobby {
     }
 
     /**
-     * RPC method for proceeding to the next game in a Bo3 set.
-     * Both players must call this method to confirm they are ready to proceed.
-     * The winner is determined server-side from the game state.
+     * The `proceedToNextBo3Game` command: the sender confirms going on to the set's next game, once a game of the set has
+     * ended. The set moves on when both players have confirmed. The winner is determined server-side from the game state.
      */
     private proceedToNextBo3Game(socket: Socket): void {
-        Contract.assertTrue(this.gamesToWinMode === GamesToWinMode.BestOfThree);
-        Contract.assertNotNullLike(this.game, 'Cannot proceed to next game when no game exists');
-        Contract.assertTrue(this.game.finishedAt != null, 'Cannot proceed to next game when current game has not finished');
+        rejectCommandUnless(this.gamesToWinMode === GamesToWinMode.BestOfThree, CommandRejectionReason.NotAllowed, 'the lobby is not playing a best-of-three set');
+        rejectCommandUnless(this.game != null, CommandRejectionReason.NotAllowed, 'the lobby has no game');
+        rejectCommandUnless(this.game.isEnded, CommandRejectionReason.NotAllowed, 'the game has not ended');
+        rejectCommandUnless(!this.isBo3SetDecided, CommandRejectionReason.NotAllowed, 'the set has ended');
         Contract.assertNotNullLike(this.bo3NextGameConfirmedBy, 'Bo3 confirmation tracking not initialized');
 
         const userId = socket.user.getId();
+        rejectCommandUnless(!this.bo3NextGameConfirmedBy.has(userId), CommandRejectionReason.NotAllowed, 'the player has already confirmed');
         const user = this.getUser(userId);
 
         // Add this user to the confirmed set
@@ -1147,16 +1242,22 @@ export class Lobby {
         } else {
             this.gameChat.addAlert(AlertType.Notification, '{0} is ready for the next game.', this.lobbyChatPlayer(user));
             this.sendLobbyState();
+
+            // the game's chat, which the end-of-game screen shows, carries the message only once the game state is sent
+            this.sendGameState(this.game);
         }
     }
 
     /**
-     * Concedes the entire Bo3 set. If there's an active game, it will be conceded first.
-     * This records the set as conceded by the player.
+     * The `concedeBo3` command: the sender concedes the set, and the game being played if there is one. Taken once the
+     * set's first game has begun, and until the set has ended.
      */
     private concedeBo3(socket: Socket): void {
-        const userId = socket.user.getId();
-        this.concedeBo3ByUserId(userId);
+        rejectCommandUnless(this.gamesToWinMode === GamesToWinMode.BestOfThree, CommandRejectionReason.NotAllowed, 'the lobby is not playing a best-of-three set');
+        rejectCommandUnless(this.hasBo3SetStarted, CommandRejectionReason.NotAllowed, 'the set has not started');
+        rejectCommandUnless(!this.isBo3SetDecided, CommandRejectionReason.NotAllowed, 'the set has ended');
+
+        this.concedeBo3ByUserId(socket.user.getId());
     }
 
     /**
@@ -1172,19 +1273,16 @@ export class Lobby {
 
         const user = this.getUser(userId);
 
-        // If there's an active game that hasn't finished and no winner has been determined yet, concede it first
-        // (Skip if game already has a winner, e.g., from timeout - endGame guard will prevent double-recording)
-        if (this.game && this.game.finishedAt == null && !this.game.isEnded) {
-            this.game.concede(userId);
-        }
+        // The concession is the set's result unless it already has one. It is recorded before the game it concedes ends,
+        // so that the game's end finds the set over.
+        this.recordBo3SetEnd({ endedReason: Bo3SetEndedReason.Concede, concedingPlayerId: userId });
 
-        // Only mark as conceded if the set isn't already decided
-        if (!this.winHistory.setEndResult) {
-            // Record that this player conceded the set
-            this.winHistory.setEndResult = {
-                endedReason: Bo3SetEndedReason.Concede,
-                concedingPlayerId: userId
-            };
+        // a game being played is conceded too, including one an undo past its end has taken back into play; one that has
+        // ended cannot be taken back any more, since the set would go on after its result
+        if (this.hasGameInProgress) {
+            this.game.concede(userId);
+        } else {
+            this.game?.blockUndoPastEnd();
         }
 
         // Add message to game chat if game exists
@@ -1216,6 +1314,8 @@ export class Lobby {
     private recordGameResult(gamesToWinMode: GamesToWinMode): void {
         Contract.assertNotNullLike(this.game, 'Cannot record game result when no game exists');
         Contract.assertTrue(this.winHistory.gamesToWinMode === gamesToWinMode, `recordGameResult called with ${gamesToWinMode} but winHistory is ${this.winHistory.gamesToWinMode}`);
+
+        this.latestGameInitiativeChooserId = this.game.initiativeChooser?.id;
 
         const winnerNames = this.game.winnerNames;
         let winnerId: string | 'draw' | null = null;
@@ -1306,12 +1406,21 @@ export class Lobby {
         return activeUser.importDeckValidationErrors;
     }
 
+    /**
+     * The `updateDeck` command: moves a copy of a card between the sender's deck and sideboard, on the lobby page while
+     * the sender is not ready. A matched lobby's decks are fixed until its first game, and a set's until its second.
+     */
     private updateDeck(socket: Socket, ...args) {
         // Sideboarding is only allowed after game 1 in a Bo3 set
         rejectCommandUnless(
             !(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber <= 1),
             CommandRejectionReason.NotAllowed,
             'sideboarding is not allowed before game 2 of a best-of-three set'
+        );
+        rejectCommandUnless(
+            this.matchmakingType !== MatchmakingType.Quick || this.hasStartedGame(),
+            CommandRejectionReason.NotAllowed,
+            'a matched lobby\'s decks are fixed until its first game'
         );
 
         const source = args[0];
@@ -1320,6 +1429,7 @@ export class Lobby {
         rejectCommandUnless(EnumHelpers.isEnumValue(source, DecklistSection), CommandRejectionReason.InvalidArguments, 'the list is neither the deck nor the sideboard');
 
         const user = this.getUser(socket.user.getId());
+        rejectCommandUnless(!user.ready, CommandRejectionReason.NotAllowed, 'the sender is ready');
         const userDeck = user.deck;
         rejectCommandUnless(userDeck != null, CommandRejectionReason.NotAllowed, 'the sender has no deck');
         rejectCommandUnless(userDeck.hasCopyIn(source, cardId), CommandRejectionReason.InvalidArguments, 'the card has no copy in that list');
@@ -1330,11 +1440,7 @@ export class Lobby {
             userDeck.moveToDeck(cardId);
         }
         // check deck for deckValidationErrors
-        const validationProperties: IDeckValidationProperties = { format: this.gameFormat, cardPool: this.cardPool };
-        user.deckValidationErrors = this.deckValidator.validateInternalDeck(
-            userDeck.getDecklist(),
-            validationProperties
-        );
+        user.deckValidationErrors = this.validateLobbyDeck(userDeck);
         // we need to clear any importDeckValidation errors otherwise they can persist
         user.importDeckValidationErrors = null;
 
@@ -1394,10 +1500,12 @@ export class Lobby {
         }
     }
 
-    // TODO: right now "this.game === null" has a special meaning that this lobby already had a game and is either rematching or being
-    // cleaned up. we need to refactor so that "null" doesn't have a special meaning separate from "undefined".
-    public hasOngoingGame(): boolean {
-        return this.game !== undefined;
+    /**
+     * Whether a game has started in the lobby: from its first game's start on, including between games (a rematch's, or a
+     * set's), when it has none. Such a lobby takes no new players, and a spectator may still be let in.
+     */
+    public hasStartedGame(): boolean {
+        return this.gameStarted;
     }
 
     public setLobbyOwner(id: string): void {
@@ -1463,13 +1571,8 @@ export class Lobby {
 
         // If we're in a Bo3 set and game 1 has started, concede the set for the leaving player (before removing them)
         // Players can freely leave before game 1 starts without forfeiting the set
-        if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && !this.winHistory.setEndResult) {
-            const bo3SetHasStarted = this.winHistory.currentGameNumber > 1 || this.game != null;
-            if (bo3SetHasStarted) {
-                this.clearBo3TransitionTimer();
-                this.bo3LobbyReadyTimer?.stop();
-                this.concedeBo3ByUserId(id);
-            }
+        if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && !this.winHistory.setEndResult && this.hasBo3SetStarted) {
+            this.concedeBo3ByUserId(id);
         }
 
         // Record matchmaking entry for quick match to prevent immediate rematches (before removing user)
@@ -1482,6 +1585,10 @@ export class Lobby {
             this.lobbyOwnerId = newOwner?.id;
         }
         this.users = this.users.filter((u) => u.id !== id);
+
+        // a rematch is between the two players who were here when it was asked for
+        this.rematchRequest = null;
+
         logger.info(`Lobby: removing user ${user.username}, id: ${user.id}. User list size = ${this.users.length}`, { lobbyId: this.id, userName: user.username, userId: user.id });
 
         if (this.game) {
@@ -1549,6 +1656,7 @@ export class Lobby {
         }
         this.game = game;
         if (game) {
+            this.gameStarted = true;
             this.spectatorView = SpectatorView.of(game);
 
             // whoever is already watching when a game begins sees all of it
@@ -1626,12 +1734,15 @@ export class Lobby {
                             this.sendGameState(this.game);
                         }
                     },
+                    onBo3SetForfeit: this.buildBo3SetForfeitHandler(),
                 }
                 : undefined
         );
 
         this.undoMode = undoMode;
         this.replaceGame(game);
+        this.recordSetPlayersAtFirstGame();
+        this.recordScriptedEarlierSetGames(options.earlierSetGames ?? [], player1Info.id, player2Info.id);
 
         for (const player of this.game.getPlayers()) {
             const userWrapper = this.getUser(player.user.id);
@@ -1639,6 +1750,37 @@ export class Lobby {
 
             logger.info(`Test deck synchronized for user: ${userWrapper.username}`);
         }
+    }
+
+    /**
+     * Makes a scripted set game, whose players are recorded as the set's first game's are, the set's game after `results`
+     * ({@link IScriptedGameOptions.earlierSetGames}): they go into the set's score, and the game number follows them.
+     */
+    private recordScriptedEarlierSetGames(results: ScriptedSetGameResult[], player1Id: string, player2Id: string): void {
+        if (results.length === 0) {
+            return;
+        }
+        Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree, 'a scripted game has earlier games only in a set');
+
+        const winnerIds = results.map((result) => {
+            switch (result) {
+                case ScriptedSetGameResult.Player1Won:
+                    return player1Id;
+                case ScriptedSetGameResult.Player2Won:
+                    return player2Id;
+                case ScriptedSetGameResult.Draw:
+                    return 'draw';
+                default:
+                    Contract.fail(`Unknown scripted set game result: ${result}`);
+            }
+        });
+        Contract.assertFalse(
+            Object.values(this.countWinsPerPlayer(winnerIds)).some((wins) => wins >= 2),
+            `the earlier games ${results.join(', ')} decide the set, which a scripted game must leave undecided`
+        );
+
+        this.winHistory.winnerIdsInOrder = winnerIds;
+        this.winHistory.currentGameNumber = winnerIds.length + 1;
     }
 
     /**
@@ -1664,6 +1806,45 @@ export class Lobby {
         await this.startNewGameAsync();
     }
 
+    /**
+     * As a set's first game starts, records its players ({@link recordSetPlayers}). Both ways a lobby's game starts call it:
+     * {@link startNewGameAsync} and a scripted game's {@link startTestGameAsync}.
+     */
+    private recordSetPlayersAtFirstGame(): void {
+        if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber === 1) {
+            this.recordSetPlayers();
+        }
+    }
+
+    /**
+     * Records the lobby's players as its set's, so the set's score names both of them even after one has left: as the set's
+     * first game starts, or as a best-of-one game becomes its first.
+     */
+    private recordSetPlayers(): void {
+        Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree);
+
+        this.winHistory.playerNames = {};
+        for (const user of this.users) {
+            this.winHistory.playerNames[user.id] = user.username;
+        }
+    }
+
+    /**
+     * What a game calls when one of its players runs out of time, in a set: that player forfeits the set. None in best
+     * of one. Only the lobby's current game decides anything; a stale one's call changes nothing.
+     */
+    private buildBo3SetForfeitHandler(): ((losingPlayerId: string, game: Game) => void) | undefined {
+        if (this.gamesToWinMode !== GamesToWinMode.BestOfThree) {
+            return undefined;
+        }
+
+        return (losingPlayerId: string, game: Game) => {
+            if (game === this.game) {
+                this.concedeBo3ByUserId(losingPlayerId);
+            }
+        };
+    }
+
     /** Starts a new game in the lobby, in place of any it had. Every way a game starts comes through here. */
     private async startNewGameAsync() {
         // Authoritative deck-size gate. Various flows allow an undersized/oversized deck to be held
@@ -1683,15 +1864,19 @@ export class Lobby {
             const game = new Game(this.buildGameSettings(), { router: this });
             this.replaceGame(game);
 
+            // a player's ready status is for the game it starts, so none is kept past that
+            this.users.forEach((user) => {
+                user.ready = false;
+            });
+
+            // a deck changed before this game is one this game is played with, which only a later change differs from
+            if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfOne) {
+                this.winHistory.deckChangedSinceLastGame = false;
+            }
+
             logger.info(`Lobby: starting game id: ${game.id}`, { lobbyId: this.id });
 
-            // Initialize playerNames for Bo3 when game 1 starts (captures players before anyone can leave)
-            if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && this.winHistory.currentGameNumber === 1) {
-                this.winHistory.playerNames = {};
-                for (const user of this.users) {
-                    this.winHistory.playerNames[user.id] = user.username;
-                }
-            }
+            this.recordSetPlayersAtFirstGame();
 
             // Give each user the standard disconnect handler (longer timeout than during matchmaking)
             this.users.forEach((user) => {
@@ -1755,7 +1940,6 @@ export class Lobby {
      * user's `deckValidationErrors` so the current state is surfaced to clients.
      */
     private getUsersWithInvalidDeckSize(): LobbyUserWrapper[] {
-        const validationProperties: IDeckValidationProperties = { format: this.gameFormat, cardPool: this.cardPool };
         const invalidUsers: LobbyUserWrapper[] = [];
 
         for (const user of this.users) {
@@ -1764,15 +1948,23 @@ export class Lobby {
                 continue;
             }
 
-            const errors = this.deckValidator.validateInternalDeck(user.deck.getDecklist(), validationProperties);
-            user.deckValidationErrors = errors;
-
-            if (Lobby.startBlockingFailures.some((reason) => reason in errors)) {
+            user.deckValidationErrors = this.validateLobbyDeck(user.deck);
+            if (Lobby.blocksGameStart(user.deckValidationErrors)) {
                 invalidUsers.push(user);
             }
         }
 
         return invalidUsers;
+    }
+
+    /** Validates `deck` as it is now, in the lobby's format and card pool. */
+    private validateLobbyDeck(deck: Deck): IDeckValidationFailures {
+        return this.deckValidator.validateInternalDeck(deck.getDecklist(), { format: this.gameFormat, cardPool: this.cardPool });
+    }
+
+    /** Whether `errors` include one that keeps a deck from starting a game ({@link startBlockingFailures}). */
+    private static blocksGameStart(errors: IDeckValidationFailures): boolean {
+        return Lobby.startBlockingFailures.some((reason) => reason in errors);
     }
 
     /**
@@ -1817,54 +2009,45 @@ export class Lobby {
     }
 
     /**
-     * Determines which player should get to choose who starts with initiative.
-     * Returns the player ID of the loser of the previous game, or null for random selection.
+     * Who chooses who starts the next game with the initiative, and why, or undefined for the winner of a coin flip.
+     * In a set, the loser of the previous game chooses, or after a draw the player who chose for it, and a coin flip
+     * decides the first game. In best of one, the loser of the previous game chooses, and a coin flip decides the lobby's
+     * first game, a rematch after a draw, and one after a player has changed their deck.
      */
-    private determineFirstPlayer(): string | null {
+    private determineInitiativeChooser(): IInitiativeChooser | undefined {
         switch (this.winHistory.gamesToWinMode) {
             case GamesToWinMode.BestOfThree: {
-                Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree);
-
-                // Game 1 of Bo3: random
-                if (this.winHistory.currentGameNumber <= 1) {
-                    return null;
+                const winnerIds = this.winHistory.winnerIdsInOrder;
+                if (this.winHistory.currentGameNumber <= 1 || winnerIds.length === 0) {
+                    return undefined;
                 }
 
-                // Game 2+: find the most recent non-draw game's loser
-                for (let i = this.winHistory.winnerIdsInOrder.length - 1; i >= 0; i--) {
-                    const winnerId = this.winHistory.winnerIdsInOrder[i];
-                    if (winnerId !== 'draw') {
-                        // Return the loser (the other player)
-                        const loser = this.users.find((u) => u.id !== winnerId);
-                        return loser?.id ?? null;
-                    }
+                const previousWinnerId = winnerIds[winnerIds.length - 1];
+                if (previousWinnerId !== 'draw') {
+                    return this.loserChoosesInitiative(previousWinnerId);
                 }
 
-                // All prior games were draws: random
-                return null;
+                return this.latestGameInitiativeChooserId
+                    ? { playerId: this.latestGameInitiativeChooserId, reason: InitiativeChoiceReason.ChoseForDrawnGame }
+                    : undefined;
             }
             case GamesToWinMode.BestOfOne: {
-                Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfOne);
-                const bo1History = this.winHistory;
-
-                // No previous game: random
-                if (!bo1History.lastWinnerId) {
-                    return null;
+                const previousWinnerId = this.winHistory.lastWinnerId;
+                if (!previousWinnerId || previousWinnerId === 'draw' || this.winHistory.deckChangedSinceLastGame) {
+                    return undefined;
                 }
 
-                // Deck changed since last game: random (and reset the flag)
-                if (bo1History.deckChangedSinceLastGame) {
-                    bo1History.deckChangedSinceLastGame = false;
-                    return null;
-                }
-
-                // Rematch with no deck change: loser of previous game
-                const loser = this.users.find((u) => u.id !== bo1History.lastWinnerId);
-                return loser?.id ?? null;
+                return this.loserChoosesInitiative(previousWinnerId);
             }
             default:
                 Contract.fail(`Unknown games to win mode: ${(this.winHistory as IGameWinHistory).gamesToWinMode}`);
         }
+    }
+
+    /** The initiative choice for the player who lost the game `winnerId` won, or undefined if they are not in the lobby. */
+    private loserChoosesInitiative(winnerId: string): IInitiativeChooser | undefined {
+        const loser = this.users.find((user) => user.id !== winnerId);
+        return loser ? { playerId: loser.id, reason: InitiativeChoiceReason.LostPreviousGame } : undefined;
     }
 
     private buildGameSettings(): GameConfiguration {
@@ -1899,16 +2082,10 @@ export class Lobby {
             cardDataGetter: this.cardDataGetter,
             legalCardTitles: this.deckValidator.getLegalCardTitles(this.gameFormat, this.cardPool),
             useActionTimer: this.useActionTimers,
-            preselectedFirstPlayerId: this.determineFirstPlayer(),
+            initiativeChooser: this.determineInitiativeChooser(),
             pushUpdate: () => this.sendGameState(this.game),
             scheduler: this.scheduler,
-            onBo3SetForfeit: this.gamesToWinMode === GamesToWinMode.BestOfThree
-                ? (losingPlayerId: string, game: Game) => {
-                    if (game === this.game) {
-                        this.concedeBo3ByUserId(losingPlayerId);
-                    }
-                }
-                : undefined,
+            onBo3SetForfeit: this.buildBo3SetForfeitHandler(),
         };
     }
 
@@ -2621,8 +2798,11 @@ export class Lobby {
                 const bo3History = this.winHistory as IBestOfThreeHistory;
                 this.updateEndGameStatsIfNeeded(bo3History.currentGameNumber);
 
-                // Start a 30s timer to auto-transition if the set is not complete
-                if (this.useActionTimers && !this.isBo3SetComplete()) {
+                // a player's second win decides the set, which records its result, timed or not
+                this.recordBo3SetWonOnTwoWins();
+
+                // Start a 30s timer to auto-transition if the set goes on
+                if (this.useActionTimers && !this.isBo3SetDecided) {
                     this.startBo3TransitionTimer();
                 }
                 break;
@@ -2641,6 +2821,9 @@ export class Lobby {
      * Note: Stats updates are not affected - this scenario is already handled by the stats logic.
      */
     public handleUndoGameEnd(): void {
+        // a rematch is asked for after a game, so one asked for after this game's end is withdrawn as the game goes on
+        this.rematchRequest = null;
+
         switch (this.winHistory.gamesToWinMode) {
             case GamesToWinMode.BestOfOne:
                 // Clear the recorded winner
@@ -2654,7 +2837,7 @@ export class Lobby {
                     logger.info(`Lobby: Bo3 game end undone, removed winner ${removedWinnerId} from history`, { lobbyId: this.id });
                 }
 
-                // Clear set end result (the undone game may have been the deciding game)
+                // Clear set end result: the undone game may have won the set, the only result an undo can take back
                 this.winHistory.setEndResult = undefined;
 
                 // Clear the transition timer since we're back to an active game
@@ -2672,25 +2855,26 @@ export class Lobby {
         this.sendLobbyState();
     }
 
+    /** Records the set as won once a player has won two of its games, unless it already has a result. */
+    private recordBo3SetWonOnTwoWins(): void {
+        if (this.hasBo3PlayerWithTwoWins()) {
+            this.recordBo3SetEnd({ endedReason: Bo3SetEndedReason.WonTwoGames });
+        }
+    }
+
     /**
-     * Checks if the Bo3 set is complete (a player has 2 wins).
-     * If a player has won 2 games and setEndResult hasn't been set yet, it sets the WonTwoGames result.
+     * Records how the set ended, unless it already has a result: a set's result, once recorded, is final. Stops the ready
+     * timer and the move to the next game, which only a set that goes on has use for.
      */
-    private isBo3SetComplete(): boolean {
+    private recordBo3SetEnd(result: IBo3SetEndResult): void {
         Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree);
 
-        const winsPerPlayer = this.countWinsPerPlayer(this.winHistory.winnerIdsInOrder);
-
-        const hasWinner = Object.values(winsPerPlayer).some((wins) => wins >= 2);
-
-        // If someone has 2 wins and we haven't recorded the end result yet, record it now
-        if (hasWinner && !this.winHistory.setEndResult) {
-            this.winHistory.setEndResult = {
-                endedReason: Bo3SetEndedReason.WonTwoGames
-            };
+        if (!this.winHistory.setEndResult) {
+            this.winHistory.setEndResult = result;
         }
 
-        return hasWinner;
+        this.bo3LobbyReadyTimer?.stop();
+        this.clearBo3TransitionTimer();
     }
 
     /**
@@ -2734,11 +2918,6 @@ export class Lobby {
         // Reset for next game (winner was already recorded in handleGameEnd)
         this.replaceGame(null);
         this.bo3NextGameConfirmedBy?.clear();
-
-        // Clear the 'ready' state for all users
-        this.users.forEach((u) => {
-            u.ready = false;
-        });
 
         // Track when lobby was loaded for timer calculation
         this.bo3LobbyLoadedAt = this.scheduler.currentDate();
@@ -2784,43 +2963,34 @@ export class Lobby {
         });
     }
 
-    /**
-     * Called when the Bo3 lobby ready timer expires.
-     * Handles three cases: both ready, one ready, neither ready.
-     */
+    /** Called when the Bo3 lobby ready timer expires: the player who has not readied runs out of time, which ends the set. */
     private onBo3LobbyReadyTimerExpired(): void {
         Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree);
 
-        const readyUsers = this.users.filter((u) => u.ready);
-        const notReadyUsers = this.users.filter((u) => !u.ready);
-
-        if (readyUsers.length >= 2) {
-            // Both players are ready - start the game
-            logger.info('Lobby: Bo3 lobby ready timer expired, both players ready - starting game', { lobbyId: this.id });
-            this.startNewGameAsync();
-        } else if (readyUsers.length === 1 && notReadyUsers.length === 1) {
-            // One player ready, one not - timeout the player who is not ready
-            const timeoutPlayer = notReadyUsers[0];
-            logger.info(`Lobby: Bo3 lobby ready timer expired, player ${timeoutPlayer.username} timed out`, { lobbyId: this.id, userName: timeoutPlayer.username, userId: timeoutPlayer.id });
-
-            this.winHistory.setEndResult = {
-                endedReason: Bo3SetEndedReason.OnePlayerLobbyTimeout,
-                timeoutPlayerId: timeoutPlayer.id
-            };
-
-            this.gameChat.addAlert(AlertType.Danger, '{0} did not ready in time. The set has ended.', this.lobbyChatPlayer(timeoutPlayer));
-            this.sendLobbyState();
-        } else {
-            // Neither player is ready - both timed out
-            logger.info('Lobby: Bo3 lobby ready timer expired, neither player ready - set ended', { lobbyId: this.id });
-
-            this.winHistory.setEndResult = {
-                endedReason: Bo3SetEndedReason.BothPlayersLobbyTimeout
-            };
-
-            this.gameChat.addAlert(AlertType.Danger, 'Neither player readied in time. The set has ended.');
-            this.sendLobbyState();
+        // the timer stops as the set ends, and a set that has ended is left as it is
+        if (this.isBo3SetDecided) {
+            logger.warn('Lobby: Bo3 lobby ready timer expired but the set has already ended', { lobbyId: this.id });
+            return;
         }
+
+        // the timer runs only while one of the two players is ready: it starts as the first readies, and stops as that
+        // player unreadies, as the other readies (which starts the game), and as either leaves (which ends the set)
+        const notReadyUsers = this.users.filter((u) => !u.ready);
+        Contract.assertTrue(
+            this.users.length === 2 && notReadyUsers.length === 1,
+            () => `Bo3 lobby ready timer expired with ${notReadyUsers.length} of ${this.users.length} players not ready in lobby ${this.id}`
+        );
+
+        const timeoutPlayer = notReadyUsers[0];
+        logger.info(`Lobby: Bo3 lobby ready timer expired, player ${timeoutPlayer.username} timed out`, { lobbyId: this.id, userName: timeoutPlayer.username, userId: timeoutPlayer.id });
+
+        this.recordBo3SetEnd({
+            endedReason: Bo3SetEndedReason.OnePlayerLobbyTimeout,
+            timeoutPlayerId: timeoutPlayer.id
+        });
+
+        this.gameChat.addAlert(AlertType.Danger, '{0} did not ready in time. The set has ended.', this.lobbyChatPlayer(timeoutPlayer));
+        this.sendLobbyState();
     }
 
     /**
@@ -2828,7 +2998,7 @@ export class Lobby {
      */
     private onBo3TransitionTimerExpired(): void {
         // Safety checks: ensure we're still in a valid state for transition
-        if (!this.game || this.game.finishedAt == null) {
+        if (!this.game || !this.game.isEnded) {
             logger.warn('Lobby: Bo3 transition timer expired but game is not in finished state', { lobbyId: this.id });
             return;
         }
@@ -2843,8 +3013,8 @@ export class Lobby {
             return;
         }
 
-        if (this.isBo3SetComplete()) {
-            logger.warn('Lobby: Bo3 transition timer expired but set is already complete', { lobbyId: this.id });
+        if (this.isBo3SetDecided) {
+            logger.warn('Lobby: Bo3 transition timer expired but the set has already ended', { lobbyId: this.id });
             return;
         }
 

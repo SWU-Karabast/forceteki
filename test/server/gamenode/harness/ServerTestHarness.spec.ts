@@ -1,9 +1,12 @@
+import { GamesToWinMode } from '../../../../server/game/core/Constants';
 import { PromptType } from '../../../../server/game/core/gameSteps/PromptInterfaces';
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTimer/IActionTimer';
-import { Lobby } from '../../../../server/gamenode/Lobby';
+import { Lobby, ScriptedSetGameResult } from '../../../../server/gamenode/Lobby';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
+import { concededBy, setHistoryOf } from '../../../helpers/server/BestOfThreeSteps';
 import { FakeDynamoDbService } from '../../../helpers/server/FakeDynamoDbService';
+import { aboutToWinOnBaseDamageAsync, winOnBaseDamageAsync } from '../../../helpers/server/GameEndSteps';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import { initiativeChooserOf, ServerTestHarness } from '../../../helpers/server/ServerTestHarness';
 import { premierBestOfOne, premierBestOfThree } from '../../../helpers/server/MatchConfigs';
@@ -380,6 +383,56 @@ describe('ServerTestHarness', function () {
                 expect(player2.receivedEvents('gamestate').length).withContext('pushed with no command sent')
                     .toBeGreaterThan(statesSent);
                 expect(player2.timerOf(player1)).toEqual(jasmine.objectContaining({ turnTimeRemainingSeconds: null, isRunning: true }));
+            });
+
+            it('plays a scripted game as the first of a best-of-three set when asked, its result counting towards the set', async function () {
+                const { harness } = contextRef;
+
+                const game = await aboutToWinOnBaseDamageAsync(harness, { gamesToWinMode: GamesToWinMode.BestOfThree });
+                const { player1, player2 } = game;
+                const players = { owner: player1, guest: player2 };
+
+                expect(player2.setHistory).withContext('the set\'s players, recorded as its first game starts')
+                    .toEqual(setHistoryOf(players, 1, [0, 0]));
+
+                await winOnBaseDamageAsync(game);
+
+                for (const client of [player1, player2]) {
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual(setHistoryOf(players, 1, [1, 0]));
+                }
+            });
+
+            it('plays a scripted set game as a later one when given the earlier games, which count towards the set', async function () {
+                const { player1, player2 } = await contextRef.harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree, earlierSetGames: [ScriptedSetGameResult.Draw, ScriptedSetGameResult.Player2Won] });
+
+                expect(player1.setHistory).toEqual(setHistoryOf({ owner: player1, guest: player2 }, 3, [0, 1]));
+            });
+
+            it('refuses earlier set games that decide the set', async function () {
+                await expectAsync(contextRef.harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { groundArena: ['wampa'] },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree, earlierSetGames: [ScriptedSetGameResult.Player1Won, ScriptedSetGameResult.Player1Won] }))
+                    .toBeRejectedWithError(/decide the set/);
+            });
+
+            it('has a player who runs out of time in a timed scripted set game forfeit the set, as in a live set', async function () {
+                const { harness } = contextRef;
+                const { turnTimeMs, mainTimeMs } = actionTimerLimits;
+                const { player1, player2 } = await harness.startScriptedGameAsync({
+                    phase: 'action',
+                    player1: { hand: ['battlefield-marine'] },
+                    player2: { hand: ['atst'] },
+                }, { gamesToWinMode: GamesToWinMode.BestOfThree, actionTimers: true });
+
+                await harness.clock.advanceAsync(turnTimeMs + mainTimeMs);
+
+                expect(player2.gameState.winners).toEqual([player2.username]);
+                expect(player2.setHistory.setEndResult).toEqual(concededBy(player1));
             });
         });
     });
