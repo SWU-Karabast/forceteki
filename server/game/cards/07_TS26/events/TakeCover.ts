@@ -27,12 +27,17 @@ export default class TakeCover extends EventCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 maxTargets: 1,
             }),
-            then: (thenContext) => ({
-                title: 'Give a Shield token',
-                immediateEffect: abilityHelper.immediateEffects.giveShield({
-                    target: thenContext.events.find((x) => x.name === EventName.OnDamageHealed).card
-                })
-            })
+            then: (thenContext) => {
+                // not an `ifYouDo`, because a unit healed for 0 still gets the Shield. There is no heal event when
+                // there are no units in play, or when the player chooses none
+                const healedUnit = thenContext.events.find((x) => x.name === EventName.OnDamageHealed)?.card;
+
+                return {
+                    title: 'Give a Shield token',
+                    thenCondition: () => healedUnit != null,
+                    immediateEffect: abilityHelper.immediateEffects.giveShield({ target: healedUnit })
+                };
+            }
         });
     }
 }
