@@ -8,7 +8,7 @@ import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
 import { officialCardPath, renderOfficialCard } from '../../../../scripts/cardData/officialFiles';
 import type { IOfficialFilesPlan } from '../../../../scripts/cardData/officialFolder';
 
-function printing(recordId: string, cardUID: string, title: string, set: string, number: number): IApiPrinting {
+function printing(recordId: string, cardUID: string | null, title: string, set: string, number: number): IApiPrinting {
     return {
         id: `${set}-${number}`,
         cardNumber: number,
@@ -79,7 +79,7 @@ describe('Fetching card data', function() {
                 printing('b', '2', 'Battlefield Marine', 'SOR', 10),
             ];
 
-            const records = mapRecords(printings);
+            const records = mapRecords(printings, emptyFetchReport());
 
             expect(records.map((mapped) => [mapped.id, mapped.printings])).toEqual([
                 ['0000000001', [{ set: 'SOR', number: 9 }, { set: 'SHD', number: 3 }]],
@@ -87,10 +87,18 @@ describe('Fetching card data', function() {
             ]);
         });
 
+        it('leaves out a card record FFG has not given a cardUID yet, and lists it', function() {
+            const report = emptyFetchReport();
+            const printings = [printing('a', '1', 'Wampa', 'SOR', 9), printing('b', null, 'Kylo Ren', 'SKY', 3), printing('c', '', 'Rey', 'SKY', 14)];
+
+            expect(mapRecords(printings, report).map((mapped) => mapped.id)).toEqual(['0000000001']);
+            expect(report.incomplete).toEqual(['kylo-ren (SKY_003)', 'rey (SKY_014)']);
+        });
+
         it('fails for two card records with the same cardUID', function() {
             const printings = [printing('a', '1', 'Wampa', 'SOR', 9), printing('b', '1', 'Wampa', 'SOR', 10)];
 
-            expect(() => mapRecords(printings)).toThrowError(/same cardUID: 0000000001/);
+            expect(() => mapRecords(printings, emptyFetchReport())).toThrowError(/same cardUID: 0000000001/);
         });
     });
 

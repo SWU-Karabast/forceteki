@@ -6,13 +6,22 @@ const projectRoot = path.join(__dirname, '..');
 
 // The inputs of `npm run generate-cards`: the card data in test/json/ is stale when their hash is no longer the one it
 // was generated with, and the next build regenerates it (generateCardsIfStale.js). A directory stands for every file
-// in it. What the scripts read from the server only to check the data (Constants.ts) is left out: a change there can
-// only make generation fail.
+// in it but hidden ones (isHiddenPath). What the scripts read from the server only to check the data (Constants.ts)
+// is left out: a change there can only make generation fail.
 const HASH_INPUTS = [
     'card-data', // the official records, the mocks and the patches
     'scripts/cardData', // the scripts that generate the card data from them
     'server/utils/deck/SwuSetData.ts', // the sets in release order, which decides each card's newest printing
 ];
+
+/**
+ * Whether a path in a folder of the inputs is hidden: its name, or a folder's on the way, starts with a dot. The OS
+ * and editors put such files beside others (macOS's .DS_Store and ._ files, editor swap files), so generation does
+ * not read them (scripts/cardData/files.ts) and the hash leaves them out.
+ */
+function isHiddenPath(relativePath) {
+    return relativePath.split(/[\\/]/).some((name) => name.startsWith('.'));
+}
 
 function listFiles(root, relativePath) {
     const absolutePath = path.join(root, relativePath);
@@ -21,6 +30,7 @@ function listFiles(root, relativePath) {
     }
 
     return fs.readdirSync(absolutePath, { recursive: true })
+        .filter((entry) => !isHiddenPath(entry))
         .map((entry) => path.join(relativePath, entry))
         .filter((entry) => fs.statSync(path.join(root, entry)).isFile())
         .sort();
@@ -45,4 +55,4 @@ function readCardDataHash(folder) {
     return fs.existsSync(hashPath) ? fs.readFileSync(hashPath, 'utf8').trim() : null;
 }
 
-module.exports = { HASH_INPUTS, computeCardDataHash, readCardDataHash };
+module.exports = { HASH_INPUTS, computeCardDataHash, isHiddenPath, readCardDataHash };
