@@ -9,10 +9,10 @@
 // Steps:
 //   1. Download every printing typed Original or Reprint (variants are other art for the same card, and are skipped),
 //      keeping those in a set the server knows (SwuSetId). Stop if a committed set is missing from the response.
-//   2. Map each card record with its printings (mapCard.ts). A record that is still mocked (a card in card-data/mocks
-//      has its name or one of its printings) is left as it was, and listed: the mock has to go first. A committed
-//      record FFG no longer lists is kept, unless FFG lists all of its printings under another record now, or
-//      --retire names it.
+//   2. Map each card record with its printings (mapCard.ts). A record FFG has not given a cardUID yet (a card it is
+//      still entering) is left out, and listed. A record that is still mocked (a card in card-data/mocks has its name
+//      or one of its printings) is left as it was, and listed: the mock has to go first. A committed record FFG no
+//      longer lists is kept, unless FFG lists all of its printings under another record now, or --retire names it.
 //   3. Generate the card data from the new records, and from the committed ones, and work out the files to write.
 //      Stop if generation fails or two records would share a file: nothing has been written yet.
 //   4. Write card-data/official, read it back and generate test/json from what was written, then report every
@@ -104,7 +104,7 @@ async function mainAsync() {
     const printings = filterKnownSets(allPrintings, report);
     const sets = collectSets(printings);
     const setChanges = compareSets(current.sets, sets);
-    const fetched = mapRecords(printings);
+    const fetched = mapRecords(printings, report);
     console.log(`${allPrintings.length} printings (${printings.length} in known sets), ${fetched.length} card records`);
 
     const next = asSources(chooseRecords(fetched, current, report, retire), sets, current);
@@ -146,6 +146,7 @@ async function mainAsync() {
 
     printSection('Changes to the sets (card-data/official/sets.ts)', setChanges);
     printSection('Files rewritten although their records have not changed (the way card-data/official is written has changed)', unchangedRecordFiles);
+    printSection('Listed by FFG without a cardUID yet, so left out (cards FFG is still entering: fetch again once they have one)', report.incomplete);
     printSection('Published by FFG but still mocked, so left as they were (reconcile each with its mock, then remove the mock)', report.stillMocked);
     printSection('Committed records FFG no longer lists, kept (`--retire <id>` removes one FFG has dropped for good)', report.missing);
     printSection('Committed records FFG no longer lists, removed: FFG lists their printings under another record now', report.replaced);

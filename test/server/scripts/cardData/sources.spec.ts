@@ -66,6 +66,18 @@ describe('Loading card-data/', function() {
         expect(problems).toContain('card-data/official/SOR/notes.txt is not a .ts file');
     });
 
+    it('passes over hidden files, such as the .DS_Store macOS adds to a folder', function() {
+        const root = writeCardDataFolder({ officialCards: [wampa], sets, mocks: [recruit] });
+        for (const file of ['official/.DS_Store', 'official/SOR/.DS_Store', 'mocks/SKY/._002-new-recruit.ts', 'mocks/.vscode/notes.txt']) {
+            writeFile(root, file, 'not card data');
+        }
+
+        const sources = load(root);
+
+        expect(sources.officialCards.map((card) => card.value)).toEqual([wampa]);
+        expect(sources.mocks.map((mock) => mock.value)).toEqual([recruit]);
+    });
+
     it('reports a mock without a default export, which would otherwise be skipped', function() {
         const root = writeCardDataFolder({ mocks: [] });
         writeFile(root, 'mocks/SKY/002-new-recruit.ts', mockFileText(recruit).replace('export default', 'export const mock ='));

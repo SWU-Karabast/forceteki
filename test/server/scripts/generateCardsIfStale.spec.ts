@@ -217,6 +217,14 @@ describe('generateCardsIfStale', function() {
             expect(build()).toBeTrue();
         });
 
+        it('does not generate it again for a hidden file, such as the .DS_Store macOS adds', function() {
+            build();
+
+            write('card-data/mocks/.DS_Store', 'Finder');
+            write('scripts/cardData/.generate.ts.swp', 'an editor');
+            expect(build()).toBeFalse();
+        });
+
         it('generates it again when a file is merged into the one before it, name and all', function() {
             write(mock, 'one');
             write(newMock, 'two');

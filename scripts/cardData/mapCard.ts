@@ -20,6 +20,11 @@ function describe(card: IApiCard) {
     return `${card.id} (${card.title}${card.subtitle ? ' | ' + card.subtitle : ''})`;
 }
 
+/** Whether a record's cardUID is given: a card FFG is still entering, such as a preview leader, can lack one. */
+export function isCardUIDGiven(cardUID: string | null): cardUID is string {
+    return cardUID != null && cardUID !== '';
+}
+
 /** Maps a card record from FFG's API, with the printings given (oldest set first). */
 export function mapCard(card: IApiCard, printings: IPrinting[]): IOfficialCard {
     const types = card.types.map((type) => type.slug);
@@ -38,7 +43,7 @@ export function mapCard(card: IApiCard, printings: IPrinting[]): IOfficialCard {
     const auxiliaryText = renderAbilityText(card.auxiliaryText_html);
     const hasPilotText = !isLeader && keywords.includes('piloting');
 
-    if (card.cardUID == null || card.cardUID === '') {
+    if (!isCardUIDGiven(card.cardUID)) {
         throw new Error(`The card record ${describe(card)} has no cardUID`);
     }
 

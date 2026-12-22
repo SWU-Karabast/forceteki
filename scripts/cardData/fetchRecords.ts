@@ -7,7 +7,7 @@ import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile } from './cardDataFile';
 import { buildInternalName, compareSetCodes, compareSetsByRelease, formatSetCode, officialInternalName, valuesMatch } from './cardRecord';
 import type { ICardDataSources, IGeneratedCardData } from './generate';
-import { mapCard } from './mapCard';
+import { isCardUIDGiven, mapCard } from './mapCard';
 import { mockInternalName } from './mocks';
 import type { IApiCard, IApiPrinting } from './officialApi';
 import { officialCardPath, setsFileName } from './officialFiles';
@@ -18,6 +18,9 @@ const longFields = new Set<string>(['text', 'deployBox', 'epicAction', 'pilotTex
 
 export interface IFetchReport {
     notes: string[];
+
+    /** Records FFG lists without a cardUID yet, left out. */
+    incomplete: string[];
 
     /** Records FFG has published whose card is still mocked. */
     stillMocked: string[];
@@ -33,7 +36,7 @@ export interface IFetchReport {
 }
 
 export function emptyFetchReport(): IFetchReport {
-    return { notes: [], stillMocked: [], missing: [], replaced: [], retired: [] };
+    return { notes: [], incomplete: [], stillMocked: [], missing: [], replaced: [], retired: [] };
 }
 
 /**
@@ -65,8 +68,11 @@ export function collectSets(printings: IApiPrinting[]): SetCode[] {
     return [...sets].sort(compareSetsByRelease);
 }
 
-/** Maps each card record with its printings, oldest set first. */
-export function mapRecords(printings: IApiPrinting[]): IOfficialCard[] {
+/**
+ * Maps each card record with its printings, oldest set first. A record FFG has not given a cardUID yet is left out,
+ * and listed: FFG lists a card it is still entering, such as a preview leader, before it has one.
+ */
+export function mapRecords(printings: IApiPrinting[], report: IFetchReport): IOfficialCard[] {
     const records = new Map<string, { card: IApiCard; printings: IPrinting[] }>();
 
     for (const printing of printings) {
@@ -78,7 +84,15 @@ export function mapRecords(printings: IApiPrinting[]): IOfficialCard[] {
         }
     }
 
-    const mapped = [...records.values()].map(({ card, printings: recordPrintings }) => mapCard(card, recordPrintings.sort(compareSetCodes)));
+    const mapped: IOfficialCard[] = [];
+    for (const { card, printings: recordPrintings } of records.values()) {
+        recordPrintings.sort(compareSetCodes);
+        if (isCardUIDGiven(card.cardUID)) {
+            mapped.push(mapCard(card, recordPrintings));
+        } else {
+            report.incomplete.push(`${buildInternalName(card.title, card.subtitle)} (${recordPrintings.map(formatSetCode).join(', ')})`);
+        }
+    }
 
     const idCounts = new Map<string, number>();
     for (const record of mapped) {

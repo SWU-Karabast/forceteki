@@ -31,7 +31,7 @@ describe('Card data from FFG\'s response to the engine\'s card files', function(
         const report = emptyFetchReport();
         const printings = filterKnownSets(ffgResponse as IApiPrinting[], report);
         const sets = collectSets(printings);
-        const records = chooseRecords(mapRecords(printings), { officialCards: [], sets: [], mocks: [], mockReprints: [] }, report);
+        const records = chooseRecords(mapRecords(printings, report), { officialCards: [], sets: [], mocks: [], mockReprints: [] }, report);
 
         const root = writeCardDataFolder({ sets: null });
         const officialFolder = path.join(root, 'official');
