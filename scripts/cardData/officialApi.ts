@@ -50,7 +50,9 @@ export interface IApiCardReverse {
 /** A card record: the gameplay data shared by all of a card's printings. */
 export interface IApiCard {
     id: string;
-    cardUID: string;
+
+    /** The card's official id. Missing on a record FFG has not finished yet (see skipUnfinishedCards). */
+    cardUID: string | null;
     title: string;
     subtitle: string | null;
     unique: boolean | null;

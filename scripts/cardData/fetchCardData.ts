@@ -12,7 +12,7 @@
 //
 // Steps:
 //   1. Download every printing typed Original or Reprint (variants are other art for the same card, and are skipped),
-//      keeping those in a set the server knows (SwuSetId).
+//      keeping those in a set the server knows (SwuSetId) and leaving out unreleased cards FFG has not finished.
 //   2. Group the printings into cards by internal name (title + subtitle), which identifies a card across all of its
 //      printings, even where the API keeps a reprint as a separate card record. A card's id is the record of its
 //      earliest printing; every printing adds its set code. Records that share an internal name must agree on every
@@ -64,7 +64,7 @@ interface IPatchReport {
     /** Patches for a card the official data does not have (a typo, or the card has been renamed). */
     unmatched: string[];
 
-    /** Other things worth a look: mocks and tokens the official data now has, printings in sets the server does not know. */
+    /** Other things worth a look: mocks and tokens the official data now has, printings left out of the download. */
     notes: string[];
 }
 
@@ -110,7 +110,7 @@ function mapCard(card: IApiCard, patcher: CardPatcher): MappedCard {
     const auxiliaryText = renderAbilityText(card.auxiliaryText_html);
     const hasPilotText = !isLeader && keywords.includes('piloting');
 
-    if (card.cardUID == null || card.cardUID === '') {
+    if (!card.cardUID) {
         throw new Error(`The card record ${card.id} (${title}${subtitle ? ' | ' + subtitle : ''}) has no cardUID`);
     }
 
@@ -660,13 +660,33 @@ function filterKnownSets(printings: IApiPrinting[], report: IPatchReport): IApiP
     return kept;
 }
 
+/**
+ * Leaves out the unreleased cards FFG has listed but not finished: records without a cardUID, which so far also lack
+ * their cost, power and HP. Each is noted. In a released set a missing cardUID is an error (mapCard throws), so a card
+ * in the pool never silently goes missing.
+ */
+function skipUnfinishedCards(printings: IApiPrinting[], report: IPatchReport): IApiPrinting[] {
+    const now = Date.now();
+
+    return printings.filter(({ card, set, cardNumber }) => {
+        const isReleased = set.releaseDate != null && Date.parse(set.releaseDate) <= now;
+        if (card.cardUID || isReleased) {
+            return true;
+        }
+
+        const internalName = buildInternalName(card.title, card.subtitle);
+        report.notes.push(`${internalName} (${formatSetCode({ set: set.code, number: cardNumber })}) skipped: its official record is unfinished (no cardUID). Until FFG finishes it, the card needs a mock in mockdata.js`);
+        return false;
+    });
+}
+
 async function mainAsync() {
     const report: IPatchReport = { obsolete: [], unmatched: [], notes: [] };
 
     console.log('downloading card printings');
     const allPrintings = (await Promise.all([PrintingType.Original, PrintingType.Reprint].map(fetchPrintingsAsync))).flat();
-    const printings = filterKnownSets(allPrintings, report);
-    console.log(`downloaded ${allPrintings.length} printings (${printings.length} in known sets)`);
+    const printings = skipUnfinishedCards(filterKnownSets(allPrintings, report), report);
+    console.log(`downloaded ${allPrintings.length} printings (using ${printings.length})`);
 
     const rankOf = buildSetRanker(printings);
     const patcher = new CardPatcher();
