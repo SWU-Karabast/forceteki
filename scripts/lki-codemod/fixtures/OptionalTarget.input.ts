@@ -1,4 +1,5 @@
-// `target?.title` keeps its `?.` on a local that is only made when the target is there.
+// `target?.title` keeps its `?.` on a local that is only made when the target is there. The body that declares the
+// local becomes a block, and a whole-line comment in it moves one level in with the code around it.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { IEventAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
 import { EventCard } from '../../core/card/EventCard';
@@ -18,6 +19,7 @@ export default class OptionalTarget extends EventCard {
                 immediateEffect: AbilityHelper.immediateEffects.returnToHand()
             },
             then: (thenContext) => ({
+                // the player may decline the draw
                 title: `Draw a card for returning ${thenContext.target?.title}`,
                 optional: true,
                 immediateEffect: AbilityHelper.immediateEffects.draw()

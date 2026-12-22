@@ -10,12 +10,16 @@ import type { GameSystem } from '../core/gameSystem/GameSystem';
 import { type DistributiveOmit, Helpers } from '../core/utils/Helpers';
 import type { Player } from '../core/Player';
 import { EnumHelpers } from '../core/utils/EnumHelpers';
-import type { ICardTargetResolver } from '../TargetInterfaces';
+import type { CardTypeFilterValue, ICardTargetResolver, ZoneFilterValue } from '../TargetInterfaces';
 import type { MsgArg } from '../core/chat/GameChat';
 
-export type ISelectCardProperties<TContext extends AbilityContext = AbilityContext> = ICardTargetSystemProperties
-  & DistributiveOmit<ICardTargetResolver<TContext>, 'immediateEffect'>
-  & Required<Pick<ICardTargetResolver<TContext>, 'immediateEffect'>>
+export type ISelectCardProperties<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = ICardTargetSystemProperties
+  & DistributiveOmit<ICardTargetResolver<TContext, TType, TZone>, 'immediateEffect'>
+  & Required<Pick<ICardTargetResolver<TContext, TType, TZone>, 'immediateEffect'>>
   & {
       player?: RelativePlayer;
       cancelHandler?: () => void;

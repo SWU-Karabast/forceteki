@@ -14,6 +14,7 @@ import { EnumHelpers } from '../../utils/EnumHelpers';
 import type { Card } from '../Card';
 import { InitializeCardStateOption } from '../Card';
 import type { IAbilityPropsWithType, IConstantAbilityProps, IGainCondition, IKeywordPropertiesWithGainCondition, ISerializedCardState, NumericKeywordName, ITriggeredAbilityBaseProps, ITriggeredAbilityProps, ITriggeredAbilityPropsWithGainCondition, IWhenAttackEndsAbilityProps, WhenTypeOrStandard } from '../../../Interfaces';
+import type { CardTypeFilterValue, DefaultCardTypeFilter, DefaultZoneFilter, ZoneFilterValue } from '../../../TargetInterfaces';
 import type { BountyKeywordInstance } from '../../ability/KeywordInstance';
 import { KeywordWithAbilityDefinition } from '../../ability/KeywordInstance';
 import { TriggeredAbilityBase } from '../../ability/TriggeredAbility';
@@ -58,16 +59,24 @@ export const UnitPropertiesCard = WithUnitProperties(InPlayCard);
 type IAbilityPropsWithGainCondition<TSource extends IUpgradeCard, TTarget extends Card> = IAbilityPropsWithType<TTarget> & IGainCondition<TSource>;
 
 export interface IUnitAbilityRegistrar<T extends IUnitCard> extends IInPlayCardAbilityRegistrar<T> {
-    addOnAttackAbility(properties: Omit<ITriggeredAbilityProps<T>, 'when' | 'aggregateWhen'>): void;
-    addOnDefenseAbility(properties: Omit<ITriggeredAbilityProps<T>, 'when' | 'aggregateWhen'>): void;
-    addBountyAbility(properties: Omit<ITriggeredAbilityBaseProps<T>, 'canBeTriggeredBy'>): void;
+    addOnAttackAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: Omit<ITriggeredAbilityProps<T, TType, TZone>, 'when' | 'aggregateWhen'>
+    ): void;
+    addOnDefenseAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: Omit<ITriggeredAbilityProps<T, TType, TZone>, 'when' | 'aggregateWhen'>
+    ): void;
+    addBountyAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: Omit<ITriggeredAbilityBaseProps<T, TType, TZone>, 'canBeTriggeredBy'>
+    ): void;
     addCoordinateAbility(properties: IAbilityPropsWithType<T>): void;
     addPilotingAbility(properties: IAbilityPropsWithType<T>): void;
     addPilotingConstantAbilityTargetingAttached(properties: Pick<IConstantAbilityProps<T>, 'title' | 'condition' | 'ongoingEffect'>): void;
     addPilotingGainKeywordTargetingAttached(properties: IKeywordPropertiesWithGainCondition<T>): void;
     addPilotingGainAbilityTargetingAttached(properties: IAbilityPropsWithGainCondition<T, IUnitCard>): void;
     addPilotingGainTriggeredAbilityTargetingAttached(properties: ITriggeredAbilityPropsWithGainCondition<T, IUnitCard>): void;
-    addWhenAttackEndsAbility(properties: Omit<IWhenAttackEndsAbilityProps<T>, 'when' | 'aggregateWhen'>): void;
+    addWhenAttackEndsAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: Omit<IWhenAttackEndsAbilityProps<T, TType, TZone>, 'when' | 'aggregateWhen'>
+    ): void;
 }
 
 export interface IUnitCard extends IInPlayCard, ICardWithDamageProperty, ICardWithPrintedPowerProperty, ICardWithCaptureZone, ICardWithUpgrades {
@@ -1122,7 +1131,7 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
          * @param {Player} controller The controller of this card
          * @returns True if this is allowed to attach to the targetCard; false otherwise
          */
-        public override canAttach(targetCard: Card, context: AbilityContext, controller: Player = this.controller): boolean {
+        protected override canAttachTo(targetCard: Card, context: AbilityContext, controller: Player): boolean {
             if (!targetCard.isUnit()) {
                 return false;
             }

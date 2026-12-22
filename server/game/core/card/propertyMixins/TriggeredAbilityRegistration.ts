@@ -1,4 +1,5 @@
 import type { IDamageModificationAbilityProps, IReplacementEffectAbilityProps, ITriggeredAbilityProps } from '../../../Interfaces';
+import type { CardTypeFilterValue, DefaultCardTypeFilter, DefaultZoneFilter, ZoneFilterValue } from '../../../TargetInterfaces';
 import ReplacementEffectAbility from '../../ability/ReplacementEffectAbility';
 import type { TriggeredAbilityBase } from '../../ability/TriggeredAbility';
 import type { Card, CardConstructor } from '../Card';
@@ -8,7 +9,9 @@ import { registerStateBase } from '../../GameObjectUtils';
 import { EffectName } from '../../Constants';
 
 export interface ITriggeredAbilityRegistrar<T extends Card> {
-    addTriggeredAbility(properties: ITriggeredAbilityProps<T>): TriggeredAbilityBase;
+    addTriggeredAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: ITriggeredAbilityProps<T, TType, TZone>
+    ): TriggeredAbilityBase;
     addReplacementEffectAbility(properties: IReplacementEffectAbilityProps<T>): ReplacementEffectAbility;
     addDamageModificationAbility(properties: IDamageModificationAbilityProps<T>): DamageModificationAbility;
     addGainedTriggeredAbility(properties: ITriggeredAbilityProps<T>): string;

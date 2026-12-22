@@ -17,6 +17,10 @@ export type IAllCardsForPlayerLastingEffectProperties = DistributiveOmit<ILastin
     effect: IOngoingAllCardsForPlayerEffectGenerator | IOngoingAllCardsForPlayerEffectGenerator[];
 
     /** If set, only cards matching this condition are affected. Otherwise all of the player's cards are affected. */
+    // LKI migration, temporary: the callback gets the live Card: engine callbacks hand out cards until D-40's
+    // present switch.
+    // The present switch hands it a current view (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `matchCondition?: (cardCurrent: ICurrentCardProperties) => boolean;`.
     matchCondition?: (card: Card) => boolean;
     cardTargetMode?: AllCardsTargetMode;
 };

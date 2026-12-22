@@ -99,8 +99,9 @@ export class ConstantAbility extends GameObjectBase implements IConstantAbility 
         if (props.condition) {
             result.condition = props.condition;
         }
-        if (props.matchTarget) {
-            result.matchTarget = props.matchTarget;
+        const matchTarget = props.excludeSelf ? ConstantAbility.excludingSelf(props.matchTarget) : props.matchTarget;
+        if (matchTarget) {
+            result.matchTarget = matchTarget;
         }
         if (props.targetController) {
             result.targetController = props.targetController;
@@ -122,6 +123,17 @@ export class ConstantAbility extends GameObjectBase implements IConstantAbility 
         }
 
         return result as unknown as IOngoingEffectFactory<TTarget>;
+    }
+
+    /**
+     * `matchTarget` with `excludeSelf` checked first. The effect hands it the ability's context, whose source is
+     * the ability's own card (for an ability a card gains, the card that gained it).
+     *
+     * The check compares the card itself with the source, so when the switch to views (D-38) hands `matchTarget`
+     * the candidate's view, it makes the view after this check.
+     */
+    private static excludingSelf(matchTarget?: (card: Card, context: AbilityContext) => boolean): (card: Card, context: AbilityContext) => boolean {
+        return (card, context) => card !== context.source && (!matchTarget || matchTarget(card, context));
     }
 
     public getTitle<T extends AbilityContext>(context?: T): string {

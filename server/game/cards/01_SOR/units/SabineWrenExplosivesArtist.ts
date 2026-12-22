@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { AbilityRestriction } from '../../../core/Constants';
 import { Helpers } from '../../../core/utils/Helpers';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class SabineWrenExplosivesArtist extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,10 +13,10 @@ export default class SabineWrenExplosivesArtist extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: 'Cannot be attacked if friendly units have at least 3 unique aspects',
-            condition: (context) => Helpers.countUniqueAspects(context.source.controller.getArenaUnits({ otherThan: context.source })) >= 3,
+            condition: (context) => Helpers.countUniqueAspects(cardStates.getLastKnownProperties(context.source).controller.getArenaUnits({ otherThan: context.source })) >= 3,
             ongoingEffect: AbilityHelper.ongoingEffects.cardCannot(AbilityRestriction.BeAttacked)
         });
 

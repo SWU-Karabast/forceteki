@@ -1,21 +1,22 @@
-// `card.isUpgrade()` narrows the live card for `card.parentCard`, which stays live (F7). Rewriting the guard would
-// lose that narrowing, so the guard stays on the card and the function's other reads are rewritten.
+// `context.source.isUpgrade()` narrows the live card for `context.source.parentCard`, which stays live because it is
+// compared as a card (F7). Rewriting the guard would lose that narrowing, so the guard stays on the card and the
+// function's other reads are rewritten: here the read through `parentCard` (Boba Fett's Armor's shape).
 import type { IAbilityHelper } from '../../AbilityHelper';
-import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
-import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
+import type { IUpgradeAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import { UpgradeCard } from '../../core/card/UpgradeCard';
+import { DamageModificationType } from '../../core/Constants';
 
-export default class KeptGuard extends NonLeaderUnitCard {
+export default class KeptGuard extends UpgradeCard {
     protected override getImplementationId() {
         return { id: 'fixture-kept-guard', internalName: 'fixture-kept-guard' };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.addWhenPlayedAbility({
-            title: 'Defeat an upgrade that costs 2 or less attached to this unit',
-            targetResolver: {
-                cardCondition: (card, context) => card.isUpgrade() && card.parentCard === context.source && card.cost <= 2,
-                immediateEffect: AbilityHelper.immediateEffects.defeat()
-            }
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.addDamageModificationAbility({
+            title: 'If the attached unit is Boba Fett and damage would be dealt to him, prevent 2 of that damage',
+            modificationType: DamageModificationType.Reduce,
+            amount: 2,
+            shouldCardHaveDamageModification: (card, context) => context.source.isUpgrade() && card === context.source.parentCard && context.source.parentCard.title === 'Boba Fett'
         });
     }
 }

@@ -1,9 +1,10 @@
 // `cost` only compiles on a `Card` that a guard or its type has narrowed, and the guard carries over to the local.
 // An untyped receiver (`event.card`) might be a card with no cost, whose `cost` is `undefined` today: in a comparison
-// the rewrite is `hasCost() && …`, false where `undefined <= 3` is false, and anywhere else
-// `hasCost() ? cost : undefined`.
+// the rewrite is `hasCost() && …`, false where `undefined <= 3` is false, and where the value is used it asserts with
+// `asCosted()`, which the report lists for review.
 import type { IAbilityHelper } from '../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import type { Card } from '../../core/card/Card';
 import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
 
 export default class CostGuard extends NonLeaderUnitCard {
@@ -12,12 +13,12 @@ export default class CostGuard extends NonLeaderUnitCard {
     }
 
     public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
-        registrar.addWhenPlayedAbility({
-            title: 'Exhaust a card that costs 3 or less',
-            targetResolver: {
-                cardCondition: (card) => card.hasCost() && card.cost <= 3,
-                immediateEffect: AbilityHelper.immediateEffects.exhaust()
-            }
+        registrar.addTriggeredAbility({
+            title: 'When a card that costs 3 or less is defeated, draw a card',
+            when: {
+                onCardDefeated: (event) => this.costsThreeOrLess(event.card)
+            },
+            immediateEffect: AbilityHelper.immediateEffects.draw()
         });
 
         registrar.addTriggeredAbility({
@@ -29,5 +30,9 @@ export default class CostGuard extends NonLeaderUnitCard {
                 immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({ amount: context.event.card.cost }))
             }
         });
+    }
+
+    private costsThreeOrLess(card: Card): boolean {
+        return card.hasCost() && card.cost <= 3;
     }
 }

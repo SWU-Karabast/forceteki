@@ -1,0 +1,65 @@
+// The lists of a candidate's abilities, in the shapes card code tests them, become the view's questions: whether it
+// has a When Defeated ability (Chimaera's shape), a When Played ability (Fire Across the Galaxy's), or no ability at
+// all (Rex's four tests). `getTriggeredAbilities().some((ability) => ability.isWhenDefeated)` (Krennic's) becomes
+// `hasWhenDefeatedAbility()` too, and is listed for a check: the two can differ for a combined ability.
+import type { IAbilityHelper } from '../../AbilityHelper';
+import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
+import { RelativePlayer, Trait, WildcardCardType, WildcardZoneName } from '../../core/Constants';
+
+export default class SwitchAbilities extends NonLeaderUnitCard {
+    protected override getImplementationId() {
+        return { id: 'fixture-switch-abilities', internalName: 'fixture-switch-abilities' };
+    }
+
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.addWhenPlayedAbility({
+            title: 'Use a When Defeated ability on another unit',
+            optional: true,
+            targetResolver: {
+                controller: RelativePlayer.Self,
+                cardTypeFilter: WildcardCardType.Unit,
+                zoneFilter: WildcardZoneName.AnyArena,
+                cardCondition: (card, context) => card !== context.source && card.canRegisterTriggeredAbilities() && card.getWhenDefeatedAbilities().length > 0,
+                immediateEffect: AbilityHelper.immediateEffects.useWhenDefeatedAbility()
+            }
+        });
+
+        registrar.addOnAttackAbility({
+            title: 'Exhaust a Spectre unit with a When Played ability',
+            targetResolver: {
+                cardTypeFilter: WildcardCardType.Unit,
+                cardCondition: (card) => card.hasSomeTrait(Trait.Spectre) && card.canRegisterTriggeredAbilities() && card.getTriggeredAbilities().some((ability) => ability.isWhenPlayed),
+                immediateEffect: AbilityHelper.immediateEffects.exhaust()
+            }
+        });
+
+        registrar.addConstantAbility({
+            title: 'Friendly units with no abilities get +1/+1',
+            targetController: RelativePlayer.Self,
+            matchTarget: (card) =>
+                card.isUnit() &&
+                card.getConstantAbilities().length === 0 &&
+                card.getActionAbilities().length === 0 &&
+                card.getTriggeredAbilities().length === 0 &&
+                card.keywords.length === 0,
+            ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 1 })
+        });
+
+        registrar.addConstantAbility({
+            title: 'Friendly units with a When Defeated ability get +1/+0',
+            targetController: RelativePlayer.Self,
+            matchTarget: (card) => card.canRegisterTriggeredAbilities() && card.getTriggeredAbilities().some((ability) => ability.isWhenDefeated),
+            ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: 1, hp: 0 })
+        });
+
+        registrar.addWhenDefeatedAbility({
+            title: 'Give a Shield token to a unit with a When Defeated ability',
+            targetResolver: {
+                cardTypeFilter: WildcardCardType.Unit,
+                cardCondition: (card) => card.isUnit() && card.getTriggeredAbilities().some((ability) => ability.isWhenDefeated),
+                immediateEffect: AbilityHelper.immediateEffects.giveShield()
+            }
+        });
+    }
+}

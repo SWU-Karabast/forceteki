@@ -51,7 +51,7 @@ export default class EmperorPalpatineGalacticRuler extends LeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => card !== context.source,
+                excludeSelf: true,
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
             },
             ifYouDo: {

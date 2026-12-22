@@ -5,6 +5,7 @@ import { TargetMode, Trait } from '../../../core/Constants';
 import type { AttacksThisPhaseWatcher } from '../../../stateWatchers/AttacksThisPhaseWatcher';
 import type { StateWatcherRegistrar } from '../../../core/stateWatcher/StateWatcherRegistrar';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class MedalCeremony extends EventCard {
     private attacksThisPhaseWatcher: AttacksThisPhaseWatcher;
@@ -20,7 +21,7 @@ export default class MedalCeremony extends EventCard {
         this.attacksThisPhaseWatcher = AbilityHelper.stateWatchers.attacksThisPhase();
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.setEventAbility({
             title: `Give an experience to each of up to three ${TextHelper.Trait.Rebel} units that attacked this phase`,
             targetResolver: {
@@ -29,7 +30,7 @@ export default class MedalCeremony extends EventCard {
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience(),
                 cardCondition: (card, context) => {
                     const rebelUnitsAttackedThisPhase =
-                        this.attacksThisPhaseWatcher.getAttackersInPlay((attack) => attack.attacker.hasSomeTrait(Trait.Rebel));
+                        this.attacksThisPhaseWatcher.getAttackersInPlay((attack) => cardStates.getLastKnownProperties(attack.attacker).hasSomeTrait(Trait.Rebel));
                     return rebelUnitsAttackedThisPhase.includes(card);
                 }
             }

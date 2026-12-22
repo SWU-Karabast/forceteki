@@ -8,6 +8,8 @@ import type { IAttackableCard } from '../core/card/CardInterfaces';
 import type { Game } from '../core/Game';
 import type { UnwrapRef } from '../core/GameObjectBase';
 import type { ICardAttributes } from '../Interfaces';
+import type { ICardReference } from '../core/lki/CardRef';
+import { currentCardOf } from '../core/lki/CardStateGetter';
 
 import { registerState, type GameObjectId } from '../core/GameObjectUtils';
 
@@ -57,7 +59,9 @@ export class AttacksThisPhaseWatcher extends StateWatcher<AttackEntry> {
             .map((entry) => entry.attacker);
     }
 
-    public cardDidAttack(card: Card): boolean {
+    /** Whether the card attacked this phase as the copy that is in play now */
+    public cardDidAttack(cardOrRef: Card | ICardReference): boolean {
+        const card = currentCardOf(cardOrRef);
         return this.getAttackersInPlay((entry) => entry.attacker === card).length > 0;
     }
 

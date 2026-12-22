@@ -4,6 +4,7 @@ import { LeaderUnitCard } from '../../../core/card/LeaderUnitCard';
 import { Aspect, CardType, WildcardCardType } from '../../../core/Constants';
 import type { StateWatcherRegistrar } from '../../../core/stateWatcher/StateWatcherRegistrar';
 import type { CardsPlayedThisPhaseWatcher } from '../../../stateWatchers/CardsPlayedThisPhaseWatcher';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class DarthVaderDarkLordOfTheSith extends LeaderUnitCard {
     private cardsPlayedThisPhaseWatcher: CardsPlayedThisPhaseWatcher;
@@ -19,7 +20,7 @@ export default class DarthVaderDarkLordOfTheSith extends LeaderUnitCard {
         this.cardsPlayedThisPhaseWatcher = AbilityHelper.stateWatchers.cardsPlayedThisPhase();
     }
 
-    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addActionAbility({
             title: 'Deal 1 damage to a unit and 1 damage to a base',
             cost: [AbilityHelper.costs.abilityActivationResourceCost(1), AbilityHelper.costs.exhaustSelf()],
@@ -27,14 +28,14 @@ export default class DarthVaderDarkLordOfTheSith extends LeaderUnitCard {
                 unit: {
                     cardTypeFilter: WildcardCardType.Unit,
                     immediateEffect: AbilityHelper.immediateEffects.conditional({
-                        condition: (context) => this.villainyCardPlayedThisPhase(context),
+                        condition: (context) => this.villainyCardPlayedThisPhase(context, cardStates),
                         onTrue: AbilityHelper.immediateEffects.damage({ amount: 1 }),
                     })
                 },
                 base: {
                     cardTypeFilter: CardType.Base,
                     immediateEffect: AbilityHelper.immediateEffects.conditional({
-                        condition: (context) => this.villainyCardPlayedThisPhase(context),
+                        condition: (context) => this.villainyCardPlayedThisPhase(context, cardStates),
                         onTrue: AbilityHelper.immediateEffects.damage({ amount: 1 }),
                     })
                 }
@@ -53,10 +54,10 @@ export default class DarthVaderDarkLordOfTheSith extends LeaderUnitCard {
         });
     }
 
-    private villainyCardPlayedThisPhase(context): boolean {
+    private villainyCardPlayedThisPhase(context, cardStates: ICardStateGetter): boolean {
         return this.cardsPlayedThisPhaseWatcher.someCardPlayed((playedCardEntry) =>
             playedCardEntry.playedBy === context.player &&
-            playedCardEntry.card.hasSomeAspect(Aspect.Villainy)
+            cardStates.getLastKnownProperties(playedCardEntry.card).hasSomeAspect(Aspect.Villainy)
         );
     }
 }

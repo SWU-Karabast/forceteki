@@ -8,6 +8,7 @@ import { CostAdjustType } from '../../../core/cost/CostAdjuster';
 import { TextHelper } from '../../../core/utils/TextHelper';
 import type { IThenAbilityPropsWithSystems } from '../../../Interfaces';
 import type { ICardTargetResolver } from '../../../TargetInterfaces';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class LandoCalrissianWithImpeccableTaste extends LeaderUnitCard {
     protected override getImplementationId() {
@@ -30,13 +31,13 @@ export default class LandoCalrissianWithImpeccableTaste extends LeaderUnitCard {
         };
     }
 
-    private buildDefeatResourceAbility(AbilityHelper: IAbilityHelper): IThenAbilityPropsWithSystems<AbilityContext<this>> {
+    private buildDefeatResourceAbility(AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter): IThenAbilityPropsWithSystems<AbilityContext<this>> {
         return {
             title: 'Defeat a resource you own and control',
             targetResolver: {
                 controller: RelativePlayer.Self,
                 zoneFilter: ZoneName.Resource,
-                cardCondition: (card, context) => card.owner === context.source.controller,
+                cardCondition: (card, context) => card.owner === cardStates.getLastKnownProperties(context.source).controller,
                 mustChangeGameState: GameStateChangeRequired.MustFullyResolve,
                 activePromptTitle: 'Defeat a resource you own and control',
                 immediateEffect: AbilityHelper.immediateEffects.defeat()
@@ -44,21 +45,21 @@ export default class LandoCalrissianWithImpeccableTaste extends LeaderUnitCard {
         };
     }
 
-    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderSideAbilities(registrar: ILeaderUnitLeaderSideAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addActionAbility({
             title: `Play a card using ${TextHelper.Smuggle}. It costs ${TextHelper.resource(2)} less. Defeat a resource you own and control.`,
             cost: AbilityHelper.costs.exhaustSelf(),
             targetResolver: this.buildSmuggleCardAbility(AbilityHelper),
-            then: this.buildDefeatResourceAbility(AbilityHelper)
+            then: this.buildDefeatResourceAbility(AbilityHelper, cardStates)
         });
     }
 
-    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    protected override setupLeaderUnitSideAbilities(registrar: ILeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addActionAbility({
             title: `Play a card using ${TextHelper.Smuggle}. It costs ${TextHelper.resource(2)} less. Defeat a resource you own and control. Use this ability only once each round`,
             limit: AbilityHelper.limit.perRound(1),
             targetResolver: this.buildSmuggleCardAbility(AbilityHelper),
-            then: this.buildDefeatResourceAbility(AbilityHelper)
+            then: this.buildDefeatResourceAbility(AbilityHelper, cardStates)
         });
     }
 }

@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { PlayType, WildcardCardType } from '../../../core/Constants';
 import { CostAdjustType } from '../../../core/cost/CostAdjuster';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class StolenLandspeeder extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class StolenLandspeeder extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'An opponent takes control of it',
             when: {
@@ -29,7 +30,7 @@ export default class StolenLandspeeder extends NonLeaderUnitCard {
         registrar.addBountyAbility({
             title: 'If you own this unit, play it from your discard pile for free and give an Experience token to it',
             immediateEffect: AbilityHelper.immediateEffects.conditional({
-                condition: (context) => context.source.owner === context.player,
+                condition: (context) => cardStates.getLastKnownProperties(context.source).owner === context.player,
                 onTrue: AbilityHelper.immediateEffects.playCardFromOutOfPlay({
                     adjustCost: { costAdjustType: CostAdjustType.Free },
                     playAsType: WildcardCardType.Unit,

@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { KeywordName, RelativePlayer, TargetMode, WildcardCardType } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class EnticingReward extends UpgradeCard {
     protected override getImplementationId() {
@@ -11,7 +12,7 @@ export default class EnticingReward extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addGainKeywordTargetingAttached({
             keyword: KeywordName.Bounty,
             ability: {
@@ -29,7 +30,7 @@ export default class EnticingReward extends UpgradeCard {
                 then: {
                     title: 'If this unit isn’t unique, discard a card from your hand',
                     immediateEffect: AbilityHelper.immediateEffects.conditional({
-                        condition: (context) => !context.source.unique,
+                        condition: (context) => !cardStates.getLastKnownProperties(context.source).unique,
                         onTrue: AbilityHelper.immediateEffects.discardCardsFromOwnHand((context) => ({
                             cardTypeFilter: WildcardCardType.Any,
                             target: context.player,

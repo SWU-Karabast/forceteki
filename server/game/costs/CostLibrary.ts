@@ -17,10 +17,15 @@ import { UseTheForceSystem } from '../gameSystems/UseTheForceSystem';
 import { DiscardCardsFromHandSystem } from '../gameSystems/DiscardCardsFromHandSystem';
 import type { Player } from '../core/Player';
 import { DiscardFromDeckSystem } from '../gameSystems/DiscardFromDeckSystem';
+import type { CardTypeFilterValue, DefaultCardTypeFilter, DefaultZoneFilter, ZoneFilterValue } from '../TargetInterfaces';
 import { type DistributiveOmit } from '../core/utils/Helpers';
 import { ReadySystem } from '../gameSystems/ReadySystem';
 
-type SelectCostProperties<TContext extends AbilityContext = AbilityContext> = DistributiveOmit<ISelectCardProperties<TContext>, 'immediateEffect'>;
+type SelectCostProperties<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = CardTypeFilterValue,
+    TZone extends ZoneFilterValue = ZoneFilterValue
+> = DistributiveOmit<ISelectCardProperties<TContext, TType, TZone>, 'immediateEffect'>;
 
 // TODO: we need to update the various cost generators to automatically inject { isCost: true } using additionalProperties so we don't have
 // to do it explicitly in each method. However, that requires doing a pass to make sure that additionalProperties is being respected everywhere.
@@ -83,7 +88,11 @@ export function readyEnemyUnit<TContext extends AbilityContext = AbilityContext>
  * Cost that requires defeating a card that matches the passed condition
  * predicate function.
  */
-export function defeat<TContext extends AbilityContext = AbilityContext>(properties: SelectCostProperties<TContext>): ICost<TContext> {
+export function defeat<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = DefaultCardTypeFilter,
+    TZone extends ZoneFilterValue = DefaultZoneFilter
+>(properties: SelectCostProperties<TContext, TType, TZone>): ICost<TContext> {
     return getSelectCost(new DefeatCardSystem<TContext>({ isCost: true }), properties, 'Choose a card to defeat');
 }
 
@@ -108,7 +117,10 @@ export function useTheForce<TContext extends AbilityContext = AbilityContext>():
 /**
  * Cost that requires discard a card from hand that matches the passed condition predicate function.
  */
-export function discardCardFromOwnHand<TContext extends AbilityContext = AbilityContext>(properties: SelectCostProperties<TContext> = {}): ICost<TContext> {
+export function discardCardFromOwnHand<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = DefaultCardTypeFilter
+>(properties: SelectCostProperties<TContext, TType, ZoneName.Hand> = {}): ICost<TContext> {
     return getSelectCost(new DiscardSpecificCardSystem<TContext>({ isCost: true }), { ...properties, zoneFilter: ZoneName.Hand, controller: RelativePlayer.Self }, 'Choose a card to discard');
 }
 
@@ -130,7 +142,11 @@ export function discardFromOwnDeck<TContext extends AbilityContext = AbilityCont
  * Cost that requires dealing the given amount of damage to a card that matches
  * the passed condition predicate function.
  */
-export function dealDamage<TContext extends AbilityContext = AbilityContext>(amount: number, properties: SelectCostProperties<TContext>): ICost<TContext> {
+export function dealDamage<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = DefaultCardTypeFilter,
+    TZone extends ZoneFilterValue = DefaultZoneFilter
+>(amount: number, properties: SelectCostProperties<TContext, TType, TZone>): ICost<TContext> {
     return getSelectCost(new DamageSystem<TContext>({ type: DamageType.Ability, amount: amount, isCost: true }), properties, `Choose a card to deal ${amount} damage to`);
 }
 
@@ -148,7 +164,10 @@ export function returnSelfToHandFromPlay<TContext extends AbilityContext = Abili
     return new GameSystemCost<TContext>(new MoveCardSystem({ isCost: true, destination: ZoneName.Hand }));
 }
 
-export function returnToHandFromPlay<TContext extends AbilityContext = AbilityContext>(properties: SelectCostProperties<TContext>): ICost<TContext> {
+export function returnToHandFromPlay<
+    TContext extends AbilityContext = AbilityContext,
+    TType extends CardTypeFilterValue = DefaultCardTypeFilter
+>(properties: SelectCostProperties<TContext, TType, WildcardZoneName.AnyArena>): ICost<TContext> {
     return getSelectCost(
         new MoveCardSystem({ isCost: true, destination: ZoneName.Hand }),
         { ...properties, zoneFilter: WildcardZoneName.AnyArena },
