@@ -1,5 +1,5 @@
 // Builds the per-set lists of multiplayer test needs (card-test-needs/<NN>_<SET>.md) from card-notes.json.
-// Run: node build-test-lists.js   (needs test/json from `npm run get-cards`).
+// Run: node build-test-lists.js   (needs test/json: any build writes it, or `npm run generate-cards`).
 const fs = require('fs');
 const path = require('path');
 const { loadCards, setRank, noteLines, TAGS } = require('./card-text');

@@ -38,7 +38,7 @@ export class LocalFolderCardDataGetter extends CardDataGetter {
     }
 
     protected static validateFolderContents(directory: string, isDevelopment: boolean) {
-        const getCardsSuffix = isDevelopment ? ', please run \'npm run get-cards\'' : '';
+        const getCardsSuffix = isDevelopment ? ', please rebuild the project, which regenerates the card data' : '';
 
         Contract.assertTrue(fs.existsSync(directory), `Json card definitions folder ${directory} not found${getCardsSuffix}`);
 

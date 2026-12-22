@@ -1,5 +1,9 @@
 import { SwuGameFormat } from '../../game/core/Constants';
 
+/**
+ * The sets the server knows, in release order: a new set goes last. The card data (scripts/cardData) orders a card's
+ * printings by it, so it decides which printing is a card's newest (its setId).
+ */
 export enum SwuSetId {
     SOR = 'sor',
     SHD = 'shd',

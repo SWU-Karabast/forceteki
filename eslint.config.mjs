@@ -31,7 +31,8 @@ const LKI_SWEPT_SETS = [];
 
 export default tseslint.config(
     {
-        ignores: ["build/**", "legacy_jigoku/**", "node_modules/**"],
+        // card-data/official is written by `npm run fetch-cards`, never by hand (its files are checksummed)
+        ignores: ["build/**", "legacy_jigoku/**", "node_modules/**", "card-data/official/**"],
     },
     {
         files: ["**/*.js", "**/*.ts"],
@@ -348,7 +349,7 @@ export default tseslint.config(
     {
         // The card data patches are tables keyed by card internal name, most of which need quotes ('han-solo#…').
         // Quote every key of a table when any key needs it, so a one-word name ('wanted') reads like the rest.
-        files: ["scripts/cardData/patches/**/*.ts"],
+        files: ["card-data/patches/**/*.ts"],
         rules: {
             "@stylistic/quote-props": ["error", "consistent-as-needed"],
         }

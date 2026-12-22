@@ -1,0 +1,218 @@
+import type { IMockCard, IOfficialCard, SetCode } from '../../../../card-data/defineCard';
+import {
+    chooseRecords, collectSets, compareCardData, compareRecords, compareSets, emptyFetchReport, filterKnownSets, findUnchangedRecordFiles,
+    mapRecords
+} from '../../../../scripts/cardData/fetchRecords';
+import type { ICardDataSources, IGeneratedCardData } from '../../../../scripts/cardData/generate';
+import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
+import { officialCardPath, renderOfficialCard } from '../../../../scripts/cardData/officialFiles';
+import type { IOfficialFilesPlan } from '../../../../scripts/cardData/officialFolder';
+
+function printing(recordId: string, cardUID: string | null, title: string, set: string, number: number): IApiPrinting {
+    return {
+        id: `${set}-${number}`,
+        cardNumber: number,
+        set: { id: set, code: set, name: set, releaseDate: null },
+        card: {
+            id: recordId,
+            cardUID,
+            title,
+            subtitle: null,
+            unique: false,
+            cost: 2,
+            power: 2,
+            hp: 2,
+            aspects: [],
+            traits: [],
+            keywords: [],
+            types: [{ id: 'unit', slug: 'unit', name: 'Unit' }],
+            arenas: [{ id: 'ground', slug: 'ground', name: 'Ground' }],
+            abilityText_html: null,
+            auxiliaryText_html: null,
+            reverse: null,
+        },
+    };
+}
+
+function record(id: string, title: string, number: number, fields: Partial<IOfficialCard> = {}): IOfficialCard {
+    return { id, title, type: 'unit', cost: 2, power: 2, hp: 2, arena: 'ground', aspects: [], traits: [], keywords: [], printings: [{ set: 'SOR', number }], ...fields };
+}
+
+function sourcesOf(records: IOfficialCard[], mocks: IMockCard[] = [], sets: SetCode[] = []): ICardDataSources {
+    return {
+        officialCards: records.map((value) => ({ path: `card-data/official/${value.id}.ts`, value })),
+        sets,
+        mocks: mocks.map((value) => ({ path: 'card-data/mocks/x.ts', value })),
+        mockReprints: [],
+    };
+}
+
+
+describe('Fetching card data', function() {
+    describe('reading the response', function() {
+        it('keeps the printings in sets the server knows, and notes the others', function() {
+            const report = emptyFetchReport();
+
+            const kept = filterKnownSets([printing('a', '1', 'Wampa', 'SOR', 1), printing('a', '1', 'Wampa', 'PROMO', 1)], report);
+
+            expect(kept.map((kept) => kept.set.code)).toEqual(['SOR']);
+            expect(report.notes).toEqual(['1 printing(s) in set PROMO skipped: it is not in SwuSetId. To include it, add it in server/utils/deck/SwuSetData.ts and fetch again']);
+        });
+
+        it('lists the sets in release order, as SwuSetId lists them', function() {
+            const sets = collectSets([
+                printing('a', '1', 'Wampa', 'SKY', 1),
+                printing('a', '1', 'Wampa', 'IC27', 1),
+                printing('a', '1', 'Wampa', 'SHD', 1),
+                printing('a', '1', 'Wampa', 'SOR', 1),
+                printing('a', '1', 'Wampa', 'SHD', 2),
+            ]);
+
+            expect(sets).toEqual(['SOR', 'SHD', 'IC27', 'SKY']);
+        });
+
+        it('gives each card record its printings once, oldest set first', function() {
+            const printings = [
+                printing('a', '1', 'Wampa', 'SHD', 3),
+                printing('a', '1', 'Wampa', 'SOR', 9),
+                printing('a', '1', 'Wampa', 'SOR', 9),
+                printing('b', '2', 'Battlefield Marine', 'SOR', 10),
+            ];
+
+            const records = mapRecords(printings, emptyFetchReport());
+
+            expect(records.map((mapped) => [mapped.id, mapped.printings])).toEqual([
+                ['0000000001', [{ set: 'SOR', number: 9 }, { set: 'SHD', number: 3 }]],
+                ['0000000002', [{ set: 'SOR', number: 10 }]],
+            ]);
+        });
+
+        it('leaves out a card record FFG has not given a cardUID yet, and lists it', function() {
+            const report = emptyFetchReport();
+            const printings = [printing('a', '1', 'Wampa', 'SOR', 9), printing('b', null, 'Kylo Ren', 'SKY', 3), printing('c', '', 'Rey', 'SKY', 14)];
+
+            expect(mapRecords(printings, report).map((mapped) => mapped.id)).toEqual(['0000000001']);
+            expect(report.incomplete).toEqual(['kylo-ren (SKY_003)', 'rey (SKY_014)']);
+        });
+
+        it('fails for two card records with the same cardUID', function() {
+            const printings = [printing('a', '1', 'Wampa', 'SOR', 9), printing('b', '1', 'Wampa', 'SOR', 10)];
+
+            expect(() => mapRecords(printings, emptyFetchReport())).toThrowError(/same cardUID: 0000000001/);
+        });
+    });
+
+    describe('choosing the records to commit', function() {
+        const committed = record('0000000001', 'Wampa', 9);
+
+        it('takes FFG\'s records', function() {
+            const fetched = record('0000000001', 'Wampa', 9, { hp: 5 });
+
+            expect(chooseRecords([fetched], sourcesOf([committed]), emptyFetchReport())).toEqual([fetched]);
+        });
+
+        it('leaves a card that is still mocked as it was, by name or by printing, and lists it', function() {
+            const report = emptyFetchReport();
+            const mocks: IMockCard[] = [
+                { title: 'Wampa', type: 'unit', unique: false, printing: { set: 'SKY', number: 1 } },
+                { title: 'Another Name', type: 'unit', unique: false, printing: { set: 'SOR', number: 10 } },
+            ];
+            const fetched = [record('0000000001', 'Wampa', 9, { hp: 5 }), record('0000000002', 'Battlefield Marine', 10)];
+
+            const chosen = chooseRecords(fetched, sourcesOf([committed], mocks), report);
+
+            expect(chosen).toEqual([committed]);
+            expect(report.stillMocked).toEqual(['wampa (SOR_009)', 'battlefield-marine (SOR_010)']);
+        });
+
+        it('keeps a committed record FFG no longer lists, and lists it', function() {
+            const report = emptyFetchReport();
+
+            const chosen = chooseRecords([], sourcesOf([committed]), report);
+
+            expect(chosen).toEqual([committed]);
+            expect(report.missing).toEqual(['card-data/official/0000000001.ts (wampa, 0000000001)']);
+        });
+
+        it('removes a committed record FFG now lists under another id, every printing of it, and lists it', function() {
+            const report = emptyFetchReport();
+            const rekeyed = record('0000000099', 'Wampa', 9);
+
+            const chosen = chooseRecords([rekeyed], sourcesOf([committed]), report);
+
+            expect(chosen).toEqual([rekeyed]);
+            expect(report.replaced).toEqual(['card-data/official/0000000001.ts (wampa, 0000000001): FFG lists its printings under 0000000099 now']);
+            expect(report.missing).toEqual([]);
+        });
+
+        it('keeps a committed record while FFG lists only some of its printings elsewhere', function() {
+            const report = emptyFetchReport();
+            const twoPrintings = record('0000000001', 'Wampa', 9, { printings: [{ set: 'SOR', number: 9 }, { set: 'SHD', number: 3 }] });
+
+            const chosen = chooseRecords([record('0000000099', 'Wampa', 9)], sourcesOf([twoPrintings]), report);
+
+            expect(chosen.map((chosenRecord) => chosenRecord.id)).toEqual(['0000000099', '0000000001']);
+            expect(report.missing.length).toBe(1);
+        });
+
+        it('removes a committed record FFG no longer lists when --retire names it, and only then', function() {
+            const report = emptyFetchReport();
+
+            expect(chooseRecords([], sourcesOf([committed]), report, new Set(['0000000001']))).toEqual([]);
+            expect(report.retired).toEqual(['card-data/official/0000000001.ts (wampa, 0000000001)']);
+            expect(() => chooseRecords([committed], sourcesOf([committed]), emptyFetchReport(), new Set(['0000000001']))).toThrowError(/--retire names 0000000001/);
+            expect(() => chooseRecords([], sourcesOf([committed]), emptyFetchReport(), new Set(['0000000002']))).toThrowError(/--retire names 0000000002/);
+        });
+    });
+
+    describe('the sets', function() {
+        it('lists a new set', function() {
+            expect(compareSets(['SOR', 'SKY'], ['SOR', 'IC27', 'SKY'])).toEqual(['IC27: new set']);
+        });
+
+        it('fails when a committed set is missing from the response, which would take its printings from every card', function() {
+            expect(() => compareSets(['SOR', 'SHD'], ['SOR'])).toThrowError(/no printing in SHD/);
+        });
+    });
+
+    describe('comparing', function() {
+        function generated(...cards: { internalName: string; hp: number }[]) {
+            return { cards, mockCardNames: [], officialCardCount: cards.length, report: { obsolete: [], notes: [] } } as unknown as IGeneratedCardData;
+        }
+
+        it('lists what changes in the card data', function() {
+            const { changes, changedNames } = compareCardData(
+                generated({ internalName: 'wampa', hp: 5 }, { internalName: 'gone', hp: 1 }),
+                generated({ internalName: 'wampa', hp: 6 }, { internalName: 'new', hp: 1 })
+            );
+
+            expect(changes).toEqual(['wampa: hp 5 -> 6', 'new: new', 'gone: gone']);
+            expect([...changedNames]).toEqual(['wampa', 'new', 'gone']);
+        });
+
+        it('lists apart a record change the card data does not show', function() {
+            const before = sourcesOf([record('0000000001', 'Wampa', 9, { aspects: ['aggression', 'aggression'] }), record('0000000002', 'Battlefield Marine', 10)]);
+            const after = sourcesOf([
+                record('0000000001', 'Wampa', 9, { aspects: ['aggression'] }),
+                record('0000000002', 'Battlefield Marine', 10, { hp: 3 }),
+                record('0000000003', 'Wampa', 30),
+            ]);
+
+            expect(compareRecords(before, after, new Set(['battlefield-marine']))).toEqual([
+                'wampa (0000000001): aspects ["aggression","aggression"] -> ["aggression"]',
+                'wampa (0000000003): new record, with SOR_030',
+            ]);
+        });
+
+        it('finds the files rewritten although their records have not changed, which nothing else in the report explains', function() {
+            const wampa = record('0000000001', 'Wampa', 9);
+            const marine = record('0000000002', 'Battlefield Marine', 10);
+            const plan: IOfficialFilesPlan = {
+                write: new Map([wampa, { ...marine, hp: 3 }].map((written) => [officialCardPath(written), renderOfficialCard(written)])),
+                remove: [],
+            };
+
+            expect(findUnchangedRecordFiles(plan, sourcesOf([wampa, marine]), sourcesOf([wampa, { ...marine, hp: 3 }]))).toEqual([officialCardPath(wampa)]);
+        });
+    });
+});
