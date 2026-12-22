@@ -43,6 +43,16 @@ export async function decodeToRgbAsync(bytes: Uint8Array): Promise<IRgbImage> {
     }
 }
 
+/** An image's size, read from its header without decoding the pixels. */
+export async function readImageSizeAsync(bytes: Uint8Array): Promise<{ width: number; height: number }> {
+    try {
+        const { width, height } = await sharp(bytes).metadata();
+        return { width, height };
+    } catch (error) {
+        throw new ImageDecodeError((error as Error).message);
+    }
+}
+
 /** Resizes to exactly the given size with a Lanczos (a = 3) filter, the kind the Python pipeline uses. */
 export async function resizeLanczosAsync(image: IRgbImage, width: number, height: number): Promise<IRgbImage> {
     const { data, info } = await rawInput(image)

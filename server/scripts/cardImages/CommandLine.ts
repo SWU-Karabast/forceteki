@@ -2,13 +2,13 @@ import type { ParseArgsOptionsConfig } from 'node:util';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { EnumHelpers } from '../../game/core/utils/EnumHelpers';
-import type { CardImageLocale } from '../../utils/cardImages/CardImageKeys';
-import { isCardImageSetCode } from '../../utils/cardImages/CardImageKeys';
-import { hasCardImageSetConfig } from '../../utils/cardImages/CardImageSetConfig';
+import { CardImageLocale, isCardImageSetCode } from '../../utils/cardImages/CardImageKeys';
+import { getCardImageSetConfig, hasCardImageSetConfig } from '../../utils/cardImages/CardImageSetConfig';
 import { CardImagesUsageError } from './CardImagesErrors';
 import type { IImageSettings } from './CardImagesOptions';
 import {
     allCardImageLocales,
+    CardDiscoveryMode,
     CardImagesCommand,
     CardImagesStage,
     cardImagesStageOrder,
@@ -62,6 +62,16 @@ export interface IRunCommandLine extends ICommonCommandLine {
 
     /** Token mode: process these tokens instead of the sets' cards. */
     tokens?: ITokenMapping[];
+
+    /** Only these cards of the (single) set. Naming a pinned card is how it gets processed again. */
+    cards?: number[];
+
+    /**
+     * Pin the cards named in {@link cards}, or the tokens in {@link tokens}, in the same upload as their
+     * images. Every token run names its tokens, so for tokens this is also how a pinned one is replaced.
+     */
+    pin: boolean;
+    discovery: CardDiscoveryMode;
     ffgEnglishFallback: boolean;
     strictLocales: boolean;
     overwriteDownloads: boolean;
@@ -132,6 +142,8 @@ const optionDefinitions = {
     'ffg-en-fallback': { type: 'boolean' },
     'strict-locales': { type: 'boolean' },
     'overwrite-downloads': { type: 'boolean' },
+    pin: { type: 'boolean' },
+    discovery: { type: 'string' },
     'max-attempts': { type: 'string' },
     'leader-attempts': { type: 'string' },
     'large-dimension': { type: 'string' },
@@ -168,8 +180,8 @@ const pinOptions: readonly OptionName[] = [...commonOptions, 'set', 'cards'];
 
 const optionsByCommand = new Map<CardImagesCommand, readonly OptionName[]>([
     [CardImagesCommand.Run, [
-        ...commonOptions, 'set', 'locales', 'from', 'to', 'tokens', 'ffg-en-fallback', 'strict-locales', 'overwrite-downloads',
-        'max-attempts', 'leader-attempts', ...imageSettingOptions.map(([option]) => option),
+        ...commonOptions, 'set', 'locales', 'from', 'to', 'tokens', 'cards', 'pin', 'discovery', 'ffg-en-fallback', 'strict-locales',
+        'overwrite-downloads', 'max-attempts', 'leader-attempts', ...imageSettingOptions.map(([option]) => option),
     ]],
     [CardImagesCommand.Update, scheduledRunOptions],
     [CardImagesCommand.Full, scheduledRunOptions],
@@ -192,7 +204,7 @@ Commands:
   verify         Check that each card's files carry matching labels
   rebuild-index  Rebuild a set's card-status index from the images' labels
   restore        Copy back a set's images from before a given time (--before)
-  pin, unpin     Mark cards as corrected by hand, or clear the mark
+  pin, unpin     Mark cards or tokens as corrected by hand, or clear the mark
 
 Every command:
   --bucket NAME          S3 bucket (required)
@@ -209,7 +221,10 @@ run:
   --locales all|en,fr    Locales (default all)
   --from STAGE, --to STAGE
                          Stages to run: ${cardImagesStageOrder.join(', ')}
-  --tokens T01=123,...   Token mode: swudbId=tokenId pairs
+  --tokens T01=123,...   Token mode: swudbId=tokenId pairs, for one set. Pinned tokens are skipped unless --pin is given
+  --cards 1,2            Only these cards, for one set. Pinned cards are skipped unless named here
+  --pin                  Pin the cards named by --cards, or the tokens, so later runs leave them alone
+  --discovery api|probe  Find revealed cards with swudb's API (default; probes if it fails) or by probing
   --ffg-en-fallback      Fill English images swudb lacks from FFG
   --strict-locales       Exit with code 3 instead of copying English images into other locales
   --overwrite-downloads  Download again even when a local copy exists
@@ -332,6 +347,36 @@ function readRunCommandLine(options: OptionReader, common: ICommonCommandLine): 
         resolveSetConfig(setCode, { maxAttempts, leaderAttempts });
     }
 
+    const tokens = options.tokens('tokens');
+    const cards = options.cardNumbers('cards');
+    const pin = options.flag('pin');
+    if (tokens && sets.length > 1) {
+        throw new CardImagesUsageError(`--tokens takes one set, since its swudb ids belong to one set; got ${sets.join(', ')}`);
+    }
+    if (tokens && cards) {
+        throw new CardImagesUsageError('--cards can\'t be used with --tokens: tokens are chosen by --tokens');
+    }
+    if (cards && sets.length > 1) {
+        throw new CardImagesUsageError(`--cards takes one set, got ${sets.join(', ')}`);
+    }
+    if (pin && !cards && !tokens) {
+        throw new CardImagesUsageError('--pin needs --cards or --tokens, so it never pins a whole set by accident');
+    }
+    if (pin && toStage !== CardImagesStage.Upload) {
+        throw new CardImagesUsageError('--pin takes effect when uploading, so the run must go on to upload');
+    }
+
+    const locales = options.locales('locales');
+    if (pin && !locales.includes(CardImageLocale.English)) {
+        throw new CardImagesUsageError('--pin needs en in --locales: the pin is a label on the English image');
+    }
+
+    const cardCount = getCardImageSetConfig(sets[0]).cardCount;
+    const beyondCount = cards?.filter((cardNumber) => cardNumber > cardCount) ?? [];
+    if (beyondCount.length > 0) {
+        throw new CardImagesUsageError(`--cards ${beyondCount.join(', ')} is above ${sets[0]}'s card count of ${cardCount}`);
+    }
+
     const imageSettings = readImageSettings(options);
     const changedSettings = imageSettingOptions
         .filter(([, setting]) => imageSettings[setting] !== defaultImageSettings[setting])
@@ -348,10 +393,13 @@ function readRunCommandLine(options: OptionReader, common: ICommonCommandLine): 
         ...common,
         command: CardImagesCommand.Run,
         sets,
-        locales: options.locales('locales'),
+        locales,
         fromStage,
         toStage,
-        tokens: options.tokens('tokens'),
+        tokens,
+        cards,
+        pin,
+        discovery: options.discovery('discovery'),
         ffgEnglishFallback: options.flag('ffg-en-fallback'),
         strictLocales: options.flag('strict-locales'),
         overwriteDownloads: options.flag('overwrite-downloads'),
@@ -430,6 +478,15 @@ class OptionReader {
         }
 
         return value as CardImagesStage | undefined;
+    }
+
+    public discovery(option: OptionName): CardDiscoveryMode {
+        const value = this.text(option)?.toLowerCase();
+        if (value !== undefined && !EnumHelpers.isEnumValue(value, CardDiscoveryMode)) {
+            this.fail(option, `must be one of ${Object.values(CardDiscoveryMode).join(', ')}, got '${value}'`);
+        }
+
+        return (value as CardDiscoveryMode | undefined) ?? CardDiscoveryMode.Api;
     }
 
     /** Comma-separated set codes, upper-cased, without repeats. */

@@ -25,6 +25,11 @@ export class CardImagesLog {
         this.writeLine(`  · ${text}`);
     }
 
+    /** A line printed as given, indented, such as a row of a summary table. */
+    public line(text: string): void {
+        this.writeLine(`  ${text}`);
+    }
+
     /** A per-file line, printed only with `--verbose`. */
     public detail(text: string): void {
         if (this.verbose) {
