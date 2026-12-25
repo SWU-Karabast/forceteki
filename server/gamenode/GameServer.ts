@@ -85,6 +85,7 @@ import {
     FindUserSchema,
     ModActionCancelSchema,
     ModActionSubmitSchema,
+    ModPlayerIdParamsSchema,
     PlayerReportIdParamsSchema,
     PlayerReportListQuerySchema,
     PlayerReportUpdateSchema,
@@ -2344,6 +2345,23 @@ export class GameServer {
                 return this.sendPlayerReportUpdateResult(res, result);
             } catch (err) {
                 logger.error('GameServer (mod-reports-update) Server error:', err);
+                next(err);
+            }
+        });
+
+        // Other accounts with the player's username. Asked for when a moderator hovers a player on a ticket rather
+        // than with the ticket, since it reads one profile and one mod action history per account found
+        app.get('/api/mod/players/:playerId/same-username', this.buildAuthMiddleware('mod-player-same-username', ServerRole.Moderator), async (req, res, next) => {
+            try {
+                const parseResult = ModPlayerIdParamsSchema.safeParse(req.params);
+                if (!parseResult.success) {
+                    return res.status(400).json({ success: false, message: 'Invalid request', errors: parseResult.error.format() });
+                }
+
+                const sameUsername = await this.playerReportService.getSameUsernameAccountsAsync(parseResult.data.playerId);
+                return res.status(200).json({ success: true, ...sameUsername });
+            } catch (err) {
+                logger.error('GameServer (mod-player-same-username) Server error:', err);
                 next(err);
             }
         });

@@ -161,6 +161,24 @@ describe('Player report flow', function () {
                 createdAt: summary.createdAt,
             }));
         });
+
+        it('looks up the other accounts with a reported player\'s name only when asked', async function () {
+            const { harness } = contextRef;
+            const moderator = harness.createAccountClient(roles.accounts.moderator);
+            const twin = harness.db.seedAccount({ username: 'rudeplayer' });
+            const { reported } = await fileReportAsync(harness, { description: 'insulted me' });
+
+            const [summary] = (await moderator.requestAsync('get', '/api/mod/reports')).body.reports;
+            const detail = await moderator.requestAsync('get', `/api/mod/reports/${summary.id}`);
+            expect(detail.body.reportedPlayer.sameUsername).toBeUndefined();
+
+            const sameUsername = await moderator.requestAsync('get', `/api/mod/players/${reported.id}/same-username`);
+            expect(sameUsername.status).toBe(200);
+            expect(sameUsername.body.total).toBe(1);
+            expect(sameUsername.body.accounts.map((account: { playerId: string }) => account.playerId)).toEqual([twin.id]);
+
+            expect((await moderator.requestAsync('get', `/api/mod/players/${'x'.repeat(101)}/same-username`)).status).toBe(400);
+        });
     }, { database: roles.seed, clockStart: new Date('2026-11-02T12:00:00.000Z') });
 
     serverIntegration(function (contextRef) {
