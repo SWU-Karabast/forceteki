@@ -1,4 +1,4 @@
-import { OngoingEffectValueWrapperBase } from './OngoingEffectValueWrapper';
+import { GrantedAbilityEffectBase } from './GrantedAbilityEffectBase';
 import { Contract } from '../../utils/Contract';
 import type { Card } from '../../card/Card';
 import type { FormatMessage } from '../../chat/GameChat';
@@ -14,7 +14,7 @@ import type { InPlayCard } from '../../card/baseClasses/InPlayCard';
  * Keywords can be handled separately using the {@link GainKeyword} effect if needed.
  */
 @registerState()
-export class GainNonKeywordAbilitiesFromUnitEffect extends OngoingEffectValueWrapperBase<IUnitCard> {
+export class GainNonKeywordAbilitiesFromUnitEffect extends GrantedAbilityEffectBase<IUnitCard> {
     @stateValue() private accessor _triggeredAbilityUuidsByTargetCard = new Map<string, string[]>();
     @stateValue() private accessor _actionAbilityUuidsByTargetCard = new Map<string, string[]>();
     @stateValue() private accessor _constantAbilityUuidsByTargetCard = new Map<string, string[]>();
@@ -45,13 +45,13 @@ export class GainNonKeywordAbilitiesFromUnitEffect extends OngoingEffectValueWra
         const triggeredAbilityUuids = this.sourceUnit.getTriggeredAbilities()
             .map((ability) => {
                 const abilityProps = ability.properties as ITriggeredAbilityProps<InPlayCard>;
-                return target.addGainedTriggeredAbility({ ...abilityProps, gainAbilitySource: this.sourceUnit });
+                return target.addGainedTriggeredAbility(this.withRecipientLimit({ ...abilityProps, gainAbilitySource: this.sourceUnit }, target, ability.uuid));
             });
 
         const actionAbilityUuids = this.sourceUnit.getActionAbilities()
             .map((ability) => {
                 const abilityProps = ability.properties as IActionAbilityProps<InPlayCard>;
-                return target.addGainedActionAbility({ ...abilityProps, gainAbilitySource: this.sourceUnit });
+                return target.addGainedActionAbility(this.withRecipientLimit({ ...abilityProps, gainAbilitySource: this.sourceUnit }, target, ability.uuid));
             });
 
         const constantAbilityUuids = this.sourceUnit.getConstantAbilities()

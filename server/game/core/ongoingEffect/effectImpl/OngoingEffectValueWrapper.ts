@@ -37,6 +37,10 @@ export abstract class OngoingEffectValueWrapperBase<TValue> extends GameObjectBa
     // eslint-disable-next-line @typescript-eslint/no-empty-function
     public unapply(target): void { }
 
+    /** Called once the effect has been removed from the engine for good, after it was unapplied from every target */
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    public onRemovedFromEngine(): void { }
+
     public override getGameObjectName() {
         return 'OngoingEffectValueWrapper';
     }

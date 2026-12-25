@@ -197,6 +197,10 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
         @stateRefArray()
         private accessor _whileInPlayKeywordAbilities: (readonly ConstantAbility[]) | null = null;
 
+        /** Coordinate abilities printed on this card, registered once for as long as it is in play */
+        @stateRefArray()
+        private accessor _printedCoordinateAbilities: (readonly ConstantAbility[]) | null = null;
+
         @stateRefArray()
         protected accessor pilotingActionAbilities: readonly ActionAbilityBase[] = [];
 
@@ -661,6 +665,10 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
                 constantAbilities = constantAbilities.concat(this._whileInPlayKeywordAbilities);
             }
 
+            if (this._printedCoordinateAbilities != null) {
+                constantAbilities = constantAbilities.concat(this._printedCoordinateAbilities);
+            }
+
             return constantAbilities as ConstantAbility[];
         }
 
@@ -678,18 +686,57 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
             // or from a base to an arena
             if ((EnumHelpers.isArena(from) && !EnumHelpers.isArena(to)) || (from === ZoneName.Base && EnumHelpers.isArena(to))) {
                 this.unregisterWhileInPlayKeywordAbilityEffects();
+                this.unregisterPrintedCoordinateAbilities();
             }
 
             // Register all effects when moving a card to a base or from a non-arena zone to an arena,
             // this is to support leaders with the Coordinate keyword
             if ((!EnumHelpers.isArena(from) && EnumHelpers.isArena(to)) || to === ZoneName.Base) {
+                this.registerPrintedCoordinateAbilities();
                 this.registerWhileInPlayKeywordAbilityEffects();
             }
         }
 
+        /**
+         * Registers the abilities of Hidden and of gained Coordinate keywords again, after a change to which of those keywords the
+         * unit has. Its printed Coordinate abilities stay registered: registering one again would make it a new ability, with an
+         * unused limit, that could trigger a second time on an event it has already triggered on.
+         */
         public refreshWhileInPlayKeywordAbilityEffects() {
             this.unregisterWhileInPlayKeywordAbilityEffects();
             this.registerWhileInPlayKeywordAbilityEffects();
+        }
+
+        private registerPrintedCoordinateAbilities() {
+            Contract.assertIsNullLike(this._printedCoordinateAbilities, () => `Failed to unregister printed Coordinate abilities of ${this.internalName} from previous play`);
+
+            this._printedCoordinateAbilities = this.printedKeywords
+                .filter((keyword) => keyword.name === KeywordName.Coordinate && keyword.isFullyImplemented)
+                .map((keyword) => this.registerCoordinateAbility(keyword as KeywordWithAbilityDefinition));
+        }
+
+        private unregisterPrintedCoordinateAbilities() {
+            for (const coordinateAbility of this._printedCoordinateAbilities ?? []) {
+                this.removeEffectFromEngine(coordinateAbility.registeredEffects);
+                coordinateAbility.registeredEffects = [];
+            }
+
+            this._printedCoordinateAbilities = null;
+        }
+
+        private registerCoordinateAbility(keywordInstance: KeywordWithAbilityDefinition): ConstantAbility {
+            const gainedAbilityProps = keywordInstance.abilityProps;
+
+            const coordinateKeywordAbilityProps: IConstantAbilityProps = {
+                title: `${TextHelper.Coordinate}: ${gainedAbilityProps.title}`,
+                condition: (context) => context.player.getArenaUnits().length >= 3 && !keywordInstance.isBlank,
+                ongoingEffect: OngoingEffectLibrary.gainAbility(gainedAbilityProps)
+            };
+
+            const coordinateKeywordAbility = this.createConstantAbility(coordinateKeywordAbilityProps);
+            coordinateKeywordAbility.registeredEffects = this.addEffectToEngine(coordinateKeywordAbility.buildEffectFactoryProps());
+
+            return coordinateKeywordAbility;
         }
 
         private unregisterWhileInPlayKeywordAbilityEffects() {
@@ -711,19 +758,10 @@ export function WithUnitProperties<TBaseClass extends InPlayCardConstructor>(Bas
 
             this._whileInPlayKeywordAbilities = [];
 
-            for (const keywordInstance of this.getCoordinateAbilities()) {
-                const gainedAbilityProps = keywordInstance.abilityProps;
-
-                const coordinateKeywordAbilityProps: IConstantAbilityProps = {
-                    title: `${TextHelper.Coordinate}: ${gainedAbilityProps.title}`,
-                    condition: (context) => context.player.getArenaUnits().length >= 3 && !keywordInstance.isBlank,
-                    ongoingEffect: OngoingEffectLibrary.gainAbility(gainedAbilityProps)
-                };
-
-                const coordinateKeywordAbility = this.createConstantAbility(coordinateKeywordAbilityProps);
-                coordinateKeywordAbility.registeredEffects = this.addEffectToEngine(coordinateKeywordAbility.buildEffectFactoryProps());
-
-                this._whileInPlayKeywordAbilities = [...this._whileInPlayKeywordAbilities, coordinateKeywordAbility];
+            // printed Coordinate abilities are registered separately, see registerPrintedCoordinateAbilities()
+            const printedKeywords = this.printedKeywords;
+            for (const keywordInstance of this.getCoordinateAbilities().filter((keyword) => !printedKeywords.includes(keyword))) {
+                this._whileInPlayKeywordAbilities = [...this._whileInPlayKeywordAbilities, this.registerCoordinateAbility(keywordInstance)];
             }
 
             // Hidden is a unit-side keyword; the isUnit() guard keeps it off an undeployed leader, which
