@@ -6,11 +6,12 @@ import { RealScheduler } from '../RealScheduler';
 import type { ServerRoleUsersCache } from '../ServerRoleUsersCache';
 import { checkServerRoleUserPrivileges } from '../authUtils';
 import type { User } from '../user/User';
-import { FeatureFlag, featureFlagDefinitions, isFeatureFlag } from './FeatureFlags';
+import type { FeatureFlagDefinitions } from './FeatureFlags';
+import { featureFlagDefinitions, isDefinedFeatureFlag } from './FeatureFlags';
 
 /** A flag's stored state merged with its definition, as the admin panel shows it. */
 export interface IFeatureFlagState extends IFeatureFlagEntity {
-    flag: FeatureFlag;
+    flag: string;
     description: string;
     defaultEnabled: boolean;
     exposeToClient: boolean;
@@ -26,29 +27,31 @@ export type FeatureFlagUpdate = Partial<Pick<IFeatureFlagEntity, 'enabled' | 'ro
  * `ServerSettingsCache`, so a change takes effect immediately on this node.
  */
 export class FeatureFlagsCache {
-    private readonly cache: TimedCache<Map<FeatureFlag, IFeatureFlagEntity>>;
+    private readonly cache: TimedCache<Map<string, IFeatureFlagEntity>>;
 
     /**
      * @param serverRoleUsersCache Answers the role half of a flag's audience
      * @param scheduler Drives the periodic refresh and supplies the clock for `updatedAt`; defaults to
      * real timers and the system clock
+     * @param definitions The flags that exist; defaults to production's
      */
     public static async createAsync(
         refreshIntervalMinutes: number,
         serverRoleUsersCache: ServerRoleUsersCache | undefined,
-        scheduler: IScheduler = new RealScheduler()
+        scheduler: IScheduler = new RealScheduler(),
+        definitions: FeatureFlagDefinitions = featureFlagDefinitions
     ): Promise<FeatureFlagsCache> {
-        const cache = new TimedCache<Map<FeatureFlag, IFeatureFlagEntity>>(
+        const cache = new TimedCache<Map<string, IFeatureFlagEntity>>(
             refreshIntervalMinutes,
             async () => {
                 const db = await getDynamoDbServiceAsync();
                 const stored = db ? await db.getFeatureFlagsAsync() : [];
 
                 // items for flags no longer defined in code are dropped here, so nothing downstream sees them
-                const flags = new Map<FeatureFlag, IFeatureFlagEntity>();
+                const flags = new Map<string, IFeatureFlagEntity>();
                 for (const item of stored) {
                     const flag = item.flag;
-                    if (isFeatureFlag(flag)) {
+                    if (isDefinedFeatureFlag(flag, definitions)) {
                         flags.set(flag, item);
                     }
                 }
@@ -60,13 +63,14 @@ export class FeatureFlagsCache {
 
         await cache.initializeAsync();
 
-        return new FeatureFlagsCache(cache, serverRoleUsersCache, scheduler);
+        return new FeatureFlagsCache(cache, serverRoleUsersCache, scheduler, definitions);
     }
 
     private constructor(
-        cache: TimedCache<Map<FeatureFlag, IFeatureFlagEntity>>,
+        cache: TimedCache<Map<string, IFeatureFlagEntity>>,
         private readonly serverRoleUsersCache: ServerRoleUsersCache | undefined,
-        private readonly scheduler: IScheduler
+        private readonly scheduler: IScheduler,
+        private readonly definitions: FeatureFlagDefinitions
     ) {
         this.cache = cache;
     }
@@ -82,7 +86,7 @@ export class FeatureFlagsCache {
      * Whether the flag is on for this user: it is enabled, which means on for everyone, or the user is
      * signed in and is on its user list or passes the role check for one of its roles.
      */
-    public isEnabledFor(flag: FeatureFlag, user: User): boolean {
+    public isEnabledFor(flag: string, user: User): boolean {
         const state = this.getStoredState(flag);
         if (state.enabled) {
             return true;
@@ -102,11 +106,11 @@ export class FeatureFlagsCache {
      * Every defined flag, with its stored state or its default if nobody has set it yet.
      */
     public getAllStates(): IFeatureFlagState[] {
-        return Object.values(FeatureFlag).map((flag) => this.getState(flag));
+        return Object.keys(this.definitions).map((flag) => this.getState(flag));
     }
 
-    public getState(flag: FeatureFlag): IFeatureFlagState {
-        return { ...this.getStoredState(flag), flag, ...featureFlagDefinitions[flag] };
+    public getState(flag: string): IFeatureFlagState {
+        return { ...this.getStoredState(flag), flag, ...this.definitions[flag] };
     }
 
     /**
@@ -116,7 +120,7 @@ export class FeatureFlagsCache {
      * @param adminUsername Username of the admin making the change, recorded for auditing
      * @returns The flag as it now stands
      */
-    public async updateFlagAsync(flag: FeatureFlag, updates: FeatureFlagUpdate, adminUsername: string): Promise<IFeatureFlagState> {
+    public async updateFlagAsync(flag: string, updates: FeatureFlagUpdate, adminUsername: string): Promise<IFeatureFlagState> {
         const db = await getDynamoDbServiceAsync();
         if (!db) {
             throw new Error('Cannot update feature flags, no database connection is available');
@@ -141,13 +145,13 @@ export class FeatureFlagsCache {
      * The flag's stored state. A flag nobody has set yet has no audience and is enabled as its
      * definition's `defaultEnabled` says, so it is on for everyone or for no one.
      */
-    private getStoredState(flag: FeatureFlag): IFeatureFlagEntity {
+    private getStoredState(flag: string): IFeatureFlagEntity {
         const stored = this.cache.getValue()?.get(flag);
         if (stored) {
             return stored;
         }
 
-        const defaultEnabled = featureFlagDefinitions[flag].defaultEnabled;
+        const defaultEnabled = this.definitions[flag].defaultEnabled;
         return { flag, enabled: defaultEnabled, roles: [], userIds: [] };
     }
 

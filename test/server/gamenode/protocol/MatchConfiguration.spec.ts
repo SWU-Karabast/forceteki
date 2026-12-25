@@ -70,9 +70,9 @@ const describeCombination = ({ format, cardPool, gamesToWinMode }: IQueueFormatK
  * The match configuration a client sends to `create-lobby` and `enter-queue`: that each field is checked (the
  * protocol-surface area's row P10), and that each route allows exactly the combinations of format, card pool and best-of
  * mode decision 1 has for it, and refuses every other (P11). The tables are written out here rather than read from the
- * server, so a change to either table fails a spec until decision 1 is changed with it. A Faux Suns lobby also needs its
- * feature flag, so `FeatureFlags` creates those. Outside a Limited preview, Limited's next-set pool has no set, so its
- * specs check instead that the table lets it through and deck validation refuses the deck.
+ * server, so a change to either table fails a spec until decision 1 is changed with it. Outside a Limited preview,
+ * Limited's next-set pool has no set, so its specs check instead that the table lets it through and deck validation
+ * refuses the deck.
  */
 describe('Match configuration', function () {
     serverIntegration(function (contextRef) {
@@ -188,7 +188,7 @@ describe('Match configuration', function () {
                 });
             }
 
-            for (const lobby of expectedLobbies.filter((configuration) => configuration.format !== SwuGameFormat.FauxSuns && !hasNoDeckToPlay(configuration))) {
+            for (const lobby of expectedLobbies.filter((configuration) => !hasNoDeckToPlay(configuration))) {
                 it(`can be created: ${describeCombination(lobby)}`, async function () {
                     const { harness } = contextRef;
 

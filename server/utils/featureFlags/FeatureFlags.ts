@@ -1,17 +1,9 @@
-import { EnumHelpers } from '../../game/core/utils/EnumHelpers';
-
 /**
  * Every feature flag the server knows. Who each one is on for is stored in DynamoDB and set from the
- * admin panel; adding a flag here is what makes it exist. To retire a flag, remove it here and remove the
- * code that reads it. Its stored item is then ignored.
+ * admin panel; adding a flag here and to {@link featureFlagDefinitions} is what makes it exist. To retire
+ * a flag, remove it from both and remove the code that reads it. Its stored item is then ignored.
  */
-export enum FeatureFlag {
-    FauxSunsAccess = 'fauxSunsAccess',
-}
-
-export function isFeatureFlag(value: string): value is FeatureFlag {
-    return EnumHelpers.isEnumValue(value, FeatureFlag);
-}
+export enum FeatureFlag {}
 
 export interface IFeatureFlagDefinition {
 
@@ -28,10 +20,12 @@ export interface IFeatureFlagDefinition {
     exposeToClient: boolean;
 }
 
-export const featureFlagDefinitions: Record<FeatureFlag, IFeatureFlagDefinition> = {
-    [FeatureFlag.FauxSunsAccess]: {
-        description: 'Can create Faux Suns lobbies',
-        defaultEnabled: false,
-        exposeToClient: true,
-    },
-};
+/** The flags a server knows, by name. Production's are {@link featureFlagDefinitions}; specs pass their own. */
+export type FeatureFlagDefinitions = Readonly<Record<string, IFeatureFlagDefinition>>;
+
+export const featureFlagDefinitions: Readonly<Record<FeatureFlag, IFeatureFlagDefinition>> = {};
+
+/** Whether `flag` names one of `definitions`. */
+export function isDefinedFeatureFlag(flag: string, definitions: FeatureFlagDefinitions): boolean {
+    return Object.prototype.hasOwnProperty.call(definitions, flag);
+}

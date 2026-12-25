@@ -8,6 +8,7 @@ import { UserProfileCache } from '../../../server/utils/user/UserProfileCache';
 import { TestScheduler } from './TestScheduler';
 import { FakeDynamoDbService } from './FakeDynamoDbService';
 import { FakeHttpClient } from './FakeHttpClient';
+import type { FeatureFlagDefinitions } from '../../../server/utils/featureFlags/FeatureFlags';
 import type { ITestDbServices } from './TestDatabase';
 import { createTestDbServicesAsync } from './TestDatabase';
 
@@ -50,6 +51,9 @@ export interface ITestGameServerOptions {
      *   Do not share one across specs.
      */
     database?: boolean | DatabaseSeeder | FakeDynamoDbService;
+
+    /** The feature flags the server knows, in place of production's. */
+    featureFlags?: FeatureFlagDefinitions;
 }
 
 /**
@@ -90,7 +94,8 @@ export class TestGameServer extends GameServer {
         httpClient: FakeHttpClient,
         private readonly dbServices?: ITestDbServices,
         private readonly fakeDatabase?: FakeDynamoDbService,
-        private readonly dbServiceTaskCount = 0
+        private readonly dbServiceTaskCount = 0,
+        featureFlags?: FeatureFlagDefinitions
     ) {
         super(
             setup.testGameBuilder.cardDataGetter,
@@ -101,7 +106,7 @@ export class TestGameServer extends GameServer {
             dbServices?.cosmeticsService,
             dbServices?.modActionService,
             setup.testGameBuilder,
-            { listen: false, scheduler: clock, config, httpClient },
+            { listen: false, scheduler: clock, config, httpClient, featureFlagDefinitions: featureFlags },
             TestGameServer.buildUserFactory(clock)
         );
     }
@@ -200,13 +205,13 @@ export class TestGameServer extends GameServer {
             fakeDatabase = TestGameServer.resolveDatabase(options.database, clock);
 
             // before the server exists: see routeDatabaseThrough
-            dbServices = await createTestDbServicesAsync(fakeDatabase, clock);
+            dbServices = await createTestDbServicesAsync(fakeDatabase, clock, options.featureFlags);
 
             // the clock is new and the server not yet built, so everything scheduled so far is theirs
             dbServiceTaskCount = clock.pendingTaskCount;
         }
 
-        const server = new TestGameServer(setup, clock, buildTestConfig(options.config), new FakeHttpClient(), dbServices, fakeDatabase, dbServiceTaskCount);
+        const server = new TestGameServer(setup, clock, buildTestConfig(options.config), new FakeHttpClient(), dbServices, fakeDatabase, dbServiceTaskCount, options.featureFlags);
         await server.listenOnEphemeralPortAsync();
         return server;
     }
