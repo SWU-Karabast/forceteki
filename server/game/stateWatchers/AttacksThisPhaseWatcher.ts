@@ -21,6 +21,13 @@ export interface AttackEntry {
     defendingPlayer: GameObjectId<Player>;
     actionNumber: number;
     attackId: number;
+
+    /**
+     * The unit that was the attacker when the attack ended. Starts as the declared `attacker`, and changes if an
+     * ability replaces the attacker during the attack (e.g. Asajj Ventress, Death From Above).
+     */
+    finalAttacker: GameObjectId<IUnitCard>;
+    finalAttackerInPlayId: number;
 }
 
 @registerState()
@@ -35,6 +42,7 @@ export class AttacksThisPhaseWatcher extends StateWatcher<AttackEntry> {
         return stateValue.map((x) => ({
             ...x,
             attacker: this.game.getFromId(x.attacker),
+            finalAttacker: this.game.getFromId(x.finalAttacker),
             attackingPlayer: this.game.getFromId(x.attackingPlayer),
             targets: x.targets.map((y) => this.game.getFromId(y)),
             defendingPlayer: this.game.getFromId(x.defendingPlayer),
@@ -55,6 +63,11 @@ export class AttacksThisPhaseWatcher extends StateWatcher<AttackEntry> {
         return this.getCurrentValue()
             .filter(filter)
             .map((entry) => entry.attacker);
+    }
+
+    /** Returns the entry for the attack with the given id, or `undefined` if no such attack happened this phase */
+    public getAttackEntry(attackId: number): UnwrapRef<AttackEntry> | undefined {
+        return this.getCurrentValue().find((entry) => entry.attackId === attackId);
     }
 
     public cardDidAttack(card: Card): boolean {
@@ -99,7 +112,23 @@ export class AttacksThisPhaseWatcher extends StateWatcher<AttackEntry> {
                     defendingPlayer: event.attack.getDefendingPlayer().getObjectId(),
                     actionNumber: event.context.game.actionNumber,
                     attackId: event.attack.id,
+                    finalAttacker: event.attack.attacker.getObjectId(),
+                    finalAttackerInPlayId: event.attack.attacker.inPlayId,
                 })
+        });
+
+        this.addUpdater({
+            when: {
+                onAttackerReplaced: () => true,
+            },
+            update: (currentState: AttackEntry[], event: any) =>
+                currentState.map((entry) => (entry.attackId === event.attack.id
+                    ? {
+                        ...entry,
+                        finalAttacker: event.card.getObjectId(),
+                        finalAttackerInPlayId: event.card.inPlayId,
+                    }
+                    : entry))
         });
     }
 
