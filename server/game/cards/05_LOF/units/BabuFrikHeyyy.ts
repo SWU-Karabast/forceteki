@@ -21,7 +21,9 @@ export default class BabuFrikHeyyy extends NonLeaderUnitCard {
                 attackerCondition: (card, context) =>
                     card.controller === context.player &&
                     card.hasSomeTrait(Trait.Droid),
-                attackerCombatDamageOverride: (attack) => attack.attacker.remainingHp
+                attackerLastingEffects: {
+                    effect: AbilityHelper.ongoingEffects.dealsCombatDamageEqualToRemainingHp()
+                }
             }
         });
     }
