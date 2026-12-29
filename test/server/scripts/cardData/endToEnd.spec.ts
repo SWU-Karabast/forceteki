@@ -4,10 +4,9 @@
 
 import path from 'path';
 import { cardDataPatches, generateCardData, renderCardData } from '../../../../scripts/cardData/generate';
-import type { ICardDataPatches } from '../../../../scripts/cardData/generate';
-import { chooseRecords, collectSets, emptyFetchReport, filterKnownSets, internalNamesOf, mapRecords } from '../../../../scripts/cardData/fetchRecords';
+import type { ICardDataPatches, ICardDataSources } from '../../../../scripts/cardData/generate';
+import { asSources, chooseRecords, emptyFetchReport, filterKnownSets, internalNamesOf, mapRecords } from '../../../../scripts/cardData/fetchRecords';
 import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
-import { officialCardPath } from '../../../../scripts/cardData/officialFiles';
 import { applyOfficialFiles, planOfficialFiles } from '../../../../scripts/cardData/officialFolder';
 import { loadCardDataSources } from '../../../../scripts/cardData/sources';
 import { transpilingLoader, writeCardDataFolder } from './cardDataFolder';
@@ -30,13 +29,12 @@ describe('Card data from FFG\'s response to the engine\'s card files', function(
     it('gives the cards the old get-cards gave, byte for byte, with their lists in alphabetical order', function() {
         const report = emptyFetchReport();
         const printings = filterKnownSets(ffgResponse as IApiPrinting[], report);
-        const sets = collectSets(printings);
-        const records = chooseRecords(mapRecords(printings, report), { officialCards: [], sets: [], mocks: [], mockReprints: [] }, report);
+        const noSources: ICardDataSources = { officialCards: [], sets: [], mocks: [], mockReprints: [] };
+        const records = chooseRecords(mapRecords(printings, report), noSources, report);
 
         const root = writeCardDataFolder({ sets: null });
         const officialFolder = path.join(root, 'official');
-        const officialCards = records.map((value) => ({ path: `card-data/official/${officialCardPath(value)}`, value }));
-        applyOfficialFiles(officialFolder, planOfficialFiles(officialFolder, { officialCards, sets }));
+        applyOfficialFiles(officialFolder, planOfficialFiles(officialFolder, asSources(records, noSources)));
 
         const names = new Set([...Object.keys(expectedCards), ...records.flatMap(internalNamesOf)]);
         const files = renderCardData(generateCardData(loadCardDataSources(root, transpilingLoader), patchesFor(names)));

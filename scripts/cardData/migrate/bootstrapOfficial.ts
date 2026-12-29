@@ -12,9 +12,9 @@ import fs from 'fs';
 import path from 'path';
 import type { AspectName, CardTypeName, IOfficialCard, KeywordNameText, SetCode, TraitName } from '../../../card-data/defineCard';
 import { nameCorrections } from '../../../card-data/patches';
-import { buildInternalName, compareSetCodes, compareSetsByRelease } from '../cardRecord';
+import { buildInternalName, compareSetCodes } from '../cardRecord';
 import type { CardDataFile } from '../cardDataFile';
-import { officialCardPath, renderOfficialCard, renderSets, setsFileName } from '../officialFiles';
+import { officialCardPath, renderOfficialCard, renderSets, setsFileName, setsOf } from '../officialFiles';
 
 const officialFolder = path.join(__dirname, '../../../card-data/official');
 
@@ -100,9 +100,7 @@ function main() {
         fs.mkdirSync(path.dirname(filePath), { recursive: true });
         fs.writeFileSync(filePath, renderOfficialCard(record));
     }
-    // the sets the records have printings in, as `fetch-cards` lists them
-    const sets = [...new Set(records.flatMap((record) => record.printings.map((printing) => printing.set)))].sort(compareSetsByRelease);
-    fs.writeFileSync(path.join(officialFolder, setsFileName), renderSets(sets));
+    fs.writeFileSync(path.join(officialFolder, setsFileName), renderSets(setsOf(records)));
 
     console.log(`${records.length} records written to card-data/official (${mockNames.size} mocks and the tokens left out)`);
 }

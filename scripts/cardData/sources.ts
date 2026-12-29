@@ -91,7 +91,7 @@ function loadOfficial(root: string, loadModule: ModuleLoader, problems: string[]
         problems.push(`card-data/official/${setsFileName} is missing`);
     }
 
-    // sets.ts lists every set the records have printings in: `fetch-cards` checks FFG's response against it
+    // sets.ts lists every set the records have printings in, as `fetch-cards` writes it from them
     if (sets != null) {
         const setCodes = new Set<string>(sets);
         for (const { path: file, value } of officialCards) {

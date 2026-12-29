@@ -6,7 +6,7 @@
 
 import type { IOfficialCard, SetCode } from '../../card-data/defineCard';
 import { officialTypeFields } from '../../card-data/defineCard';
-import { cardFilePath, officialInternalName } from './cardRecord';
+import { cardFilePath, compareSetsByRelease, officialInternalName } from './cardRecord';
 import { withChecksum } from './checksum';
 import type { FieldRules } from './fieldRules';
 import { basicRules, checkFields, checkTypeFields, isPrinting, isSorted } from './fieldRules';
@@ -133,6 +133,11 @@ export function renderOfficialCard(card: IOfficialCard): string {
     lines.push('});', '');
 
     return withChecksum(header, lines.join('\n'));
+}
+
+/** The sets the records have printings in, in release order: what official/sets.ts lists. */
+export function setsOf(records: IOfficialCard[]): SetCode[] {
+    return [...new Set(records.flatMap((record) => record.printings.map((printing) => printing.set)))].sort(compareSetsByRelease);
 }
 
 /** The sets file `fetch-cards` writes. */
