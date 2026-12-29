@@ -176,6 +176,24 @@ describe('generateCardsIfStale', function() {
             expect(build()).toBeTrue();
         });
 
+        it('keeps the hash right when git rewrites a file saved with other line endings', function() {
+            write('.gitattributes', '* text=auto eol=lf\n');
+            write(newMock, 'line one\r\nline two\r\n');
+            commitAll();
+            build();
+
+            // checking out another commit and back writes the file again, with LF line endings
+            git(project, 'checkout', '--quiet', 'HEAD~1');
+            git(project, 'checkout', '--quiet', 'main');
+            expect(fs.readFileSync(path.join(project, newMock), 'utf8')).toBe('line one\nline two\n');
+            write(mock, 'edited');
+            build();
+            git(project, 'checkout', '--', mock);
+
+            expect(build()).toBeTrue();
+            expect(build()).toBeFalse();
+        });
+
         describe('the record of the inputs\' hash at a commit', function() {
             it('saves hashing them while they have no uncommitted changes', function() {
                 // a hash they cannot have, so it can only come from the record
@@ -205,6 +223,19 @@ describe('generateCardsIfStale', function() {
                     expect(build()).toBeFalse();
                 }
             });
+
+            it('is dropped when generation gets another hash, so the next build puts it right', function() {
+                build();
+                const commit = git(project, 'rev-parse', 'HEAD');
+                write(`test/json/${recordFileName}`, JSON.stringify({ commit, hash: 'wrong' }));
+
+                expect(build()).toBeTrue();
+                expect(fs.existsSync(path.join(project, 'test', 'json', recordFileName))).toBeFalse();
+
+                expect(build()).toBeFalse();
+                expect(JSON.parse(fs.readFileSync(path.join(project, 'test', 'json', recordFileName), 'utf8')))
+                    .toEqual({ commit, hash: computeCardDataHash(project) });
+            });
         });
     });
 
@@ -222,6 +253,14 @@ describe('generateCardsIfStale', function() {
 
             write('card-data/mocks/.DS_Store', 'Finder');
             write('scripts/cardData/.generate.ts.swp', 'an editor');
+            expect(build()).toBeFalse();
+        });
+
+        it('does not generate it again when only a file\'s line endings change', function() {
+            write(mock, 'line one\r\nline two\r\n');
+            build();
+
+            write(mock, 'line one\nline two\n');
             expect(build()).toBeFalse();
         });
 

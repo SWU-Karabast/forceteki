@@ -3,6 +3,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { normalizeLineEndings } from '../cardDataHash';
 import type { ICardDataSources } from './generate';
 import { listFiles } from './files';
 import { officialCardPath, renderOfficialCard, renderSets, setsFileName } from './officialFiles';
@@ -40,7 +41,7 @@ export function planOfficialFiles(folder: string, sources: Pick<ICardDataSources
 
     const existing = new Set(listFiles(folder));
     const write = new Map([...wanted].filter(([file, content]) => !existing.has(file) ||
-      fs.readFileSync(path.join(folder, file), 'utf8').replace(/\r\n/g, '\n') !== content));
+      normalizeLineEndings(fs.readFileSync(path.join(folder, file), 'utf8')) !== content));
     const remove = [...existing].filter((file) => !wanted.has(file));
 
     return { write, remove };
