@@ -1,0 +1,22 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: f4d9796f6672da92
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '0007562874',
+    title: 'Admiral Motti',
+    subtitle: 'Chain of Command',
+    type: 'unit',
+    unique: true,
+    cost: 5,
+    power: 4,
+    hp: 5,
+    arena: 'ground',
+    aspects: ['command', 'villainy'],
+    traits: ['imperial', 'official'],
+    keywords: [],
+    text: 'Friendly leader units get +2/+2.',
+    printings: [
+        { set: 'LAW', number: 139 },
+    ],
+});

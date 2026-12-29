@@ -1,0 +1,17 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 7afa5e8b643c0d1b
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '0964312065',
+    title: 'It\'s a Trap',
+    type: 'event',
+    cost: 3,
+    aspects: ['cunning', 'heroism'],
+    traits: ['gambit'],
+    keywords: [],
+    text: 'If an opponent controls more space units than you, ready each space unit you control.',
+    printings: [
+        { set: 'JTL', number: 209 },
+    ],
+});

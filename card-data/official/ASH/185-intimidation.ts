@@ -1,0 +1,17 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 701034f9fcbd1858
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '8761713385',
+    title: 'Intimidation',
+    type: 'event',
+    cost: 2,
+    aspects: ['aggression'],
+    traits: ['innate'],
+    keywords: [],
+    text: 'If you control a unit with 4 or more power, draw 2 cards.',
+    printings: [
+        { set: 'ASH', number: 185 },
+    ],
+});
