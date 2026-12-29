@@ -77,8 +77,7 @@ function preflight() {
         const source = path.join(ROOT, 'test', 'json', name);
         const copy = path.join(ROOT, 'build', 'test', 'json', name);
         if (fs.existsSync(source) && (!fs.existsSync(copy) || !fs.readFileSync(source).equals(fs.readFileSync(copy)))) {
-            fail(`build/test/json/${name} does not match test/json/${name}. Fast builds never refresh that copy: ` +
-              'delete build/test/json and run `npx cpy ./test/json/ ./build/`, or run `npm run build-test`.');
+            fail(`build/test/json/${name} does not match test/json/${name}: run \`npm run build-test\`, which copies it afresh.`);
         }
     }
 }

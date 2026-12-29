@@ -12,7 +12,7 @@ class GameStateBuilder {
     constructor() {
         const directory = 'test/json';
         if (!fs.existsSync(directory)) {
-            throw new TestSetupError(`Json card definitions folder ${directory} not found, please run 'npm run get-cards'`);
+            throw new TestSetupError(`Json card definitions folder ${directory} not found, please run 'npm run generate-cards'`);
         }
 
         this.proxiedGameFlowWrapperMethods = [

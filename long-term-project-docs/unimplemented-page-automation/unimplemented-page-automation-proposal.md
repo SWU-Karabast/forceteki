@@ -22,7 +22,7 @@ During preview season the Unimplemented page goes stale. It also lists only card
 
 **The page today.** The client calls `GET /api/get-unimplemented`, which returns every card in the server's built-in card data whose `implemented` flag is false, across all sets (`DeckValidator.getUnimplementedCards`). The client builds image URLs from `setId` alone, and uses the card type only to lay out bases as landscape tiles.
 
-**Why it goes stale.** A preview card reaches the page only when someone adds it to `scripts/mockdata.js` and we deploy. There have been about 30 `mockdata` PRs since late August across the HMW and IC27 preview seasons. Cards revealed since the last deploy are missing, and implemented cards are never listed, so a missing card is ambiguous.
+**Why it goes stale.** A preview card reaches the page only when someone adds it as a mock (`card-data/mocks/`, formerly `scripts/mockdata.js`) and we deploy. There have been about 30 mock card PRs since late August across the HMW and IC27 preview seasons. Cards revealed since the last deploy are missing, and implemented cards are never listed, so a missing card is ambiguous.
 
 **Images today.** `process_cards.py` is run by hand. It:
 

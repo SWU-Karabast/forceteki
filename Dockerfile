@@ -24,9 +24,10 @@ COPY package.json package-lock.json .npmrc ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --ignore-scripts --no-audit --no-fund
 
-# ---- Compile the server and check the card data ---------------------------------------------------
+# ---- Compile the server and generate the card data ------------------------------------------------
 FROM deps AS build
-COPY tsconfig.json card-data-version.txt ./
+COPY tsconfig.json ./
+COPY card-data ./card-data
 COPY scripts ./scripts
 COPY server ./server
 # tsc needs more than Node's default heap in a small Docker VM (about 2 GB in an 8 GB VM). Set the ceiling
@@ -34,15 +35,9 @@ COPY server ./server
 # reach the runtime image, where the ECS task's NODE_OPTIONS sets the heap.
 RUN NODE_OPTIONS=--max-old-space-size=4096 npm run build && rm -f build/server/tsconfig.tsbuildinfo
 
-# Card data is the deployer's local `npm run get-cards` output. If it was produced by a different
-# scripts/cardData/ / mockdata.js / card-data-version.txt, fail here instead of crash-looping in ECS.
-COPY test/json ./data
-RUN want="$(cat build/server/card-data-hash.txt)"; \
-    have="$(cat data/card-data-hash.txt 2>/dev/null || echo missing)"; \
-    if [ "$have" != "$want" ]; then \
-        echo "Card data in test/json is stale (hash '$have', build expects '$want'). Run 'npm run get-cards' and rebuild." >&2; \
-        exit 1; \
-    fi
+# The build generated the card data from card-data/ into test/json (`npm run generate-cards`), with the hash the
+# server checks it against at startup.
+RUN mv test/json data
 
 # ---- Production dependencies only, for the target platform ----------------------------------------
 FROM node:${NODE_VERSION}-slim AS prod-deps

@@ -4,7 +4,6 @@
 
 import axios from 'axios';
 import axiosRetry from 'axios-retry';
-import type { CardLanguage } from '../../server/utils/cardData/CardLanguage';
 
 const apiBaseUrl = 'https://back.starwarsunlimited.com/api';
 
@@ -44,14 +43,16 @@ export interface IApiCardReverse {
     subtitle?: string | null;
     cost?: number | null;
 
-    /** HTML. See abilityText.ts. */
-    abilityText_html?: string;
+    /** The deployed side's text box, as HTML (see abilityText.ts). */
+    abilityText_html?: string | null;
 }
 
 /** A card record: the gameplay data shared by all of a card's printings. */
 export interface IApiCard {
     id: string;
-    cardUID: string;
+
+    /** Null for a record FFG is still entering, such as a preview leader. */
+    cardUID: string | null;
     title: string;
     subtitle: string | null;
     unique: boolean | null;
@@ -63,10 +64,15 @@ export interface IApiCard {
     keywords: IApiRelation[];
     types: IApiRelation[];
     arenas: IApiRelation[];
+    // The text boxes come as HTML rendered from the CMS's rich-text editor (see abilityText.ts): the listing stopped
+    // serving the editor's own JSON (`abilityText`, `auxiliaryText`) in December 2026. `abilityTextOriginalHtml` and
+    // `auxiliaryTextOriginalHtml` are not used: some records lack them, and their icons are image URLs.
 
-    /** HTML, empty when the card has no text. See abilityText.ts. */
-    abilityText_html: string;
-    auxiliaryText_html: string;
+    /** The main text box, as HTML. */
+    abilityText_html: string | null;
+
+    /** The secondary text box (a leader's Epic Action, a Piloting ability, ...), as HTML. */
+    auxiliaryText_html: string | null;
     reverse: IApiCardReverse | null;
 }
 
@@ -100,10 +106,10 @@ interface IApiListingResponse {
 
 const listingGroups = ['leaders', 'bases', 'other'] as const;
 
-async function fetchListingPageAsync(printingType: PrintingType, page: number, language: CardLanguage): Promise<IApiListingResponse> {
+async function fetchListingPageAsync(printingType: PrintingType, page: number): Promise<IApiListingResponse> {
     const response = await axios.get<IApiListingResponse>(`${apiBaseUrl}/card-database/cards`, {
         params: {
-            locale: language,
+            locale: 'en',
             limit: pageSize,
             page,
             'filters[printingType]': printingType,
@@ -117,15 +123,13 @@ async function fetchListingPageAsync(printingType: PrintingType, page: number, l
 /**
  * Downloads every printing of the given type. The first page says how many more there are; those are fetched in
  * parallel. Throws unless each list arrives whole and non-empty: as many printings as the API says it has.
- *
- * The API gives a name or text in English where it has no translation.
  */
-export async function fetchPrintingsAsync(printingType: PrintingType, language: CardLanguage): Promise<IApiPrinting[]> {
-    const firstPage = await fetchListingPageAsync(printingType, 1, language);
+export async function fetchPrintingsAsync(printingType: PrintingType): Promise<IApiPrinting[]> {
+    const firstPage = await fetchListingPageAsync(printingType, 1);
     const pageCount = Math.max(...listingGroups.map((group) => firstPage[group].totalPages));
 
     const remainingPages = await Promise.all(
-        Array.from({ length: pageCount - 1 }, (_, index) => fetchListingPageAsync(printingType, index + 2, language))
+        Array.from({ length: pageCount - 1 }, (_, index) => fetchListingPageAsync(printingType, index + 2))
     );
     const pages = [firstPage, ...remainingPages];
 
@@ -142,24 +146,4 @@ export async function fetchPrintingsAsync(printingType: PrintingType, language: 
     }
 
     return pages.flatMap((page) => listingGroups.flatMap((group) => page[group].docs));
-}
-
-/** A value the listing can be filtered by: `value` is its slug, and `label` its name in the language asked for. */
-interface IApiFilterOption {
-    value: string;
-    label: string;
-}
-
-/** Downloads the name of every trait in the given language, by the trait's slug. */
-export async function fetchTraitNamesAsync(language: CardLanguage): Promise<Map<string, string>> {
-    const response = await axios.get<{ traits: IApiFilterOption[] }>(`${apiBaseUrl}/card-database/filters`, {
-        params: { locale: language },
-        timeout: requestTimeoutMs,
-    });
-
-    if (response.data.traits.length === 0) {
-        throw new Error(`The official data has no trait names in '${language}'`);
-    }
-
-    return new Map(response.data.traits.map(({ value, label }) => [value, label]));
 }

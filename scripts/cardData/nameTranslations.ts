@@ -4,7 +4,7 @@
 import type { INameTranslationsJson } from '../../server/utils/cardData/CardDataInterfaces';
 import { NameType } from '../../server/utils/cardData/CardDataInterfaces';
 import { CardLanguage } from '../../server/utils/cardData/CardLanguage';
-import { tokenTitleTranslations, traitTranslationCorrections } from './patches/nameTranslations';
+import { tokenTitleTranslations, traitTranslationCorrections } from '../../card-data/patches/nameTranslations';
 
 /** A language the official data is translated to: every one a player can choose but English. */
 export type TranslatedLanguage = `${Exclude<CardLanguage, CardLanguage.English>}`;

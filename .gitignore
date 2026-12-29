@@ -33,3 +33,6 @@ docs/superpowers/
 
 # The card image tool's local working folder (npm run card-images)
 card-images/
+
+# The last response `npm run fetch-cards` downloaded (`--from` reads it again)
+.cache/

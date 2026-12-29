@@ -1,0 +1,17 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: a7902b8c417b4a40
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '9783991030',
+    title: 'Low Altitude Combat',
+    type: 'event',
+    cost: 2,
+    aspects: ['command', 'cunning'],
+    traits: ['tactic'],
+    keywords: [],
+    text: 'Move a space unit to the ground arena (it\'s now a ground unit). If you do, you may attack with a ground unit. It gets +2/+0 for this attack.',
+    printings: [
+        { set: 'HMW', number: 50 },
+    ],
+});

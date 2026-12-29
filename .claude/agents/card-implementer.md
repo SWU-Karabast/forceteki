@@ -24,7 +24,7 @@ Before writing any code, read the repo's `CLAUDE.md` (auto-loaded from the proje
 
 ## Step 2: Find the Card ID
 
-The card's numeric ID must come from `test/json/_cardMap.json`. Search for the card's internal name to get its ID:
+The card's numeric ID must come from `test/json/_cardMap.json` (any build writes it, or `npm run generate-cards`). Search for the card's internal name to get its ID:
 
 ```bash
 grep -i "card-internal-name" test/json/_cardMap.json

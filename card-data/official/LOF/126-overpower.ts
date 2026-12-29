@@ -1,0 +1,17 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 190c1d7718d1fa14
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '5049217986',
+    title: 'Overpower',
+    type: 'event',
+    cost: 3,
+    aspects: ['command'],
+    traits: ['innate'],
+    keywords: ['overwhelm'],
+    text: 'Give a unit +3/+3 and Overwhelm for this phase. (When attacking an enemy unit, deal excess damage to the opponent\'s base.)',
+    printings: [
+        { set: 'LOF', number: 126 },
+    ],
+});
