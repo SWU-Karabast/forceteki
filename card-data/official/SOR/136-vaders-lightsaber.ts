@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a7b02c0c82632b41
+// checksum: 7e7b3096a1980b5b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -8,12 +8,12 @@ export default defineCard({
     type: 'upgrade',
     unique: true,
     cost: 2,
-    power: 3,
-    hp: 1,
+    power: 0,
+    hp: 0,
     aspects: ['aggression', 'villainy'],
     traits: ['item', 'lightsaber', 'weapon'],
     keywords: [],
-    text: 'Attach to a non-Vehicle unit.\n\nWhen Played: If attached unit is Darth Vader, you may deal 4 damage to a ground unit. ',
+    text: 'Attach to a non-VEHICLE  unit.\nWhen Played: If attached unit is Darth Vader, you may deal 4 damage to a ground unit.',
     printings: [
         { set: 'SOR', number: 136 },
     ],

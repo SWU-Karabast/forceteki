@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f45d702f2d197267
+// checksum: d38f8b0874bf5157
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['fighter', 'separatist', 'vehicle'],
     keywords: [],
-    text: 'On Attack: You may disclose CunningCunningVillainy (reveal cards from your hand with these aspect icons among them). If you do, ready 2 resources.',
+    text: 'On Attack: You may disclose Cunning Cunning Villainy (reveal cards from your hand with these aspect icons among them). If you do, ready 2 resources.',
     printings: [
         { set: 'SEC', number: 190 },
     ],

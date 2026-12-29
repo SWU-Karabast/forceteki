@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f97b13f0db6dc7ad
+// checksum: 79ae6bf0dd210b22
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,10 +12,10 @@ export default defineCard({
     power: 3,
     hp: 7,
     arena: 'ground',
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['official', 'republic'],
     keywords: [],
-    text: 'When this unit completes an attack: You may disclose CommandCommandCommand (reveal cards from your hand with these aspect icons among them). If you do, put the top card of your deck into play as a resource.',
+    text: 'When Attack Ends: If this unit survived, you may disclose Command Command Command (reveal cards from your hand with these aspect icons among them). If you do, resource the top card of your deck.',
     printings: [
         { set: 'SEC', number: 107 },
     ],

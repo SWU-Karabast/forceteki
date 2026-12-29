@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2fe24be62678bf80
+// checksum: b8f63bb4c936f951
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['clone'],
     keywords: [],
-    text: 'You may have this unit enter play as a copy of a non-leader, non-Vehicle unit in play, except it gains the Clone trait and is not unique. (Only the card\'s printed attributes are copied.)',
+    text: 'You may have this unit enter play as a copy of a non-leader, non-Vehicle unit in play, except it gains the Clone trait and is not Cunning. (Only the card\'s printed attributes are copied.)',
     printings: [
         { set: 'TWI', number: 116 },
     ],

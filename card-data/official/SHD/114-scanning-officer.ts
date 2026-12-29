@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ee0a13f03db2d7bc
+// checksum: aac074696b6cc3da
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['imperial', 'official'],
     keywords: ['smuggle'],
-    text: 'When Played: Reveal 3 enemy resources. Defeat each resource with the Smuggle keyword revealed this way. For each resource defeated this way, its controller puts the top card of their deck into play as a resource.',
+    text: 'When Played: Reveal 3 enemy resources. Defeat each resource with the Smuggle keyword revealed this way. For each resource defeated this way, its controller resources the top card of their deck.',
     printings: [
         { set: 'SHD', number: 114 },
     ],

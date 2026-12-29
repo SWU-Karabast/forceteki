@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6d9f0fa4d572ca0e
+// checksum: 6155096b5f5e6b23
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Sith Holocron',
     type: 'upgrade',
     cost: 1,
-    power: 1,
-    hp: 1,
+    power: 0,
+    hp: 0,
     aspects: ['aggression', 'villainy'],
     traits: ['item', 'sith'],
     keywords: [],

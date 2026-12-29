@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8d4eaea4b299f70f
+// checksum: 49872056bb886d03
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['transport', 'underworld', 'vehicle'],
     keywords: [],
-    text: 'While attacking an exhausted unit that didn\'t enter play this phase, this unit deals combat damage before the defender.',
+    text: 'While attacking an exhausted unit that didn\'t enter play this phase, this unit deals combat damage before the defending unit.',
     printings: [
         { set: 'JTL', number: 185 },
     ],

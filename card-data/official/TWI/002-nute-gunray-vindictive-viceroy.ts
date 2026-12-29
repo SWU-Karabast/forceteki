@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4dbf35309f341027
+// checksum: fd4b279506e1e292
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,8 +15,8 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['official', 'separatist'],
     keywords: [],
-    text: 'Action [Exhaust]: If 2 or more friendly units were defeated this phase, create a Battle Droid token.',
-    deployBox: 'On Attack: Create a Battle Droid token.',
+    text: 'Ignore the aspect penalties on Clone units you play.',
+    deployBox: 'Ignore the aspect penalties on Clone units you play.\nEach friendly Clone unit gains: "When Defeated: Heal 2 damage from your base."',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [
         { set: 'TWI', number: 2 },

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: de47c82a9aa4a81b
+// checksum: cb2fe96bc1fb72eb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['force', 'sith'],
     keywords: [],
-    text: 'This unit can attack 2 units instead of 1.  (This unit deals its combat damage to both defenders and they both deal their combat damage to this unit. All damage is dealt simultaneously.)',
+    text: 'This unit can attack 2 units instead of 1. (This unit deals its combat damage to both defenders and they both deal their combat damage to this unit. All damage is dealt simultaneously.)',
     printings: [
         { set: 'TWI', number: 135 },
     ],

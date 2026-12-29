@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f3d7ad8d8f62e895
+// checksum: 236621fcedf7f354
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 3,
     hp: 5,
     arena: 'ground',
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['force', 'jedi', 'republic'],
     keywords: ['ambush', 'grit', 'hidden', 'overwhelm', 'raid', 'restore', 'saboteur', 'sentinel', 'shielded'],
     text: 'This unit gains Ambush while another friendly unit has Ambush. The same is true for Grit, Hidden, Overwhelm, Saboteur, Sentinel, and Shielded.\nThis unit gains Raid 2 while another friendly unit has Raid. The same is true for Restore.',

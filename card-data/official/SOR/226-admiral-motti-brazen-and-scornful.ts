@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b6c3de6200e64e13
+// checksum: d9f202d40edf21f7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['villainy'],
     traits: ['imperial', 'official'],
     keywords: [],
-    text: 'When Defeated: You may ready a [Villainy] unit.',
+    text: 'When Defeated: You may ready a Villainy unit.',
     printings: [
         { set: 'SOR', number: 226 },
     ],

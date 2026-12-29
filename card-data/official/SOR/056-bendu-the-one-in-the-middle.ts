@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d9b23f18b573827b
+// checksum: 4a515e083c89489b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,10 +12,10 @@ export default defineCard({
     power: 4,
     hp: 7,
     arena: 'ground',
-    aspects: ['vigilance', 'vigilance'],
+    aspects: ['vigilance'],
     traits: ['creature', 'force'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\n\nOn Attack: The next non-[Heroism], non-[Villainy] card you play this phase costs [2 resources] less.',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nOn Attack: The next non-Heroism, non-Villainy card you play this phase costs 2 resources less.',
     printings: [
         { set: 'SOR', number: 56 },
     ],

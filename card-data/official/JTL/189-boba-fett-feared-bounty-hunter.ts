@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b3b276fce28069cc
+// checksum: 5e12793fae116695
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['bounty hunter', 'pilot', 'underworld'],
     keywords: ['piloting', 'shielded'],
     text: 'Shielded',
-    pilotText: 'Piloting [2 resources Cunning Villainy] \nWhen played as an upgrade: You may deal 1 damage to a unit. If attached unit is a Transport, you may deal 2 damage instead.',
+    pilotText: 'Piloting [2 resources Cunning Villainy]\nWhen played as an upgrade: You may deal 1 damage to a unit. If attached unit is a Transport, you may deal 2 damage instead.',
     printings: [
         { set: 'JTL', number: 189 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a076933003d58b34
+// checksum: aaf24c509cea1d8f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['imperial', 'official'],
     keywords: [],
-    text: 'When you play a [Command] unit (including this one): Heal 1 damage from your base.',
+    text: 'When you play a Command unit (including this one): Heal 1 damage from your base.',
     printings: [
         { set: 'SOR', number: 109 },
     ],

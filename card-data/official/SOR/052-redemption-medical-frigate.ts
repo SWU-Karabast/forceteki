@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f27a1826b03cd4bf
+// checksum: f8e06a5638c7260f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['heroism', 'vigilance'],
     traits: ['capital ship', 'rebel', 'vehicle'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\n\nWhen Played: Heal up to 8 total damage from any number of units and/or bases. Deal that much damage to this unit.',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Played: Heal up to 8 total damage from any number of units and/or bases. Deal that much damage to this unit.',
     printings: [
         { set: 'SOR', number: 52 },
     ],

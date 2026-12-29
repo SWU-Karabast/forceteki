@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 31a181255d02ed07
+// checksum: 77731ffec375c79d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,12 +7,12 @@ export default defineCard({
     title: 'Ruthlessness',
     type: 'upgrade',
     cost: 1,
-    power: 2,
+    power: 0,
     hp: 0,
     aspects: ['aggression', 'villainy'],
     traits: ['innate'],
     keywords: [],
-    text: 'Attached unit gains: “When this unit attacks and defeats a unit: Deal 2 damage to the defending player\'s base.”',
+    text: 'Attached unit gains: “When Attack Ends: If the defending unit was defeated, deal 2 damage to the defending player\'s base.”',
     printings: [
         { set: 'SHD', number: 143 },
     ],

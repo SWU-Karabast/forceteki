@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4f88b63449a9b367
+// checksum: 023a53b1dbd4b65d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['fringe', 'official'],
     keywords: ['saboteur'],
-    text: 'Saboteur (When this unit attacks, ignore Sentinel and defeat the defender\'s Shields.)\n\nWhen Played: Return up to 2 friendly resources to their owners\' hands.',
+    text: 'Saboteur (When this unit attacks, ignore Sentinel and defeat the defender\'s Shields.)\nWhen Played: Return up to 2 friendly resources to their owners\' hands.',
     printings: [
         { set: 'SOR', number: 197 },
     ],

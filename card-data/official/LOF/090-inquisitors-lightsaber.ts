@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 400143709bda269f
+// checksum: 539cb46f90b37db9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Inquisitor\'s Lightsaber',
     type: 'upgrade',
     cost: 2,
-    power: 1,
-    hp: 3,
+    power: 0,
+    hp: 0,
     aspects: ['command', 'villainy'],
     traits: ['item', 'lightsaber', 'weapon'],
     keywords: [],

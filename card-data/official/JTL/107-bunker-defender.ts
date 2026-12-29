@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b57fbb5ecf5cd62f
+// checksum: b1c315552d201a6a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['imperial', 'trooper'],
     keywords: ['sentinel'],
-    text: 'While you control a Vehicle unit, this unit gains Sentinel. (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'While you control a Vehicle unit, this unit gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'JTL', number: 107 },
     ],

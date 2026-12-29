@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e51511686a28ad77
+// checksum: 0d45102e72713299
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['capital ship', 'imperial', 'vehicle'],
     keywords: ['overwhelm', 'sentinel'],
-    text: 'Sentinel\n\nOverwhelm\n\nWhen Played: You may deal damage to a unit equal to the number of resources you control.',
+    text: 'Sentinel\nOverwhelm\nWhen Played: You may deal damage to a unit equal to the number of resources you control.',
     printings: [
         { set: 'SOR', number: 90 },
     ],

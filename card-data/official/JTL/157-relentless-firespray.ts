@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7a584857c6af717d
+// checksum: 05058e43dcacddff
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     power: 4,
     hp: 6,
     arena: 'space',
-    aspects: ['aggression', 'aggression'],
+    aspects: ['aggression'],
     traits: ['transport', 'underworld', 'vehicle'],
     keywords: [],
     text: 'On Attack: Ready this unit. Use this ability only once each round.',

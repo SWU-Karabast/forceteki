@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a56194ad2dea3ad1
+// checksum: 09a3a4bc01a6026d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['pilot', 'resistance'],
     keywords: [],
     text: 'Action [Exhaust]: A friendly unit loses all abilities for this round. Take an extra action after this one.',
-    deployBox: 'On Attack: Choose any number of friendly units. They lose all abilities for this round.\nAttached unit is a leader unit. It gains: “On Attack: Choose any number of friendly units. They lose all abilities for this round.”\n',
+    deployBox: 'On Attack: Choose any number of friendly units. They lose all abilities for this round.\nAttached unit is a leader unit. It gains: “On Attack: Choose any number of friendly units. They lose all abilities for this round.”',
     epicAction: 'Epic Action: If you control 4 or more resources, choose one:\nDeploy this leader.\nDeploy this leader as an upgrade on a friendly Vehicle unit without a Pilot on it.',
     printings: [
         { set: 'JTL', number: 18 },

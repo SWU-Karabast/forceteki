@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2124f077206e5656
+// checksum: e472ac137f7da464
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['gambit'],
     keywords: [],
-    text: 'Search the top 3 cards of your deck for a card and draw it. Then, you may disclose CunningCunningCunningHeroismHeroism (reveal cards from your hand with these aspect icons among them). If you do, create 2 Spy tokens.',
+    text: 'Search the top 3 cards of your deck for a card and draw it. Then, you may disclose Cunning Cunning Cunning Heroism Heroism (reveal cards from your hand with these aspect icons among them). If you do, create 2 Spy tokens.',
     printings: [
         { set: 'SEC', number: 211 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e8812b68a3efa068
+// checksum: 086111ea7895df78
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['droid', 'separatist'],
     keywords: ['sentinel'],
-    text: 'When Played/When a friendly unit is defeated: This unit gains Sentinel for this phase. (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'When Played/When a friendly unit is defeated: This unit gains Sentinel for this phase. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'TWI', number: 33 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8ea845cbf9e4decb
+// checksum: 4bccf5455386a677
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['sentinel'],
-    text: 'Sentinel\nWhen this unit is attacked: Discard a card from your deck. If it\'s a unit, you may return it to your hand.',
+    text: 'Sentinel\nOn Defense: Discard a card from your deck. If it\'s a unit, you may return it to your hand.',
     printings: [
         { set: 'SEC', number: 90 },
     ],

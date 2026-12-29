@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1944fd77ae6bc71c
+// checksum: 1dfc5d5f82c6c87e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['capital ship', 'imperial', 'vehicle'],
     keywords: [],
-    text: 'When Played: You may disclose VigilanceVigilanceVillainy (reveal cards from your hand with these aspect icons among them). If you do, exhaust an enemy unit. That unit can\'t ready while this unit is in play.',
+    text: 'When Played: You may disclose Vigilance Vigilance Villainy (reveal cards from your hand with these aspect icons among them). If you do, exhaust an enemy unit. That unit can\'t ready while this unit is in play.',
     printings: [
         { set: 'SEC', number: 37 },
     ],

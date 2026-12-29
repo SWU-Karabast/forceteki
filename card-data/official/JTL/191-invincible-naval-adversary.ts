@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 95ad2f8d50683074
+// checksum: 461bd5cfab1fbcdc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['capital ship', 'separatist', 'vehicle'],
     keywords: [],
-    text: 'If you control a unique Separatist card, this unit costs 1 resource less to play.\nWhen you deploy a leader: You may return a non-leader unit that costs 3 or less to its owner\'s hand.',
+    text: 'If you control a Cunning Separatist card, this unit costs 1 resource less to play.\nWhen you deploy a leader: You may return a non-leader unit that costs 3 or less to its owner\'s hand.',
     printings: [
         { set: 'JTL', number: 191 },
     ],

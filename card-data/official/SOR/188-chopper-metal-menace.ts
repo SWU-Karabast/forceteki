@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 85a393d5f22e7cea
+// checksum: 2484b2cefed6b519
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['droid', 'rebel', 'spectre'],
     keywords: ['raid'],
-    text: 'While you control another SPECTRE unit, this unit gains Raid 1.\n\nOn Attack: Discard a card from the defending player\'s deck. If it\'s an event, exhaust a resource that player controls.',
+    text: 'While you control another SPECTRE unit, this unit gains Raid 1.\nOn Attack: Discard a card from the defending player\'s deck. If it\'s an event, exhaust a resource that player controls.',
     printings: [
         { set: 'SOR', number: 188 },
     ],

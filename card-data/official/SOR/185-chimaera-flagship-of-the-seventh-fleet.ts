@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 50fa3ba6e26b0078
+// checksum: 6a8718c474b62817
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['capital ship', 'imperial', 'vehicle'],
     keywords: ['shielded'],
-    text: 'Shielded (When you play this unit, give a Shield token to it.)\n\nOn Attack: Name a card. An opponent reveals their hand and discards a card with that name from it.',
+    text: 'Shielded (When you play this unit, give a Shield token to it.)\nOn Attack: Name a card. An opponent reveals their hand and discards a card with that name from it.',
     printings: [
         { set: 'SOR', number: 185 },
     ],

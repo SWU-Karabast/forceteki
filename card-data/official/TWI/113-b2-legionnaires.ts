@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c43d30223b80b44d
+// checksum: 91b893182bd88af9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['droid', 'separatist', 'trooper'],
     keywords: ['overwhelm', 'sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\nOverwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nOverwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)',
     printings: [
         { set: 'TWI', number: 113 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2eaa79a4939495fb
+// checksum: 1a31fe7eef149b33
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'A New Adventure',
     type: 'event',
     cost: 2,
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['gambit'],
     keywords: [],
     text: 'Return a non-leader unit that costs 6 or less to its owner\'s hand. Then, its owner may play it for free.',

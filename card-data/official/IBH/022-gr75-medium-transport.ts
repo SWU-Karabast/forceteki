@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b627d9607b991db9
+// checksum: 226b193cf53290b5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,5 @@ export default defineCard({
     keywords: [],
     printings: [
         { set: 'IBH', number: 22 },
-        { set: 'IBH', number: 33 },
-        { set: 'IBH', number: 40 },
     ],
 });

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 891cacf3867c11e7
+// checksum: b96f0842d4ca0bfd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 4,
     hp: 4,
     arena: 'ground',
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['official'],
     keywords: [],
     text: 'When Played: Return 3 friendly resources to their owners\' hands. Then, you may resource up to 3 cards from your hand.',

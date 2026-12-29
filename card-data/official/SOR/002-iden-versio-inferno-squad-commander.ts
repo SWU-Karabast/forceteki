@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a49e9ad323a150cc
+// checksum: 0710b826512b09b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['imperial', 'trooper'],
     keywords: ['shielded'],
     text: 'Action [Exhaust]: If an enemy unit was defeated this phase, heal 1 damage from your base.',
-    deployBox: 'Shielded (When you deploy this leader, give her a Shield token.)\n\nWhen an enemy unit is defeated: Heal 1 damage from your base.',
+    deployBox: 'Shielded (When you deploy this leader, give a Shield token to her.)\nWhen an enemy unit is defeated: Heal 1 damage from your base.',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [
         { set: 'SOR', number: 2 },

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 34c862d9cae4ef51
+// checksum: 4fef128d10940bf3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['tank', 'underworld', 'vehicle'],
     keywords: ['sentinel', 'smuggle'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\nSmuggle [7 resources Command Villainy] (If this card is a resource, you may play it for its smuggle cost. Replace it with the top card of your deck.)',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nSmuggle [7 resources Command Villainy] (If this card is a resource, you may play it for its smuggle cost. Replace it with the top card of your deck.)',
     printings: [
         { set: 'SHD', number: 89 },
     ],

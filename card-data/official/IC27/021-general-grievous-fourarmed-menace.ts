@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7783847098b0e858
+// checksum: 7f89c957f4ffc7fa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['official', 'separatist'],
     keywords: [],
-    text: 'When you play an upgrade on this unit: Choose one that hasn\'t been chosen this phase:\nGive an Experience token to him.\nHeal 3 damage from your base.\nDraw a card.\n',
+    text: 'When you play an upgrade on this unit: Choose one that hasn\'t been chosen this phase:\nGive an Experience token to him.\nHeal 3 damage from your base.\nDraw a card.',
     printings: [
         { set: 'IC27', number: 21 },
     ],

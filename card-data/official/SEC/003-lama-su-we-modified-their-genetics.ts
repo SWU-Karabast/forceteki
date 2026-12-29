@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 91e667202c534bc2
+// checksum: 4d8e7ba5db71e842
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['kaminoan', 'official'],
     keywords: [],
     text: 'Action [Exhaust]: Play an upgrade from your hand on a friendly non-Vehicle unit. It costs 1 resource less. If you do, deal 1 damage to that unit.',
-    deployBox: 'When this unit completes an attack (and survives): You may play an upgrade from your discard pile on a friendly non-Vehicle unit. It costs 1 resource less.',
+    deployBox: 'When Attack Ends: If this unit survived, you may play an upgrade from your discard pile on a friendly non-Vehicle unit. It costs 1 resource less.',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [
         { set: 'SEC', number: 3 },

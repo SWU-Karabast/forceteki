@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bbd3ba94a435dc45
+// checksum: 15b95bf584564a99
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance'],
     traits: ['force', 'fringe'],
     keywords: [],
-    text: 'The first upgrade you play on this unit each round costs [1 resource] less.',
+    text: 'The first upgrade you play on this unit each round costs 1 resource less.',
     printings: [
         { set: 'SOR', number: 61 },
         { set: 'LOF', number: 58 },

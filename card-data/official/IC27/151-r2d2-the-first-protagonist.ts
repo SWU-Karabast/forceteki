@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e7e58e89778df1aa
+// checksum: 22b5a72a5ad2ba88
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['droid', 'rebel'],
     keywords: [],
-    text: 'On Attack: Choose one: \nReady a resource.\nDeal 1 damage to a ground unit.\nLook at the top card of your deck. You may discard it.\n',
+    text: 'On Attack: Choose one:\nReady a resource.\nDeal 1 damage to a ground unit.\nLook at the top card of your deck. You may discard it.',
     printings: [
         { set: 'IC27', number: 151 },
     ],

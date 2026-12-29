@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1c35466e55bd9e4a
+// checksum: f04daa2b0df9f4bb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: [],
     traits: ['fringe'],
     keywords: [],
-    text: 'Each leader loses all abilities except for epic actions and can\'t gain abilities.',
+    text: 'Each non-upgrade leader loses all abilities except for epic actions.',
     printings: [
         { set: 'TWI', number: 255 },
     ],

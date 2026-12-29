@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bbf9b599865a37ee
+// checksum: 2d4a39cdf281c374
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['trick'],
     keywords: [],
-    text: 'Play a unit from your hand. It costs [3 resources] less and enters play ready. At the start of the regroup phase, defeat it.',
+    text: 'Play a unit from your hand. It costs 3 resources less and enters play ready. At the start of the regroup phase, defeat it.',
     printings: [
         { set: 'SOR', number: 219 },
     ],

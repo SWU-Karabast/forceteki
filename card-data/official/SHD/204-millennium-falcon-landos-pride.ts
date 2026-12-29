@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 81295d17572c4f90
+// checksum: 5436d76757f11817
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['transport', 'underworld', 'vehicle'],
     keywords: ['ambush', 'smuggle'],
-    text: 'If you play this unit from your hand, it gains Ambush.\nSmuggle [6 resources Cunning Heroism] (If this card is a resource, you may play her for her smuggle cost. Replace her with the top card of your deck.)',
+    text: 'If you play this unit from your hand, it gains Ambush for this phase.\nSmuggle [6 resources Cunning Heroism] (If this card is a resource, you may play her for her smuggle cost. Replace her with the top card of your deck.)',
     printings: [
         { set: 'SHD', number: 204 },
     ],

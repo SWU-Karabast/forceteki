@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 444604dd838748c2
+// checksum: 53169484fdb77c90
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['force', 'imperial', 'inquisitor'],
     keywords: [],
-    text: 'Action [exhaust]: Deal 2 damage to a friendly unit with 3 or less power and ready it.',
+    text: 'Action [Exhaust]: Deal 2 damage to a friendly unit with 3 or less power and ready it.',
     deployBox: 'On Attack: You may deal 1 damage to another friendly unit with 3 or less power and ready it.',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [

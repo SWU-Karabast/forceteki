@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 356167b855c30625
+// checksum: b574d2c125619841
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['force', 'rebel'],
     keywords: [],
     text: 'Action [Exhaust]: Give a unit +0/+2 for this phase.',
-    deployBox: 'During the action phase, this unit isn’t defeated by having no remaining HP. (During the regroup phase, if he has no remaining HP, defeat him.)',
+    deployBox: 'During the action phase, this unit isn\'t defeated by having no remaining HP. (During the regroup phase, if he has no remaining HP, defeat him.)',
     epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader.',
     printings: [
         { set: 'SOR', number: 4 },

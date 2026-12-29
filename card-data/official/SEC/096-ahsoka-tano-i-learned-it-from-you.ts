@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 176cf07876900a08
+// checksum: 771b2e8601b960e3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['force', 'jedi', 'republic'],
     keywords: [],
-    text: 'When this unit completes an attack (and survives): You may disclose CommandHeroism. If you do, attack with another unit.',
+    text: 'When Attack Ends: If this unit survived, you may disclose Command Heroism. If you do, attack with another unit.',
     printings: [
         { set: 'SEC', number: 96 },
     ],

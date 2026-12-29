@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 385f3404fdd328c3
+// checksum: 956e435e357e0da2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['force', 'jedi', 'republic'],
     keywords: [],
-    text: 'When this unit deals combat damage to a base: Discard a card from the defending player\'s deck. For this phase, you may play that card from their discard pile, ignoring its aspect penalties.',
+    text: 'When Attack Ends: If this unit dealt combat damage to a base, discard a card from the defending player\'s deck. For this phase, you may play that card from their discard pile, ignoring its aspect penalties.',
     printings: [
         { set: 'SEC', number: 205 },
     ],

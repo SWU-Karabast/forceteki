@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2d75f98de20834d2
+// checksum: a2beba1504004283
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'Villainous Ambition',
     type: 'upgrade',
     cost: 2,
-    power: 2,
+    power: 0,
     hp: 0,
     aspects: ['villainy'],
     traits: ['innate'],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 79e20c82b5484b30
+// checksum: acb3e4b513dbb4cf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: [],
-    text: 'On Attack: You may disclose CommandCommandVillainy (reveal cards from your hand with these aspect icons among them). If you do, give an Experience token to each of up to 2 other units.',
+    text: 'On Attack: You may disclose Command Command Villainy (reveal cards from your hand with these aspect icons among them). If you do, give an Experience token to each of up to 2 other units.',
     printings: [
         { set: 'SEC', number: 85 },
     ],

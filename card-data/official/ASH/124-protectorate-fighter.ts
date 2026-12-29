@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7291e1f6296f7fb2
+// checksum: 18bd6ae8f58ce314
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['fighter', 'mandalorian', 'vehicle'],
     keywords: [],
-    text: 'When Played: If you control a <uq> unit, create a Mandalorian token.',
+    text: 'When Played: If you control a Cunning unit, create a Mandalorian token.',
     printings: [
         { set: 'ASH', number: 124 },
     ],

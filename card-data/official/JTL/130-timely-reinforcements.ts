@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f906700aa33a71d8
+// checksum: b72a75785a6dc6b3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['tactic'],
     keywords: ['sentinel'],
-    text: 'Choose an opponent. For every 2 resources they control, create an X-Wing token and give it Sentinel for this phase. (Units in its arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'Choose an opponent. For every 2 resources they control, create an X-Wing token and give it Sentinel for this phase. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'JTL', number: 130 },
     ],

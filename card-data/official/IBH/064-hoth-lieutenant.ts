@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7f8a44045155783d
+// checksum: a4f89f157d4bbee0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,9 +13,8 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['imperial', 'trooper'],
     keywords: [],
-    text: 'When Played: You may attack with another unit. It gets +2/+0 for this attack.  (You can only attack with a ready friendly unit.)',
+    text: 'When Played: You may attack with another unit. It gets +2/+0 for this attack. (You can only attack with a ready friendly unit.)',
     printings: [
         { set: 'IBH', number: 64 },
-        { set: 'IBH', number: 92 },
     ],
 });

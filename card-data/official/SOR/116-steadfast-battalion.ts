@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 567f16c8b30647bc
+// checksum: fa8fbf61a292b53a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['trooper'],
     keywords: ['overwhelm'],
-    text: 'Overwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)\n\nOn Attack: If you control a leader unit, give a friendly unit +2/+2 for this phase.',
+    text: 'Overwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)\nOn Attack: If you control a leader unit, give a friendly unit +2/+2 for this phase.',
     printings: [
         { set: 'SOR', number: 116 },
     ],
