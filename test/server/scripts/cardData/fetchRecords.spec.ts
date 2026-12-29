@@ -1,7 +1,7 @@
 import type { IMockCard, IOfficialCard, SetCode } from '../../../../card-data/defineCard';
 import {
-    chooseRecords, collectSets, compareCardData, compareRecords, compareSets, emptyFetchReport, filterKnownSets, findUnchangedRecordFiles,
-    mapRecords
+    asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, emptyFetchReport, filterKnownSets,
+    findUnchangedRecordFiles, mapRecords
 } from '../../../../scripts/cardData/fetchRecords';
 import type { ICardDataSources, IGeneratedCardData } from '../../../../scripts/cardData/generate';
 import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
@@ -57,18 +57,6 @@ describe('Fetching card data', function() {
 
             expect(kept.map((kept) => kept.set.code)).toEqual(['SOR']);
             expect(report.notes).toEqual(['1 printing(s) in set PROMO skipped: it is not in SwuSetId. To include it, add it in server/utils/deck/SwuSetData.ts and fetch again']);
-        });
-
-        it('lists the sets in release order, as SwuSetId lists them', function() {
-            const sets = collectSets([
-                printing('a', '1', 'Wampa', 'SKY', 1),
-                printing('a', '1', 'Wampa', 'IC27', 1),
-                printing('a', '1', 'Wampa', 'SHD', 1),
-                printing('a', '1', 'Wampa', 'SOR', 1),
-                printing('a', '1', 'Wampa', 'SHD', 2),
-            ]);
-
-            expect(sets).toEqual(['SOR', 'SHD', 'IC27', 'SKY']);
         });
 
         it('gives each card record its printings once, oldest set first', function() {
@@ -166,12 +154,47 @@ describe('Fetching card data', function() {
     });
 
     describe('the sets', function() {
-        it('lists a new set', function() {
-            expect(compareSets(['SOR', 'SKY'], ['SOR', 'IC27', 'SKY'])).toEqual(['IC27: new set']);
+        const wampa = record('0000000001', 'Wampa', 9);
+        const wampaPrinting = printing('a', '1', 'Wampa', 'SOR', 9);
+
+        /** The sets `fetch-cards` writes from these printings over these committed sources, as it works them out. */
+        function setsWritten(printings: IApiPrinting[], current: ICardDataSources, retire: ReadonlySet<string> = new Set(), report = emptyFetchReport()) {
+            checkCommittedSetsInResponse(current, printings, retire);
+            return asSources(chooseRecords(mapRecords(printings, report), current, report, retire), current).sets;
+        }
+
+        it('are those the records to commit have printings in, so a set comes in with its first record', function() {
+            const report = emptyFetchReport();
+            const mocks: IMockCard[] = [{ title: 'Kylo Ren', type: 'unit', unique: false, printing: { set: 'LAW', number: 3 } }];
+            const printings = [wampaPrinting, printing('b', null, 'Rey', 'SKY', 14), printing('c', '3', 'Kylo Ren', 'LAW', 3)];
+
+            expect(setsWritten(printings, sourcesOf([wampa], mocks, ['SOR']), new Set(), report)).toEqual(['SOR']);
+            expect(report.incomplete).toEqual(['rey (SKY_014)']);
+            expect(report.stillMocked).toEqual(['kylo-ren (LAW_003)']);
         });
 
         it('fails when a committed set is missing from the response, which would take its printings from every card', function() {
-            expect(() => compareSets(['SOR', 'SHD'], ['SOR'])).toThrowError(/no printing in SHD/);
+            const reprinted = record('0000000002', 'Battlefield Marine', 10, { printings: [{ set: 'SOR', number: 10 }, { set: 'SHD', number: 3 }] });
+            const current = sourcesOf([wampa, reprinted], [], ['SOR', 'SHD']);
+            const printings = [wampaPrinting, printing('b', '2', 'Battlefield Marine', 'SOR', 10)];
+
+            expect(() => setsWritten(printings, current)).toThrowError(/no printing in SHD/);
+            expect(setsWritten([...printings, printing('b', '2', 'Battlefield Marine', 'SHD', 3)], current)).toEqual(['SOR', 'SHD']);
+        });
+
+        it('lets a set go once --retire names every committed record in it', function() {
+            const current = sourcesOf([wampa, record('0000000003', 'Rey', 14, { printings: [{ set: 'SKY', number: 14 }] })], [], ['SOR', 'SKY']);
+
+            expect(() => setsWritten([wampaPrinting], current)).toThrowError(/no printing in SKY/);
+            expect(setsWritten([wampaPrinting], current, new Set(['0000000003']))).toEqual(['SOR']);
+        });
+
+        it('leaves out, without failing, a set sets.ts lists that no committed record has a printing in', function() {
+            expect(setsWritten([wampaPrinting], sourcesOf([wampa], [], ['SOR', 'SKY']))).toEqual(['SOR']);
+        });
+
+        it('lists a new set, and one left out', function() {
+            expect(compareSets(['SOR', 'SKY'], ['SOR', 'IC27'])).toEqual(['IC27: new set', 'SKY: left out, as no record to commit has a printing in it']);
         });
     });
 

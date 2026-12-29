@@ -5,12 +5,12 @@ import type { IOfficialCard, IPrinting, SetCode } from '../../card-data/defineCa
 import { nameCorrections } from '../../card-data/patches';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile } from './cardDataFile';
-import { buildInternalName, compareSetCodes, compareSetsByRelease, formatSetCode, officialInternalName, valuesMatch } from './cardRecord';
+import { buildInternalName, compareSetCodes, formatSetCode, officialInternalName, valuesMatch } from './cardRecord';
 import type { ICardDataSources, IGeneratedCardData } from './generate';
 import { isCardUIDGiven, mapCard } from './mapCard';
 import { mockInternalName } from './mocks';
 import type { IApiCard, IApiPrinting } from './officialApi';
-import { officialCardPath, setsFileName } from './officialFiles';
+import { officialCardPath, setsFileName, setsOf } from './officialFiles';
 import type { IOfficialFilesPlan } from './officialFolder';
 
 /** Fields whose change is shown only by name: their values are long. */
@@ -62,10 +62,18 @@ export function filterKnownSets(printings: IApiPrinting[], report: IFetchReport)
     return kept;
 }
 
-/** The sets of the printings, in release order. */
-export function collectSets(printings: IApiPrinting[]): SetCode[] {
-    const sets = new Set(printings.map((printing) => printing.set.code as SetCode));
-    return [...sets].sort(compareSetsByRelease);
+/**
+ * Stops the run if the response has no printing in a set the committed records have printings in: FFG does not
+ * withdraw a set, so the response is incomplete, and the cards would lose those printings. The records `retire` names
+ * are left out, so retiring every record of a set FFG has dropped for good lets the set go.
+ */
+export function checkCommittedSetsInResponse(current: ICardDataSources, printings: IApiPrinting[], retire: ReadonlySet<string> = new Set()): void {
+    const responseSets = new Set<string>(printings.map((printing) => printing.set.code));
+    const kept = current.officialCards.map(({ value }) => value).filter((record) => !retire.has(record.id));
+    const gone = setsOf(kept).filter((code) => !responseSets.has(code));
+    if (gone.length > 0) {
+        throw new Error(`FFG's response has no printing in ${gone.join(', ')}, which committed records have printings in: it is probably incomplete, so nothing has been written. Try again later, or, if FFG has dropped those cards for good, name their records with --retire`);
+    }
 }
 
 /**
@@ -173,23 +181,19 @@ export function chooseRecords(fetched: IOfficialCard[], current: ICardDataSource
     return chosen;
 }
 
-/**
- * What changes in the sets (card-data/official/sets.ts). Throws if a committed set is gone: FFG does not withdraw a set,
- * so the response is incomplete, and the cards would lose those printings.
- */
+/** What changes in the sets (card-data/official/sets.ts), which are those the records to commit have printings in. */
 export function compareSets(before: SetCode[], after: SetCode[]): string[] {
-    const gone = before.filter((code) => !after.includes(code));
-    if (gone.length > 0) {
-        throw new Error(`FFG's response has no printing in ${gone.join(', ')}, which card-data/official/${setsFileName} lists: it is probably incomplete, so nothing has been written. Try again later`);
-    }
-
-    return after.filter((code) => !before.includes(code)).map((code) => `${code}: new set`);
+    return [
+        ...after.filter((code) => !before.includes(code)).map((code) => `${code}: new set`),
+        ...before.filter((code) => !after.includes(code)).map((code) => `${code}: left out, as no record to commit has a printing in it`),
+    ];
 }
 
-export function asSources(records: IOfficialCard[], sets: SetCode[], current: ICardDataSources): ICardDataSources {
+/** What `fetch-cards` writes: these records, and the sets they have printings in, so a set comes in with its first record. */
+export function asSources(records: IOfficialCard[], current: ICardDataSources): ICardDataSources {
     return {
         officialCards: records.map((record) => ({ path: `card-data/official/${officialCardPath(record)}`, value: record })),
-        sets,
+        sets: setsOf(records),
         mocks: current.mocks,
         mockReprints: current.mockReprints,
     };

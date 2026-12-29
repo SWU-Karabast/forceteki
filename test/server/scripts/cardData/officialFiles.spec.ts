@@ -2,7 +2,7 @@ import ts from 'typescript';
 import vm from 'vm';
 import type { IOfficialCard, SetCode } from '../../../../card-data/defineCard';
 import { ChecksumStatus, checkChecksum, withChecksum } from '../../../../scripts/cardData/checksum';
-import { checkOfficialCard, checkSets, officialCardPath, renderOfficialCard, renderSets } from '../../../../scripts/cardData/officialFiles';
+import { checkOfficialCard, checkSets, officialCardPath, renderOfficialCard, renderSets, setsOf } from '../../../../scripts/cardData/officialFiles';
 
 /** Runs a file of card-data/official as generation would load it, and returns its default export. */
 function load(fileText: string): unknown {
@@ -160,6 +160,12 @@ describe('Card data official files', function() {
 
         it('may only list sets the server knows', function() {
             expect(checkSets(['SOR', 'SKX'])).toEqual([jasmine.stringMatching(/^has a set that is not an upper-case set code the server knows .*: "SKX"$/)]);
+        });
+
+        it('are those the records have printings in, in release order, as SwuSetId lists them', function() {
+            const other: IOfficialCard = { ...luke, printings: [{ set: 'SKY', number: 3 }, { set: 'SHD', number: 1 }] };
+
+            expect(setsOf([other, luke])).toEqual(['SOR', 'SHD', 'TS26', 'SKY']);
         });
     });
 });
