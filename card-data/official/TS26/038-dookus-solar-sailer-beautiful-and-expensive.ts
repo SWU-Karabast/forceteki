@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d8e615dffd436fa5
+// checksum: 6df5636dd69da7bd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5179344355',
     title: 'Dooku\'s Solar Sailer',
     subtitle: 'Beautiful and Expensive',
+    translatedTitles: { de: 'Dookus Solarsegler', es: 'Velero solar de Dooku', fr: 'Voilier Solaire de Dooku', it: 'Veliero Solare di Dooku' },
     type: 'unit',
     unique: true,
     cost: 3,

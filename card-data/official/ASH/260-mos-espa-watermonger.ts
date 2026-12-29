@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ffbe6540dc975003
+// checksum: 2cdd1c0cf45fd451
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7582205705',
     title: 'Mos Espa Watermonger',
+    translatedTitles: { de: 'Wasserhändler von Mos Espa', es: 'Vendedor de agua de Mos Espa', fr: 'Marchand d\'Eau de Mos Espa', it: 'Mercante d\'Acqua di Mos Espa' },
     type: 'unit',
     cost: 2,
     power: 1,

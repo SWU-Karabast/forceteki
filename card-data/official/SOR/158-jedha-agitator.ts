@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 026e9ff3a4edfb99
+// checksum: 5ae845e29891a0a0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1746195484',
     title: 'Jedha Agitator',
+    translatedTitles: { de: 'Aufwiegler von Jedha', es: 'Alborotador de Jedha', fr: 'Agitateur de Jedha', it: 'Sobillatore di Jedha' },
     type: 'unit',
     cost: 2,
     power: 2,

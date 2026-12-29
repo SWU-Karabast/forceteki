@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7fbaa915719b8af0
+// checksum: cb794722bca565c1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8389246625',
     title: 'Noxious Refinery',
+    translatedTitles: { de: 'Giftige Raffinerie', es: 'Refinería tóxica', fr: 'Raffinerie Polluante', it: 'Raffineria Malsana' },
     type: 'upgrade',
     cost: 4,
     power: 0,

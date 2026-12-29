@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 65c80dcd1d6dfdd1
+// checksum: f8cc936cc8b9eff9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9213315483',
     title: 'Graceful Purrgil',
+    translatedTitles: { de: 'Majestätischer Purrgil', es: 'Purrgil grácil', fr: 'Purrgil Gracieux', it: 'Purrgil Leggiadro' },
     type: 'unit',
     cost: 5,
     power: 2,

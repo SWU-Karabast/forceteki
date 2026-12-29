@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d841784be8985997
+// checksum: 4a1d71c8bd0c0d02
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1996597848',
     title: 'Cloaked StarViper',
+    translatedTitles: { de: 'Getarnte StarViper', es: 'Víbora Estelar camuflado', fr: 'StarViper Occulté', it: 'StarViper Occultato' },
     type: 'unit',
     cost: 4,
     power: 3,

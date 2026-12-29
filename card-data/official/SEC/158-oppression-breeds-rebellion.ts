@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0e19de41368f4a51
+// checksum: 8583c3d34e1a0fec
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3208071698',
     title: 'Oppression Breeds Rebellion',
+    translatedTitles: { de: 'Unterdrückung erzeugt Rebellion', es: 'La opresión engendra la rebelión', fr: 'L\'Oppression Nourrit la Rébellion', it: 'L\'Oppressione Genera Ribellione' },
     type: 'event',
     cost: 3,
     aspects: ['aggression', 'heroism'],

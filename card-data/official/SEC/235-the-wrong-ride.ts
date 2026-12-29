@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4f6a418dc2bb1088
+// checksum: f47072f75f152dbd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8796918121',
     title: 'The Wrong Ride',
+    translatedTitles: { de: 'Gefährliche Mitfahrgelegenheit', es: 'El vehículo equivocado', fr: 'Faire Fausse Route', it: 'Passaggio Sbagliato' },
     type: 'event',
     cost: 3,
     aspects: ['cunning'],

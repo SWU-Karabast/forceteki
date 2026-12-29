@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1c3983e0b646b8e1
+// checksum: a1dd0b5f7806de2c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3141660491',
     title: 'The Darksaber',
+    translatedTitles: { de: 'Das Dunkelschwert', es: 'La Espada Oscura', fr: 'Le Sabre Noir', it: 'Spada Oscura' },
     type: 'upgrade',
     unique: true,
     cost: 4,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: acb3e4b513dbb4cf
+// checksum: 9067feb351deb278
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6496365934',
     title: 'Vice Admiral Rampart',
     subtitle: 'On Schedule',
+    translatedTitles: { de: 'Vizeadmiral Rampart', es: 'Vicealmirante Rampart', fr: 'Vice-Amiral Rampart', it: 'Viceammiraglio Rampart' },
     type: 'unit',
     unique: true,
     cost: 4,

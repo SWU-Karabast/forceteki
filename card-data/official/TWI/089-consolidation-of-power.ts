@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 65a028b80505fa1c
+// checksum: a1b44907ddb8a7c4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4895747419',
     title: 'Consolidation of Power',
+    translatedTitles: { de: 'Macht konsolidieren', es: 'Consolidación de poder', fr: 'Consolidation du Pouvoir', it: 'Consolidare il Potere' },
     type: 'event',
     cost: 6,
     aspects: ['command', 'villainy'],

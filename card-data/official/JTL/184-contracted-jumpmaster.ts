@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 59c2a248256ca945
+// checksum: c9d676a8dea8c167
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9014161111',
     title: 'Contracted Jumpmaster',
+    translatedTitles: { de: 'Gecharterter Jumpmaster', es: 'Saltador Maestro contratado', fr: 'Jumpmaster Sous Contrat', it: 'Jumpmaster a Contratto' },
     type: 'unit',
     cost: 3,
     power: 2,

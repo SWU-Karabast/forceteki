@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3c817911adc01feb
+// checksum: 9b941c30ff38343e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1895232319',
     title: 'Syndicate Spice Runner',
+    translatedTitles: { de: 'Gewürzschmuggler des Syndikats', es: 'Contrabandista de especia del Sindicato', fr: 'Trafiquant d\'Épices du Syndicat', it: 'Contrabbandiere di Spezia del Sindacato' },
     type: 'unit',
     cost: 2,
     power: 2,

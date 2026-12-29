@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c1c89b8fa0d5d115
+// checksum: 242e1b70a11968d6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2395430106',
     title: 'Republic Tactical Officer',
+    translatedTitles: { de: 'Taktikoffizier der Republik', es: 'Oficial táctico de la República', fr: 'Officier Tactique de la République', it: 'Ufficiale Tattico della Repubblica' },
     type: 'unit',
     cost: 2,
     power: 1,

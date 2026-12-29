@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a6ed385c68a0afde
+// checksum: 8d9390a7d01ca494
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6663619377',
     title: 'AT-AT Suppressor',
+    translatedTitles: { de: 'AT-AT-Unterdrücker', es: 'AT-AT de supresión', fr: 'TB-TT Exterminateur', it: 'AT-AT Soppressore' },
     type: 'unit',
     cost: 8,
     power: 8,

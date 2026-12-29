@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2fa79090ff866342
+// checksum: 3679c286edcfb9ae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8117759033',
     title: 'Arena Nexu',
     subtitle: 'Starved for Prey',
+    translatedTitles: { de: 'Nexu in der Arena', es: 'Nexu del coliseo', fr: 'Nexu de l\'Arène', it: 'Nexu dell\'Arena' },
     type: 'unit',
     unique: true,
     cost: 4,

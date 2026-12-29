@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1a13a264001b13ae
+// checksum: 22d192c687bc4115
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2739464284',
     title: 'Gamorrean Guards',
+    translatedTitles: { de: 'Gamorreanische Wachen', es: 'Guardias gamorreanos', fr: 'Gardes Gamoréens', it: 'Guardie Gamorreane' },
     type: 'unit',
     cost: 4,
     power: 4,

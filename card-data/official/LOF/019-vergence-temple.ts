@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7bdc81efdba5ab31
+// checksum: 4178646301d24418
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7204128611',
     title: 'Vergence Temple',
+    translatedTitles: { de: 'Tempel der Vergenz', es: 'Templo en la vergencia', fr: 'Temple de la Vergence', it: 'Tempio della Vergenza' },
     type: 'base',
     hp: 25,
     aspects: ['vigilance'],

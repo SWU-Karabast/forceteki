@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4a98985a4efe9bd8
+// checksum: b66df9d7d26cbea9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7403509677',
     title: 'Wild Space Wanderer',
+    translatedTitles: { de: 'Reisender im Wilden Raum', es: 'Viajero del Espacio Salvaje', fr: 'Explorateur de l\'Espace Sauvage', it: 'Viandante dello Spazio Selvaggio' },
     type: 'unit',
     cost: 3,
     power: 3,

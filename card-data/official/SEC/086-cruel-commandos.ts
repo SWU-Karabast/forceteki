@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a771b5bd255583ee
+// checksum: 5f46ae28845e6063
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6411224332',
     title: 'Cruel Commandos',
+    translatedTitles: { de: 'Brutale Kommandoeinheit', es: 'Comando cruel', fr: 'Commandos Cruels', it: 'Commando Crudeli' },
     type: 'unit',
     cost: 5,
     power: 5,

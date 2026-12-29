@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3b7c94e6d946e90e
+// checksum: 580733dd055847b7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7628909412',
     title: 'Shadow Crawler',
+    translatedTitles: { de: 'Umbaranischer Raupenpanzer', es: 'Alimaña sombría', fr: 'Rampeur des Ombres', it: 'Strisciante Umbarano' },
     type: 'unit',
     cost: 7,
     power: 6,

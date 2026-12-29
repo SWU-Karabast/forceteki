@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 661d4122fcca81a9
+// checksum: 38192277e0dafb4d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5222380842',
     title: 'Darth Vader',
     subtitle: 'No One to Stop Us',
+    translatedTitles: { fr: 'Dark Vador' },
     type: 'leader',
     unique: true,
     cost: 7,

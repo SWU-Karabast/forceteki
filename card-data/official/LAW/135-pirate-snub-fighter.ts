@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ef380dbba5b30e71
+// checksum: f8bfae88bfc153b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5808675859',
     title: 'Pirate Snub Fighter',
+    translatedTitles: { de: 'Piraten-Einmannjäger', es: 'Nave monoplaza pirata', fr: 'Chasseur Snub Pirate', it: 'Caccia Snub Pirata' },
     type: 'unit',
     cost: 2,
     power: 2,

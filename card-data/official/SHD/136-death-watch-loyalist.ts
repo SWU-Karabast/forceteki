@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0444fc3a0e7c5b88
+// checksum: 971a0c60686a88fc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5557494276',
     title: 'Death Watch Loyalist',
+    translatedTitles: { de: 'Loyalist der Death Watch', es: 'Leal a la Guardia de la Muerte', fr: 'Loyaliste de la Death Watch', it: 'Lealista della Ronda della Morte' },
     type: 'unit',
     cost: 3,
     power: 3,

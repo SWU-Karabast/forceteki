@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: da0dd108e7acff2f
+// checksum: 815aa1732082b02f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8244257655',
     title: 'Gozanti Assault Carrier',
+    translatedTitles: { de: 'Gozanti-Angriffsträger', es: 'Portacazas de asalto Gozanti', fr: 'Transport d\'Assaut Gozanti', it: 'Incrociatore d\'Assalto Gozanti' },
     type: 'unit',
     cost: 5,
     power: 4,

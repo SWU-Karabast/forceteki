@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 10c7a6db722abb2c
+// checksum: 1e0d4f217f3f4b90
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2948071304',
     title: 'Vonreg\'s TIE Interceptor',
     subtitle: 'Ace of the First Order',
+    translatedTitles: { de: 'Vonregs TIE-Abfangjäger', es: 'Interceptor TIE de Vonreg', fr: 'Intercepteur TIE de Vonreg', it: 'Intercettore TIE di Vonreg' },
     type: 'unit',
     unique: true,
     cost: 3,

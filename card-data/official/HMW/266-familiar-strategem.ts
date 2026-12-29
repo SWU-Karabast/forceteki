@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2726af800cf7ce73
+// checksum: 48d48a3ecaaeab8c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3139780185',
     title: 'Familiar Strategem',
+    translatedTitles: { de: 'Vertraute Strategie', es: 'Estratagema conocida', fr: 'Stratagème Familier', it: 'Stratagemma Familiare' },
     type: 'event',
     cost: 1,
     aspects: ['heroism'],

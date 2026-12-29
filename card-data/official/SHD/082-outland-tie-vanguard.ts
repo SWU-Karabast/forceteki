@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c997f8b22c2a4270
+// checksum: 7cb18ef965354d9e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8712779685',
     title: 'Outland TIE Vanguard',
+    translatedTitles: { de: 'Outland-TIE an der Front', es: 'Vanguardia de TIE Forasteros', fr: 'Avant-Garde de TIE Outland', it: 'TIE Vanguard delle Terre Nere' },
     type: 'unit',
     cost: 2,
     power: 2,

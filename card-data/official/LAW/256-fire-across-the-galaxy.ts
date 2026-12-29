@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d0846eb3ea1b94e2
+// checksum: 2cd10711981ff3d7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3669825370',
     title: 'Fire Across the Galaxy',
+    translatedTitles: { de: 'Galaxis in Flammen', es: 'Fuego a través de la galaxia', fr: 'Galaxie en Flammes', it: 'Fuoco nella Galassia' },
     type: 'event',
     cost: 6,
     aspects: ['heroism'],

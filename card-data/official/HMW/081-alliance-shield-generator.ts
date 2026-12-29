@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f2f56bbaaafdeebf
+// checksum: a1c040c9cad2ec28
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9829603191',
     title: 'Alliance Shield Generator',
+    translatedTitles: { de: 'Schildgenerator der Allianz', es: 'Generador de escudo de la Alianza', fr: 'Générateur de Bouclier de l\'Alliance', it: 'Generatore dello Scudo dell\'Alleanza' },
     type: 'upgrade',
     cost: 2,
     power: 0,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e3d252626e7e6406
+// checksum: 409f40d89da78bfb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8902247163',
     title: 'Sando Aqua Monster',
+    translatedTitles: { de: 'Sando-Aqua-Monster', es: 'Monstruo acuático sando', fr: 'Monstre Aquatique Sando', it: 'Mostro Marino Sando' },
     type: 'unit',
     cost: 8,
     power: 5,

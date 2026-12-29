@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 54fefff2110e4298
+// checksum: 3b4eaaf241c81c85
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6600603122',
     title: 'Massassi Tactical Officer',
+    translatedTitles: { de: 'Massassi-Taktikoffizier', es: 'Oficial táctico massassi', fr: 'Officier Tactique Massassi', it: 'Ufficiale Tattico del Gruppo Massassi' },
     type: 'unit',
     cost: 1,
     power: 0,

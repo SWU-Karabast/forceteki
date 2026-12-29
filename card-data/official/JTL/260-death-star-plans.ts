@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 00dffd03bf9034ba
+// checksum: af782c1a83c80d49
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7501988286',
     title: 'Death Star Plans',
+    translatedTitles: { de: 'Todessternpläne', es: 'Planos de la Estrella de la Muerte', fr: 'Plans de l\'Étoile Noire', it: 'Piani della Morte Nera' },
     type: 'upgrade',
     cost: 2,
     power: 0,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 36c5dfdfbe91190b
+// checksum: 762982376adae29e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3695328235',
     title: 'Giant Gorax',
+    translatedTitles: { de: 'Riesen-Gorax', es: 'Górax gigante', fr: 'Gorax Géant', it: 'Gorax Gigante' },
     type: 'unit',
     cost: 7,
     power: 7,

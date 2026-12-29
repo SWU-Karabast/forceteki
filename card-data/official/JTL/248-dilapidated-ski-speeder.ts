@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fcaadadbc314fe02
+// checksum: 8c3af9e5d1f25d0d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5012301077',
     title: 'Dilapidated Ski Speeder',
+    translatedTitles: { de: 'Schrottreifer Ski-Speeder', es: 'Deslizador destartalado', fr: 'Ski Speeder Délabré', it: 'Ski Speeder Sgangherato' },
     type: 'unit',
     cost: 3,
     power: 3,

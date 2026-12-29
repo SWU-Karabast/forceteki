@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4f1ca8122190b217
+// checksum: 92c8fa1dbb09ae97
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6551214763',
     title: 'Force Speed',
+    translatedTitles: { de: 'Macht-Tempo', es: 'Velocidad de la Fuerza', fr: 'Vitesse de Force', it: 'Velocità della Forza' },
     type: 'event',
     cost: 1,
     aspects: ['cunning'],

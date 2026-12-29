@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6103988bcb1dda09
+// checksum: dfffb4e64c6a6129
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3658858659',
     title: 'Cat and Mouse',
+    translatedTitles: { de: 'Katz und Maus', es: 'El gato y el ratón', fr: 'Au Chat et à La Souris', it: 'Gatto e Topo' },
     type: 'event',
     cost: 3,
     aspects: ['cunning', 'villainy'],

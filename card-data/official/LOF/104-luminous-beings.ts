@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5118bcfd105b8231
+// checksum: 70aca44436f585c4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6801641285',
     title: 'Luminous Beings',
+    translatedTitles: { de: 'Erleuchtete Wesen', es: 'Seres luminosos', fr: 'Êtres de Lumière', it: 'Illuminati Noi Siamo' },
     type: 'event',
     cost: 6,
     aspects: ['command', 'heroism'],

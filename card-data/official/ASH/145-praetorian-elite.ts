@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c15ed8cba01bb1da
+// checksum: e5a68084ffbb61ab
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4351608029',
     title: 'Praetorian Elite',
+    translatedTitles: { de: 'Prätorianer-Elite', es: 'Pretoriano de élite', fr: 'Élite Prétorienne', it: 'Pretoriano d\'Elite' },
     type: 'unit',
     cost: 4,
     power: 5,

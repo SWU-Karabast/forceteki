@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 68034b53aa9b3318
+// checksum: 438c56b5824c2bbd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4763371184',
     title: 'The Master Codebreaker',
     subtitle: 'High Stakes',
+    translatedTitles: { de: 'Der Meister-Codeknacker', es: 'El maestro descifrador', fr: 'Le Maître du Décryptage', it: 'Maestro Apri-Codici' },
     type: 'unit',
     unique: true,
     cost: 2,

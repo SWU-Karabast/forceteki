@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 332fe13442388dbf
+// checksum: 807acee08e6f5b58
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9667260960',
     title: 'Retrofitted Airspeeder',
+    translatedTitles: { de: 'Umgerüsteter Airspeeder', es: 'Aerodeslizador reconvertido', fr: 'Airspeeder Modernisé', it: 'Airspeeder Riadattato' },
     type: 'unit',
     cost: 5,
     power: 3,

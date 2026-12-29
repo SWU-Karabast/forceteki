@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0cca313453f1b6dc
+// checksum: dff24b14e6d07ca7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9969121799',
     title: 'Sebulba\'s Podracer',
     subtitle: 'Taking the Lead',
+    translatedTitles: { de: 'Sebulbas Podrenner', es: 'Vaina de carreras de Sebulba', fr: 'Module de Course de Sebulba', it: 'Sguscio di Sebulba' },
     type: 'unit',
     unique: true,
     cost: 3,

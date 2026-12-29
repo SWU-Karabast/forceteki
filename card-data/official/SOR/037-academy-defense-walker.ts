@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 554f209dcb8c9027
+// checksum: ae2d46bacaaa570d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7596515127',
     title: 'Academy Defense Walker',
+    translatedTitles: { de: 'Verteidigungsläufer der Akademie', es: 'Andador de defensa de la Academia', fr: 'Marcheur de Défense de l\'Académie', it: 'Camminatore Difensivo dell\'Accademia' },
     type: 'unit',
     cost: 6,
     power: 5,

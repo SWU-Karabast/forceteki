@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3785321cc96de6ea
+// checksum: b7dd9d5b4288c54e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3348783048',
     title: 'Geonosis Patrol Fighter',
+    translatedTitles: { de: 'Geonosianischer Patrouillenjäger', es: 'Caza de patrulla de Geonosis', fr: 'Patrouilleur de Géonosis', it: 'Caccia di Pattuglia Geonosiano' },
     type: 'unit',
     cost: 5,
     power: 3,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 630ebaac0aab12e4
+// checksum: bf6a4cd6ff16ab9f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1548886844',
     title: 'Tusken Tracker',
+    translatedTitles: { de: 'Tusken-Fährtenleser', es: 'Rastreador tusken', fr: 'Traqueur Tusken', it: 'Inseguitore Tusken' },
     type: 'unit',
     cost: 3,
     power: 2,

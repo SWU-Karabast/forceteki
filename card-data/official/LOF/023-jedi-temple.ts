@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2243f281450034fe
+// checksum: 1eabb4221136dcd2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0450346170',
     title: 'Jedi Temple',
+    translatedTitles: { de: 'Jedi-Tempel', es: 'Templo Jedi', fr: 'Temple Jedi', it: 'Tempio dei Jedi' },
     type: 'base',
     hp: 28,
     aspects: ['command'],

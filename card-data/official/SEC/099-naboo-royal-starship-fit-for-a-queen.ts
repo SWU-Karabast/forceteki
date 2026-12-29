@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 09e2b2eb74f9d0e3
+// checksum: b6cd0ead0982fc00
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2919204327',
     title: 'Naboo Royal Starship',
     subtitle: 'Fit For A Queen',
+    translatedTitles: { de: 'Königliches Raumschiff von Naboo', es: 'Astronave real de Naboo', fr: 'Nef Royale Naboo', it: 'Astronave Reale di Naboo' },
     type: 'unit',
     unique: true,
     cost: 4,

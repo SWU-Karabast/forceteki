@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57f70fbcfe6edf7a
+// checksum: 58106da3ced79bbf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6332346890',
     title: 'Omicron Strike Craft',
+    translatedTitles: { de: 'Omikron-Angriffsshuttle', es: 'Nave de ataque clase Ómicron', fr: 'Navette d\'Attaque Omicron', it: 'Navetta d\'Assalto Omicron' },
     type: 'unit',
     cost: 3,
     power: 2,

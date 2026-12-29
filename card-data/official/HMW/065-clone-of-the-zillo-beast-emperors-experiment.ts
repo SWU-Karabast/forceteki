@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ff793e8098605e40
+// checksum: 1e7965a8e3ce171d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2558977875',
     title: 'Clone of the Zillo Beast',
     subtitle: 'Emperor\'s Experiment',
+    translatedTitles: { de: 'Klon des Zillo-Biests', es: 'Clon de la bestia zillo', fr: 'Clone de la Bête de Zillo', it: 'Clone della Bestia Zillo' },
     type: 'unit',
     unique: true,
     cost: 4,

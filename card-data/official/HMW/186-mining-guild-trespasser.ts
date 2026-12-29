@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5e807ab26552094d
+// checksum: 1a7ef46788f76488
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8252724583',
     title: 'Mining Guild Trespasser',
+    translatedTitles: { de: 'Eindringling der Minengilde', es: 'Intruso del Gremio Minero', fr: 'Intrus de la Guilde Minière', it: 'Intruso della Gilda Mineraria' },
     type: 'unit',
     cost: 6,
     power: 5,

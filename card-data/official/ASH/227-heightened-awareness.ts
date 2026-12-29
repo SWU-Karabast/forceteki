@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a0aa32e90e3a0de0
+// checksum: bebe1b857c8eabca
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6098089171',
     title: 'Heightened Awareness',
+    translatedTitles: { de: 'Geschärftes Bewusstsein', es: 'Percepción agudizada', fr: 'Sensibilité accrue', it: 'Consapevolezza Elevata' },
     type: 'upgrade',
     cost: 1,
     power: 0,

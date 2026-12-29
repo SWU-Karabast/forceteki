@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 585ad817e17b2081
+// checksum: 1806d595a75c56c7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5778949819',
     title: 'Relentless Pursuit',
+    translatedTitles: { de: 'Unnachgiebige Verfolgung', es: 'Persecución implacable', fr: 'Poursuite Acharnée', it: 'Inseguimento Implacabile' },
     type: 'event',
     cost: 3,
     aspects: ['cunning'],

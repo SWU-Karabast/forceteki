@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9a3da43c78bcc37f
+// checksum: 8da70fb36ffc83a6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3680942691',
     title: 'Confederate Courier',
+    translatedTitles: { de: 'Kurierschiff der Konföderation', es: 'Mensajero de la Confederación', fr: 'Messager Confédéré', it: 'Corriere Confederato' },
     type: 'unit',
     cost: 2,
     power: 2,

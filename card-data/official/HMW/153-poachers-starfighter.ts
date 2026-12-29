@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 408d1f3f626bd301
+// checksum: dae88e3d6e170ab8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5492335894',
     title: 'Poacher\'s Starfighter',
+    translatedTitles: { de: 'Sternenjäger der Wilderer', es: 'Caza estelar de cazador furtivo', fr: 'Chasseur des Braconniers', it: 'Astrocaccia dei Bracconieri' },
     type: 'unit',
     cost: 2,
     power: 3,

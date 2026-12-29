@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1dae263dff57bfff
+// checksum: 98305ce17ddc8ee7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6782724617',
     title: 'Emergency Powers',
+    translatedTitles: { de: 'Notstandsvollmachten', es: 'Poderes especiales', fr: 'Pouvoirs d\'Exception', it: 'Poteri Speciali' },
     type: 'event',
     cost: 1,
     aspects: ['vigilance', 'villainy'],

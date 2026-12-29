@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a6ed4382fdd84c57
+// checksum: 85533619a69e13e0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0875550518',
     title: 'Grievous\'s Wheel Bike',
+    translatedTitles: { de: 'Grievous\' Radgleiter', es: 'Ciclópodo de Grievous', fr: 'Moto-Roue de Grievous', it: 'Motoruota di Grievous' },
     type: 'upgrade',
     unique: true,
     cost: 4,

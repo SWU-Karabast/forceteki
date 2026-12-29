@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0d403c055f81371f
+// checksum: 68f38e9b41cdf473
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8954587682',
     title: 'Superlaser Technician',
+    translatedTitles: { de: 'Superlaser-Techniker', es: 'Operario de superláser', fr: 'Technicien du Superlaser', it: 'Tecnico del Superlaser' },
     type: 'unit',
     cost: 3,
     power: 2,

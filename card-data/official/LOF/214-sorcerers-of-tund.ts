@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 44b26d6598091a93
+// checksum: edc869fcae61d414
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0355203328',
     title: 'Sorcerers of Tund',
+    translatedTitles: { de: 'Zauberer von Tund', es: 'Hechiceros de Tund', fr: 'Sorciers de Tund', it: 'Stregoni di Tund' },
     type: 'unit',
     cost: 6,
     power: 6,

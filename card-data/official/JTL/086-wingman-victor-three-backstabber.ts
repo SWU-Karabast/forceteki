@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5ffdc40fc0ac0f7f
+// checksum: 22f7344da3a8a710
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1911230033',
     title: 'Wingman Victor Three',
     subtitle: 'Backstabber',
+    translatedTitles: { de: 'Flügelmann Victor Drei', es: 'Piloto de flanco Victor Tres', fr: 'Ailier Victor Trois', it: 'Gregario Victor Tre' },
     type: 'unit',
     unique: true,
     cost: 3,

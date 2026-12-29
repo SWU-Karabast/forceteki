@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c11bb1f208c72716
+// checksum: cf8560c8011d1d14
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9757839764',
     title: 'Adelphi Patrol Wing',
+    translatedTitles: { de: 'Adelphi-Patrouillengeschwader', es: 'Patrulla aérea de Adelphi', fr: 'Wing de Patrouille d\'Adelphi', it: 'Pattuglia di Ali da Adelphi' },
     type: 'unit',
     cost: 5,
     power: 4,

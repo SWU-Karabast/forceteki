@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c0f5007f7a174de3
+// checksum: e124c7eeb1d997c1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7243187516',
     title: 'Luthen\'s Haulcraft',
     subtitle: 'Countermeasures Armed',
+    translatedTitles: { de: 'Luthens Frachtschiff', es: 'Remolcadora de Luthen', fr: 'Transport de Luthen', it: 'Nave Trasporto di Luthen' },
     type: 'unit',
     unique: true,
     cost: 5,

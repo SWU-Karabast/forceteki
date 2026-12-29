@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cabb5c06d31eedad
+// checksum: 1b5ee442c268bac6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6073451706',
     title: 'Alamite Hunter',
+    translatedTitles: { de: 'Alamiten-Jäger', es: 'Cazador alamita', fr: 'Chasseur Alamite', it: 'Cacciatore Alamita' },
     type: 'unit',
     cost: 1,
     power: 1,

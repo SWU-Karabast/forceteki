@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a30d64d3000cfa5f
+// checksum: a81f430c261a1385
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7171636330',
     title: 'Chain Code Collector',
+    translatedTitles: { de: 'Identifikationscode-Sammler', es: 'Coleccionista de códigos de cadena', fr: 'Collecteur de Codes d\'Identification', it: 'Collettore di Codici a Catena' },
     type: 'unit',
     cost: 4,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3430ec4c1fffffc3
+// checksum: 9be832dc881b14e4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9950828238',
     title: 'Seventh Fleet Defender',
+    translatedTitles: { de: 'Abwehrjäger der Siebten Flotte', es: 'Defensor de la Séptima Flota', fr: 'Defender de la Septième Flotte', it: 'Defender della Settima Flotta' },
     type: 'unit',
     cost: 3,
     power: 3,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4510fa490765b1fc
+// checksum: 9ef60a6820b2183a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3782661648',
     title: 'Out the Airlock',
+    translatedTitles: { de: 'Durch die Luftschleuse', es: 'Expulsar al espacio', fr: 'Par le Sas', it: 'Espulso dal Portellone' },
     type: 'event',
     cost: 5,
     aspects: ['vigilance'],

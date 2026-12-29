@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 107f6a61aa4dede7
+// checksum: 1c89e7b9547b2ffd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5951272870',
     title: 'Backed by Black Sun',
+    translatedTitles: { de: 'Von der Schwarzen Sonne finanziert', es: 'Respaldo del Sol Negro', fr: 'Soutenu par le Soleil Noir', it: 'Sostegno del Sole Nero' },
     type: 'event',
     cost: 3,
     aspects: ['aggression'],

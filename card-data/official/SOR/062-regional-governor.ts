@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bde64b7a4966b7bd
+// checksum: b606def44105fa48
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3503494534',
     title: 'Regional Governor',
+    translatedTitles: { de: 'Regionalgouverneurin', es: 'Gobernadora regional', fr: 'Gouverneur Régional', it: 'Governatrice Regionale' },
     type: 'unit',
     cost: 2,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2ccbec89b3815d0e
+// checksum: 76dfa788132a145f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6238512843',
     title: 'Republic Defense Carrier',
+    translatedTitles: { de: 'Verteidigungsträger der Republik', es: 'Portacazas de la República', fr: 'Transport de Défense de la République', it: 'Incrociatore da Trasporto della Repubblica' },
     type: 'unit',
     cost: 11,
     power: 6,

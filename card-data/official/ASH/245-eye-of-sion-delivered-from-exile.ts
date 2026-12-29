@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b1c3636c882d7811
+// checksum: d175512f81854c9b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0373634743',
     title: 'Eye of Sion',
     subtitle: 'Delivered from Exile',
+    translatedTitles: { es: 'El Ojo de Sión', fr: 'Œil de Sion', it: 'Occhio di Sion' },
     type: 'unit',
     unique: true,
     cost: 7,

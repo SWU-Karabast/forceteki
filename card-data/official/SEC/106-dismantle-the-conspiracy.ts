@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 99b91a1e4dc1e766
+// checksum: a318c5d02b43e100
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8062787049',
     title: 'Dismantle the Conspiracy',
+    translatedTitles: { de: 'Die Verschwörung entlarven', es: 'Desarticular la conspiración', fr: 'Démanteler la Conspiration', it: 'Smantellare la Cospirazione' },
     type: 'event',
     cost: 6,
     aspects: ['command', 'heroism'],

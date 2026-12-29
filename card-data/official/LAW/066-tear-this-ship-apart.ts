@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3ef391722d0d5b8b
+// checksum: feb27ca81dd4b344
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9248785783',
     title: 'Tear This Ship Apart',
+    translatedTitles: { de: 'Nehmen Sie das Schiff auseinander', es: 'Registre a fondo esta nave', fr: 'Fouiller de Fond en Comble', it: 'Faccia a Pezzi Questa Nave' },
     type: 'event',
     cost: 7,
     aspects: ['command', 'cunning', 'villainy'],

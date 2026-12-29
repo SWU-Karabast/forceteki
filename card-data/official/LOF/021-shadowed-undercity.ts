@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 225a6abf7578db34
+// checksum: a3d728508cbf93fd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0119018087',
     title: 'Shadowed Undercity',
+    translatedTitles: { de: 'Düstere Unterstadt', es: 'Subterráneos de Coruscant', fr: 'Cité Souterraine', it: 'Bassifondi Ombrosi' },
     type: 'base',
     hp: 28,
     aspects: ['vigilance'],

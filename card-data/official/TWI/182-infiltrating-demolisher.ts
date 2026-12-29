@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 765b0fc589dd28dc
+// checksum: e5773837b398b7be
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6623894685',
     title: 'Infiltrating Demolisher',
+    translatedTitles: { de: 'Infiltrierender Vernichter', es: 'Demoledor infiltrado', fr: 'Démolisseur Infiltré', it: 'Demolitore Infiltrato' },
     type: 'unit',
     cost: 4,
     power: 4,

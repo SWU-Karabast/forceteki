@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cbba02efce886ff6
+// checksum: a1dc85a09061db44
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5032370330',
     title: 'Lifetree Caravan',
+    translatedTitles: { de: 'Lebensbaum-Karawane', es: 'Comitiva de árbol de la vida', fr: 'Caravane de l\'Arbre de Vie', it: 'Carovana dell\'Albero della Vita' },
     type: 'unit',
     cost: 3,
     power: 2,

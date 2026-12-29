@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0a60688b33f6ad51
+// checksum: a5f23b8088264788
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2953532086',
     title: 'Bith Brute',
+    translatedTitles: { de: 'Brutaler Bith', es: 'Bruto bith', fr: 'Brute Bith', it: 'Bruto Bith' },
     type: 'unit',
     cost: 3,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 12b6858d50809f4e
+// checksum: 31ec7ba331c12004
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1938453783',
     title: 'Armed to the Teeth',
+    translatedTitles: { de: 'Bis an die Zähne bewaffnet', es: 'Armados hasta los dientes', fr: 'Armé Jusqu\'aux Dents', it: 'Armato Fino ai Denti' },
     type: 'upgrade',
     cost: 2,
     power: 0,

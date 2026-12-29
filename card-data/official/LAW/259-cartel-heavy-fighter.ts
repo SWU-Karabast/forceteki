@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5e4e83e2f65714e3
+// checksum: f890bd861a4d2b01
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2608322291',
     title: 'Cartel Heavy Fighter',
+    translatedTitles: { de: 'Schwerer Jäger des Kartells', es: 'Caza pesado del Cártel', fr: 'Chasseur Lourd du Cartel', it: 'Caccia Pesante del Cartello' },
     type: 'unit',
     cost: 3,
     power: 3,

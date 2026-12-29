@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5d8f206a9ebc010b
+// checksum: 143eb495af573281
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9448937272',
     title: 'Swoop Racer',
+    translatedTitles: { de: 'Swoop-Renner', es: 'Piloto de acelerador de carreras', fr: 'Swoop de Course', it: 'Pilota di Swoop' },
     type: 'unit',
     cost: 3,
     power: 4,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5eff86569c9ee469
+// checksum: 98db93bc171504a2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2143627819',
     title: 'The Marauder',
     subtitle: 'Shuttling the Bad Batch',
+    translatedTitles: { de: 'Marauder', es: 'Merodeador', fr: 'Le Marauder', it: 'Marauder' },
     type: 'unit',
     unique: true,
     cost: 5,

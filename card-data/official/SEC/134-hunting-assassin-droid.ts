@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: db6567d874887cbb
+// checksum: 5cf883aa1e529482
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6206647829',
     title: 'Hunting Assassin Droid',
+    translatedTitles: { de: 'Attentäterdroide auf der Jagd', es: 'Droide asesino de cacería', fr: 'Droïde Assassin en Chasse', it: 'Droide Assassino Cacciatore' },
     type: 'unit',
     cost: 3,
     power: 3,

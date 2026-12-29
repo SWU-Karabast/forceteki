@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cf173087e0d0285f
+// checksum: e74a4cd614d7938a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7753920715',
     title: 'Remnant Trooper Corps',
+    translatedTitles: { de: 'Trupplerkorps der Reste des Imperiums', es: 'Brigada de soldados del Remanente', fr: 'Corps Subsistant de Stormtroopers', it: 'Corpo Militare dei Resti Imperiali' },
     type: 'unit',
     cost: 5,
     power: 6,

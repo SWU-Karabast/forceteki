@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c38b4a21cabdd2fa
+// checksum: 1174fee20753a41e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3600744650',
     title: 'Bold Recon Commando',
+    translatedTitles: { de: 'Mutiges Aufklärungskommando', es: 'Comando de reconocimiento audaz', fr: 'Audacieux Commando de Reconnaissance', it: 'Commando Ricognitore Audace' },
     type: 'unit',
     cost: 3,
     power: 3,

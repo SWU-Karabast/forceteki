@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b1d8c2ab6321b209
+// checksum: fff986bbd42666ca
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6928341517',
     title: 'Bardottan Ornithopter',
+    translatedTitles: { de: 'Bardottanischer Ornithopter', es: 'Ornitóptero bardotano', fr: 'Ornithoptère Bardottan', it: 'Ornitottero Bardottano' },
     type: 'unit',
     cost: 4,
     power: 3,

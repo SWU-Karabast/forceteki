@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1eb10527b2e0ad44
+// checksum: f528c46c3f7476c7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5392982470',
     title: 'The Great Mothers',
     subtitle: 'With Strange Magicks',
+    translatedTitles: { de: 'Die Großen Mütter', es: 'Las Grandes Madres', fr: 'Les Grandes Matriarches', it: 'Grandi Madri' },
     type: 'unit',
     unique: true,
     cost: 7,

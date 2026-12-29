@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2642666f57e3c2b7
+// checksum: aa832fe94e7688a5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4199027631',
     title: 'Trident Assault Ship',
+    translatedTitles: { de: 'Trident-Angriffsschiff', es: 'Nave de asalto clase Tridente', fr: 'Vaisseau d\'Assaut Trident', it: 'Nave d\'Assalto Trident' },
     type: 'unit',
     cost: 6,
     power: 6,

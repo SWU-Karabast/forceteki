@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a361f1aa6d3d6fa4
+// checksum: dfa3456e7c5319cd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4599464590',
     title: 'Rugged Survivors',
+    translatedTitles: { de: 'Hartgesottene Überlebenskünstler', es: 'Supervivientes curtidos', fr: 'Survivants Endurcis', it: 'Sopravvissuti Veterani' },
     type: 'unit',
     cost: 5,
     power: 3,

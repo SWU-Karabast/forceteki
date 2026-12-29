@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2a1ba3387c15d2f5
+// checksum: eb7763ad26d875c2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7517208605',
     title: 'Star Wing Scout',
+    translatedTitles: { de: 'Sternflügler-Aufklärer', es: 'Ala Estelar de reconocimiento', fr: 'Éclaireur Star Wing', it: 'Star Wing Esploratore' },
     type: 'unit',
     cost: 3,
     power: 4,

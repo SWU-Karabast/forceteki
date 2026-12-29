@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 38b01de5d1ca89e7
+// checksum: 0a4d321da5f232f2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4300219753',
     title: 'Fett\'s Firespray',
     subtitle: 'Pursuing the Bounty',
+    translatedTitles: { de: 'Fetts Firespray', es: 'Firespray de Fett', fr: 'Firespray de Fett', it: 'Firespray di Fett' },
     type: 'unit',
     unique: true,
     cost: 6,

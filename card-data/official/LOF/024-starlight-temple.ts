@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57ce2d2eef346bf3
+// checksum: 761d5ae6bb9cbe03
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2945340801',
     title: 'Starlight Temple',
+    translatedTitles: { de: 'Starlight-Tempel', es: 'Templo de Starlight', fr: 'Temple du Flambeau Stellaire', it: 'Tempio dello Starlight' },
     type: 'base',
     hp: 28,
     aspects: ['command'],

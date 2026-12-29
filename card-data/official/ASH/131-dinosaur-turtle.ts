@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 863b992684398d97
+// checksum: a8832445567cbf66
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9890561214',
     title: 'Dinosaur Turtle',
+    translatedTitles: { de: 'Dinosaurier-Schildkröte', es: 'Tortuga dinosaurio', fr: 'Tortue Dinosaure', it: 'Tartaruga Dinosauro' },
     type: 'unit',
     cost: 6,
     power: 7,

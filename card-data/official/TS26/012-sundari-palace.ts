@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 919202b48a7de91e
+// checksum: 055e23bb90fd7455
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0344986336',
     title: 'Sundari Palace',
+    translatedTitles: { de: 'Sundari-Palast', es: 'Palacio de Sundari', fr: 'Palais de Sundari', it: 'Palazzo di Sundari' },
     type: 'base',
     hp: 27,
     aspects: ['cunning'],

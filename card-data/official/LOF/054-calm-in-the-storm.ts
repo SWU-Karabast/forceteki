@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ff252c12ce39d716
+// checksum: 7b09c4d9abc713be
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9854991700',
     title: 'Calm in the Storm',
+    translatedTitles: { de: 'Ruhe im Sturm', es: 'Serenidad ante el peligro', fr: 'Le Calme au Cœur de la Tempête', it: 'Calma nella Tempesta' },
     type: 'event',
     cost: 2,
     aspects: ['heroism', 'vigilance'],

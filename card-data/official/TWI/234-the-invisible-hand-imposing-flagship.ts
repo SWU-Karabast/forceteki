@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2ef131278a44287e
+// checksum: 4e5ce6dc16605163
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0398102006',
     title: 'The Invisible Hand',
     subtitle: 'Imposing Flagship',
+    translatedTitles: { de: 'Unsichtbare Hand', es: 'Mano Invisible', fr: 'La Main Invisible', it: 'Invisible Hand' },
     type: 'unit',
     unique: true,
     cost: 8,

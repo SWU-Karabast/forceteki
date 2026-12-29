@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f919dd9539b01c28
+// checksum: 29e32d7f9925b97f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6082600222',
     title: 'Fang Fighter Squadron',
+    translatedTitles: { de: 'Fangjäger-Staffel', es: 'Escuadrón de cazas Colmillo', fr: 'Escadron de Chasseurs Fang', it: 'Squadriglia di Caccia Fang' },
     type: 'unit',
     cost: 5,
     power: 5,

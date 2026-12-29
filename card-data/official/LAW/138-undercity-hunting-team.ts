@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a5dd323581a11b1d
+// checksum: bcbef4a8f2e76a1b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3046952481',
     title: 'Undercity Hunting Team',
+    translatedTitles: { de: 'Unterstadt-Jagdtrupp', es: 'Cazadores de los Subterráneos', fr: 'Équipe de Traque de la Ville Basse', it: 'Squadra di Caccia dei Bassifondi' },
     type: 'unit',
     cost: 5,
     power: 5,

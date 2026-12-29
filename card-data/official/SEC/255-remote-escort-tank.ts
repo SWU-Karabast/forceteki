@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f1d16849f91393cd
+// checksum: cc5b1cacf8085dd8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3206848209',
     title: 'Remote Escort Tank',
+    translatedTitles: { de: 'Panzer-Eskorte durch die Wildnis', es: 'Tanque de escolta remota', fr: 'Tank d\'Escorte Isolé', it: 'Carro da Scorta Remoto' },
     type: 'unit',
     cost: 6,
     power: 5,

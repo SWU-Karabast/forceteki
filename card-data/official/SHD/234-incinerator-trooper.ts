@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6aebb8e7745e00ae
+// checksum: 83256e8e82e8b5f5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4328408486',
     title: 'Incinerator Trooper',
+    translatedTitles: { de: 'Flammenwerfer-Truppler', es: 'Soldado con incinerador', fr: 'Trooper Incinérateur', it: 'Assaltatore Inceneritore' },
     type: 'unit',
     cost: 2,
     power: 2,

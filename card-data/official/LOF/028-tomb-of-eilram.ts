@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b140e22b0d82c9f9
+// checksum: 245386a2c23ab4b0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2699176260',
     title: 'Tomb of Eilram',
+    translatedTitles: { de: 'Grab von Eilram', es: 'Tumba de Eilram', fr: 'Tombeau d\'Eilram', it: 'Tomba di Eilram' },
     type: 'base',
     hp: 25,
     aspects: ['cunning'],

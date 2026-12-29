@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3a1f679e55a78360
+// checksum: 8e7979355d3c914e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5599665266',
     title: 'Rampaging Wampa',
+    translatedTitles: { de: 'Tobender Wampa', es: 'Wampa desbocado', fr: 'Wampa en Furie', it: 'Wampa Scatenato' },
     type: 'unit',
     cost: 5,
     power: 6,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1e5e31f4b311eea8
+// checksum: 8402b9db4a7a8ad1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4721657243',
     title: 'Kihraxz Heavy Fighter',
+    translatedTitles: { de: 'Schwerer Kihraxz-Jäger', es: 'Caza pesado Kihraxz', fr: 'Chasseur Lourd Kihraxz', it: 'Caccia Pesante Kihraxz' },
     type: 'unit',
     cost: 4,
     power: 3,

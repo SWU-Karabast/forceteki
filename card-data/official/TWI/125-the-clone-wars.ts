@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: af91288d8477340d
+// checksum: 44e56a354bcc39a4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2267524398',
     title: 'The Clone Wars',
+    translatedTitles: { de: 'Die Klonkriege', es: 'Las Guerras Clon', fr: 'La Guerre des Clones', it: 'Guerre dei Cloni' },
     type: 'event',
     cost: 2,
     aspects: ['command'],

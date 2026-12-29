@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 29d767c95b3d8638
+// checksum: 5a658762769ccc82
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3798257647',
     title: 'Sinister War Memorial',
+    translatedTitles: { de: 'Düsteres Kriegerdenkmal', es: 'Monumento de guerra siniestro', fr: 'Monument aux Morts Lugubre', it: 'Monumento ai Caduti Sinistro' },
     type: 'upgrade',
     cost: 2,
     power: 0,

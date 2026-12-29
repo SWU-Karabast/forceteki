@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b19c66ee08c61ba1
+// checksum: d425e67830573d6e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1994755867',
     title: 'Jendirian Valley',
     subtitle: 'Refugee Freighter',
+    translatedTitles: { es: 'Valle Jendiriano' },
     type: 'unit',
     unique: true,
     cost: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9c6d6f234097f5d4
+// checksum: e88f301d06c0b7b3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4352576521',
     title: 'Crystal Caves',
+    translatedTitles: { de: 'Kristallhöhlen', es: 'Cuevas de cristal', fr: 'Cavernes de Cristal', it: 'Caverne dei Cristalli' },
     type: 'base',
     hp: 28,
     aspects: ['cunning'],

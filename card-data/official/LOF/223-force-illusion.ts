@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a3eb97482ce6bc20
+// checksum: b191ebee130430c8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1906860379',
     title: 'Force Illusion',
+    translatedTitles: { de: 'Macht-Illusion', es: 'Ilusión de la Fuerza', fr: 'Illusion de Force', it: 'Illusione della Forza' },
     type: 'event',
     cost: 2,
     aspects: ['cunning'],

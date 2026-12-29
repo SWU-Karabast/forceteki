@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 145bb257f55d6c93
+// checksum: eed3cddcd4ac9960
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2034527101',
     title: 'Shipbreaking Yard',
+    translatedTitles: { de: 'Abwrackwerft', es: 'Desguace de naves', fr: 'Site de Démantèlement Naval', it: 'Cantiere di Demolizione' },
     type: 'base',
     hp: 26,
     aspects: ['aggression'],

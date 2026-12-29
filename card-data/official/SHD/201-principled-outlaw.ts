@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 92dd5990fe0caf9d
+// checksum: 22b2f3c1d50c0d18
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9040137775',
     title: 'Principled Outlaw',
+    translatedTitles: { de: 'Gesetzloser mit Prinzipien', es: 'Forajido con principios', fr: 'Hors-la-loi à Principes', it: 'Fuorilegge di Sani Principi' },
     type: 'unit',
     cost: 4,
     power: 4,

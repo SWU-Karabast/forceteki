@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6b0b3ed9039476d7
+// checksum: ec3bbe6956defac3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6885149318',
     title: 'Knight\'s Saber',
+    translatedTitles: { de: 'Ritterschwert', es: 'Sable de caballero', fr: 'Sabre de Chevalier', it: 'Spada da Cavaliere' },
     type: 'upgrade',
     cost: 2,
     power: 0,

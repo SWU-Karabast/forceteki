@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bcbd3aa795afb7f3
+// checksum: 7f2e03bc6f559908
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7489502985',
     title: 'Contracted Hunter',
+    translatedTitles: { de: 'Vertragsgebundener Jäger', es: 'Cazador contratado', fr: 'Traqueur sous Contrat', it: 'Cacciatore a Contratto' },
     type: 'unit',
     cost: 3,
     power: 4,

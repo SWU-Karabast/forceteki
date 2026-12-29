@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8f95565e37bdcc43
+// checksum: e09811d06fe86d60
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0056489820',
     title: 'Unlimited Power',
+    translatedTitles: { de: 'Unbegrenzte Macht', es: 'Poder ilimitado', fr: 'Aucune Limite à mon Pouvoir', it: 'Illimitato Potere' },
     type: 'event',
     cost: 6,
     aspects: ['aggression'],

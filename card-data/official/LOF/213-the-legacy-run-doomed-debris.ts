@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1ed7d29f51dfd97d
+// checksum: 9060a1333ba35c4a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7793687843',
     title: 'The Legacy Run',
     subtitle: 'Doomed Debris',
+    translatedTitles: { de: 'Legacy Run', es: 'El Ruta Legado', fr: 'Le Legacy Run', it: 'Legacy Run' },
     type: 'unit',
     unique: true,
     cost: 5,

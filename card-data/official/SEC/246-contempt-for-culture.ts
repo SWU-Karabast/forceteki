@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1e96cc95b6c85531
+// checksum: 0d7ea2114c652038
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8056594889',
     title: 'Contempt for Culture',
+    translatedTitles: { de: 'Kulturverachtung', es: 'Desprecio por la cultura', fr: 'Mépris de la Culture', it: 'Disprezzo Culturale' },
     type: 'event',
     cost: 2,
     aspects: ['villainy'],

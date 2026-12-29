@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 017dd5d7430d3193
+// checksum: 06a82db156726978
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1377604550',
     title: 'Sith Traditions',
+    translatedTitles: { de: 'Sith-Traditionen', es: 'Tradiciones de los sith', fr: 'Traditions Sith', it: 'Tradizioni Sith' },
     type: 'upgrade',
     cost: 2,
     power: 0,

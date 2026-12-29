@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ad0c894179ea7dc7
+// checksum: e29146876e301297
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3840495762',
     title: 'Old Access Codes',
+    translatedTitles: { de: 'Alte Zugangscodes', es: 'Código de acceso obsoleto', fr: 'Anciens Codes d\'Accès', it: 'Vecchi Codici di Accesso' },
     type: 'upgrade',
     cost: 1,
     power: 0,

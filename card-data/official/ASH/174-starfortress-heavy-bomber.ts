@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f131ac283f03bb54
+// checksum: 79b979446c64aab1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6004226019',
     title: 'StarFortress Heavy Bomber',
+    translatedTitles: { de: 'Schwerer SF-Bomber', es: 'Bombardero pesado Fortaleza Estelar', fr: 'Bombardier Lourd Forteresse Stellaire', it: 'Bombardiere Pesante StarFortress' },
     type: 'unit',
     cost: 5,
     power: 3,

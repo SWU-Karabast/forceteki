@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 88a2fabae93cfcae
+// checksum: ef4b8c33b85bd5b0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5923525862',
     title: 'Imperial Venator',
+    translatedTitles: { de: 'Imperialer Venator', es: 'Venador imperial', fr: 'Venator Impérial', it: 'Venator Imperiale' },
     type: 'unit',
     cost: 7,
     power: 7,

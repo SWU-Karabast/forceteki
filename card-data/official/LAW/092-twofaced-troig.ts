@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8afd6ec4101daa33
+// checksum: a6cbe964b669618a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6703132790',
     title: 'Two-Faced Troig',
+    translatedTitles: { de: 'Doppelzüngiger Troig', es: 'Troig hipócrita', fr: 'Troig à Deux Têtes', it: 'Troig Bicefalo' },
     type: 'unit',
     cost: 3,
     power: 2,

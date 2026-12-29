@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 56a24d72b90e514e
+// checksum: c3bb2d2ddbcdcbab
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8345985976',
     title: 'Trade Federation Shuttle',
+    translatedTitles: { de: 'Fähre der Handelsföderation', es: 'Lanzadera de la Federación de Comercio', fr: 'Navette de la Fédération du Commerce', it: 'Navetta della Federazione dei Mercanti' },
     type: 'unit',
     cost: 3,
     power: 2,

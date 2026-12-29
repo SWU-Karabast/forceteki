@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2906c32a91afdd73
+// checksum: 0474fcf3e8952438
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9755584844',
     title: 'Lurking Snub Fighter',
+    translatedTitles: { de: 'Lauernder Einmannjäger', es: 'Nave monoplaza al acecho', fr: 'Chasseur Snub Rôdant', it: 'Caccia Snub in Agguato' },
     type: 'unit',
     cost: 3,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 02490eb34d26b75b
+// checksum: 8b88217dc9f51ac5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9790448244',
     title: 'Reanimated Night Trooper',
+    translatedTitles: { de: 'Wiederbelebter Nachttruppler', es: 'Soldado nocturno reanimado', fr: 'Night Trooper Réanimé', it: 'Soldato della Notte Rianimato' },
     type: 'unit',
     cost: 1,
     power: 2,

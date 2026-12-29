@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2bd69e51d1104599
+// checksum: 153c378f869217e4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9690731982',
     title: 'Reckless Gunslinger',
+    translatedTitles: { de: 'Hitzköpfige Revolverheldin', es: 'Pistolera temeraria', fr: 'Pistolero Inconscient', it: 'Pistolera Spericolata' },
     type: 'unit',
     cost: 1,
     power: 2,

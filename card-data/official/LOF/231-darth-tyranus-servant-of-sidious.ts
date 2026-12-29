@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 076ad21affa1db04
+// checksum: fa3d12a034239da5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4347039495',
     title: 'Darth Tyranus',
     subtitle: 'Servant of Sidious',
+    translatedTitles: { fr: 'Dark Tyranus' },
     type: 'unit',
     unique: true,
     cost: 4,

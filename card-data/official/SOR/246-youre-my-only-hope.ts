@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 770888ff8af01a02
+// checksum: 45390459666b4457
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3509161777',
     title: 'You\'re My Only Hope',
+    translatedTitles: { de: 'Ihr seid meine letzte Hoffnung', es: 'Eres mi única esperanza', fr: 'Vous Êtes Mon Seul Espoir', it: 'Sei la Mia Unica Speranza' },
     type: 'event',
     cost: 3,
     aspects: ['heroism'],

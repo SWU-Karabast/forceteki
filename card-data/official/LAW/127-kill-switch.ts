@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1092a0ff72a06b75
+// checksum: cb968b207796e541
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6489301305',
     title: 'Kill Switch',
+    translatedTitles: { de: 'Notabschaltung', es: 'Interruptor de apagado', fr: 'Coupe Circuit', it: 'Interruttore di Emergenza' },
     type: 'upgrade',
     cost: 2,
     power: 0,

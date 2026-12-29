@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d3914beb9b17e4ea
+// checksum: 10120cabba33862b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5153918340',
     title: 'Tribubble Bongo Sub',
+    translatedTitles: { de: 'Triblasen-Bongo', es: 'Submarino bongo triburbuja', fr: 'Sous-Marin Bongo Tri-Bulles', it: 'Sottomarino Bongo a Tre Cupole' },
     type: 'unit',
     cost: 3,
     power: 1,

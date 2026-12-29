@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bf09fee2fbc629b0
+// checksum: ce4bbe8407ef52b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6458912354',
     title: 'Death Trooper',
+    translatedTitles: { de: 'Todestruppler', es: 'Soldado de la muerte', it: 'Assaltatore della Morte' },
     type: 'unit',
     cost: 3,
     power: 3,

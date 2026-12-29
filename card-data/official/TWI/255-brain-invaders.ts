@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f04daa2b0df9f4bb
+// checksum: e58b05faa744295a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4602353389',
     title: 'Brain Invaders',
+    translatedTitles: { de: 'Gehirn-Parasiten', es: 'Invasores de cerebros', fr: 'Envahisseurs Neuraux', it: 'Invasori della Mente' },
     type: 'unit',
     cost: 4,
     power: 2,

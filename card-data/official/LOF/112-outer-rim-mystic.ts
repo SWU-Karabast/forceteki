@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e8c79b2be33ea308
+// checksum: 853772657ce2faca
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4543549467',
     title: 'Outer Rim Mystic',
+    translatedTitles: { de: 'Mystiker aus dem Outer Rim', es: 'Místico del Borde Exterior', fr: 'Mystique de la Bordure Extérieure', it: 'Mistico dell\'Orlo Esterno' },
     type: 'unit',
     cost: 3,
     power: 2,

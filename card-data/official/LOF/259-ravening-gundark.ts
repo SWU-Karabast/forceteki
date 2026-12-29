@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2635ef40f2d80cd5
+// checksum: 65ccb5afac5ece55
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6918152447',
     title: 'Ravening Gundark',
+    translatedTitles: { de: 'Gefräßiger Gundark', es: 'Gundark voraz', fr: 'Gundark Vorace', it: 'Gundark Feroce' },
     type: 'unit',
     cost: 5,
     power: 5,

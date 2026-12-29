@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9e4b2cbbf1b03912
+// checksum: bcdf8ddf77e80b63
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1126903253',
     title: 'It\'s Not Over Yet',
+    translatedTitles: { de: 'Es ist noch nicht überstanden', es: 'Esto aún no ha terminado', fr: 'Tout n\'Est pas Encore Fini', it: 'Non È Ancora Finita' },
     type: 'event',
     cost: 2,
     aspects: ['aggression'],

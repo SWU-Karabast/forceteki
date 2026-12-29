@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2086e5f9a463abe4
+// checksum: a39fd292e5485238
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1416777483',
     title: 'Fear and Dead Men',
+    translatedTitles: { de: 'Furcht und Tote', es: 'Miedo y cadáveres', fr: 'De Peur et d\'Hommes Morts', it: 'Paura e Uomini Morti' },
     type: 'event',
     cost: 7,
     aspects: ['aggression', 'villainy'],

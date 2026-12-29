@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 28cddc6ec24bd49f
+// checksum: aab155f734c76aee
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1230090573',
     title: 'Military Academy',
+    translatedTitles: { de: 'Militärakademie', es: 'Academia militar', fr: 'Académie Militaire', it: 'Accademia Militare' },
     type: 'upgrade',
     cost: 1,
     power: 0,

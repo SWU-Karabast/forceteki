@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c6da6c83949487d7
+// checksum: e03946712f62ae2f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7458361203',
     title: 'Corporate Light Cruiser',
+    translatedTitles: { de: 'Leichter Kreuzer der Konzerne', es: 'Crucero ligero corporativo', fr: 'Croiseur Léger Corporatiste', it: 'Incrociatore Leggero Corporativo' },
     type: 'unit',
     cost: 6,
     power: 4,

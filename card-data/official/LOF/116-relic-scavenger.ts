@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3c0be6ac640a6dcb
+// checksum: 67c4ea3eff5ffd56
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3242169334',
     title: 'Relic Scavenger',
+    translatedTitles: { de: 'Reliktsammler', es: 'Saqueador de reliquias', fr: 'Pilleur de Reliques', it: 'Saccheggiatore di Reliquie' },
     type: 'unit',
     cost: 5,
     power: 4,

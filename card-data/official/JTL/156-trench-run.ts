@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1f3ffb4959074164
+// checksum: 7034db9c58cccd95
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2995807621',
     title: 'Trench Run',
+    translatedTitles: { de: 'Durch den Todessterngraben', es: 'Asalto a la trinchera', fr: 'Course dans la Tranchée', it: 'Incursione nel Canale' },
     type: 'event',
     cost: 1,
     aspects: ['aggression', 'heroism'],

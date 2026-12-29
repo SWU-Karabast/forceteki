@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 00820a75dfd79000
+// checksum: c4828e40e58529e2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1962406139',
     title: 'Fambaa Shield Team',
+    translatedTitles: { de: 'Fambaa-Schildteam', es: 'Fambaa con proyector de escudo', fr: 'Fambaa Porteur de Bouclier', it: 'Squadra di Fambaa Schermatori' },
     type: 'unit',
     cost: 7,
     power: 4,

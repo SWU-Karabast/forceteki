@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 635e9b9317cabcce
+// checksum: 37412705008a5a00
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6553816355',
     title: 'Son-tuul Berserkers',
+    translatedTitles: { de: 'Berserker von Son-tuul', es: 'Salvajes de Son-tuul', fr: 'Berserkers de Son-Tuul', it: 'Berserker del Branco di Son-tuul' },
     type: 'unit',
     cost: 6,
     power: 8,

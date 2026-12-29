@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6e6814923a60ac08
+// checksum: b5ff3f4dd047f877
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6700679522',
     title: 'Tri-Droid Suppressor',
+    translatedTitles: { de: 'Tri-Droiden-Unterdrücker', es: 'Tridroide de supresión', fr: 'Tri-Droïde de Suppression', it: 'Tri-Droide Soppressore' },
     type: 'unit',
     cost: 7,
     power: 4,

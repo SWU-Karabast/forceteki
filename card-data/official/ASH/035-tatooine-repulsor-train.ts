@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f4fb7a7a198e8ebd
+// checksum: 94886beb5893ccae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9629363501',
     title: 'Tatooine Repulsor Train',
+    translatedTitles: { de: 'Tatooine-Repulsorzug', es: 'Tren repulsor de Tatooine', fr: 'Train à Répulsion de Tatooine', it: 'Treno a Repulsione di Tatooine' },
     type: 'unit',
     cost: 7,
     power: 8,

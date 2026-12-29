@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 44275889839f82d2
+// checksum: d554c749a4f41906
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4195599545',
     title: 'Darth Traya',
     subtitle: 'Lord of Betrayal',
+    translatedTitles: { fr: 'Dark Traya' },
     type: 'unit',
     unique: true,
     cost: 3,

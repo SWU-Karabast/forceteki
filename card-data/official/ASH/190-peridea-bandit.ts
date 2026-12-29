@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1129573fc3921be4
+// checksum: 81554a7a81585b3c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4344365271',
     title: 'Peridea Bandit',
+    translatedTitles: { de: 'Peridea-Bandit', es: 'Bandido de Peridea', fr: 'Bandit de Peridea', it: 'Bandito di Peridea' },
     type: 'unit',
     cost: 2,
     power: 4,

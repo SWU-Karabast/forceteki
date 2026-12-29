@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b09d9ae14f231ab3
+// checksum: be88c62436795e89
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5139032378',
     title: 'Vult Skerris\'s Defender',
     subtitle: 'Secret Project',
+    translatedTitles: { de: 'Vult Skerris\' Abwehrjäger', es: 'Defensor TIE de Vult Skerris', fr: 'Defender de Vult Skerris', it: 'Defender di Vult Skerris' },
     type: 'unit',
     unique: true,
     cost: 3,

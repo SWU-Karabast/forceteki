@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8f2cb163faf0b3c5
+// checksum: 695004b8438ad6d0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9432909087',
     title: 'Auzituck Avenger',
+    translatedTitles: { de: 'Auzituck-Rächer', es: 'Auzituck vengadora', fr: 'Auzituck Revanchard', it: 'Auzituck Vendicatrice' },
     type: 'unit',
     cost: 5,
     power: 4,

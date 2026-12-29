@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bc4d17cb0ddec597
+// checksum: 295be95bed5d2533
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8695231257',
     title: 'Alderaanian Envoys',
+    translatedTitles: { de: 'Gesandte von Alderaan', es: 'Enviados alderaanos', fr: 'Émissaires Alderaaniens', it: 'Delegati Alderaaniani' },
     type: 'unit',
     cost: 6,
     power: 3,

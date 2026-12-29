@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ce275a7f0c83fc24
+// checksum: a0572a4ef0a7ab5b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1081012039',
     title: 'Regional Sympathizers',
+    translatedTitles: { de: 'Ortsansässige Sympathisanten', es: 'Simpatizantes regionales', fr: 'Sympathisants Locaux', it: 'Simpatizzanti del Settore' },
     type: 'unit',
     cost: 4,
     power: 3,

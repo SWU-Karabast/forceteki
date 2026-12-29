@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 45a898f4e25241fd
+// checksum: 98af12cd8ca23e8f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1021495802',
     title: 'Cantina Bouncer',
+    translatedTitles: { de: 'Cantina-Türsteher', es: 'Portero de cantina', fr: 'Videur de la Cantina', it: 'Buttafuori della Cantina' },
     type: 'unit',
     cost: 5,
     power: 3,

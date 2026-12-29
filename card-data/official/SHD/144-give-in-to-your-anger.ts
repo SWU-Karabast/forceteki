@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e181e400854dbd56
+// checksum: c4465214a25983be
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3012322434',
     title: 'Give In to Your Anger',
+    translatedTitles: { de: 'Ergib dich ganz deinem Hass', es: 'Dale salida a tu furia', fr: 'Donne Libre Cours à ta Colère', it: 'Cedi alla Tua Collera' },
     type: 'event',
     cost: 1,
     aspects: ['aggression', 'villainy'],

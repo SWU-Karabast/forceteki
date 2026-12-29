@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 49fb80556d8776cd
+// checksum: a14118cff398ca65
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8348671116',
     title: 'Ruping Rider',
+    translatedTitles: { de: 'Ruping-Reiter', es: 'Jinete de ruping', fr: 'Chevaucheur de Ruping', it: 'Cavalcatore di Ruping' },
     type: 'unit',
     cost: 4,
     power: 3,

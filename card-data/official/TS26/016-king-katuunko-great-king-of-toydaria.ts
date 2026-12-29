@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 67c2f59fd69f9985
+// checksum: 0311f5c2e36cfd0c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3325398707',
     title: 'King Katuunko',
     subtitle: 'Great King of Toydaria',
+    translatedTitles: { de: 'König Katuunko', es: 'Rey Katuunko', fr: 'Roi Katuunko', it: 'Re Katuunko' },
     type: 'unit',
     unique: true,
     cost: 2,

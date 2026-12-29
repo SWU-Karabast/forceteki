@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 236c73d1faa714b1
+// checksum: ec4ebc937bf8a5bc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9716623420',
     title: 'High Command Councilor',
+    translatedTitles: { de: 'Ratsmitglied des Oberkommandos', es: 'Consejero del Alto Mando', fr: 'Conseiller du Haut Commandement', it: 'Consigliere dell\'Alto Comando' },
     type: 'unit',
     cost: 2,
     power: 1,

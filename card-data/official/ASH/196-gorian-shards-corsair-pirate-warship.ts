@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 399cd2a598cb9a7d
+// checksum: a95d704891a08f89
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0689229976',
     title: 'Gorian Shard\'s Corsair',
     subtitle: 'Pirate Warship',
+    translatedTitles: { de: 'Gorian Shards Kreuzer', es: 'Corsario de Gorian Shard', fr: 'Le Corsaire de Gorian Shard', it: 'Corsair di Gorian Shard' },
     type: 'unit',
     unique: true,
     cost: 6,

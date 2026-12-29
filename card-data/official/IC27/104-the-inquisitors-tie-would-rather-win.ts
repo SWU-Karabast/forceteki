@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 46d48b81846db66e
+// checksum: b09ee581b5f8cb82
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6795762729',
     title: 'The Inquisitor\'s TIE',
     subtitle: 'Would Rather Win',
+    translatedTitles: { de: 'TIE-Jäger des Inquisitors', es: 'TIE del Inquisidor', fr: 'TIE de l\'Inquisiteur', it: 'TIE dell\'Inquisitore' },
     type: 'unit',
     unique: true,
     cost: 4,

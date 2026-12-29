@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8b722ac67719f241
+// checksum: 54d0d5e5215853fa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4643489029',
     title: 'Palpatine\'s Return',
+    translatedTitles: { de: 'Palpatines Rückkehr', es: 'El regreso de Palpatine', fr: 'Retour de Palpatine', it: 'Palpatine È Tornato' },
     type: 'event',
     cost: 6,
     aspects: ['command', 'villainy'],

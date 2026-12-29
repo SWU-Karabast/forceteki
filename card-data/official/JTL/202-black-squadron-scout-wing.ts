@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6c604c6ab23b05ef
+// checksum: 98dc8b4ae9612892
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6354077246',
     title: 'Black Squadron Scout Wing',
+    translatedTitles: { de: 'Aufklärer der Schwarz-Staffel', es: 'Ala de exploradores del Escuadrón Negro', fr: 'Éclaireurs de l\'Escadron Black', it: 'Ala Esploratrice della Squadriglia Nera' },
     type: 'unit',
     cost: 5,
     power: 4,

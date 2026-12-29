@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b5524d66a6ec5e2a
+// checksum: 4f0bd2ae92cdc494
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2209630427',
     title: 'Soaring Can-Cell',
+    translatedTitles: { de: 'Schwirrende Can-Cell', es: 'Can-Cell volador', fr: 'Can-Cell Planant', it: 'Can-Cell Svolazzante' },
     type: 'unit',
     cost: 2,
     power: 1,

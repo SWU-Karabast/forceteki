@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1dfc5d5f82c6c87e
+// checksum: b89ec2f2fe5c6d0d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5577542957',
     title: 'Cantwell Arrestor Cruiser',
+    translatedTitles: { de: 'Cantwell-Arrestor-Kreuzer', es: 'Crucero Arrestor clase Cantwell', fr: 'Croiseur Arrestor Cantwell', it: 'Incrociatore Arrestor Cantwell' },
     type: 'unit',
     cost: 7,
     power: 6,

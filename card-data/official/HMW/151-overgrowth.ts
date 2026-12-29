@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c48900315c5bb626
+// checksum: 42b832a6ac822d6a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1479940864',
     title: 'Overgrowth',
+    translatedTitles: { de: 'Überwucherung', es: 'Cubierto por la maleza', fr: 'Prolifération', it: 'Vegetazione Infestante' },
     type: 'event',
     cost: 5,
     aspects: ['command'],

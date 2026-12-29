@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d6388c8985b46a99
+// checksum: 13b4079d7396b8f8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0160548661',
     title: 'Fallen Lightsaber',
+    translatedTitles: { de: 'Lichtschwert des Gefallenen', es: 'Sable de luz de caído', fr: 'Sabre Laser Déchu', it: 'Spada Laser Decaduta' },
     type: 'upgrade',
     cost: 3,
     power: 0,

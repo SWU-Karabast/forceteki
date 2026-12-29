@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 431c98dc706a852c
+// checksum: 248af99d88f3717c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3423899169',
     title: 'Toydarian Technician',
+    translatedTitles: { de: 'Toydarianischer Techniker', es: 'Técnico toydariano', fr: 'Technicien Toydarien', it: 'Tecnico Toydariano' },
     type: 'unit',
     cost: 2,
     power: 2,

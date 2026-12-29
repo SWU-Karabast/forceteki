@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 276c0995fb5541fa
+// checksum: 2cb4f3f675fafd91
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4407141375',
     title: 'B-Wing Skirmisher',
+    translatedTitles: { de: 'B-Flügler-Kampfflieger', es: 'Ala-B hostigador', fr: 'Tirailleur B-Wing', it: 'Ala-B Schermagliatrice' },
     type: 'unit',
     cost: 4,
     power: 4,

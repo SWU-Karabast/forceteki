@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b67f8d0d8c0d652e
+// checksum: 0e2c1d57b05e9ddb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0968965258',
     title: 'Death by Droids',
+    translatedTitles: { de: 'Tod durch Droiden', es: 'Eliminado por droides', fr: 'Mort par Droïdes', it: 'Morte dai Droidi' },
     type: 'event',
     cost: 5,
     aspects: ['vigilance'],

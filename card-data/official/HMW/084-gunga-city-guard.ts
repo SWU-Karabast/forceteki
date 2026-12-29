@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 925b85d5f8d68d8c
+// checksum: 44ffc3e4a584fc72
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1446255223',
     title: 'Gunga City Guard',
+    translatedTitles: { de: 'Wache von Gunga City', es: 'Guardia de Ciudad Gunga', fr: 'Garde de la Cité Gungan', it: 'Guardia di Gunga City' },
     type: 'unit',
     cost: 2,
     power: 2,

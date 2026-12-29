@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: faf6970598249678
+// checksum: 503bc1022c452849
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2541287519',
     title: 'Admiral Ackbar',
     subtitle: 'Assume Attack Coordinates',
+    translatedTitles: { es: 'Almirante Ackbar', fr: 'Amiral Ackbar', it: 'Ammiraglio Ackbar' },
     type: 'unit',
     unique: true,
     cost: 5,

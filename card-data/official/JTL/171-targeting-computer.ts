@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9bb231c2b47e1514
+// checksum: 38f41d657aaa8b54
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7021680131',
     title: 'Targeting Computer',
+    translatedTitles: { de: 'Zielcomputer', es: 'Computadora de selección de blancos', fr: 'Ordinateur de Visée', it: 'Computer d\'Attacco' },
     type: 'upgrade',
     cost: 1,
     power: 0,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0022fa173019ac20
+// checksum: ed6ea6a7955aa59a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9725921907',
     title: 'Kintan Intimidator',
+    translatedTitles: { de: 'Kintan-Einschüchterer', es: 'Kintano intimidante', fr: 'Intimidateur Kintan', it: 'Intimidatore Kintaniano' },
     type: 'unit',
     cost: 1,
     power: 1,

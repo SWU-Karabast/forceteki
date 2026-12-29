@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 84b57a106b167121
+// checksum: 424f0f07816113cc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9981313319',
     title: 'Twin Laser Turret',
+    translatedTitles: { de: 'Zwillingslaser-Geschützturm', es: 'Torreta láser doble', fr: 'Tourelle à Lasers Jumelés', it: 'Torretta Laser Doppia' },
     type: 'upgrade',
     cost: 2,
     power: 0,

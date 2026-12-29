@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ff1d4c1fe622e1fe
+// checksum: b48fcb605be6dcff
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2662175313',
     title: 'Grand Army Marine',
+    translatedTitles: { de: 'Marinesoldat der Großen Armee', es: 'Soldado marino del Gran Ejército', fr: 'Marin de la Grande Armée', it: 'Marine della Grande Armata' },
     type: 'unit',
     cost: 2,
     power: 2,

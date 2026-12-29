@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cfc5eb1bfe22e9ec
+// checksum: 41e57d0aa877cc1d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8375600168',
     title: 'Nightsister Prodigy',
+    translatedTitles: { de: 'Talentierte Schwester der Nacht', es: 'Prodigio de las hermanas nocturnas', fr: 'Sœur de la Nuit Prodige', it: 'Sorella della Notte Prodigio' },
     type: 'unit',
     cost: 4,
     power: 5,

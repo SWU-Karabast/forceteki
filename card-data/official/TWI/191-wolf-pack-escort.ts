@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aed0f69f6cb540eb
+// checksum: 7930f174dd04b9b6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1882027961',
     title: 'Wolf Pack Escort',
+    translatedTitles: { de: 'Wolfsrudel-Eskorte', es: 'Escolta de la Manada', fr: 'Escorte Wolfpack', it: 'Scorta del Branco' },
     type: 'unit',
     cost: 1,
     power: 2,

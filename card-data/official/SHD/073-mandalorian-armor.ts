@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 512d8b263b1a3ac1
+// checksum: 48f804f271be0248
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3514010297',
     title: 'Mandalorian Armor',
+    translatedTitles: { de: 'Mandalorianische Rüstung', es: 'Armadura mandaloriana', fr: 'Armure Mandalorienne', it: 'Armatura Mandaloriana' },
     type: 'upgrade',
     cost: 2,
     power: 0,

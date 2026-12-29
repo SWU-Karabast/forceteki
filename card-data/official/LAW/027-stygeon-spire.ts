@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a354a2d8491256f4
+// checksum: bc672e8b81062bee
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5020919647',
     title: 'Stygeon Spire',
+    translatedTitles: { de: 'Der Turm von Stygeon', es: 'Aguja de Stygeon', fr: 'Cime de Stygeon', it: 'Guglia di Stygeon' },
     type: 'base',
     hp: 27,
     aspects: ['aggression'],

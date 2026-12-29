@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a51463f116a8b78c
+// checksum: 12cf888973de6882
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7622279662',
     title: 'Vigilant Honor Guards',
+    translatedTitles: { de: 'Wachsame Ehrengarde', es: 'Guardia de honor en alerta', fr: 'Gardes d\'Honneur Vigilants', it: 'Guardia d\'Onore Vigile' },
     type: 'unit',
     cost: 5,
     power: 4,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3d4fc3c05da0b4c8
+// checksum: b61e851d9b6497eb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0256267292',
     title: 'Benthic "Two Tubes"',
     subtitle: 'Partisan Lieutenant',
+    translatedTitles: { de: 'Benthic „Two Tubes“', es: 'Benthic «Dos Tubos»', fr: 'Benthic “Deux-Tubes”', it: 'Benthic “Due Tubi”' },
     type: 'unit',
     unique: true,
     cost: 1,

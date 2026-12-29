@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 67e65aee6e5caf27
+// checksum: 82dbe84c3eb66d58
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9020748123',
     title: 'Long Live the Empire',
+    translatedTitles: { de: 'Lang lebe das Imperium', es: 'Larga vida al Imperio', fr: 'Longue Vie à l\'Empire', it: 'Lunga Vita all\'Impero' },
     type: 'event',
     cost: 2,
     aspects: ['command', 'villainy'],

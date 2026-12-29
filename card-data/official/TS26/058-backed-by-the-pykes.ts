@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: eb38f960d18bfb8e
+// checksum: 0f21d586e62989b0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6707130129',
     title: 'Backed by the Pykes',
+    translatedTitles: { de: 'Von den Pykes finanziert', es: 'Respaldo de los Pyke', fr: 'Soutenu par les Pykes', it: 'Sostegno dei Pyke' },
     type: 'event',
     cost: 3,
     aspects: ['command'],

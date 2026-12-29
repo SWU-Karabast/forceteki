@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 85a96a325c8ae582
+// checksum: ed87212538b62414
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3525325147',
     title: 'Vambrace Grappleshot',
+    translatedTitles: { de: 'Seilwerfer-Armschiene', es: 'Brazal lanzacabos', fr: 'Brassard Lance-Grappin', it: 'Rampino da Bracciale' },
     type: 'upgrade',
     cost: 2,
     power: 0,

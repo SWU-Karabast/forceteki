@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bed4afe2ac7062f4
+// checksum: 5f1f5be17598d77b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9620454519',
     title: 'Clear the Field',
+    translatedTitles: { de: 'Das Feld räumen', es: 'Despejar el terreno', fr: 'Libérer le Terrain', it: 'Sgombrare il Campo' },
     type: 'event',
     cost: 2,
     aspects: ['cunning', 'heroism'],

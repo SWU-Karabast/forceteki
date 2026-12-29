@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e196f1ee8935d200
+// checksum: 124c2ec9a38d2916
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9857313649',
     title: 'Theed Security',
+    translatedTitles: { de: 'Theed-Sicherheitsgardistin', es: 'Seguridad de Theed', fr: 'Sécurité de Theed', it: 'Sicurezza di Theed' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7f4a7a8e2cba51e6
+// checksum: 6478e235093102a9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1501441701',
     title: 'Strike Force X-Wing',
+    translatedTitles: { de: 'X-Flügler-Einsatzteam', es: 'Ala-X de fuerza de choque', fr: 'X-Wing de la Force d\'Assaut', it: 'Ala-X della Squadra d\'Assalto' },
     type: 'unit',
     cost: 4,
     power: 3,

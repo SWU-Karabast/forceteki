@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f5497b436fa73644
+// checksum: c87d7d035027a392
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9566815036',
     title: 'Darth Revan\'s Lightsabers',
+    translatedTitles: { de: 'Darth Revans Lichtschwerter', es: 'Sables de luz de Darth Revan', fr: 'Sabres Laser de Dark Revan', it: 'Spade Laser di Darth Revan' },
     type: 'upgrade',
     unique: true,
     cost: 2,

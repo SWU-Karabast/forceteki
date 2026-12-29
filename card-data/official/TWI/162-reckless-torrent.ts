@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: af3e8a811ae39c3f
+// checksum: 34ffab2674c80a1e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2298508689',
     title: 'Reckless Torrent',
+    translatedTitles: { de: 'Waghalsiger Torrent-Sternenjäger', es: 'Caza Torrente temerario', fr: 'Torrent Imprudent', it: 'Torrent Spericolato' },
     type: 'unit',
     cost: 3,
     power: 3,

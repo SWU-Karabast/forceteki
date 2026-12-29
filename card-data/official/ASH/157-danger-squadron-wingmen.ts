@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 40e6466f7ffeea58
+// checksum: 45e84157129dddbe
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0767161530',
     title: 'Danger Squadron Wingmen',
+    translatedTitles: { de: 'Flügelmann der Danger-Staffel', es: 'Pilotos de flanco del Escuadrón Peligro', fr: 'Ailiers de l\'Escadron Danger', it: 'Gregari della Squadriglia Danger' },
     type: 'unit',
     cost: 4,
     power: 4,

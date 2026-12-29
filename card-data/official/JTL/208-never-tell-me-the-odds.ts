@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 45554eef6eb8960b
+// checksum: 062a9ee574d976eb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8833191722',
     title: 'Never Tell Me the Odds',
+    translatedTitles: { de: 'Erzähl mir nie, wie meine Chancen stehen', es: 'No me hables de probabilidades', fr: 'Moi et les Probabilités', it: 'Non Ti Ho Chiesto Pronostici' },
     type: 'event',
     cost: 3,
     aspects: ['cunning', 'heroism'],

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9e248f19871e9817
+// checksum: e3d2abfc0caa81bc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3991112153',
     title: 'Kylo\'s TIE Silencer',
     subtitle: 'Ruthlessly Efficient',
+    translatedTitles: { de: 'Kylos TIE-Silencer', es: 'Silenciador TIE de Kylo', fr: 'TIE Silencer de Kylo', it: 'TIE Silencer di Kylo' },
     type: 'unit',
     unique: true,
     cost: 2,

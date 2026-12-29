@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 56e5068ff1f7870f
+// checksum: 886ba8ea2aa999b7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3776423866',
     title: 'Trade Route Taxation',
+    translatedTitles: { de: 'Besteuerung der Handelsrouten', es: 'Impuestos sobre las rutas comerciales', fr: 'Taxation des Routes Commerciales', it: 'Tassazione delle Rotte Commerciali' },
     type: 'event',
     cost: 2,
     aspects: ['command'],

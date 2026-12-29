@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c0b39ca6095f2b7a
+// checksum: abd6c0584b444d3a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2238339364',
     title: 'Adamant Ewoks',
+    translatedTitles: { de: 'Beharrliche Ewoks', es: 'Ewoks obstinados', fr: 'Ewoks Inflexibles', it: 'Ewok Ostinati' },
     type: 'unit',
     cost: 2,
     power: 3,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e337fa89db765894
+// checksum: 996d0184cca91b87
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6410481716',
     title: 'Mace Windu\'s Lightsaber',
+    translatedTitles: { de: 'Mace Windus Lichtschwert', es: 'Sable de luz de Mace Windu', fr: 'Sabre Laser de Mace Windu', it: 'Spada Laser di Mace Windu' },
     type: 'upgrade',
     unique: true,
     cost: 2,

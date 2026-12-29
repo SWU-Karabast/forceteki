@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b8d034f0c734a6bd
+// checksum: 3088e6c57c3515a4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1446471743',
     title: 'Force Choke',
+    translatedTitles: { de: 'Macht-Würgegriff', es: 'Estrangular con la Fuerza', fr: 'Étranglement de Force', it: 'Strangolamento di Forza' },
     type: 'event',
     cost: 2,
     aspects: ['aggression', 'villainy'],

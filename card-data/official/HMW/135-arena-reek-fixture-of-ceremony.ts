@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b95cb50cf9a9767e
+// checksum: 1184565dd06dfa8b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0212754007',
     title: 'Arena Reek',
     subtitle: 'Fixture of Ceremony',
+    translatedTitles: { de: 'Reek in der Arena', es: 'Reek del coliseo', fr: 'Reek dans l\'Arène', it: 'Reek dell\'Arena' },
     type: 'unit',
     unique: true,
     cost: 3,

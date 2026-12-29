@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1358131409a7e3d6
+// checksum: 9eb4a16fa87b13cf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9194949375',
     title: 'Opee Sea Killer',
+    translatedTitles: { de: 'Opee-Killerfisch', es: 'Pez asesino opee', fr: 'Tueur des Mers Opee', it: 'Mostro Marino Opee' },
     type: 'unit',
     cost: 5,
     power: 5,

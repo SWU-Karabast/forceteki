@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ddee14a81a614332
+// checksum: 976bfed640e2c966
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5020758299',
     title: 'Citadel Research Center',
+    translatedTitles: { de: 'Imperiales Forschungszentrum', es: 'Centro de investigación de la Ciudadela', fr: 'Centre de Recherche de la Citadelle', it: 'Centro di Ricerca della Cittadella' },
     type: 'base',
     hp: 26,
     aspects: ['cunning'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e1c0baa89a2e4785
+// checksum: 2f49049d868d1808
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2483520485',
     title: 'Private Manufacturing',
+    translatedTitles: { de: 'Produktion für den Eigenbedarf', es: 'Producción clandestina', fr: 'Production Privée', it: 'Industrie Private' },
     type: 'event',
     cost: 2,
     aspects: [],

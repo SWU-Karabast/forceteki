@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 20ec7f8b5bbfc916
+// checksum: 2705ce84297fba8f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0216922902',
     title: 'The Zillo Beast',
     subtitle: 'Awoken From The Depths',
+    translatedTitles: { de: 'Das Zillo-Biest', es: 'La bestia zillo', fr: 'La Bête de Zillo', it: 'Bestia Zillo' },
     type: 'unit',
     unique: true,
     cost: 9,

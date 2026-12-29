@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 099fd9caf10c7dbd
+// checksum: 5fd95c8f097437d6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6116264542',
     title: 'Lawbringer',
     subtitle: 'Shadow Over Lothal',
+    translatedTitles: { es: 'Legislador' },
     type: 'unit',
     unique: true,
     cost: 8,

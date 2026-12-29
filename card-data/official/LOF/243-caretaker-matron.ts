@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b0d212e2e13ca890
+// checksum: beb4061826ef0f5d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6800160263',
     title: 'Caretaker Matron',
+    translatedTitles: { de: 'Oberin der Hüterinnen', es: 'Matriarca de las cuidadoras', fr: 'Matriarche Gardienne', it: 'Matrona delle Custodi' },
     type: 'unit',
     cost: 2,
     power: 0,

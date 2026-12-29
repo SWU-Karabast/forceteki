@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c5e81eff6d298034
+// checksum: c3f59606f0852060
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1939951561',
     title: 'Attack Pattern Delta',
+    translatedTitles: { de: 'Angriffsformation Delta', es: 'Norma de ataque Delta', fr: 'Attaque Type Delta', it: 'Formazione d\'Attacco Delta' },
     type: 'event',
     cost: 3,
     aspects: ['command'],

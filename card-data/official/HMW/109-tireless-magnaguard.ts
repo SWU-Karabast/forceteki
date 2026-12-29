@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0f21bd1e14b080a3
+// checksum: f4e6cc8eabde13f7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1558034495',
     title: 'Tireless Magnaguard',
+    translatedTitles: { de: 'Unermüdlicher Magna-Wächter', es: 'Magnaguardia infatigable', fr: 'Magna Garde Infatigable', it: 'Gran Guardia Indefessa' },
     type: 'unit',
     cost: 4,
     power: 5,

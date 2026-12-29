@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c1c6f7aeb0d16f76
+// checksum: 14b7bc33c2afceb2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6715387845',
     title: 'Kage Elite',
+    translatedTitles: { de: 'Kage-Elitekämpfer', es: 'Kage de élite', fr: 'Élite des Kage', it: 'Elite Kage' },
     type: 'unit',
     cost: 3,
     power: 2,

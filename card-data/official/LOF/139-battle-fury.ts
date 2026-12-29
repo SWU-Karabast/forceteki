@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e4c6422fdc1f24fa
+// checksum: dc55c72c7b207623
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4256802093',
     title: 'Battle Fury',
+    translatedTitles: { de: 'Kampfrausch', es: 'Furia de combate', fr: 'Rage de Vaincre', it: 'Furia della Battaglia' },
     type: 'upgrade',
     cost: 2,
     power: 0,

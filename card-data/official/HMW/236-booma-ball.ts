@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 81d377dd47644ef3
+// checksum: 5113bb3ab9076644
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9354439184',
     title: 'Booma Ball',
+    translatedTitles: { de: 'Booma-Ball', es: 'Bola de energía booma', fr: 'Boule Booma', it: 'Sfera Booma' },
     type: 'upgrade',
     cost: 3,
     power: 0,

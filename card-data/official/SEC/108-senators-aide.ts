@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 50d74672830916d6
+// checksum: 55e20548be6e9a8f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4539059769',
     title: 'Senator\'s Aide',
+    translatedTitles: { de: 'Senatsreferentin', es: 'Asistente de senador', fr: 'Assistante Sénatoriale', it: 'Assistente del Senato' },
     type: 'unit',
     cost: 1,
     power: 0,

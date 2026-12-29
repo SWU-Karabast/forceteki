@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3888036ff9e532dc
+// checksum: 224166a03169c4b2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8964238451',
     title: 'Ion Cannon',
+    translatedTitles: { de: 'Ionenkanone', es: 'Cañón de iones', fr: 'Canon Ionique', it: 'Cannone Ionico' },
     type: 'unit',
     cost: 4,
     power: 0,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 83bb42c4b3ff9880
+// checksum: 128539444d5fafe7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4718895864',
     title: 'Padawan Starfighter',
+    translatedTitles: { de: 'Padawan-Sternenjäger', es: 'Caza estelar de padawan', fr: 'Chasseur de Padawan', it: 'Astrocaccia da Padawan' },
     type: 'unit',
     cost: 2,
     power: 1,

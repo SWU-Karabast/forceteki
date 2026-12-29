@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c34cfe926e341230
+// checksum: 05a28a574d961978
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4687650543',
     title: 'Assault Lander LAAT',
+    translatedTitles: { de: 'TFAT/i-Truppentransporter', es: 'Cañonera LAAT de desembarco', fr: 'Atterrisseur d\'Assaut TABA', it: 'LAAT da Sbarco Militare' },
     type: 'unit',
     cost: 4,
     power: 3,

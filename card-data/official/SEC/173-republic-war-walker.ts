@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 37c8c55edad81bed
+// checksum: 26b34d3bf805f665
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5932264704',
     title: 'Republic War Walker',
+    translatedTitles: { de: 'Kampfläufer der Republik', es: 'Andador de guerra de la República', fr: 'Marcheur de Guerre de la République', it: 'Camminatore da Guerra della Repubblica' },
     type: 'unit',
     cost: 6,
     power: 7,

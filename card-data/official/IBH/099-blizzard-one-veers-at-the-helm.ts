@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3c743c06385302c8
+// checksum: d7d26982d92f3a0a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5480486728',
     title: 'Blizzard One',
     subtitle: 'Veers at the Helm',
+    translatedTitles: { de: 'Blizzard Eins', es: 'Ventisca Uno', it: 'Blizzard Uno' },
     type: 'unit',
     unique: true,
     cost: 7,

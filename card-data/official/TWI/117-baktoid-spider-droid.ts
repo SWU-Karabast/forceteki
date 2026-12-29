@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 97331118eb5ca728
+// checksum: c044573a3d8a409d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5243634234',
     title: 'Baktoid Spider Droid',
+    translatedTitles: { de: 'Baktoid-Spinnendroide', es: 'Droide araña baktoide', fr: 'Droïde Araignée Baktoid', it: 'Droide Ragno Baktoid' },
     type: 'unit',
     cost: 8,
     power: 5,

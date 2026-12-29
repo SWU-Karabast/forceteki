@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aa0ee54b095dc801
+// checksum: c323bc5c824b9586
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7296857431',
     title: 'Wroshyr Rebel',
+    translatedTitles: { de: 'Wroshyr-Rebell', es: 'Rebelde de wroshyr', fr: 'Rebelle Wroshyr', it: 'Ribelle﻿ dei Wroshyr' },
     type: 'unit',
     cost: 2,
     power: 0,

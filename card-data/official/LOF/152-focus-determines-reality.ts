@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 75214b5812f80c25
+// checksum: 9f3a0ded4368e6fc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8743459187',
     title: 'Focus Determines Reality',
+    translatedTitles: { de: 'Wahrnehmung bestimmt die Realität', es: 'El enfoque determina la realidad', fr: 'L\'Attention Détermine la Réalité', it: 'Dalla Concentrazione Viene la Realtà' },
     type: 'event',
     cost: 2,
     aspects: ['aggression', 'heroism'],

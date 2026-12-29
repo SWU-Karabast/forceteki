@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e428892b56f3e832
+// checksum: 8918d7ce027f4ccf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5562351003',
     title: 'A Precarious Predicament',
+    translatedTitles: { de: 'In der Klemme', es: 'Una situación difícil', fr: 'Une Situation Précaire', it: 'Situazione Precaria' },
     type: 'event',
     cost: 2,
     aspects: ['cunning'],

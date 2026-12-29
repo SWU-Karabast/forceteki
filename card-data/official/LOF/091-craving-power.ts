@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d570fb5c54e0db38
+// checksum: d59c027efc94ab06
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3848295601',
     title: 'Craving Power',
+    translatedTitles: { de: 'Gier nach Stärke', es: 'Ansia de poder', fr: 'Avide de Pouvoir', it: 'Brama di Potere' },
     type: 'upgrade',
     cost: 5,
     power: 0,

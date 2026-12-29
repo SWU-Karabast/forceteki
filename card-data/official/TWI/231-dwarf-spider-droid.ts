@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e0f4cb5d850a6ebc
+// checksum: fa2cd4857b764638
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6787851182',
     title: 'Dwarf Spider Droid',
+    translatedTitles: { de: 'Zwergspinnendroide', es: 'Droide araña enano', fr: 'Droïde Araignée Nain', it: 'Droide Ragno Nano' },
     type: 'unit',
     cost: 4,
     power: 3,

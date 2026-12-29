@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5d68b8277c70a6c4
+// checksum: 7b53b6dfa2d159cf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3613174521',
     title: 'Outer Rim Headhunter',
+    translatedTitles: { de: 'Kopfjäger des Outer Rim', es: 'Cazacabezas del Borde Exterior', fr: 'Chasseur de Têtes de la Bordure Extérieure', it: 'Headhunter dell\'Orlo Esterno' },
     type: 'unit',
     cost: 2,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fd6232b1a5bd9c8d
+// checksum: 347d43fa744466bc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1931559358',
     title: 'Outer Rim Garrison',
+    translatedTitles: { de: 'Garnisonstrupp aus dem Outer Rim', es: 'Guarnición del Borde Exterior', fr: 'Garnison de la Bordure Extérieure', it: 'Guarnigione dell\'Orlo Esterno' },
     type: 'unit',
     cost: 7,
     power: 6,

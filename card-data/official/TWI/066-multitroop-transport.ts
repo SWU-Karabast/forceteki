@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 70028d862b802fbd
+// checksum: 7bea6950f62b1786
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1320229479',
     title: 'Multi-Troop Transport',
+    translatedTitles: { de: 'Multi-Truppen-Transporter', es: 'Transporte de tropas', fr: 'Transport Multi-Troupes', it: 'Trasporto Multi-Truppa' },
     type: 'unit',
     cost: 7,
     power: 3,

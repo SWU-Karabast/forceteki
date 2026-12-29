@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d129fb7846dab8ea
+// checksum: d8dd4b6ac1f72f47
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4334684518',
     title: 'Tandem Assault',
+    translatedTitles: { de: 'Tandem-Angriff', es: 'Ofensiva conjunta', fr: 'Assaut en Tandem', it: 'Assalto Combinato' },
     type: 'event',
     cost: 1,
     aspects: ['command'],

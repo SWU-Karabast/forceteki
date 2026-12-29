@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 25e26a676e07edfb
+// checksum: 4ddbbd498a4fec23
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2050990622',
     title: 'Spark of Rebellion',
+    translatedTitles: { de: 'Der Funke einer Rebellion', es: 'La chispa de la rebelión', fr: 'Étincelle de Rébellion', it: 'Scintilla di Ribellione' },
     type: 'event',
     cost: 2,
     aspects: ['cunning', 'heroism'],

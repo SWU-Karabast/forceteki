@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1e0c0da93628b68b
+// checksum: 01ebe30fc3399b35
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2715652707',
     title: 'I Had No Choice',
+    translatedTitles: { de: 'Ich hatte keine andere Wahl', es: 'No tenía elección', fr: 'Je n\'Avais pas le Choix', it: 'Non Avevo Scelta' },
     type: 'event',
     cost: 7,
     aspects: ['cunning', 'villainy'],

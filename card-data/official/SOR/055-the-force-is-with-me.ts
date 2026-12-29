@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f54a6b81736b9045
+// checksum: d99045e239195fb3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7861932582',
     title: 'The Force Is With Me',
+    translatedTitles: { de: 'Die Macht ist mit mir', es: 'La Fuerza está conmigo', fr: 'La Force Est Avec Moi', it: 'La Forza È Con Me' },
     type: 'event',
     cost: 4,
     aspects: ['heroism', 'vigilance'],

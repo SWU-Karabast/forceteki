@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d994c6afb992b300
+// checksum: f9f2a1909ee40619
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5960134941',
     title: 'Niman Strike',
+    translatedTitles: { de: 'Niman-Attacke', es: 'Golpe de niman', fr: 'Frappe Niman', it: 'Colpo Niman' },
     type: 'event',
     cost: 1,
     aspects: ['command'],

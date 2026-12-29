@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 448bf8df5fdb0529
+// checksum: 2086ee7f918207b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3634566382',
     title: 'Fortune and Glory',
     subtitle: 'Hondo\'s Luxury Yacht',
+    translatedTitles: { es: 'Fortuna y Gloria', fr: 'Fortune et Gloire' },
     type: 'unit',
     unique: true,
     cost: 4,

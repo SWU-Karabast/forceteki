@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7777af7aa611b3c2
+// checksum: f82337b99539543c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3612601170',
     title: 'One in a Million',
+    translatedTitles: { de: 'Ein Millionentreffer', es: 'Uno entre un millón', fr: 'Droit dans le Mille', it: 'Una su un Milione' },
     type: 'event',
     cost: 1,
     aspects: ['heroism', 'vigilance'],

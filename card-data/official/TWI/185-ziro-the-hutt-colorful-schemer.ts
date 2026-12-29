@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2247aa3e32aa70e4
+// checksum: ef45341644d749ed
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4489623180',
     title: 'Ziro the Hutt',
     subtitle: 'Colorful Schemer',
+    translatedTitles: { de: 'Ziro der Hutte', es: 'Ziro el Hutt', fr: 'Ziro Le Hutt' },
     type: 'unit',
     unique: true,
     cost: 5,

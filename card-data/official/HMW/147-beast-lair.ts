@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 11e2eecb9c11791d
+// checksum: e7aafd6df7745c2e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1444437999',
     title: 'Beast Lair',
+    translatedTitles: { de: 'Bestiennest', es: 'Cubil de bestias', fr: 'Tanière de la Bête', it: 'Covo di Bestie' },
     type: 'upgrade',
     cost: 2,
     power: 0,

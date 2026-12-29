@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: de32432c26565ab2
+// checksum: a462e4d2d68ac73a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3583020989',
     title: 'The Tarkin Doctrine',
     subtitle: 'Protect and Punish',
+    translatedTitles: { de: 'Die Tarkin-Doktrin', es: 'La Doctrina Tarkin', fr: 'La Doctrine Tarkin', it: 'Dottrina Tarkin' },
     type: 'upgrade',
     unique: true,
     cost: 1,

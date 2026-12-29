@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: dac4dd8ded3e6679
+// checksum: 5f86377aad7418a5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3799780905',
     title: 'Prisoner of War',
+    translatedTitles: { de: 'Kriegsgefangene machen', es: 'Prisionero de guerra', fr: 'Prisonnier de Guerre', it: 'Prigioniero di Guerra' },
     type: 'event',
     cost: 4,
     aspects: ['cunning'],

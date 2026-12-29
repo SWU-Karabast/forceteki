@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9fa9f84287cb7e49
+// checksum: c5f231eb472cbb8d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2588977937',
     title: 'Mouse Droid',
+    translatedTitles: { de: 'Maus-Droide', es: 'Droide ratón', fr: 'Droïde Souris', it: 'Droide Topo' },
     type: 'unit',
     cost: 1,
     power: 1,

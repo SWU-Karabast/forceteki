@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a6fd8643180c3d28
+// checksum: 83822205d8574f5a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9644107128',
     title: 'Bamboozle',
+    translatedTitles: { de: 'Austricksen', es: 'Embaucar', fr: 'Embrouille', it: 'Abbindolare' },
     type: 'event',
     cost: 2,
     aspects: ['cunning', 'heroism'],

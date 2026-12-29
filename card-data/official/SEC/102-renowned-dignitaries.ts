@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 26de13a2ea858b9e
+// checksum: d86b620b795dcfd4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3914945208',
     title: 'Renowned Dignitaries',
+    translatedTitles: { de: 'Renommierte Würdenträger', es: 'Dignatarios reconocidos', fr: 'Dignitaires Renommés', it: 'Dignitari Rinomati' },
     type: 'unit',
     cost: 6,
     power: 5,

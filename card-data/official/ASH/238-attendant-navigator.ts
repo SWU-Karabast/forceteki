@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2fa7ee0fe7acd0a8
+// checksum: af37b0b41f48dc93
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4232049843',
     title: 'Attendant Navigator',
+    translatedTitles: { de: 'Navigator im Dienst', es: 'Navegante asistente', fr: 'Navigateur Assistant', it: 'Addetto alla Navigazione' },
     type: 'unit',
     cost: 2,
     power: 2,

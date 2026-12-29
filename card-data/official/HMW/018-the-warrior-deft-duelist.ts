@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 61d340bf9f5925dc
+// checksum: 9e454fadf37981b0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2327086062',
     title: 'The Warrior',
     subtitle: 'Deft Duelist',
+    translatedTitles: { de: 'Die Kriegerin', es: 'La guerrera', fr: 'La Guerrière', it: 'Guerriera' },
     type: 'leader',
     unique: true,
     cost: 5,

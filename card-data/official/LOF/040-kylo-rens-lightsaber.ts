@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6f0da899f11286e6
+// checksum: 0a58dadd90460c68
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1637958279',
     title: 'Kylo Ren\'s Lightsaber',
+    translatedTitles: { de: 'Kylo Rens Lichtschwert', es: 'Sable de luz de Kylo Ren', fr: 'Sabre Laser de Kylo Ren', it: 'Spada Laser di Kylo Ren' },
     type: 'upgrade',
     unique: true,
     cost: 2,

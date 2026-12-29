@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4e353e7de61cf88f
+// checksum: 8ed9d91e44baa712
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7962923506',
     title: 'In Debt to Crimson Dawn',
+    translatedTitles: { de: 'Schulden bei Crimson Dawn', es: 'En deuda con el Crimson Dawn', fr: 'Une Dette Envers l\'Aube Écarlate', it: 'Debito con l\'Alba Cremisi' },
     type: 'upgrade',
     cost: 2,
     power: 0,

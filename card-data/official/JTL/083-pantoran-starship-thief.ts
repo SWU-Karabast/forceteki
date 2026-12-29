@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 35ab963dd5da9388
+// checksum: ba02e8d63497d131
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6515230001',
     title: 'Pantoran Starship Thief',
+    translatedTitles: { de: 'Raumschiffdieb von Pantora', es: 'Ladrón de astronaves pantorano', fr: 'Voleur de Vaisseau Pantoran', it: 'Ladro di Astronavi Pantorano' },
     type: 'unit',
     cost: 2,
     power: 2,

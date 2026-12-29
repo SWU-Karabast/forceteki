@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: adcf7d7c2b24dab6
+// checksum: 94dedc9c4dfce638
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7585037197',
     title: 'Inner Rim Coalition',
+    translatedTitles: { de: 'Koalition des Inner Rim', es: 'Coalición del Borde Interior', fr: 'Coalition de la Bordure Intérieure', it: 'Coalizione dell\'Orlo Interno' },
     type: 'unit',
     cost: 6,
     power: 6,

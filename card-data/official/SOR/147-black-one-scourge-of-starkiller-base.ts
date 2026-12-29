@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8255a235ef6b43b9
+// checksum: f7a66f1ba80a3cb1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8429598559',
     title: 'Black One',
     subtitle: 'Scourge of Starkiller Base',
+    translatedTitles: { de: 'Schwarz Eins', es: 'Negro Uno', it: 'Nero Uno' },
     type: 'unit',
     unique: true,
     cost: 6,

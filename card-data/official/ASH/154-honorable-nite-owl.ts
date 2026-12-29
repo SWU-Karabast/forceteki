@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d8dfdf7977ba8baf
+// checksum: 3b24026c5366d984
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1789576883',
     title: 'Honorable Nite Owl',
+    translatedTitles: { de: 'Ehrenhafte Nite Owl', es: 'Búho Nocturno honorable', fr: 'Nite Owl Estimé', it: 'Nite Owl Onorevole' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ced93efc90352b6a
+// checksum: 26ab482ed2aa8f7f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1708605474',
     title: 'Dagoyan Master',
+    translatedTitles: { de: 'Dagoyanischer Meister', es: 'Maestro dagoyano', fr: 'Maître Dagoyan', it: 'Maestro Dagoyan' },
     type: 'unit',
     cost: 5,
     power: 5,

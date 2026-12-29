@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 980ce7838638df48
+// checksum: 7c57a5e7baf9dcf8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1109370851',
     title: 'Sundari Gauntlet',
+    translatedTitles: { de: 'Sundari-Gauntlet', es: 'Guantelete de Sundari', fr: 'Gauntlet de Sundari', it: 'Gauntlet di Sundari' },
     type: 'unit',
     cost: 5,
     power: 6,

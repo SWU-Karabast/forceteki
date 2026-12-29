@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 35804e918c0a0eec
+// checksum: 80c470e9f5f150c2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3661373584',
     title: 'Kreia\'s Whispers',
+    translatedTitles: { de: 'Kreias Einflüsterungen', es: 'Susurros de Kreia', fr: 'Murmures de Kreia', it: 'Sussurri di Kreia' },
     type: 'event',
     cost: 2,
     aspects: ['cunning'],

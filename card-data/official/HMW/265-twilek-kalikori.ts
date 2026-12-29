@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b6ee2aa5d2dca311
+// checksum: 89d0f838f1daa7a9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2824985366',
     title: 'Twi\'lek Kalikori',
+    translatedTitles: { de: 'Twi\'lek-Kalikori', es: 'Kalikori twi\'lek', fr: 'Kalikori Twi\'lek', it: 'Kalikori Twi\'lek' },
     type: 'upgrade',
     cost: 4,
     power: 0,

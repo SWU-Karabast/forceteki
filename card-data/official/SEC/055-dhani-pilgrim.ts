@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6f3b0730828b1f57
+// checksum: 9a85baa364be153a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9394156877',
     title: 'Dhani Pilgrim',
+    translatedTitles: { de: 'Pilgerin der Dhani', es: 'Peregrina dhani', fr: 'Pèlerine Dhani' },
     type: 'unit',
     cost: 1,
     power: 1,

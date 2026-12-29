@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 881f2f86cc4a4343
+// checksum: 29460738ffcc8efe
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2628450872',
     title: 'Gungan Warrior',
+    translatedTitles: { de: 'Gungan-Krieger', es: 'Guerrero gungan', fr: 'Guerrier Gungan', it: 'Guerriero Gungan' },
     type: 'unit',
     cost: 3,
     power: 3,

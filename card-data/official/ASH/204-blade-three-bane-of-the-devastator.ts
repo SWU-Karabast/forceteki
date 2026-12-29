@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ddbd3ebced73ed0a
+// checksum: 359924611176df35
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7634552408',
     title: 'Blade Three',
     subtitle: 'Bane of the Devastator',
+    translatedTitles: { de: 'Blade Drei', es: 'Espada Tres', fr: 'Blade Trois', it: 'Blade Tre' },
     type: 'unit',
     unique: true,
     cost: 3,

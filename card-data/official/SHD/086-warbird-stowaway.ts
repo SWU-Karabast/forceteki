@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b5ad1dfab73734c8
+// checksum: 54dc28320be96974
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8305828130',
     title: 'Warbird Stowaway',
+    translatedTitles: { de: 'Blinder Passagier der Warbird-Gang', es: 'Polizón de las Aves de Guerra', fr: 'Passager Clandestin Warbird', it: 'Clandestino dei Warbird' },
     type: 'unit',
     cost: 3,
     power: 2,

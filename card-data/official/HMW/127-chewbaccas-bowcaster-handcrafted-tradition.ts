@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 93016fa7e2ae1a21
+// checksum: 89072a283a1e1da7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5609025703',
     title: 'Chewbacca\'s Bowcaster',
     subtitle: 'Handcrafted Tradition',
+    translatedTitles: { de: 'Chewbaccas Bogenspanner', es: 'Ballesta de Chewbacca', fr: 'Arbalète de Chewbacca', it: 'Balestra a Dardi di Chewbacca' },
     type: 'upgrade',
     unique: true,
     cost: 3,

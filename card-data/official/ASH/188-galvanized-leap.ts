@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 03ecdd77a5e2e6a9
+// checksum: 2347e20f71718918
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9496039852',
     title: 'Galvanized Leap',
+    translatedTitles: { de: 'Energiegeladener Sprung', es: 'Salto potenciado', fr: 'Saut Galvanisé', it: 'Balzo Galvanizzato' },
     type: 'event',
     cost: 4,
     aspects: ['aggression'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 770f6da1df2deebe
+// checksum: 2892e827ee7791bf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4631699773',
     title: 'Dooku\'s Palace',
+    translatedTitles: { de: 'Dookus Palast', es: 'Palacio de Dooku', fr: 'Palais de Dooku', it: 'Palazzo di Dooku' },
     type: 'base',
     hp: 27,
     aspects: ['command'],

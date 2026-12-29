@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 742a813072e987ab
+// checksum: 31457123992dfa3d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8976669004',
     title: 'Dogged Pursuers',
+    translatedTitles: { de: 'Verbissene Verfolger', es: 'Perseguidores tenaces', fr: 'Poursuivants Tenaces', it: 'Inseguitori Ostinati' },
     type: 'unit',
     cost: 5,
     power: 5,

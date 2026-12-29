@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 77e006ead56afccc
+// checksum: ea6410ca44ae6fd6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1302133998',
     title: 'Impropriety Among Thieves',
+    translatedTitles: { de: 'Wer wird denn gleich persönlich werden?', es: 'Incorrección entre ladrones', fr: 'Malhonnêteté entre Voleurs', it: 'Scorrettezze tra Ladri' },
     type: 'event',
     cost: 4,
     aspects: ['cunning'],

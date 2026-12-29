@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e2cc4c58bb65ad8f
+// checksum: 81854fd14b98b185
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7012013186',
     title: 'Priestesses of the Force',
     subtitle: 'Eternal',
+    translatedTitles: { de: 'Priesterinnen der Macht', es: 'Sacerdotisas de la Fuerza', fr: 'Prêtresses de la Force', it: 'Sacerdotesse della Forza' },
     type: 'unit',
     unique: true,
     cost: 7,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fecf821a5759eb10
+// checksum: b4fad9ced5e070a6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2384695376',
     title: 'Heartless Tactics',
+    translatedTitles: { de: 'Kaltblütiges Vorgehen', es: 'Tácticas desalmadas', fr: 'Tactiques Cruelles', it: 'Tattiche Senza Cuore' },
     type: 'event',
     cost: 2,
     aspects: ['cunning', 'villainy'],

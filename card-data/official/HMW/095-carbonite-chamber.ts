@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6db034439d3139bb
+// checksum: b6bdca111318e5a5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2657420918',
     title: 'Carbonite Chamber',
+    translatedTitles: { de: 'Karbonit-Gefrierkammer', es: 'Cámara de carbonita', fr: 'Chambre de Congélation Carbonique', it: 'Camera della Grafite' },
     type: 'upgrade',
     cost: 1,
     power: 0,

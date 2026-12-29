@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aca1b2e64c41b3c1
+// checksum: 906a532eeb33c80b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3858069945',
     title: 'Power from Pain',
+    translatedTitles: { de: 'Kraft aus Schmerz', es: 'Poder fruto del dolor', fr: 'Pouvoir de la Douleur', it: 'Potere dal Dolore' },
     type: 'event',
     cost: 3,
     aspects: ['vigilance', 'villainy'],

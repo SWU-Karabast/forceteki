@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d003af1d728f7720
+// checksum: 9860d6b58f77725d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7248761207',
     title: 'FN Trooper Corps',
+    translatedTitles: { de: 'FN-Truppler-Korps', es: 'Infantería FN', fr: 'Soldats du Corps FN', it: 'Corpo di Fanteria FN' },
     type: 'unit',
     cost: 5,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 87f3da5b29717b85
+// checksum: da52cfd89152e5b6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1565760222',
     title: 'Remnant Reserves',
+    translatedTitles: { de: 'Reserven der Reste des Imperiums', es: 'Reservistas del Remanente', fr: 'Réserves Restantes', it: 'Scampoli di Riserve' },
     type: 'event',
     cost: 4,
     aspects: ['command', 'villainy'],

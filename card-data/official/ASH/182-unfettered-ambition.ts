@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1583dd45a431c3c7
+// checksum: 7752b1cb19da4473
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3431725769',
     title: 'Unfettered Ambition',
+    translatedTitles: { de: 'Grenzenloser Ehrgeiz', es: 'Ambición desmedida', fr: 'Ambition Démesurée', it: 'Ambizione Senza Freni' },
     type: 'upgrade',
     cost: 2,
     power: 0,

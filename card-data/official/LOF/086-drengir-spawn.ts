@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 94198014fdd99ec7
+// checksum: ddd80fd36c5651e2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3092212109',
     title: 'Drengir Spawn',
+    translatedTitles: { de: 'Drengir-Brut', es: 'Retoño de drengir', fr: 'Rejeton de Drengir', it: 'Progenie Drengir' },
     type: 'unit',
     cost: 4,
     power: 3,

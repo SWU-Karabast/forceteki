@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ba6cbdb5b57e2287
+// checksum: d880d0b0891673e9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4692138431',
     title: 'Horizon Chaser',
+    translatedTitles: { de: 'Entdeckerschiff', es: 'Buscador de nuevos horizontes', fr: 'Chasseur d\'Horizon', it: 'Horizon Braccatore' },
     type: 'unit',
     cost: 3,
     power: 2,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9c16affa2169e0a8
+// checksum: f4cc29771bbdcdb4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3331025130',
     title: 'Sabine\'s Lightsaber',
     subtitle: 'Not Alone',
+    translatedTitles: { de: 'Sabines Lichtschwert', es: 'Sable de luz de Sabine', fr: 'Sabre Laser de Sabine', it: 'Spada Laser di Sabine' },
     type: 'upgrade',
     unique: true,
     cost: 2,

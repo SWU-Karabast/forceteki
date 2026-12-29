@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e910c4cdcae7d228
+// checksum: 183c83740765ac32
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1002827363',
     title: 'Naboo Security Force',
+    translatedTitles: { de: 'Naboo-Sicherheitskräfte', es: 'Fuerza de seguridad de Naboo', fr: 'Force de Sécurité Naboo', it: 'Squadra di Sicurezza di Naboo' },
     type: 'unit',
     cost: 6,
     power: 5,

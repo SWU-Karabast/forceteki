@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 250a04525c5153c6
+// checksum: 6946bb586cb264e0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9325516009',
     title: 'Bacta Tank',
+    translatedTitles: { de: 'Bacta-Tank', es: 'Tanque de bacta', fr: 'Cuve à Bacta', it: 'Vasca di Bacta' },
     type: 'upgrade',
     cost: 1,
     power: 0,

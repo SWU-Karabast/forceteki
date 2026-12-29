@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8bc847f8558dcba7
+// checksum: 60c5bbcbf9dd5a5d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3504944818',
     title: 'TIE Bomber',
+    translatedTitles: { de: 'TIE-Bomber', es: 'Bombardero TIE', fr: 'Bombardier TIE', it: 'Bombardiere TIE' },
     type: 'unit',
     cost: 2,
     power: 0,

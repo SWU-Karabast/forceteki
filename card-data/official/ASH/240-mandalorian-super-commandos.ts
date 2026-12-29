@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f9b2ae72036cf328
+// checksum: bf4b65ecebdf376a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3523847566',
     title: 'Mandalorian Super Commandos',
+    translatedTitles: { de: 'Mandalorianische Superkommandos', es: 'Supercomando mandaloriano', fr: 'Super Commandos Mandaloriens', it: 'Supercommando Mandaloriano' },
     type: 'unit',
     cost: 3,
     power: 2,

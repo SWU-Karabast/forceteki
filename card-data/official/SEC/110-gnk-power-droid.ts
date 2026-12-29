@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 804dfe2141fe61bb
+// checksum: 2034640b82938b23
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3989459429',
     title: 'GNK Power Droid',
+    translatedTitles: { de: 'GNK-Energiedroide', es: 'Batería droide GNK', fr: 'Droïde d\'Alimentation GNK', it: 'Droide Generatore GNK' },
     type: 'unit',
     cost: 2,
     power: 1,

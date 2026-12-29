@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1cb090e98c925328
+// checksum: acabfc392d86de25
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4327133297',
     title: 'Moisture Farmer',
+    translatedTitles: { de: 'Feuchtfarmerin', es: 'Granjera de humedad', fr: 'Fermière d\'Humidité', it: 'Estrattrice di Umidità' },
     type: 'unit',
     cost: 1,
     power: 0,

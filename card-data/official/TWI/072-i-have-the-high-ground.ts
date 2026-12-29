@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4ba7e3509a0758a3
+// checksum: b7da5f1eb29359cf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9399634203',
     title: 'I Have the High Ground',
+    translatedTitles: { de: 'Ich stehe deutlich über dir', es: 'La altura me da ventaja', fr: 'Je te Domine', it: 'Sto Più in Alto di Te' },
     type: 'event',
     cost: 1,
     aspects: ['vigilance'],

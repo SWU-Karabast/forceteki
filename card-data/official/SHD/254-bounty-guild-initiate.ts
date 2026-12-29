@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c8ebe1fc98025d98
+// checksum: a92a3f4bfe50ff25
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4057912610',
     title: 'Bounty Guild Initiate',
+    translatedTitles: { de: 'Neuling in der Kopfgeldjäger-Gilde', es: 'Iniciado del Gremio de Cazarrecompensas', fr: 'Initié de la Guilde des Chasseurs de Primes', it: 'Iniziato della Gilda di Cacciatori di Taglie' },
     type: 'unit',
     cost: 1,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c653d3f34e9727a5
+// checksum: 887c5722ccf5e606
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8095362491',
     title: 'Frontier Trader',
+    translatedTitles: { de: 'Händler aus dem Grenzgebiet', es: 'Comerciante fronterizo', fr: 'Négociant Frontalier', it: 'Mercante di Frontiera' },
     type: 'unit',
     cost: 3,
     power: 2,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5542cc445d8f965d
+// checksum: 0ff2acbadf002d9c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8297084135',
     title: 'Blade of Talzin',
     subtitle: 'A Gift of Shadows',
+    translatedTitles: { de: 'Talzins Klinge', es: 'Espada de Talzin', fr: 'Lame de Talzin', it: 'Lama di Talzin' },
     type: 'upgrade',
     unique: true,
     cost: 2,

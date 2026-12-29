@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 58ccba39264c0971
+// checksum: 6bb1b7d9cb6695fe
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9502538432',
     title: 'Corporate Warmongering',
+    translatedTitles: { de: 'Kriegstreiberei der Konzerne', es: 'Instigar guerras corporativas', fr: 'Militarisme Corporatiste', it: 'Bellicismo Corporativo' },
     type: 'event',
     cost: 4,
     aspects: ['command', 'villainy'],

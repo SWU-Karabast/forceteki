@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7b9b3fcb0e893cc3
+// checksum: 72a0419259499aaf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9664995294',
     title: 'Hyperspace Wayfarer',
+    translatedTitles: { de: 'Hyperraum-Wanderer', es: 'Viajero hiperespacial', fr: 'Voyageur Hyperspatial', it: 'Viaggiatore dell\'Iperspazio' },
     type: 'unit',
     cost: 6,
     power: 4,
