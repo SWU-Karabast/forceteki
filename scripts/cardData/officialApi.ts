@@ -50,7 +50,9 @@ export interface IApiCardReverse {
 /** A card record: the gameplay data shared by all of a card's printings. */
 export interface IApiCard {
     id: string;
-    cardUID: string;
+
+    /** Null for a record FFG is still entering, such as a preview leader. */
+    cardUID: string | null;
     title: string;
     subtitle: string | null;
     unique: boolean | null;
