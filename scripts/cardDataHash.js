@@ -23,6 +23,14 @@ function isHiddenPath(relativePath) {
     return relativePath.split(/[\\/]/).some((name) => name.startsWith('.'));
 }
 
+/**
+ * The text with CRLF line endings turned into LF. Git stores and compares text files that way (.gitattributes), and
+ * line endings never change the card data, so neither the hash nor the official files' checksums count them.
+ */
+function normalizeLineEndings(text) {
+    return text.replace(/\r\n/g, '\n');
+}
+
 function listFiles(root, relativePath) {
     const absolutePath = path.join(root, relativePath);
     if (!fs.statSync(absolutePath).isDirectory()) {
@@ -44,7 +52,7 @@ function computeCardDataHash(root = projectRoot) {
         const posixPath = file.split(path.sep).join('/');
 
         // a null character ends each path and each file, so text that moves from one to the next changes the hash
-        hash.update(`${posixPath}\0${fs.readFileSync(path.join(root, file), 'utf8')}\0`);
+        hash.update(`${posixPath}\0${normalizeLineEndings(fs.readFileSync(path.join(root, file), 'utf8'))}\0`);
     }
     return hash.digest('hex');
 }
@@ -55,4 +63,4 @@ function readCardDataHash(folder) {
     return fs.existsSync(hashPath) ? fs.readFileSync(hashPath, 'utf8').trim() : null;
 }
 
-module.exports = { HASH_INPUTS, computeCardDataHash, isHiddenPath, readCardDataHash };
+module.exports = { HASH_INPUTS, computeCardDataHash, isHiddenPath, normalizeLineEndings, readCardDataHash };

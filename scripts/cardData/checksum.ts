@@ -3,13 +3,14 @@
 // guards against mistakes, not against someone set on getting round it.
 
 import crypto from 'crypto';
+import { normalizeLineEndings } from '../cardDataHash';
 
 const checksumLinePattern = /^\/\/ checksum: ([0-9a-f]{16})$/;
 
 /** The checksum of a file's body. Line endings do not count, so a checkout with CRLF endings still matches. */
 export function computeChecksum(body: string): string {
     return crypto.createHash('sha256')
-        .update(body.replace(/\r\n/g, '\n'))
+        .update(normalizeLineEndings(body))
         .digest('hex')
         .slice(0, 16);
 }
@@ -30,7 +31,7 @@ export enum ChecksumStatus {
 }
 
 export function checkChecksum(text: string): ChecksumStatus {
-    const lines = text.replace(/\r\n/g, '\n').split('\n');
+    const lines = normalizeLineEndings(text).split('\n');
     const match = checksumLinePattern.exec(lines[1] ?? '');
     if (match == null) {
         return ChecksumStatus.Missing;

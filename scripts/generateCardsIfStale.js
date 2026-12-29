@@ -9,7 +9,9 @@
 // recorded (test/json/card-data-commit.json) by the first build there. They are hashed while they have uncommitted
 // changes, and where git cannot tell (the Docker build has no checkout). `git status` would not do by itself: it looks
 // the same after another edit of a file not committed yet, and shows nothing once an edit is discarded, which
-// test/json may still have.
+// test/json may still have. Line endings do not count in the hash, as git does not count them (cardDataHash.js).
+// Should generation, which hashes the inputs again, get another hash than the build, the build takes that one and
+// drops the record, so a record that is wrong for any reason lasts no longer than one rebuild.
 
 const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
@@ -67,22 +69,30 @@ function runGenerateCards(root) {
 }
 
 /**
- * Generates the card data unless it is current, and returns the hash of its inputs. A spec gives another project and a
- * stand-in for `npm run generate-cards`.
+ * Generates the card data unless it is current, and returns the hash the card data in test/json was generated with. A
+ * spec gives another project and a stand-in for `npm run generate-cards`.
  */
 function generateCardsIfStale(root = projectRoot, generate = runGenerateCards) {
     const commit = findCommitOfInputs(root);
     const recordedHash = commit === null ? null : readRecordedHash(root, commit);
     const hash = recordedHash ?? computeCardDataHash(root);
+    const recordPath = path.join(cardDataFolder(root), recordFileName);
 
     if (readCardDataHash(cardDataFolder(root)) === hash) {
         console.log('Card data in test/json is current.');
     } else {
         generate(root);
+
+        // generation hashes the inputs again: another hash means the record was wrong, or the inputs changed meanwhile
+        const generatedHash = readCardDataHash(cardDataFolder(root));
+        if (generatedHash !== hash) {
+            fs.rmSync(recordPath, { force: true });
+            return generatedHash;
+        }
     }
 
     if (commit !== null && recordedHash === null) {
-        fs.writeFileSync(path.join(cardDataFolder(root), recordFileName), `${JSON.stringify({ commit, hash }, null, 4)}\n`);
+        fs.writeFileSync(recordPath, `${JSON.stringify({ commit, hash }, null, 4)}\n`);
     }
     return hash;
 }
