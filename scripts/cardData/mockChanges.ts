@@ -10,6 +10,9 @@ import { buildMockCard } from './mocks';
 
 export const noteHeading = '### Accepted card data changes';
 
+/** A note line's ending for a mock removed with no official card to replace it: a patch cannot keep it. */
+const removedWithoutOfficialCard = ': removed, with no official card';
+
 /**
  * The note's lines for these removed mocks, given the official cards (no mocks or tokens): each difference from its
  * official card, or, for a mock with no official card, that it was removed. Mock by mock, in alphabetical order.
@@ -20,7 +23,7 @@ export function describeMockChanges(removedMocks: IMockCard[], officialCards: Ca
     return mockCards.flatMap((mockCard) => {
         const match = findCardOfMock(mockCard, officialCards);
         if (match == null) {
-            return [`${mockCard.internalName}: removed, with no official card`];
+            return [`${mockCard.internalName}${removedWithoutOfficialCard}`];
         }
         return findPlayDifferences(mockCard, match.card)
             .map((difference) => `${mockCard.internalName} ${difference.field}: ${difference.mock} → ${difference.official}`);
@@ -107,4 +110,47 @@ export function checkNote(expectedLines: string[], description: string): INoteCh
         missing: expected.filter((line) => !given.includes(line)),
         extra: given.filter((line) => !expected.includes(line)),
     };
+}
+
+export enum NoteFailureFormat {
+
+    /** For a terminal or a CI log. */
+    Text = 'text',
+
+    /** For the summary of a GitHub Actions run: the section to put in the description is a code block, to copy as it is. */
+    Markdown = 'markdown',
+}
+
+export const noteFailureTitle = 'The PR description does not list the accepted card data changes as they are';
+
+/**
+ * What is wrong with a PR description's note and how to put it right, given how it differs from the note the PR needs
+ * (`expectedLines`, as describeMockChanges gives them).
+ */
+export function describeNoteFailure(check: INoteCheck, expectedLines: string[], format: NoteFailureFormat): string {
+    const markdown = format === NoteFailureFormat.Markdown;
+    const problems = [
+        ...check.missing.map((line) => ['missing', line]),
+        ...check.extra.map((line) => ['not a change this PR makes', line]),
+    ].map(([problem, line]) => (markdown ? `- ${problem}: \`${line}\`` : `  ${problem}: ${line}`));
+    const fix = expectedLines.length === 0
+        ? ['Each removed mock agrees with its official card, once patched, so remove the "Accepted card data changes" section.']
+        : [
+            'Put this section in the PR description, in place of any other:',
+            '',
+            ...(markdown ? ['```markdown', renderNote(expectedLines), '```'] : [renderNote(expectedLines)]),
+            ...(expectedLines.every((line) => line.endsWith(removedWithoutOfficialCard))
+                ? []
+                : ['', 'To keep a mock\'s value instead, patch it in card-data/patches (as fetch-cards does when you keep it), and its line drops out of the note.']),
+        ];
+
+    return [
+        markdown ? `### ${noteFailureTitle}` : `${noteFailureTitle}:`,
+        ...(markdown ? [''] : []),
+        ...problems,
+        '',
+        ...fix,
+        '',
+        'Editing the PR description runs this check again: no push is needed.',
+    ].join('\n');
 }

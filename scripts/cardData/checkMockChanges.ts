@@ -19,7 +19,7 @@ import { optionValue } from './commandLine';
 import { findCardOfMock } from './compareCards';
 import type { ICardDataSources, ISourceFile } from './generate';
 import { generateCardData, officialCardsOf } from './generate';
-import { checkNote, describeMockChanges, renderNote } from './mockChanges';
+import { checkNote, describeMockChanges, describeNoteFailure, NoteFailureFormat, noteFailureTitle, renderNote } from './mockChanges';
 import { buildMockCard, mockReprintsFileName } from './mocks';
 import type { ModuleLoader } from './sources';
 import { loadCardDataSources, requireFresh } from './sources';
@@ -105,14 +105,16 @@ function main() {
         return;
     }
 
-    const problems = [
-        ...missing.map((line) => `  missing: ${line}`),
-        ...extra.map((line) => `  not a change this PR makes: ${line}`),
-    ];
-    console.error(`The PR description does not list the accepted card data changes as they are:\n${problems.join('\n')}\n`);
-    console.error(lines.length === 0
-        ? 'Each removed mock agrees with its official card, once patched, so remove the "Accepted card data changes" section.'
-        : `Put this section in the PR description, in place of any other:\n\n${renderNote(lines)}`);
+    // A failing check on a PR shows only its name: in GitHub Actions, an annotation and the run's summary show what to
+    // do on the run's page, without opening the log.
+    if (process.env.GITHUB_ACTIONS === 'true') {
+        console.log(`::error title=Mock Changes::${noteFailureTitle}: the run's summary has the section to put in it.`);
+        const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+        if (summaryFile) {
+            fs.appendFileSync(summaryFile, `${describeNoteFailure({ missing, extra }, lines, NoteFailureFormat.Markdown)}\n`);
+        }
+    }
+    console.error(describeNoteFailure({ missing, extra }, lines, NoteFailureFormat.Text));
     process.exitCode = 1;
 }
 

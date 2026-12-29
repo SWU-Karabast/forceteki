@@ -1,6 +1,6 @@
 import type { IMockCard } from '../../../../card-data/defineCard';
 import type { CardDataFile } from '../../../../scripts/cardData/cardDataFile';
-import { checkNote, describeMockChanges, readNote, renderNote } from '../../../../scripts/cardData/mockChanges';
+import { checkNote, describeMockChanges, describeNoteFailure, NoteFailureFormat, readNote, renderNote } from '../../../../scripts/cardData/mockChanges';
 import { buildMockCard } from '../../../../scripts/cardData/mocks';
 
 const osha: IMockCard = {
@@ -62,5 +62,67 @@ describe('The note on a PR that removes mocks', function() {
             extra: ['osha#reluctant-detective hp: 3 → 4', 'osha#reluctant-detective traits: force → none'],
         });
         expect(checkNote(lines, 'No note here')).toEqual({ missing: lines, extra: [] });
+    });
+
+    it('says what is wrong and how to put it right, for a log or as markdown for a run\'s summary', function() {
+        const lines = ['osha#reluctant-detective hp: 3 → 5'];
+        const check = checkNote(lines, oshaNote);
+        const rerun = 'Editing the PR description runs this check again: no push is needed.';
+        const patch = 'To keep a mock\'s value instead, patch it in card-data/patches (as fetch-cards does when you keep it), and its line drops out of the note.';
+        const note = '### Accepted card data changes\n- osha#reluctant-detective hp: 3 → 5';
+
+        expect(describeNoteFailure(check, lines, NoteFailureFormat.Text)).toBe([
+            'The PR description does not list the accepted card data changes as they are:',
+            '  missing: osha#reluctant-detective hp: 3 → 5',
+            '  not a change this PR makes: osha#reluctant-detective hp: 3 → 4',
+            '  not a change this PR makes: osha#reluctant-detective traits: force → none',
+            '',
+            'Put this section in the PR description, in place of any other:',
+            '',
+            note,
+            '',
+            patch,
+            '',
+            rerun,
+        ].join('\n'));
+        expect(describeNoteFailure(check, lines, NoteFailureFormat.Markdown)).toBe([
+            '### The PR description does not list the accepted card data changes as they are',
+            '',
+            '- missing: `osha#reluctant-detective hp: 3 → 5`',
+            '- not a change this PR makes: `osha#reluctant-detective hp: 3 → 4`',
+            '- not a change this PR makes: `osha#reluctant-detective traits: force → none`',
+            '',
+            'Put this section in the PR description, in place of any other:',
+            '',
+            '```markdown',
+            note,
+            '```',
+            '',
+            patch,
+            '',
+            rerun,
+        ].join('\n'));
+        expect(describeNoteFailure(checkNote([], oshaNote), [], NoteFailureFormat.Text)).toBe([
+            'The PR description does not list the accepted card data changes as they are:',
+            '  not a change this PR makes: osha#reluctant-detective hp: 3 → 4',
+            '  not a change this PR makes: osha#reluctant-detective traits: force → none',
+            '',
+            'Each removed mock agrees with its official card, once patched, so remove the "Accepted card data changes" section.',
+            '',
+            rerun,
+        ].join('\n'));
+
+        // a mock removed with no official card is not a value a patch can keep
+        const removed = describeMockChanges([wampa], []);
+        expect(describeNoteFailure(checkNote(removed, ''), removed, NoteFailureFormat.Text)).toBe([
+            'The PR description does not list the accepted card data changes as they are:',
+            '  missing: wampa: removed, with no official card',
+            '',
+            'Put this section in the PR description, in place of any other:',
+            '',
+            '### Accepted card data changes\n- wampa: removed, with no official card',
+            '',
+            rerun,
+        ].join('\n'));
     });
 });
