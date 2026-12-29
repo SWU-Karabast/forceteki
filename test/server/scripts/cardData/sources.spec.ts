@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import type { IMockCard, IOfficialCard, SetCode } from '../../../../card-data/defineCard';
+import { withChecksum } from '../../../../scripts/cardData/checksum';
 import { loadCardDataSources } from '../../../../scripts/cardData/sources';
-import { officialCardPath } from '../../../../scripts/cardData/officialFiles';
+import { officialCardPath, traitNamesFileName } from '../../../../scripts/cardData/officialFiles';
 import { mockFileText, transpilingLoader, writeCardDataFolder, writeFile } from './cardDataFolder';
 
 describe('Loading card-data/', function() {
@@ -33,6 +34,28 @@ describe('Loading card-data/', function() {
         expect(sources.sets).toEqual(sets);
         expect(sources.mocks.map((mock) => mock.path)).toEqual(['card-data/mocks/IC27/007-old-veteran.ts', 'card-data/mocks/SKY/002-new-recruit.ts']);
         expect(sources.mockReprints).toEqual([]);
+    });
+
+    it('loads the trait names, and none if there is no trait names file', function() {
+        const traitNames = { trooper: { it: 'Soldato' } };
+
+        expect(load(writeCardDataFolder({ officialCards: [wampa], sets, traitNames })).traitNames).toEqual(traitNames);
+        expect(load(writeCardDataFolder({ officialCards: [wampa], sets })).traitNames).toEqual({});
+    });
+
+    it('reports a trait names file edited by hand', function() {
+        const root = writeCardDataFolder({ officialCards: [wampa], sets, traitNames: { trooper: { it: 'Soldato' } } });
+        const traitNamesFile = path.join(root, 'official', traitNamesFileName);
+        fs.writeFileSync(traitNamesFile, fs.readFileSync(traitNamesFile, 'utf8').replace('Soldato', 'Soldati'));
+
+        expect(problemsLoading(root)).toContain('card-data/official/traitNames.ts has been edited by hand');
+    });
+
+    it('reports a trait names file naming a trait the engine does not know', function() {
+        const root = writeCardDataFolder({ officialCards: [wampa], sets });
+        writeFile(root, `official/${traitNamesFileName}`, withChecksum('// header', 'import { defineTraitNames } from \'../defineCard\';\n\nexport default defineTraitNames({ \'troopers\': { it: \'Soldati\' } });\n'));
+
+        expect(problemsLoading(root)).toContain('card-data/official/traitNames.ts has names for "troopers", which is not a trait the engine knows');
     });
 
     it('reports an official file edited by hand, and one without a checksum, with what to do', function() {

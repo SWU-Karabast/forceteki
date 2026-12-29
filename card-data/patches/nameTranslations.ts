@@ -1,7 +1,7 @@
-// Translated names the official data is missing or has wrong (see ../nameTranslations.ts). `npm run get-cards`
-// reports each entry the official data no longer needs.
+// Translated names the official data is missing or has wrong (see scripts/cardData/nameTranslations.ts).
+// `npm run fetch-cards` reports each entry the official data no longer needs.
 
-import type { TranslatedLanguage } from '../../scripts/cardData/nameTranslations';
+import type { TraitNameTranslations, TranslatedLanguage } from '../defineCard';
 
 /**
  * Titles of the tokens, as printed. The official listing does not include tokens (see tokens.ts), so each token needs
@@ -23,7 +23,7 @@ export const tokenTitleTranslations: Record<string, Record<TranslatedLanguage, s
     'X-Wing': { fr: 'X-Wing', de: 'X-Flügler', es: 'Ala-X', it: 'Ala-X' },
 };
 
-/** Trait names the official data misspells, by trait as in the card data (lowercase). */
-export const traitTranslationCorrections: Record<string, Partial<Record<TranslatedLanguage, string>>> = {
+/** Trait names the official data (card-data/official/traitNames.ts) misspells, by trait as in the card data (lowercase). */
+export const traitTranslationCorrections: TraitNameTranslations = {
     'starlight beacon': { fr: 'Station du Flambeau Stellaire' }, // the official name runs the last two words together
 };

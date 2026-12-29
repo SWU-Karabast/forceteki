@@ -1,66 +1,64 @@
 // Builds _nameTranslations.json: what each card title and trait is called in the other languages the cards are printed
-// in, for the lists a player names a card or a trait from.
+// in, for the lists a player names a card or a trait from. Generation (generate.ts) builds it from card-data/: the
+// translated titles of the official records, official/traitNames.ts, and patches/nameTranslations.ts.
 
+import type { TraitNameTranslations, TranslatedLanguage, TranslatedNames } from '../../card-data/defineCard';
+import { translatedLanguages } from '../../card-data/defineCard';
 import type { INameTranslationsJson } from '../../server/utils/cardData/CardDataInterfaces';
 import { NameType } from '../../server/utils/cardData/CardDataInterfaces';
-import { CardLanguage } from '../../server/utils/cardData/CardLanguage';
-import { tokenTitleTranslations, traitTranslationCorrections } from '../../card-data/patches/nameTranslations';
+import { normalizeTitle } from './cardRecord';
 
-/** A language the official data is translated to: every one a player can choose but English. */
-export type TranslatedLanguage = `${Exclude<CardLanguage, CardLanguage.English>}`;
-
-export const translatedLanguages = Object.values(CardLanguage)
-    .filter((language): language is Exclude<CardLanguage, CardLanguage.English> => language !== CardLanguage.English);
-
-/** The official names in one language. */
-export interface IOfficialNames {
-
-    /** Card titles by the id of the card record. A title that has not been translated is in English. */
-    titles: Map<string, string>;
-
-    /** Trait names by slug. */
-    traits: Map<string, string>;
-}
-
-/** A card record whose title can be in a list, with the English title the server knows it by. */
+/** An official card record whose title can be in a list. */
 export interface ITitledRecord {
-    recordId: string;
+
+    /** The title as the card data has it: corrected if FFG misspells it, with straight quotes. */
     title: string;
+    translatedTitles?: TranslatedNames;
 }
 
-interface INameTranslationsInput {
+/** The corrections in card-data/patches/nameTranslations.ts. */
+export interface INameTranslationPatches {
+    tokenTitleTranslations: Record<string, Record<TranslatedLanguage, string>>;
+    traitTranslationCorrections: TraitNameTranslations;
+}
+
+export interface INameTranslationsInput {
 
     /** Every card title the server can offer in a list, in English. */
     cardTitles: string[];
 
-    /** The official cards with those titles, newest printing first. */
+    /** The official records with those titles, newest printing first. */
     records: ITitledRecord[];
 
-    /** Official names in every language, English included. */
-    officialNames: Record<CardLanguage, IOfficialNames>;
+    /** Every trait the server can offer, as the card data names it (lower case). */
+    traits: string[];
+
+    /** The traits' names in the other languages (official/traitNames.ts). */
+    traitNames: TraitNameTranslations;
+    patches: INameTranslationPatches;
 }
 
-interface INameTranslationsResult {
+export interface INameTranslationsResult {
     nameTranslations: INameTranslationsJson;
 
     /** Entries in patches/nameTranslations.ts that the official data no longer needs. */
     obsolete: string[];
 
-    /** Names that could not be translated and are worth a look. */
-    notes: string[];
+    /** Entries in patches/nameTranslations.ts for a name the server does not offer. */
+    unmatched: string[];
+
+    /** Names left in English because their translations would look the same. */
+    clashes: string[];
 }
 
-/** Makes every quote in a title the same kind (e.g., 'Benthic "Two Tubes"' instead of 'Benthic “Two Tubes”'). */
-export function normalizeQuotes(title: string): string {
-    return title
-        .replace(/“|”|„/g, '"')
-        .replace(/«\s*|\s*»/g, '"')
-        .replace(/‘|’/g, '\'');
-}
-
-/** Tidies an official translation into text that can be typed and searched for. */
+/**
+ * Tidies an official translation into text that can be typed and searched for, with the same quotes, hyphens and
+ * spaces as the English titles.
+ */
 function cleanTranslation(name: string): string {
-    return normalizeQuotes(name)
+    return normalizeTitle(name)
+        .replace(/„/g, '"')
+        .replace(/«\s*|\s*»/g, '"')
         .replace(/[\u200b\ufeff]/g, '')             // invisible characters in the middle of some names
         .replace(/\s+/g, ' ')
         .replace(/(?<=\S)[‐‑–—](?=\S)/g, '-')       // some hyphens inside names are typeset as dashes ('C–3PO')
@@ -95,22 +93,21 @@ function keepDistinct(translations: Map<string, string>, englishNames: string[],
 }
 
 /**
- * The translation of each card title that differs from English. The official data gives the English title where it has
- * no translation, so a title that some printings have translated and others have not takes the newest translation.
+ * The translation of each card title that differs from English. A title that some records have translated and others
+ * have not, or have translated differently, takes the newest record's translation.
  */
-function translateTitles(cardTitles: string[], records: ITitledRecord[], english: IOfficialNames, official: IOfficialNames): Map<string, string> {
-    const offered = new Set(cardTitles);
+function translateTitles(cardTitles: Set<string>, records: ITitledRecord[], language: TranslatedLanguage): Map<string, string> {
     const translations = new Map<string, string>();
 
-    for (const { recordId, title } of records) {
-        // compared with the official English title too, which is not ours where nameCorrections.ts has corrected it
-        const officialTitle = official.titles.get(recordId);
-        if (officialTitle == null || officialTitle === english.titles.get(recordId)) {
+    for (const { title, translatedTitles } of records) {
+        const official = translatedTitles?.[language];
+        if (official == null || !cardTitles.has(title) || translations.has(title)) {
             continue;
         }
 
-        const translated = cleanTranslation(officialTitle);
-        if (offered.has(title) && !translations.has(title) && translated !== title) {
+        // a record FFG gives a misspelled English title has it in each language too, where it is no translation
+        const translated = cleanTranslation(official);
+        if (translated !== title) {
             translations.set(title, translated);
         }
     }
@@ -118,47 +115,59 @@ function translateTitles(cardTitles: string[], records: ITitledRecord[], english
     return translations;
 }
 
+/** The names, sorted, as the file has them. */
+function sortedEntries(names: Map<string, string>): Record<string, string> {
+    return Object.fromEntries([...names].sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 /** Builds the translations. A name left out of them, such as a preview card's, is shown in English. */
-export function buildNameTranslations({ cardTitles, records, officialNames }: INameTranslationsInput): INameTranslationsResult {
+export function buildNameTranslations({ cardTitles, records, traits, traitNames, patches }: INameTranslationsInput): INameTranslationsResult {
     const nameTranslations: INameTranslationsJson = {};
     const obsolete: string[] = [];
-    const notes: string[] = [];
+    const clashes: string[] = [];
+    const offeredTitles = new Set(cardTitles);
+    const offeredTraits = new Set(traits);
 
-    // traits are lowercase in the card data
-    const englishTraits = new Map([...officialNames[CardLanguage.English].traits].map(([slug, name]) => [slug, name.toLowerCase()]));
+    const unmatched = [
+        ...Object.keys(patches.tokenTitleTranslations).filter((title) => !offeredTitles.has(title))
+            .map((title) => `tokenTitleTranslations: ${title}`),
+        ...Object.keys(patches.traitTranslationCorrections).filter((trait) => !offeredTraits.has(trait))
+            .map((trait) => `traitTranslationCorrections: ${trait}`),
+    ];
 
     for (const language of translatedLanguages) {
         const noteClash = (shown: string, names: string[]) =>
-            notes.push(`"${shown}" would be the ${language} name of both ${names.join(' and ')}, so these are left in English`);
+            clashes.push(`"${shown}" would be the ${language} name of both ${names.join(' and ')}`);
 
-        const titles = translateTitles(cardTitles, records, officialNames[CardLanguage.English], officialNames[language]);
-        for (const [title, translations] of Object.entries(tokenTitleTranslations)) {
+        const titles = translateTitles(offeredTitles, records, language);
+        for (const [title, translations] of Object.entries(patches.tokenTitleTranslations)) {
             if (titles.has(title)) {
                 obsolete.push(`nameTranslations: ${title} (the official data now has its ${language} title)`);
-            } else if (cardTitles.includes(title) && translations[language] !== title) {
+            } else if (offeredTitles.has(title) && translations[language] !== title) {
                 titles.set(title, translations[language]);
             }
         }
 
-        const traits = new Map<string, string>();
-        for (const [slug, trait] of englishTraits) {
-            const official = cleanTranslation(officialNames[language].traits.get(slug) ?? trait);
-            const correction = traitTranslationCorrections[trait]?.[language];
-            if (correction === official) {
+        const translatedTraits = new Map<string, string>();
+        for (const trait of traits) {
+            const official = traitNames[trait as keyof TraitNameTranslations]?.[language];
+            const cleaned = official == null ? null : cleanTranslation(official);
+            const correction = patches.traitTranslationCorrections[trait as keyof TraitNameTranslations]?.[language];
+            if (correction != null && correction === cleaned) {
                 obsolete.push(`nameTranslations: ${trait} (the official data now has its ${language} name right)`);
             }
 
-            const translated = correction ?? official;
-            if (translated.toLowerCase() !== trait) {
-                traits.set(trait, translated);
+            const translated = correction ?? cleaned;
+            if (translated != null && translated.toLowerCase() !== trait) {
+                translatedTraits.set(trait, translated);
             }
         }
 
         nameTranslations[language] = {
-            [NameType.CardTitle]: Object.fromEntries(keepDistinct(titles, cardTitles, noteClash)),
-            [NameType.Trait]: Object.fromEntries(keepDistinct(traits, [...englishTraits.values()], noteClash)),
+            [NameType.CardTitle]: sortedEntries(keepDistinct(titles, cardTitles, noteClash)),
+            [NameType.Trait]: sortedEntries(keepDistinct(translatedTraits, traits, noteClash)),
         };
     }
 
-    return { nameTranslations, obsolete, notes };
+    return { nameTranslations, obsolete, unmatched, clashes };
 }

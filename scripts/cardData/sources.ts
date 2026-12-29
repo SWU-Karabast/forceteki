@@ -1,16 +1,16 @@
-// Loads card-data/: the official records, the sets, the mocks and the mock reprints. The files are TypeScript, so this
+// Loads card-data/: the official records, the sets, the trait names, the mocks and the mock reprints. The files are TypeScript, so this
 // runs under ts-node (see `generate-cards` and `fetch-cards` in package.json). Every problem found is reported
 // together, each with its file.
 
 import fs from 'fs';
 import path from 'path';
-import type { IMockCard, IMockReprint, IOfficialCard, SetCode } from '../../card-data/defineCard';
+import type { IMockCard, IMockReprint, IOfficialCard, SetCode, TraitNameTranslations } from '../../card-data/defineCard';
 import { compareSetCodes, formatSetCode } from './cardRecord';
 import { ChecksumStatus, checkChecksum } from './checksum';
 import { listFiles } from './files';
 import type { ICardDataSources, ISourceFile } from './generate';
 import { checkMock, checkMockReprints, mockInternalName, mockReprintsFileName } from './mocks';
-import { checkOfficialCard, checkSets, setsFileName } from './officialFiles';
+import { checkOfficialCard, checkSets, checkTraitNames, setsFileName, traitNamesFileName } from './officialFiles';
 
 export const cardDataRoot = path.join(__dirname, '../../card-data');
 
@@ -57,6 +57,9 @@ function loadOfficial(root: string, loadModule: ModuleLoader, problems: string[]
     const officialCards: ISourceFile<IOfficialCard>[] = [];
     let sets: SetCode[] | null = null;
 
+    // none before the first `fetch-cards` that wrote it, which is no problem: the names are then all in English
+    let traitNames: TraitNameTranslations = {};
+
     for (const file of listTypeScriptFiles(folder, 'official', problems)) {
         const where = `card-data/official/${file}`;
         const absolutePath = path.join(folder, file);
@@ -78,6 +81,9 @@ function loadOfficial(root: string, loadModule: ModuleLoader, problems: string[]
         if (file === setsFileName) {
             problems.push(...checkSets(value).map((problem) => `${where} ${problem}`));
             sets = value as SetCode[];
+        } else if (file === traitNamesFileName) {
+            problems.push(...checkTraitNames(value).map((problem) => `${where} ${problem}`));
+            traitNames = value as TraitNameTranslations;
         } else if (file.split('/').length !== 2) {
             problems.push(`${where} is not in a set's folder (card-data/official/<SET>/)`);
         } else {
@@ -111,7 +117,7 @@ function loadOfficial(root: string, loadModule: ModuleLoader, problems: string[]
         }
     }
 
-    return { officialCards, sets: sets ?? [] };
+    return { officialCards, sets: sets ?? [], traitNames };
 }
 
 function loadMocks(root: string, loadModule: ModuleLoader, problems: string[]) {
@@ -169,12 +175,12 @@ function loadMocks(root: string, loadModule: ModuleLoader, problems: string[]) {
  */
 export function loadCardDataSources(root: string = cardDataRoot, loadModule: ModuleLoader = requireFresh): ICardDataSources {
     const problems: string[] = [];
-    const { officialCards, sets } = loadOfficial(root, loadModule, problems);
+    const { officialCards, sets, traitNames } = loadOfficial(root, loadModule, problems);
     const { mocks, mockReprints } = loadMocks(root, loadModule, problems);
 
     if (problems.length > 0) {
         throw new Error(`card-data/ has ${problems.length === 1 ? 'a problem' : 'problems'}:\n  ${problems.join('\n  ')}`);
     }
 
-    return { officialCards, sets, mocks, mockReprints };
+    return { officialCards, sets, traitNames, mocks, mockReprints };
 }

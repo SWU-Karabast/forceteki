@@ -1,6 +1,7 @@
 // The shapes of the files in card-data/. `npm run generate-cards` turns them into the engine's card data (test/json):
-//   - official/: FFG's card data, one file per FFG card record, written only by `npm run fetch-cards` (see
-//     scripts/cardData/fetchCards.ts). Each carries a checksum, and generation fails for a file edited by hand.
+//   - official/: FFG's card data, one file per FFG card record, plus the sets (sets.ts) and the traits' names in the
+//     other languages (traitNames.ts), written only by `npm run fetch-cards` (see scripts/cardData/fetchCards.ts). Each
+//     carries a checksum, and generation fails for a file edited by hand.
 //   - mocks/: cards FFG has not published yet, written by hand, one file per card. mocks/reprints.ts adds an upcoming
 //     printing to a card FFG has already published.
 //   - patches/: corrections to FFG's data, written by hand.
@@ -12,6 +13,7 @@
 // The define* functions only give each file its type: they return what they are given.
 
 import type { Aspect, KeywordName, Trait } from '../server/game/core/Constants';
+import { CardLanguage } from '../server/utils/cardData/CardLanguage';
 import type { SwuSetId } from '../server/utils/deck/SwuSetData';
 
 /** The card types as FFG names them. A card record has exactly one. */
@@ -40,6 +42,21 @@ export interface IPrinting {
     number: number;
 }
 
+/** A language the cards are printed in other than English, as FFG's API names it ('fr'). */
+export type TranslatedLanguage = Exclude<`${CardLanguage}`, `${CardLanguage.English}`>;
+
+/** The languages the cards are printed in other than English, in alphabetical order, as a file lists them. */
+export const translatedLanguages: TranslatedLanguage[] = Object.values(CardLanguage)
+    .filter((language) => language !== CardLanguage.English)
+    .map((language) => language as `${CardLanguage}` as TranslatedLanguage)
+    .sort();
+
+/** A name in each other language FFG gives it in, where that differs from the English name. */
+export type TranslatedNames = Partial<Record<TranslatedLanguage, string>>;
+
+/** What official/traitNames.ts holds: each trait's name in the other languages, where it differs from English. */
+export type TraitNameTranslations = Partial<Record<TraitName, TranslatedNames>>;
+
 // ############################# Official records #############################
 
 /** The fields every official record has, whatever its type. */
@@ -51,6 +68,12 @@ interface IOfficialCardCommon {
     /** As FFG spells it: patches/nameCorrections.ts corrects a misspelled one. */
     title: string;
     subtitle?: string;
+
+    /**
+     * The title in each other language, where FFG gives one that differs from `title`: the "name a card" lists show it
+     * to a player who has chosen that language (scripts/cardData/nameTranslations.ts). Left out if there is none.
+     */
+    translatedTitles?: TranslatedNames;
     unique?: true;
 
     /** In alphabetical order, as every list in an official file is, so a reordering by FFG changes no file. */
@@ -200,6 +223,10 @@ export function defineCard(card: OfficialCardDefinition): IOfficialCard {
 /** The sets the official card records have printings in, in release order. */
 export function defineSets(sets: SetCode[]): SetCode[] {
     return sets;
+}
+
+export function defineTraitNames(names: TraitNameTranslations): TraitNameTranslations {
+    return names;
 }
 
 export function defineMock(card: MockCardDefinition): IMockCard {

@@ -1,8 +1,8 @@
 // Maps a card record from FFG's API to the record `fetch-cards` writes in card-data/official. Only the mapping lives
 // here, no corrections: those are in card-data/patches, applied when the card data is generated.
 
-import type { ArenaName, AspectName, CardTypeName, IOfficialCard, IPrinting, KeywordNameText, TraitName } from '../../card-data/defineCard';
-import { cardTypeNames } from '../../card-data/defineCard';
+import type { ArenaName, AspectName, CardTypeName, IOfficialCard, IPrinting, KeywordNameText, TraitName, TranslatedLanguage, TranslatedNames } from '../../card-data/defineCard';
+import { cardTypeNames, translatedLanguages } from '../../card-data/defineCard';
 import { renderAbilityText } from './abilityText';
 import { isCardType } from './fieldRules';
 import type { IApiCard, IApiRelation } from './officialApi';
@@ -25,8 +25,26 @@ export function isCardUIDGiven(cardUID: string | null): cardUID is string {
     return cardUID != null && cardUID !== '';
 }
 
-/** Maps a card record from FFG's API, with the printings given (oldest set first). */
-export function mapCard(card: IApiCard, printings: IPrinting[]): IOfficialCard {
+/** A card record's titles in the other languages, by language, then by the record's id (IApiCard.id). */
+export type LocalizedTitles = Partial<Record<TranslatedLanguage, Record<string, string>>>;
+
+/**
+ * The record's titles in the languages where FFG's differs from its English title, the languages in alphabetical order.
+ * FFG gives the English title where it has no translation, so a title the same as the English one is no translation.
+ */
+function translateTitle(card: IApiCard, localizedTitles: LocalizedTitles): TranslatedNames {
+    const translated: TranslatedNames = {};
+    for (const language of translatedLanguages) {
+        const title = localizedTitles[language]?.[card.id];
+        if (title != null && title !== '' && title !== card.title) {
+            translated[language] = title;
+        }
+    }
+    return translated;
+}
+
+/** Maps a card record from FFG's API, with the printings given (oldest set first) and its titles in the other languages. */
+export function mapCard(card: IApiCard, printings: IPrinting[], localizedTitles: LocalizedTitles): IOfficialCard {
     const types = card.types.map((type) => type.slug);
     if (types.length !== 1 || !isCardType(types[0])) {
         throw new Error(`The card record ${describe(card)} has the types ${JSON.stringify(types)}: a record should have exactly one of ${cardTypeNames.join(', ')}`);
@@ -65,6 +83,10 @@ export function mapCard(card: IApiCard, printings: IPrinting[]): IOfficialCard {
     record.title = card.title;
     if (card.subtitle) {
         record.subtitle = card.subtitle;
+    }
+    const translatedTitles = translateTitle(card, localizedTitles);
+    if (Object.keys(translatedTitles).length > 0) {
+        record.translatedTitles = translatedTitles;
     }
     record.type = type;
     if (card.unique === true) {

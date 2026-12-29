@@ -1,60 +1,57 @@
-import type { ITitledRecord, IOfficialNames, TranslatedLanguage } from '../../../scripts/cardData/nameTranslations';
-import { buildNameTranslations, translatedLanguages } from '../../../scripts/cardData/nameTranslations';
-import { Trait } from '../../../server/game/core/Constants';
-import { Helpers } from '../../../server/game/core/utils/Helpers';
-import { NameType } from '../../../server/utils/cardData/CardDataInterfaces';
-import { CardLanguage } from '../../../server/utils/cardData/CardLanguage';
-import { UnitTestCardDataGetter } from '../../../server/utils/cardData/UnitTestCardDataGetter';
+import type { TraitNameTranslations } from '../../../../card-data/defineCard';
+import type { INameTranslationPatches } from '../../../../scripts/cardData/nameTranslations';
+import { buildNameTranslations } from '../../../../scripts/cardData/nameTranslations';
+import { Trait } from '../../../../server/game/core/Constants';
+import { Helpers } from '../../../../server/game/core/utils/Helpers';
+import { NameType } from '../../../../server/utils/cardData/CardDataInterfaces';
+import { CardLanguage } from '../../../../server/utils/cardData/CardLanguage';
+import { UnitTestCardDataGetter } from '../../../../server/utils/cardData/UnitTestCardDataGetter';
 
 describe('Name translations', function () {
     describe('buildNameTranslations', function () {
-        /** The official data for some cards, newest printing first, and traits, by slug. */
-        interface IOfficialData {
+        interface ISources {
 
-            /** `[English title, French title]`, then the official English title if it is not the same as ours. */
-            cards?: [string, string, string?][];
-            traits?: Record<string, { en: string } & Partial<Record<TranslatedLanguage, string>>>;
+            /** `[title, French title]` of each record, newest printing first. */
+            cards?: [string, string?][];
+            traitNames?: TraitNameTranslations;
+            patches?: Partial<INameTranslationPatches>;
 
             /** The titles the server can offer. Those of the cards if not given. */
             cardTitles?: string[];
         }
 
-        function build({ cards = [], traits = {}, cardTitles = [...new Set(cards.map(([title]) => title))] }: IOfficialData) {
-            const records: ITitledRecord[] = cards.map(([title], index) => ({ recordId: `record-${index}`, title }));
-
-            const namesIn = (language: CardLanguage): IOfficialNames => ({
-                titles: new Map(cards.map(([title, french, english = title], index) => [`record-${index}`, language === CardLanguage.French ? french : english])),
-                traits: new Map(Object.entries(traits).map(([slug, names]) => [slug, names[language] ?? names.en])),
+        function build({ cards = [], traitNames = {}, patches = {}, cardTitles = [...new Set(cards.map(([title]) => title))] }: ISources) {
+            const { nameTranslations, ...rest } = buildNameTranslations({
+                cardTitles,
+                records: cards.map(([title, french]) => ({ title, translatedTitles: french == null ? undefined : { fr: french } })),
+                traits: Object.values(Trait),
+                traitNames,
+                patches: { tokenTitleTranslations: {}, traitTranslationCorrections: {}, ...patches },
             });
-            const officialNames = Object.fromEntries(
-                Object.values(CardLanguage).map((language) => [language, namesIn(language)])
-            ) as Record<CardLanguage, IOfficialNames>;
-
-            const { nameTranslations, obsolete, notes } = buildNameTranslations({ cardTitles, records, officialNames });
-            return { french: nameTranslations[CardLanguage.French], german: nameTranslations[CardLanguage.German], obsolete, notes };
+            return { french: nameTranslations[CardLanguage.French], german: nameTranslations[CardLanguage.German], ...rest };
         }
 
         it('holds only the names that differ from English', function () {
-            const { french, german, notes } = build({
-                cards: [['Vanquish', 'Triompher'], ['Wampa', 'Wampa']],
-                traits: { 'bounty-hunter': { en: 'Bounty Hunter', fr: 'Chasseur De Primes' }, jedi: { en: 'Jedi' } },
+            const { french, german, clashes } = build({
+                cards: [['Vanquish', 'Triompher'], ['Wampa']],
+                traitNames: { 'bounty hunter': { fr: 'Chasseur De Primes' }, jedi: { fr: 'JEDI' } },
             });
 
             expect(french).toEqual({ cardTitles: { Vanquish: 'Triompher' }, traits: { 'bounty hunter': 'Chasseur De Primes' } });
             expect(german).toEqual({ cardTitles: {}, traits: {} });
-            expect(notes).toEqual([]);
+            expect(clashes).toEqual([]);
         });
 
-        it('takes the newest printing of a title that has been translated in more than one way', function () {
+        it('takes the newest record\'s translation of a title that has been translated in more than one way', function () {
             expect(build({ cards: [['Vanquish', 'newest'], ['Vanquish', 'older']] }).french.cardTitles).toEqual({ Vanquish: 'newest' });
         });
 
-        it('takes an older printing when the newest has not been translated', function () {
-            expect(build({ cards: [['Vanquish', 'Vanquish'], ['Vanquish', 'Triompher']] }).french.cardTitles).toEqual({ Vanquish: 'Triompher' });
+        it('takes an older record\'s translation when the newest has none', function () {
+            expect(build({ cards: [['Vanquish'], ['Vanquish', 'Triompher']] }).french.cardTitles).toEqual({ Vanquish: 'Triompher' });
         });
 
-        it('does not take an official title we have corrected for a translation', function () {
-            expect(build({ cards: [['C-3PO', 'C-3P0', 'C-3P0']] }).french.cardTitles).toEqual({});
+        it('takes no translation that is the title once tidied, such as a misspelling FFG makes in English too', function () {
+            expect(build({ cards: [['C-3PO', 'C–3PO'], ['C-3PO', 'Older']] }).french.cardTitles).toEqual({ 'C-3PO': 'Older' });
         });
 
         it('leaves a preview card in English, and leaves out titles the server does not offer', function () {
@@ -74,10 +71,10 @@ describe('Name translations', function () {
         });
 
         it('leaves names in English that would look the same as each other', function () {
-            const { french, notes } = build({ cards: [['Vanquish', 'Vaincre'], ['Defeat', 'vaincre'], ['Wampa', 'Le Wampa']] });
+            const { french, clashes } = build({ cards: [['Vanquish', 'Vaincre'], ['Defeat', 'vaincre'], ['Wampa', 'Le Wampa']] });
 
             expect(french.cardTitles).toEqual({ Wampa: 'Le Wampa' });
-            expect(notes).toEqual(['"Vaincre" would be the fr name of both Vanquish and Defeat, so these are left in English']);
+            expect(clashes).toEqual(['"Vaincre" would be the fr name of both Vanquish and Defeat']);
         });
 
         it('leaves names in English that clash with a name left in English', function () {
@@ -88,27 +85,40 @@ describe('Name translations', function () {
         });
 
         it('translates tokens, which the official data does not have, and reports one it does', function () {
-            const withoutToken = build({ cardTitles: ['Battle Droid'] });
+            const tokenTitleTranslations = { 'Battle Droid': { de: 'Kampfdroide', es: 'Droide de combate', fr: 'Droïde de Combat', it: 'Droide da Battaglia' } };
+
+            const withoutToken = build({ cardTitles: ['Battle Droid'], patches: { tokenTitleTranslations } });
             expect(withoutToken.french.cardTitles).toEqual({ 'Battle Droid': 'Droïde de Combat' });
             expect(withoutToken.german.cardTitles).toEqual({ 'Battle Droid': 'Kampfdroide' });
             expect(withoutToken.obsolete).toEqual([]);
 
-            const withToken = build({ cards: [['Battle Droid', 'Officiel']] });
+            const withToken = build({ cards: [['Battle Droid', 'Officiel']], patches: { tokenTitleTranslations } });
             expect(withToken.french.cardTitles).toEqual({ 'Battle Droid': 'Officiel' });
             expect(withToken.obsolete).toEqual(['nameTranslations: Battle Droid (the official data now has its fr title)']);
         });
 
         it('corrects a misspelled trait, and reports a correction that is no longer needed', function () {
-            const trait = (french: string) => build({ traits: { 'starlight-beacon': { en: 'Starlight Beacon', fr: french } } });
-            const corrected = { 'starlight beacon': 'Station du Flambeau Stellaire' };
+            const corrections: TraitNameTranslations = { 'starlight beacon': { fr: 'Station du Flambeau Stellaire' } };
+            const trait = (french: string) => build({ traitNames: { 'starlight beacon': { fr: french } }, patches: { traitTranslationCorrections: corrections } });
 
             const misspelled = trait('Station du Flambeaustellaire');
-            expect(misspelled.french.traits).toEqual(corrected);
+            expect(misspelled.french.traits).toEqual({ 'starlight beacon': 'Station du Flambeau Stellaire' });
             expect(misspelled.obsolete).toEqual([]);
 
             const fixed = trait('Station du Flambeau Stellaire');
-            expect(fixed.french.traits).toEqual(corrected);
+            expect(fixed.french.traits).toEqual({ 'starlight beacon': 'Station du Flambeau Stellaire' });
             expect(fixed.obsolete).toEqual(['nameTranslations: starlight beacon (the official data now has its fr name right)']);
+        });
+
+        it('lists a patch for a title or trait no list offers', function () {
+            const { unmatched } = build({
+                patches: {
+                    tokenTitleTranslations: { 'Not A Token': { de: 'a', es: 'b', fr: 'c', it: 'd' } },
+                    traitTranslationCorrections: { ['not a trait' as Trait]: { fr: 'Pas un trait' } },
+                },
+            });
+
+            expect(unmatched).toEqual(['tokenTitleTranslations: Not A Token', 'traitTranslationCorrections: not a trait']);
         });
     });
 
@@ -125,7 +135,7 @@ describe('Name translations', function () {
             expect(cardDataGetter.translateName('Not A Card', NameType.CardTitle, CardLanguage.French)).toBe('Not A Card');
         });
 
-        for (const language of translatedLanguages) {
+        for (const language of Object.values(CardLanguage).filter((language) => language !== CardLanguage.English)) {
             it(`translates every token whose name is not the same in language '${language}'`, function () {
                 const tokenTitles = Object.values(cardDataGetter.tokenData).map(({ title }) => title);
                 const untranslated = tokenTitles.filter((title) => cardDataGetter.translateName(title, NameType.CardTitle, language) === title);

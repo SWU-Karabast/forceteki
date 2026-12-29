@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { IOfficialCard, SetCode } from '../../../../card-data/defineCard';
 import { listFiles } from '../../../../scripts/cardData/files';
-import { officialCardPath, renderOfficialCard, setsFileName } from '../../../../scripts/cardData/officialFiles';
+import { officialCardPath, renderOfficialCard, setsFileName, traitNamesFileName } from '../../../../scripts/cardData/officialFiles';
 import { applyOfficialFiles, planOfficialFiles } from '../../../../scripts/cardData/officialFolder';
 import { makeTemporaryFolder, writeFile } from './cardDataFolder';
 
@@ -12,7 +12,7 @@ describe('Writing card-data/official', function() {
     const marine: IOfficialCard = { id: '0000000002', title: 'Battlefield Marine', type: 'unit', cost: 2, power: 3, hp: 3, arena: 'ground', aspects: ['command'], traits: ['trooper'], keywords: [], printings: [{ set: 'SHD', number: 10 }] };
 
     function sourcesOf(officialCards: IOfficialCard[]) {
-        return { officialCards: officialCards.map((value) => ({ path: `card-data/official/${officialCardPath(value)}`, value })), sets };
+        return { officialCards: officialCards.map((value) => ({ path: `card-data/official/${officialCardPath(value)}`, value })), sets, traitNames: { trooper: { it: 'Soldato' } } };
     }
 
     function written(folder: string) {
@@ -21,13 +21,13 @@ describe('Writing card-data/official', function() {
         return plan;
     }
 
-    it('writes every record, and the sets, into an empty folder', function() {
+    it('writes every record, the sets and the trait names into an empty folder', function() {
         const folder = makeTemporaryFolder();
 
         const plan = written(folder);
 
-        expect([...plan.write.keys()].sort()).toEqual([officialCardPath(marine), officialCardPath(wampa), setsFileName]);
-        expect(listFiles(folder)).toEqual([officialCardPath(marine), officialCardPath(wampa), setsFileName]);
+        expect([...plan.write.keys()].sort()).toEqual([officialCardPath(marine), officialCardPath(wampa), setsFileName, traitNamesFileName]);
+        expect(listFiles(folder)).toEqual([officialCardPath(marine), officialCardPath(wampa), setsFileName, traitNamesFileName]);
     });
 
     it('then changes nothing, even with Windows line endings in a file', function() {
@@ -54,7 +54,7 @@ describe('Writing card-data/official', function() {
 
         expect([...plan.write.keys()].sort()).toEqual([officialCardPath(renamed), officialCardPath(changed)]);
         expect(plan.remove.sort()).toEqual([officialCardPath(marine), 'TWI/001-stray.ts']);
-        expect(listFiles(folder)).toEqual([officialCardPath(renamed), officialCardPath(changed), setsFileName]);
+        expect(listFiles(folder)).toEqual([officialCardPath(renamed), officialCardPath(changed), setsFileName, traitNamesFileName]);
         expect(fs.existsSync(path.join(folder, 'TWI'))).toBeFalse();
         expect(fs.readFileSync(path.join(folder, officialCardPath(changed)), 'utf8')).toBe(renderOfficialCard(changed));
     });

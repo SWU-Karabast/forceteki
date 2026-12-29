@@ -6,7 +6,7 @@ import path from 'path';
 import { normalizeLineEndings } from '../cardDataHash';
 import type { ICardDataSources } from './generate';
 import { listFiles } from './files';
-import { officialCardPath, renderOfficialCard, renderSets, setsFileName } from './officialFiles';
+import { officialCardPath, renderOfficialCard, renderSets, renderTraitNames, setsFileName, traitNamesFileName } from './officialFiles';
 
 export interface IOfficialFilesPlan {
 
@@ -21,7 +21,7 @@ export interface IOfficialFilesPlan {
  * What writing `sources` to `folder` (card-data/official) changes: the files whose content changes, and the files no
  * record has any more. Throws, before anything is written, if two records would go in the same file.
  */
-export function planOfficialFiles(folder: string, sources: Pick<ICardDataSources, 'officialCards' | 'sets'>): IOfficialFilesPlan {
+export function planOfficialFiles(folder: string, sources: Pick<ICardDataSources, 'officialCards' | 'sets' | 'traitNames'>): IOfficialFilesPlan {
     const wanted = new Map<string, string>();
     const recordsByPath = new Map<string, string[]>();
     for (const { value } of sources.officialCards) {
@@ -38,6 +38,7 @@ export function planOfficialFiles(folder: string, sources: Pick<ICardDataSources
         );
     }
     wanted.set(setsFileName, renderSets(sources.sets));
+    wanted.set(traitNamesFileName, renderTraitNames(sources.traitNames));
 
     const existing = new Set(listFiles(folder));
     const write = new Map([...wanted].filter(([file, content]) => !existing.has(file) ||

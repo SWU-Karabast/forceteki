@@ -13,6 +13,7 @@ function sourcesOf(officialCards: IOfficialCard[], extra: Partial<ICardDataSourc
     return {
         officialCards: officialCards.map((value) => ({ path: `card-data/official/${value.id}.ts`, value })),
         sets,
+        traitNames: {},
         mocks: [],
         mockReprints: [],
         ...extra,
@@ -20,7 +21,10 @@ function sourcesOf(officialCards: IOfficialCard[], extra: Partial<ICardDataSourc
 }
 
 function patchesOf(extra: Partial<ICardDataPatches> = {}): ICardDataPatches {
-    return { fieldPatchSources: {}, nameCorrections: {}, tokens: [], uniqueSymbol: {}, upgradeStats: {}, ...extra };
+    return {
+        fieldPatchSources: {}, nameCorrections: {}, tokens: [], uniqueSymbol: {}, upgradeStats: {}, tokenTitleTranslations: {}, traitTranslationCorrections: {},
+        ...extra,
+    };
 }
 
 function cardNamed(cards: CardDataFile[], internalName: string) {
@@ -208,5 +212,25 @@ describe('Card data generation', function() {
         expect(cardMap.map((entry) => entry.internalName)).toEqual(['new-recruit', 'battlefield-marine', 'shield']);
         expect(JSON.parse(files.get('_setCodeMap.json'))).toEqual({ SKY_001: 'new-recruit-id', SOR_010: '0000000010' });
         expect(files.has('Card/battlefield-marine.json')).toBeTrue();
+    });
+
+    it('translates the titles of the cards a list can hold, the newest record\'s first, and the traits, into _nameTranslations.json', function() {
+        const sources = sourcesOf([
+            unit('0000000010', 'Vanquish', { translatedTitles: { fr: 'Vaincre' } }),
+            unit('0000000011', 'Vanquish', { translatedTitles: { fr: 'Triompher' }, printings: [{ set: 'SHD', number: 11 }] }),
+            unit('0000000012', 'Luke Skywalker', { type: 'leader', translatedTitles: { fr: 'Luc' }, deployBox: 'x' }),
+        ], { traitNames: { trooper: { it: 'Soldato' } } });
+
+        const generated = generateCardData(sources, patchesOf());
+
+        expect(generated.nameTranslations.fr).toEqual({ cardTitles: { Vanquish: 'Triompher' }, traits: {} });
+        expect(generated.nameTranslations.it).toEqual({ cardTitles: {}, traits: { trooper: 'Soldato' } });
+        expect(JSON.parse(renderCardData(generated).get('_nameTranslations.json'))).toEqual(generated.nameTranslations);
+    });
+
+    it('fails for a name translation patch that names no title or trait a list offers', function() {
+        const patches = patchesOf({ tokenTitleTranslations: { 'No Such Token': { de: 'a', es: 'b', fr: 'c', it: 'd' } } });
+
+        expect(() => generateCardData(sourcesOf([unit('0000000010', 'Vanquish')]), patches)).toThrowError(/nameTranslations.ts has entries for names no list offers.*\n  tokenTitleTranslations: No Such Token/);
     });
 });

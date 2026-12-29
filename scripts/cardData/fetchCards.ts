@@ -8,10 +8,12 @@
 //
 // Steps:
 //   1. Download every printing typed Original or Reprint (variants are other art for the same card, and are skipped),
-//      keeping those in a set the server knows (SwuSetId). Stop if the response has no printing in a set the committed
-//      records have printings in, leaving out the records --retire names.
-//   2. Map each card record with its printings (mapCard.ts). A record FFG has not given a cardUID yet (a card it is
-//      still entering) is left out, and listed. A record that is still mocked (a card in card-data/mocks has its name
+//      keeping those in a set the server knows (SwuSetId), then the card titles and trait names in each other language
+//      the cards are printed in. Stop if the response has no printing in a set the committed records have printings in,
+//      leaving out the records --retire names.
+//   2. Map each card record with its printings and its titles in the other languages (mapCard.ts), and the trait names
+//      (card-data/official/traitNames.ts). A record FFG has not given a cardUID yet (a card it is still entering) is
+//      left out, and listed. A record that is still mocked (a card in card-data/mocks has its name
 //      or one of its printings) is left as it was, and listed: the mock has to go first. A committed record FFG no
 //      longer lists is kept, unless FFG lists all of its printings under another record now, or --retire names it.
 //      The sets (card-data/official/sets.ts) are those the chosen records have printings in, so a set comes in with
@@ -19,8 +21,8 @@
 //   3. Generate the card data from the new records, and from the committed ones, and work out the files to write.
 //      Stop if generation fails or two records would share a file: nothing has been written yet.
 //   4. Write card-data/official, read it back and generate test/json from what was written, then report every
-//      change: what changes in the card data, what changes only in FFG's records (a patch or the mapping covers it),
-//      and the patches no longer needed.
+//      change: what changes in the card data, what changes only in FFG's records (a translated title, or a change a
+//      patch or the mapping covers), the trait names, and the patches no longer needed.
 
 import fs from 'fs';
 import path from 'path';
@@ -28,11 +30,11 @@ import { computeCardDataHash } from '../cardDataHash';
 import type { IGeneratedCardData } from './generate';
 import { generateCardData, renderCardData, writeCardDataAsync } from './generate';
 import {
-    asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, emptyFetchReport,
-    filterKnownSets, findUnchangedRecordFiles, mapRecords
+    asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, compareTraitNames,
+    emptyFetchReport, filterKnownSets, findUnchangedRecordFiles, mapRecords, mapTraitNames
 } from './fetchRecords';
-import type { IApiPrinting } from './officialApi';
-import { fetchPrintingsAsync, PrintingType } from './officialApi';
+import type { IOfficialResponse } from './officialApi';
+import { fetchOfficialResponseAsync } from './officialApi';
 import { applyOfficialFiles, planOfficialFiles } from './officialFolder';
 import { cardDataRoot, loadCardDataSources } from './sources';
 
@@ -43,20 +45,23 @@ const responseCachePath = path.join(projectRoot, '.cache/fetch-cards/response.js
 
 // ############################# The response #############################
 
-async function getPrintingsAsync(fromFile: string | null): Promise<IApiPrinting[]> {
+async function getResponseAsync(fromFile: string | null): Promise<IOfficialResponse> {
     if (fromFile != null) {
-        console.log(`reading card printings from ${fromFile}`);
-        return JSON.parse(fs.readFileSync(fromFile, 'utf8')) as IApiPrinting[];
+        console.log(`reading FFG's response from ${fromFile}`);
+        const saved = JSON.parse(fs.readFileSync(fromFile, 'utf8')) as unknown;
+        if (Array.isArray(saved)) {
+            throw new Error(`${fromFile} has only the printings, as fetch-cards saved them before it downloaded the names in other languages: download again`);
+        }
+        return saved as IOfficialResponse;
     }
 
-    console.log('downloading card printings');
-    const printings = (await Promise.all([PrintingType.Original, PrintingType.Reprint].map(fetchPrintingsAsync))).flat();
+    const response = await fetchOfficialResponseAsync();
 
     fs.mkdirSync(path.dirname(responseCachePath), { recursive: true });
-    fs.writeFileSync(responseCachePath, JSON.stringify(printings));
+    fs.writeFileSync(responseCachePath, JSON.stringify(response));
     console.log(`saved the response to ${path.relative(projectRoot, responseCachePath)} (\`npm run fetch-cards -- --from <file>\` reads it again)`);
 
-    return printings;
+    return response;
 }
 
 // ############################# Reporting #############################
@@ -103,13 +108,14 @@ async function mainAsync() {
     // first, so a hand-edited file stops the run before anything is downloaded
     const current = loadCardDataSources();
 
-    const allPrintings = await getPrintingsAsync(fromFile);
-    const printings = filterKnownSets(allPrintings, report);
+    const response = await getResponseAsync(fromFile);
+    const printings = filterKnownSets(response.printings, report);
     checkCommittedSetsInResponse(current, printings, retire);
-    const fetched = mapRecords(printings, report);
-    console.log(`${allPrintings.length} printings (${printings.length} in known sets), ${fetched.length} card records`);
+    const fetched = mapRecords(printings, response.titles, report);
+    const traitNames = mapTraitNames(response.traitNames, report);
+    console.log(`${response.printings.length} printings (${printings.length} in known sets), ${fetched.length} card records`);
 
-    const next = asSources(chooseRecords(fetched, current, report, retire), current);
+    const next = asSources(chooseRecords(fetched, current, report, retire), traitNames, current);
     const generated = generateCardData(next);
 
     // what the committed records generate, to compare with (nothing to compare with before the first fetch)
@@ -140,13 +146,14 @@ async function mainAsync() {
     if (previous != null) {
         const { changes, changedNames } = compareCardData(previous, written);
         printSection('Changes to the card data', changes);
-        printSection('Changes to FFG\'s records that the card data does not show (a patch or the mapping covers them)', compareRecords(current, next, changedNames));
+        printSection('Changes to FFG\'s records that the card files do not show (a translated title, or a change a patch or the mapping covers)', compareRecords(current, next, changedNames));
         if (changes.length === 0) {
             console.log('\nThe card data has not changed.');
         }
     }
 
     printSection('Changes to the sets (card-data/official/sets.ts)', compareSets(current.sets, next.sets));
+    printSection('Changes to the trait names (card-data/official/traitNames.ts)', compareTraitNames(current.traitNames, next.traitNames));
     printSection('Files rewritten although their records have not changed (the way card-data/official is written has changed)', unchangedRecordFiles);
     printSection('Listed by FFG without a cardUID yet, so left out (cards FFG is still entering: fetch again once they have one)', report.incomplete);
     printSection('Published by FFG but still mocked, so left as they were (reconcile each with its mock, then remove the mock)', report.stillMocked);
@@ -157,6 +164,7 @@ async function mainAsync() {
     if (written.report.obsolete.length === 0) {
         console.log('\nEvery patch in card-data/patches is still needed.');
     }
+    printSection('Names left in English, because their translations would look the same and a player could not tell them apart', written.report.translationClashes);
     printSection('Notes', [...report.notes, ...written.report.notes]);
 }
 

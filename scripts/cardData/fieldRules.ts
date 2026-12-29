@@ -2,7 +2,7 @@
 // is in rather than turning into wrong card data. Type checking (`npx tsc -p card-data`) covers the same ground, but
 // generation runs without it.
 
-import { cardTypeNames } from '../../card-data/defineCard';
+import { cardTypeNames, translatedLanguages } from '../../card-data/defineCard';
 import { Aspect, KeywordName, Trait } from '../../server/game/core/Constants';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 
@@ -28,6 +28,7 @@ export const isCount = (value: unknown) => isWholeNumber(value) && (value as num
 export const isListOf = (names: Set<string>) => (value: unknown) => Array.isArray(value) && value.every((name) => names.has(name));
 export const isMockKeywordList = (value: unknown) => Array.isArray(value) &&
   value.every((keyword) => typeof keyword === 'string' && (/^[a-z]+( \d+)?$/).test(keyword) && keywords.has(keyword.split(' ')[0]));
+export const isTraitName = (value: unknown) => traits.has(value as string);
 export const isCardType = (value: unknown) => cardTypes.has(value as string);
 export const isArena = (value: unknown) => value === 'ground' || value === 'space';
 export const isSetCode = (value: unknown) => setCodes.has(value as string);
@@ -45,6 +46,18 @@ export function isSorted(list: readonly string[]): boolean {
     return list.every((name, index) => index === 0 || list[index - 1] <= name);
 }
 
+/** Whether a value is a plain object, such as `{ fr: 'Triompher' }`, rather than a list or null. */
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return value != null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Whether a value gives a name in at least one language other than English, the languages in alphabetical order. */
+export function isTranslatedNames(value: unknown): boolean {
+    const languages = new Set<string>(translatedLanguages);
+    return isPlainObject(value) && Object.keys(value).length > 0 && isSorted(Object.keys(value)) &&
+      Object.entries(value).every(([language, name]) => languages.has(language) && isText(name));
+}
+
 export const basicRules = {
     text: { check: isText, expected: 'a non-empty string' },
     count: { check: isCount, expected: 'a whole number, 0 or more' },
@@ -59,11 +72,15 @@ export const basicRules = {
     arena: { check: isArena, expected: 'ground or space' },
     setCode: { check: isSetCode, expected: `an upper-case set code the server knows (SwuSetId in server/utils/deck/SwuSetData.ts: ${[...setCodes].join(', ')})` },
     printing: { check: isPrinting, expected: 'a printing in a set the server knows: { set: \'SOR\', number: 5 }' },
+    translatedNames: {
+        check: isTranslatedNames,
+        expected: `names by language, at least one, each a non-empty string, the languages in alphabetical order among ${translatedLanguages.join(', ')}`,
+    },
 } satisfies Record<string, IFieldRule>;
 
 /** The problems with a record's fields, each a phrase that follows the record's name. Unknown fields are problems too. */
 export function checkFields(value: unknown, fieldRules: FieldRules): string[] {
-    if (value == null || typeof value !== 'object' || Array.isArray(value)) {
+    if (!isPlainObject(value)) {
         return ['is not an object'];
     }
 

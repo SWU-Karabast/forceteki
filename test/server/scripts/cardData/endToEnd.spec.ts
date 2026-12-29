@@ -22,6 +22,8 @@ function patchesFor(names: Set<string>): ICardDataPatches {
         tokens: cardDataPatches.tokens,
         uniqueSymbol: forTheseCards(cardDataPatches.uniqueSymbol),
         upgradeStats: forTheseCards(cardDataPatches.upgradeStats),
+        tokenTitleTranslations: cardDataPatches.tokenTitleTranslations,
+        traitTranslationCorrections: cardDataPatches.traitTranslationCorrections,
     };
 }
 
@@ -29,12 +31,12 @@ describe('Card data from FFG\'s response to the engine\'s card files', function(
     it('gives the cards the old get-cards gave, byte for byte, with their lists in alphabetical order', function() {
         const report = emptyFetchReport();
         const printings = filterKnownSets(ffgResponse as IApiPrinting[], report);
-        const noSources: ICardDataSources = { officialCards: [], sets: [], mocks: [], mockReprints: [] };
-        const records = chooseRecords(mapRecords(printings, report), noSources, report);
+        const noSources: ICardDataSources = { officialCards: [], sets: [], traitNames: {}, mocks: [], mockReprints: [] };
+        const records = chooseRecords(mapRecords(printings, {}, report), noSources, report);
 
         const root = writeCardDataFolder({ sets: null });
         const officialFolder = path.join(root, 'official');
-        applyOfficialFiles(officialFolder, planOfficialFiles(officialFolder, asSources(records, noSources)));
+        applyOfficialFiles(officialFolder, planOfficialFiles(officialFolder, asSources(records, {}, noSources)));
 
         const names = new Set([...Object.keys(expectedCards), ...records.flatMap(internalNamesOf)]);
         const files = renderCardData(generateCardData(loadCardDataSources(root, transpilingLoader), patchesFor(names)));

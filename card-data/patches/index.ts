@@ -14,6 +14,7 @@ import { duplicateAspects } from './duplicateAspects';
 import { specialLeaders } from './specialLeaders';
 
 export { nameCorrections } from './nameCorrections';
+export { tokenTitleTranslations, traitTranslationCorrections } from './nameTranslations';
 export { tokens } from './tokens';
 export { uniqueSymbol } from './uniqueSymbol';
 export { upgradeStats } from './upgradeStats';
