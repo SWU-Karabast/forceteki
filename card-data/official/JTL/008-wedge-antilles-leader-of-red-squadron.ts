@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a55932fb86732b68
+// checksum: 0dee47de370cf623
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -14,9 +14,9 @@ export default defineCard({
     arena: 'ground',
     aspects: ['command', 'heroism'],
     traits: ['pilot', 'rebel'],
-    keywords: [],
+    keywords: ['piloting'],
     text: 'Action [Exhaust]: Play a card from your hand using Piloting. It costs 1 resource less.',
-    deployBox: '\nAttached unit is a leader unit. It gains: “On Attack: The next Pilot card you play this phase costs 1 resource less. (This includes Piloting costs.)”\n',
+    deployBox: 'Attached unit is a leader unit. It gains: “On Attack: The next Pilot card you play this phase costs 1 resource less. (This includes Piloting costs.)”',
     epicAction: 'Epic Action: If you control 5 or more resources, choose one:\nDeploy this leader.\nDeploy this leader as an upgrade on a friendly Vehicle unit without a Pilot on it.',
     printings: [
         { set: 'JTL', number: 8 },

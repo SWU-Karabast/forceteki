@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b032709af5f549f4
+// checksum: 1fe889c5693e1508
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['mandalorian', 'trooper'],
     keywords: ['hidden', 'saboteur'],
-    text: 'Hidden (This unit can\'t be attacked if he was played this phase.) \nSaboteur (When this unit attacks, ignore Sentinel and defeat the defender\'s Shields.) ',
+    text: 'Hidden (This unit can\'t be attacked if he was played this phase.)\nSaboteur (When this unit attacks, ignore Sentinel and defeat the defender\'s Shields.)',
     printings: [
         { set: 'TS26', number: 74 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4037491d4afc1414
+// checksum: 0bad7684b0637a97
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['official', 'separatist'],
     keywords: ['exploit'],
-    text: 'Exploit 1 \nWhen Played: Return up to 3 units that were defeated this phase from your discard pile to your hand.',
+    text: 'Exploit 1\nWhen Played: Return up to 3 units that were defeated this phase from your discard pile to your hand.',
     printings: [
         { set: 'TWI', number: 86 },
     ],

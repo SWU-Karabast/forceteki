@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e2dc23b5a14d216b
+// checksum: 8d947c4ab54e9746
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['clone', 'fringe'],
     keywords: [],
-    text: 'Ignore the aspect penalty on the first Clone unit you play each round.\nWhen Played: Search the top 5 cards of your deck for a Clone card, reveal it, and draw it. (Put the other cards on the bottom of your deck in a random order.)',
+    text: 'Ignore the aspect penalties on the first Clone unit you play each round.\nWhen Played: Search the top 5 cards of your deck for a Clone card, reveal it, and draw it.',
     printings: [
         { set: 'SHD', number: 198 },
     ],

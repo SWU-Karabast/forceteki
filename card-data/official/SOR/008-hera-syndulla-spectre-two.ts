@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b1786caab723b2f8
+// checksum: c3401e3f0ee45ea9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,8 +15,8 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['rebel', 'spectre', 'twi\'lek'],
     keywords: [],
-    text: 'Ignore the aspect penalty on SPECTRE cards you play.',
-    deployBox: 'Ignore the aspect penalty on SPECTRE cards you play.\n\nOn Attack: You may give an Experience token to another unique unit.',
+    text: 'Ignore the aspect penalties on Spectre cards you play.',
+    deployBox: 'Ignore the aspect penalties on Spectre cards you play.\nOn Attack: You may give an Experience token to another Cunning unit.',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [
         { set: 'SOR', number: 8 },

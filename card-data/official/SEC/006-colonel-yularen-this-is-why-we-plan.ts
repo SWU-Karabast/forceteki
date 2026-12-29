@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: be5a088480a47072
+// checksum: 5db3449e8d88a65d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['imperial', 'official'],
     keywords: [],
     text: 'Action [Exhaust]: Attack with a unit. Then, you may attack with another unit that costs less than it.',
-    deployBox: 'When this unit completes an attack (and survives): You may attack with another unit that costs 4 or less.',
+    deployBox: 'When Attack Ends: If this unit survived, you may attack with another unit that costs 4 or less.',
     epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader.',
     printings: [
         { set: 'SEC', number: 6 },

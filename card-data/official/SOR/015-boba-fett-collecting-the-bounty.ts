@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 17d3441aae0d7d00
+// checksum: 3fa1aeae949a346a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['bounty hunter', 'underworld'],
     keywords: [],
     text: 'When an enemy unit leaves play: You may exhaust this leader. If you do, ready a resource.',
-    deployBox: 'When this unit completes an attack: If an enemy unit left play this phase, ready up to 2 resources.',
+    deployBox: 'When Attack Ends: If this unit survived and an enemy unit left play this phase, ready up to 2 resources.',
     epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader.',
     printings: [
         { set: 'SOR', number: 15 },

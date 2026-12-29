@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 243e89329722e349
+// checksum: 6b8d5cb92f71c706
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['official', 'rebel'],
     keywords: ['restore'],
-    text: 'Restore 1 (When this unit attacks, heal 1 damage from your base.)\n\nWhen Played: You may deal damage to a unit equal to the number of units you control in its arena. ',
+    text: 'Restore 1 (When this unit attacks, heal 1 damage from your base.)\nWhen Played: You may deal damage to a unit equal to the number of units you control in its arena.',
     printings: [
         { set: 'SOR', number: 97 },
     ],

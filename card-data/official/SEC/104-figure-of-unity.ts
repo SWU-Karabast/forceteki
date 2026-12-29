@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 428bbeb697801ec0
+// checksum: d45a3b240ae4a101
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -8,12 +8,12 @@ export default defineCard({
     type: 'upgrade',
     unique: true,
     cost: 3,
-    power: 2,
-    hp: 2,
+    power: 0,
+    hp: 0,
     aspects: ['command', 'heroism'],
     traits: ['innate'],
     keywords: ['overwhelm', 'raid', 'restore'],
-    text: 'Attach to a <uq> unit.\nAttached unit gains: “While this unit is ready, each other friendly unit gains Overwhelm, Raid 1, and Restore 1.”',
+    text: 'Attach to a Cunning unit.\nAttached unit gains: “While this unit is ready, each other friendly unit gains Overwhelm, Raid 1, and Restore 1.”',
     printings: [
         { set: 'SEC', number: 104 },
     ],

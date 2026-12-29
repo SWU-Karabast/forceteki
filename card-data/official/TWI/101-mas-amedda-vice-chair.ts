@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b4492b313cf8d0cb
+// checksum: 49eba71da6eb0bb4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 0,
     hp: 4,
     arena: 'ground',
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['official', 'republic'],
     keywords: [],
     text: 'When you play another unit: You may exhaust this unit. If you do, search the top 4 cards of your deck for a unit, reveal it, and draw it. (Put the other cards on the bottom of your deck in a random order.)',

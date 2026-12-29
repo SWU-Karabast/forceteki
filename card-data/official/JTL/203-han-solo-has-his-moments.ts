@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3317013896f40537
+// checksum: 40931c54b4bb60f2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['pilot', 'rebel'],
     keywords: ['ambush', 'piloting'],
     text: 'Ambush',
-    pilotText: 'Piloting [2 resources Cunning Heroism] \nWhen played as an upgrade: You may attack with attached unit. If it\'s the Millennium Falcon, it deals its combat damage before the defender.',
+    pilotText: 'Piloting [2 resources Cunning Heroism]\nWhen played as an upgrade: You may attack with attached unit. If it\'s the Millennium Falcon, it deals its combat damage before the defending unit.',
     printings: [
         { set: 'JTL', number: 203 },
     ],

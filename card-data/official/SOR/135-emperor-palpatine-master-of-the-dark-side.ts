@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 41a519ae82e782ad
+// checksum: 0d78f862bfbac7e9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['force', 'imperial', 'official', 'sith'],
     keywords: ['overwhelm'],
-    text: 'Overwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)\n\nWhen Played: Deal 6 damage divided as you choose among enemy units.',
+    text: 'Overwhelm (When attacking an enemy unit, deal excess damage to the opponent\'s base.)\nWhen Played: Deal 6 damage divided as you choose among enemy units.',
     printings: [
         { set: 'SOR', number: 135 },
     ],

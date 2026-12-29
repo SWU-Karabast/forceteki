@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 65c8f99d58695744
+// checksum: dcb446e2f2e8038c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['twi\'lek', 'underworld'],
     keywords: ['shielded'],
-    text: 'Shielded (When you play this unit, give him a Shield token.)\n\nAction [Exhaust]: Play an event from your hand. It costs [1 resource] less.',
+    text: 'Shielded (When you play this unit, give a Shield token to him.)\nAction [Exhaust]: Play an event from your hand. It costs 1 resource less.',
     printings: [
         { set: 'SOR', number: 177 },
         { set: 'IC27', number: 139 },

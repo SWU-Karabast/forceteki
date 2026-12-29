@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6dbccd9367241a89
+// checksum: 74fb0056f5d30c51
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 4,
     hp: 6,
     arena: 'ground',
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['underworld'],
     keywords: ['saboteur'],
     text: 'Action [Exhaust]: Choose a friendly unit. If you do, play a unit from your hand. It costs 1 resource less. The chosen unit captures it. (When Played abilities resolve after the unit is captured.)',

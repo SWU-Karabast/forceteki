@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4cccc5cb64c30706
+// checksum: ddcfb7c95fdcf7d7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['imperial', 'mandalorian', 'official'],
     keywords: [],
     text: 'Each friendly upgraded unit gets +1/+0.',
-    deployBox: 'Each friendly upgraded unit gets +1/+0 and gains: “When Defeated: You may return an upgrade that was attached to this unit to its owner’s hand.”',
+    deployBox: 'Each friendly upgraded unit gets +1/+0 and gains: “When Defeated: You may return an upgrade that was attached to this unit to its owner\'s hand.”',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [
         { set: 'SHD', number: 1 },

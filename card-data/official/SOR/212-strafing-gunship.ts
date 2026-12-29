@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 95dadf26afde5533
+// checksum: 8470fde6c86b04d1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['fighter', 'underworld', 'vehicle'],
     keywords: [],
-    text: 'This unit can attack units in the ground arena. While this unit is attacking a ground unit, the defender gets –2/–0.',
+    text: 'This unit can attack units in the ground arena.\nWhile this unit is attacking a ground unit, the defending unit gets –2/–0.',
     printings: [
         { set: 'SOR', number: 212 },
     ],

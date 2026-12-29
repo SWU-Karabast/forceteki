@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d92b55c85b70cc8e
+// checksum: 1a13a264001b13ae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['underworld'],
     keywords: ['sentinel'],
-    text: 'While you control another [Cunning] unit, this unit gains Sentinel. (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'While you control another Cunning unit, this unit gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'SOR', number: 211 },
     ],

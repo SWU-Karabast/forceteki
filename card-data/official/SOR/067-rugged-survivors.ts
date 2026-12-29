@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 82f27ecf8a721bad
+// checksum: a361f1aa6d3d6fa4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance'],
     traits: ['fringe'],
     keywords: ['grit'],
-    text: 'Grit (This unit gets +1/+0 for each damage on it.)\n\nOn Attack: If you control a leader unit, you may draw a card.',
+    text: 'Grit (This unit gets +1/+0 for each damage on it.)\nOn Attack: If you control a leader unit, you may draw a card.',
     printings: [
         { set: 'SOR', number: 67 },
     ],

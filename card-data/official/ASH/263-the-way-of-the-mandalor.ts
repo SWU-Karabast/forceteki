@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: abde6b22804bd173
+// checksum: 0032fa292947efd5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'The Way of the Mand\'alor',
     type: 'upgrade',
     cost: 2,
-    power: 2,
+    power: 0,
     hp: 0,
     aspects: [],
     traits: ['mandalorian'],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5e5c2bf4fb778fe9
+// checksum: 78bb4716588ced18
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['capital ship', 'imperial', 'vehicle'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\nWhen Defeated: You may defeat a space unit that costs 3 or less.',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Defeated: You may defeat a space unit that costs 3 or less.',
     printings: [
         { set: 'JTL', number: 40 },
     ],

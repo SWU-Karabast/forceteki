@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a60403f9522f5adb
+// checksum: c579868b89d81eb2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['force', 'imperial', 'inquisitor'],
     keywords: ['raid'],
-    text: 'This unit gains Raid 1 for each damage on him. (He gets +1/+0 while attacking for each damage on him.)\n\nOn Attack: You may deal 1 damage to this unit and 1 damage to another ground unit.',
+    text: 'This unit gains Raid 1 for each damage on him. (He gets +1/+0 while attacking for each damage on him.)\nOn Attack: You may deal 1 damage to this unit and 1 damage to another ground unit.',
     printings: [
         { set: 'SOR', number: 131 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f7a9fe0c18eb2e14
+// checksum: ec17ccd406144aa0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,10 +7,10 @@ export default defineCard({
     title: 'Manufactured Soldiers',
     type: 'event',
     cost: 3,
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['supply'],
     keywords: [],
-    text: 'Choose one:\n<bullet>Create 2 Clone Trooper tokens.\nCreate 3 Battle Droid tokens.</bullet>',
+    text: 'Choose one:\nCreate 2 Clone Trooper tokens.\nCreate 3 Battle Droid tokens.',
     printings: [
         { set: 'TWI', number: 102 },
     ],

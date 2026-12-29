@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 07212fd6ba083bf8
+// checksum: c50ad3aa919bc040
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'heroism'],
     traits: ['rebel', 'spectre'],
     keywords: [],
-    text: 'When this unit completes an attack: If the defender was defeated, you may deal 4 damage to a ground unit.',
+    text: 'When Attack Ends: If this unit survived and the defending unit was defeated, you may deal 4 damage to a ground unit.',
     printings: [
         { set: 'SOR', number: 146 },
     ],

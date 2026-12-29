@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a6dba2fca13ef9e8
+// checksum: b8dff037dd1e9827
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,12 +7,12 @@ export default defineCard({
     title: 'Mastery',
     type: 'upgrade',
     cost: 4,
-    power: 3,
-    hp: 3,
+    power: 0,
+    hp: 0,
     aspects: ['vigilance'],
     traits: ['learned'],
     keywords: [],
-    text: 'This upgrade costs 1 resource less to play on a <uq> unit.',
+    text: 'This upgrade costs 1 resource less to play on a Cunning unit.',
     printings: [
         { set: 'LAW', number: 129 },
     ],

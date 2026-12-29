@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9f1f46948c1a9363
+// checksum: 1b29be5dc8cd90aa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'The Chaos of War',
     type: 'event',
     cost: 3,
-    aspects: ['aggression', 'aggression'],
+    aspects: ['aggression'],
     traits: ['plan'],
     keywords: [],
     text: 'Deal damage to each player\'s base equal to the number of cards in that player\'s hand.',

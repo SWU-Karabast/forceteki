@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 94333957202e5e0d
+// checksum: ebbcba843872bea9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['aggression'],
     traits: ['force', 'night'],
     keywords: [],
-    text: 'When Played: You may use the Force (lose your Force token). If you do, give 2 Experience tokens to this unit.\nWhen this unit completes an attack: Defeat an Experience token on it.',
+    text: 'When Played: You may use the Force (lose your Force token). If you do, give 2 Experience tokens to this unit.\nWhen Attack Ends: Defeat an Experience token on this unit.',
     printings: [
         { set: 'LOF', number: 156 },
     ],

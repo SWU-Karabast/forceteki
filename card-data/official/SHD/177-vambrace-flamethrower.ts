@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a675ef905a21a2b9
+// checksum: e394f17a69754137
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Vambrace Flamethrower',
     type: 'upgrade',
     cost: 3,
-    power: 1,
-    hp: 1,
+    power: 0,
+    hp: 0,
     aspects: ['aggression'],
     traits: ['armor', 'item', 'weapon'],
     keywords: [],

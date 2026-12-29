@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 205775120b8d64cc
+// checksum: edbb8ae3234f7c35
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     aspects: ['aggression'],
     traits: ['bounty', 'condition'],
     keywords: ['bounty'],
-    text: 'Attached unit gains: “Bounty — Deal 2 damage to a base. If this unit is unique, deal 3 damage instead.” (When this unit is defeated or captured, its opponent collects its bounty.)',
+    text: 'Attached unit gains: “Bounty — You may deal 2 damage to a base. If this unit is Cunning, deal 3 damage instead.” (When this unit is defeated or captured, its opponent collects its bounty.)',
     printings: [
         { set: 'SHD', number: 173 },
     ],

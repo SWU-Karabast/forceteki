@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 355f2c7bb65551fa
+// checksum: e389c9a4596948e6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['aggression', 'heroism'],
     traits: ['gambit'],
     keywords: ['overwhelm'],
-    text: 'Attack with a unit. It gets +1/+0 and gains Overwhelm for this attack. If it attacks a unit, the defender loses all abilities for this attack.',
+    text: 'Attack with a unit. It gets +1/+0 and gains Overwhelm for this attack. If it attacks a unit, the defending unit loses all abilities for this attack.',
     printings: [
         { set: 'SEC', number: 157 },
     ],

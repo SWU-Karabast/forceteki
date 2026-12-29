@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 06a9369e7b5d81cb
+// checksum: ae544a8e2a91b56a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['sith'],
     keywords: [],
-    text: 'Choose 2 friendly <uq> Sith units. If you do, give 2 Shield tokens and 2 Experience tokens to each chosen unit. Defeat all other friendly units.',
+    text: 'Choose 2 friendly Cunning Sith units. If you do, give 2 Shield tokens and 2 Experience tokens to each chosen unit. Defeat all other friendly units.',
     printings: [
         { set: 'LOF', number: 42 },
     ],

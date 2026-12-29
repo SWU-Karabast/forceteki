@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a24572f9c1ff4809
+// checksum: 99098635112d25d6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['trick'],
     keywords: [],
-    text: 'Attack with a unit. It gets +1/+0 for this attack and deals its combat damage before the defender. (If the defender is defeated, it deals no combat damage.)',
+    text: 'Attack with a unit. It gets +1/+0 for this attack and deals its combat damage before the defending unit. (If the defending unit is defeated, it deals no combat damage.)',
     printings: [
         { set: 'SOR', number: 217 },
         { set: 'IC27', number: 175 },

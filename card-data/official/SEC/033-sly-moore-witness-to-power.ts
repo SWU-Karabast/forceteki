@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 40505bd3cd7be964
+// checksum: d3c39bcafd6dfb30
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['official', 'republic'],
     keywords: ['plot'],
-    text: 'When Played: For this phase, each enemy unit gets –2/–0 while it\'s attacking a base.\nPlot (When you deploy a leader, you may play this card from your resources, paying its cost. Replace it with the top card of your deck.)',
+    text: 'When Played: For this phase, while a base is being attacked by an enemy unit, the attacker gets -2/-0.\nPlot (When you deploy a leader, you may play this card from your resources, paying its cost. Replace it with the top card of your deck.)',
     printings: [
         { set: 'SEC', number: 33 },
     ],

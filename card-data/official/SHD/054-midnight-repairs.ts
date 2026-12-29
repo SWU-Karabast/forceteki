@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6dc48573f5ea9ecf
+// checksum: f1549588e4ef23a2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'Midnight Repairs',
     type: 'event',
     cost: 2,
-    aspects: ['vigilance', 'vigilance'],
+    aspects: ['vigilance'],
     traits: ['tactic'],
     keywords: [],
     text: 'Heal up to 8 total damage from any number of units.',

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c09ca8c8715be1e4
+// checksum: 767c4bbb44175b6f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['fighter', 'underworld', 'vehicle'],
     keywords: [],
-    text: 'When Played: If you control another [Cunning] unit, exhaust an enemy unit that costs 4 or less.',
+    text: 'When Played: If you control another Cunning unit, exhaust an enemy unit that costs 4 or less.',
     printings: [
         { set: 'SOR', number: 178 },
     ],

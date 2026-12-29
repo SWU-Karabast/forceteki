@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9d990daa94b53d8f
+// checksum: 232bbf3435bea38f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['droid', 'imperial', 'trooper'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\n\nWhen combat damage is dealt to this unit: Give an Experience token to this unit (if it survives the damage).',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Attack or Defense Ends: If combat damage was dealt to this unit, give an Experience token to it. (It must survive the damage.)',
     printings: [
         { set: 'SHD', number: 84 },
     ],

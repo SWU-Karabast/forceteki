@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f307601e9b6de230
+// checksum: c3c73385fa60710f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['heroism', 'vigilance'],
     traits: ['force', 'jedi', 'rebel'],
     keywords: ['restore'],
-    text: 'Restore 3\n\nWhen Played: Give an enemy unit –3/–3 for this phase. If a friendly unit was defeated this phase, give that enemy unit –6/–6 for this phase instead.',
+    text: 'Restore 3\nWhen Played: Give an enemy unit –3/–3 for this phase. If a friendly unit was defeated this phase, give that enemy unit –6/–6 for this phase instead.',
     printings: [
         { set: 'SOR', number: 51 },
     ],

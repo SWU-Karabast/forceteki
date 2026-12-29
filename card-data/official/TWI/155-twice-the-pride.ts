@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c84ea668bf4a3b1e
+// checksum: 1f946ad0f47945d2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,9 +7,9 @@ export default defineCard({
     title: 'Twice the Pride',
     type: 'upgrade',
     cost: 2,
-    power: 4,
+    power: 0,
     hp: 0,
-    aspects: ['aggression', 'aggression'],
+    aspects: ['aggression'],
     traits: ['innate'],
     keywords: [],
     text: 'When Played: Deal 2 damage to attached unit.',

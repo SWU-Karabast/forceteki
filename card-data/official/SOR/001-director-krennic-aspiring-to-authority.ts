@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7e5084ad3e0987be
+// checksum: 26561ac38def6587
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,9 +15,9 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['restore'],
-    text: 'Each friendly damaged unit gets +1/+0. ',
-    deployBox: 'Restore 2 (When this unit attacks, heal 2 damage from your base.)\n\nEach friendly damaged unit gets +1/+0.',
-    epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader. ',
+    text: 'Each friendly damaged unit gets +1/+0.',
+    deployBox: 'Restore 2 (When this unit attacks, heal 2 damage from your base.)\nEach friendly damaged unit gets +1/+0.',
+    epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader.',
     printings: [
         { set: 'SOR', number: 1 },
     ],

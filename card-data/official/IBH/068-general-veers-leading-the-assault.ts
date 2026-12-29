@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 05201ac6e6f661f6
+// checksum: 290e0fdb2c1a985a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -18,7 +18,6 @@ export default defineCard({
     text: 'When Played: If you control a Vigilance unit, deal 2 damage to an enemy base and heal 2 damage from your base.',
     printings: [
         { set: 'IBH', number: 68 },
-        { set: 'IBH', number: 88 },
         { set: 'IC27', number: 105 },
     ],
 });

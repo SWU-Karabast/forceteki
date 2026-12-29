@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fa575e24f7cdc41c
+// checksum: b02dbb33cf465359
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 3,
     hp: 6,
     arena: 'ground',
-    aspects: ['aggression', 'aggression'],
+    aspects: ['aggression'],
     traits: ['mandalorian'],
     keywords: [],
     text: 'This unit gets +2/+0 for each damage on him.',

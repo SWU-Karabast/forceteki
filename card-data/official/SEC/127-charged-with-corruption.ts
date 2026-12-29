@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1adafde37dd8f19c
+// checksum: f71ac5430f059b00
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['law'],
     keywords: [],
-    text: 'You may disclose CommandCommand (reveal cards from your hand with these aspect icons among them). If you do, a friendly unit captures an enemy non-leader unit. (Put the captured card facedown under that unit until that unit leaves play.)',
+    text: 'You may disclose Command Command (reveal cards from your hand with these aspect icons among them). If you do, a friendly unit captures an enemy non-leader unit. (Put the captured card facedown under that unit until that unit leaves play.)',
     printings: [
         { set: 'SEC', number: 127 },
     ],

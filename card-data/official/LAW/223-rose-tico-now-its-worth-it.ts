@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3b22f659fafb2f3c
+// checksum: 2ab5c0c219001df4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['resistance'],
     keywords: [],
-    text: 'If you control a non-<uq> unit, this unit enters play ready.',
+    text: 'If you control a non-Cunning unit, this unit enters play ready.',
     printings: [
         { set: 'LAW', number: 223 },
     ],

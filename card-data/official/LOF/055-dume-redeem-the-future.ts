@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ad4b3d3c6bc397ce
+// checksum: bfb7566d6c8b15b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 2,
     hp: 7,
     arena: 'ground',
-    aspects: ['vigilance', 'vigilance'],
+    aspects: ['vigilance'],
     traits: ['creature', 'force'],
     keywords: [],
     text: 'When the regroup phase starts: Give an Experience token to each other friendly non-Vehicle unit.',

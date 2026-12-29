@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0d56b6be53f23ffa
+// checksum: 0e1f133876038d40
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['villainy'],
     traits: ['trick'],
     keywords: ['plot'],
-    text: 'Play a card with Plot from your resources (paying its cost). Put the top card of your deck into play as a resource.',
+    text: 'Play a card with Plot from your resources (paying its cost). If you do, resource the top card of your deck.',
     printings: [
         { set: 'SEC', number: 245 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5b7e870b3605ac3b
+// checksum: 2ccbec89b3815d0e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['capital ship', 'republic', 'vehicle'],
     keywords: ['sentinel'],
-    text: 'This unit costs 1 resource less to play for each unit controlled by the opponent who controls the most units.\nSentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'This unit costs 1 resource less to play for each unit controlled by the opponent who controls the most units.\nSentinel (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'TWI', number: 98 },
     ],

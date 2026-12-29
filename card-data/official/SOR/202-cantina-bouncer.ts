@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 70a71f08fe465d4e
+// checksum: 45a898f4e25241fd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     power: 3,
     hp: 5,
     arena: 'ground',
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['fringe'],
     keywords: [],
     text: 'When Played: You may return a non-leader unit to its owner\'s hand.',

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0bbc7e0db41b2ced
+// checksum: 436dc70d0fba25e1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'DDC Defender',
     type: 'upgrade',
     cost: 1,
-    power: 1,
+    power: 0,
     hp: 0,
     aspects: ['cunning', 'heroism'],
     traits: ['item', 'weapon'],

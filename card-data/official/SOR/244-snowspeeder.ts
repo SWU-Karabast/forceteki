@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9e821ef83df8d0b3
+// checksum: a16f98d8fdd7bc68
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['heroism'],
     traits: ['rebel', 'speeder', 'vehicle'],
     keywords: ['ambush'],
-    text: 'Ambush (After you play this unit, it may ready and attack an enemy unit.)\n\nOn Attack: Exhaust an enemy Vehicle ground unit.',
+    text: 'Ambush (When you play this unit, it may attack an enemy unit.)\nOn Attack: Exhaust an enemy Vehicle ground unit.',
     printings: [
         { set: 'SOR', number: 244 },
     ],

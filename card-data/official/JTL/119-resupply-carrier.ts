@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3a6a48c63d7500af
+// checksum: 4725c34465732252
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['capital ship', 'imperial', 'vehicle'],
     keywords: [],
-    text: 'When Played: You may put the top card of your deck into play as a resource.',
+    text: 'When Played: You may resource the top card of your deck.',
     printings: [
         { set: 'JTL', number: 119 },
         { set: 'IC27', number: 92 },

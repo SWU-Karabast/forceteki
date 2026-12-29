@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1466786fcc6b8669
+// checksum: 30a984804ca50332
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     hp: 5,
     arena: 'ground',
     aspects: ['command', 'heroism'],
-    traits: ['force', 'jedi', 'republic', 'twi\'lek'],
+    traits: ['force', 'jedi', 'republic'],
     keywords: ['coordinate'],
     text: 'Coordinate — On Attack: Prevent all combat damage that would be dealt to this unit for this attack.',
     printings: [

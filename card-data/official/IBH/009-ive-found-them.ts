@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 11e0d9efabed536b
+// checksum: 7ae727ba128b931d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,6 +13,5 @@ export default defineCard({
     text: 'Reveal the top 3 cards of your deck. Draw a unit revealed this way, then discard the other revealed cards.',
     printings: [
         { set: 'IBH', number: 9 },
-        { set: 'IBH', number: 25 },
     ],
 });

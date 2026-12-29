@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 352f52ae29d2c3b6
+// checksum: 0bead6907ba43f8d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['force'],
     keywords: [],
     deployBox: 'While another friendly unit is defending, it gets +1/+0.\nWhile another friendly unit is attacking, the defending unit gets –1/–0.',
-    epicAction: 'When you play a <uq> unit that costs 4 or more: If this leader is ready, you may deploy him.',
+    epicAction: 'When you play a Cunning unit that costs 4 or more: If this leader is ready, you may deploy him.',
     printings: [
         { set: 'ASH', number: 18 },
     ],

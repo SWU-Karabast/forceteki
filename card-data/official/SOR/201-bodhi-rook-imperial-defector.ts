@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2f2c4a33eb6055ec
+// checksum: 58913baf46a18c9d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 3,
     hp: 3,
     arena: 'ground',
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['imperial', 'rebel'],
     keywords: [],
     text: 'When Played: Look at an opponent\'s hand and discard a non-unit card from it.',

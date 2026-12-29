@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8ad5521028d234c4
+// checksum: 668ed302aaa3a422
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['bounty hunter', 'droid', 'pilot', 'underworld'],
     keywords: ['piloting'],
     text: 'While an enemy unit is damaged, this unit gets +3/+0.',
-    pilotText: 'Piloting [2 resources Aggression Villainy] \nAttached unit gains: “While an enemy unit is damaged, this unit gets +3/+0.”',
+    pilotText: 'Piloting [2 resources Aggression Villainy]\nAttached unit gains: “While an enemy unit is damaged, this unit gets +3/+0.”',
     printings: [
         { set: 'JTL', number: 141 },
     ],

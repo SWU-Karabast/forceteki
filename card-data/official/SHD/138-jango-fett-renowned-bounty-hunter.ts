@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6d17a1dca3f742cc
+// checksum: 7cfc2e05dab76d96
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['bounty hunter', 'underworld'],
     keywords: ['bounty', 'overwhelm'],
-    text: 'While attacking a unit with a Bounty, this unit gets +3/+0 and gains Overwhelm.\nWhen this unit attacks and defeats a unit: Draw a card.',
+    text: 'While attacking a unit with a Bounty, this unit gets +3/+0 and gains Overwhelm.\nWhen Attack Ends:: If the defending unit was defeated, draw a card.',
     printings: [
         { set: 'SHD', number: 138 },
     ],
