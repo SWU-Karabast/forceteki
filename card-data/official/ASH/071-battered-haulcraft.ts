@@ -1,0 +1,20 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: e8207e1e2ae5cecc
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '3515403989',
+    title: 'Battered Haulcraft',
+    type: 'unit',
+    cost: 2,
+    power: 2,
+    hp: 3,
+    arena: 'space',
+    aspects: ['vigilance'],
+    traits: ['transport', 'vehicle'],
+    keywords: [],
+    text: 'When Played: Deal 1 damage to this unit and 1 damage to an enemy space unit.',
+    printings: [
+        { set: 'ASH', number: 71 },
+    ],
+});

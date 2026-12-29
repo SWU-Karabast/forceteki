@@ -402,7 +402,7 @@ export class GameServer {
         const testDirPath = path.resolve(__dirname, '../../test');
         const gameStateBuilderPath = path.resolve(__dirname, '../../test/helpers/GameStateBuilder.js');
 
-        Contract.assertTrue(fs.existsSync(testDirPath), `Test data directory not found at ${testDirPath}, please run 'npm run get-cards'`);
+        Contract.assertTrue(fs.existsSync(testDirPath), `Test data directory not found at ${testDirPath}, please build it with 'npm run build-dev'`);
         Contract.assertTrue(fs.existsSync(gameStateBuilderPath), `Test tools file not found at ${gameStateBuilderPath}`);
 
         // eslint-disable-next-line @typescript-eslint/no-require-imports

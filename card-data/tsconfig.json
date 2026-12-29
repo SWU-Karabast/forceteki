@@ -1,0 +1,12 @@
+// card-data/ is read by `npm run generate-cards` (ts-node, transpile only) and never compiled, so its types are checked
+// only here: `npx tsc -p card-data` (CI's lint job). Strict, like scripts/cardData.
+{
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "incremental": false
+    },
+    "include": ["./**/*.ts"],
+    "exclude": []
+}
