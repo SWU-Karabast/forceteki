@@ -33,7 +33,7 @@ import { optionValue } from './commandLine';
 import type { CardDataFile } from './cardDataFile';
 import { findCardOfMock, findTextChanges } from './compareCards';
 import type { ICardDataPatches, ICardDataSources, IGeneratedCardData } from './generate';
-import { buildCardData, cardDataPatches, generateCardData, officialCardsOf, renderCardData, writeCardDataAsync } from './generate';
+import { buildCardData, cardDataPatches, checkCardData, generateCardData, officialCardsOf, renderCardData, writeCardDataAsync } from './generate';
 import {
     asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, emptyFetchReport,
     filterKnownSets, findLeftoverMocks, findPublishedMocks, findUnchangedRecordFiles, mapRecords
@@ -47,8 +47,8 @@ import { applyOfficialFiles, planOfficialFiles } from './officialFolder';
 import { renderPatchAdditions } from './patchWriter';
 import type { Ask, IMockToReplace } from './reconcile';
 import {
-    describeDifferences, emptyPatchAdditions, hasPatchAdditions, needsAnswers, ReconcileStoppedError, resolveMockDifferencesAsync,
-    withPatchAdditions
+    askChoiceAsync, describeDifferences, emptyPatchAdditions, hasPatchAdditions, needsAnswers, ReconcileStoppedError,
+    resolveMockDifferencesAsync, withPatchAdditions
 } from './reconcile';
 import { cardDataRoot, loadCardDataPatches, loadCardDataSources } from './sources';
 
@@ -82,13 +82,20 @@ async function getPrintingsAsync(fromFile: string | null): Promise<IApiPrinting[
 /**
  * Asks questions in the terminal, a line per answer. It reads the lines itself (Node's readline module does not
  * type-check with the @types/node and TypeScript versions of the repository); the terminal handles editing a line, and
- * Ctrl+C, which stops the run before anything has been written.
+ * Ctrl+C, which stops the run before anything has been written. So does the end of the input (Ctrl+D, or Ctrl+Z then
+ * Enter on Windows).
  */
 class TerminalPrompt {
     private buffered = '';
-    private waiting: ((line: string) => void) | null = null;
+    private ended = false;
+    private waiting: { resolve: (line: string) => void; reject: (error: Error) => void } | null = null;
     private readonly onData = (chunk: string) => {
         this.buffered += chunk;
+        this.deliver();
+    };
+
+    private readonly onEnd = () => {
+        this.ended = true;
         this.deliver();
     };
 
@@ -100,31 +107,41 @@ class TerminalPrompt {
             this.listening = true;
             process.stdin.setEncoding('utf8');
             process.stdin.on('data', this.onData);
+            process.stdin.on('end', this.onEnd);
         }
         process.stdin.resume();
 
-        return new Promise((resolve) => {
-            this.waiting = resolve;
+        return new Promise((resolve, reject) => {
+            this.waiting = { resolve, reject };
             this.deliver();
         });
     };
 
     private deliver() {
-        const end = this.buffered.indexOf('\n');
-        if (end === -1 || this.waiting == null) {
+        const newline = this.buffered.indexOf('\n');
+        if (this.waiting == null || (newline === -1 && !this.ended)) {
             return;
         }
 
-        const line = this.buffered.slice(0, end).replace(/\r$/, '');
-        this.buffered = this.buffered.slice(end + 1);
-        const resolve = this.waiting;
+        const { resolve, reject } = this.waiting;
         this.waiting = null;
         process.stdin.pause();
+
+        if (newline === -1 && this.buffered === '') {
+            reject(new ReconcileStoppedError('Stopped at the end of the input: nothing has been written.'));
+            return;
+        }
+
+        // a line, or, at the end of the input, what is left of one
+        const end = newline === -1 ? this.buffered.length : newline;
+        const line = this.buffered.slice(0, end).replace(/\r$/, '');
+        this.buffered = this.buffered.slice(end + 1);
         resolve(line);
     }
 
     public close() {
         process.stdin.off('data', this.onData);
+        process.stdin.off('end', this.onEnd);
         process.stdin.pause();
     }
 }
@@ -177,7 +194,11 @@ function removeMockFile(mockPath: string) {
  */
 async function resolveAsync(published: IMockToReplace[], next: ICardDataSources, prompt: TerminalPrompt | null) {
     const buildOfficialCards = (patches: ICardDataPatches) => officialCardsOf(buildCardData(next, patches));
-    const officialCards = buildOfficialCards(cardDataPatches);
+    const built = buildCardData(next, cardDataPatches);
+    const officialCards = officialCardsOf(built);
+
+    // every other card has to be complete before anything is asked, since no answer can change it
+    checkCardData(built, new Set(published.map((mock) => officialCardOf(mock, officialCards).internalName)));
 
     if (!needsAnswers(published, officialCards)) {
         return emptyPatchAdditions();
@@ -216,9 +237,10 @@ async function mainAsync(prompt: TerminalPrompt | null) {
     console.log(`${allPrintings.length} printings (${printings.length} in known sets), ${fetched.length} card records`);
 
     const records = chooseRecords(fetched, current, report, retire);
-    const published = findPublishedMocks(records, current.mocks);
+    const recordSources = asSources(records, current);
+    const published = findPublishedMocks(current.mocks, officialCardsOf(buildCardData({ ...recordSources, mocks: [], mockReprints: [] })), records);
     const publishedPaths = new Set(published.map(({ mock }) => mock.path));
-    const next: ICardDataSources = { ...asSources(records, current), mocks: current.mocks.filter((mock) => !publishedPaths.has(mock.path)) };
+    const next: ICardDataSources = { ...recordSources, mocks: current.mocks.filter((mock) => !publishedPaths.has(mock.path)) };
 
     // ##### 2. Resolve
 
@@ -241,7 +263,7 @@ async function mainAsync(prompt: TerminalPrompt | null) {
 
     const plan = planOfficialFiles(officialFolder, next);
     const unchangedRecordFiles = findUnchangedRecordFiles(plan, current, next);
-    const patchFiles = renderPatchAdditions(patchesFolder, additions, (name) => officialCards.find((card) => card.internalName === name)?.types[0] ?? 'unit');
+    const patchFiles = renderPatchAdditions(patchesFolder, additions, (name) => officialCards.find((card) => card.internalName === name)?.types ?? []);
     const implementationEdits = planImplementationEdits(projectRoot, replaced.map(({ mock, card }) => ({
         mockName: buildMockCard(mock.mock.value).internalName,
         officialId: card.id,
@@ -253,11 +275,7 @@ async function mainAsync(prompt: TerminalPrompt | null) {
         if (noteLines.length > 0) {
             console.log(`The PR description will need this note:\n${renderNote(noteLines)}`);
         }
-        let answer = '';
-        while (answer !== 'y' && answer !== 'n') {
-            answer = (await prompt.ask('Write these changes? (y/n) ')).trim().toLowerCase();
-        }
-        if (answer === 'n') {
+        if (await askChoiceAsync(prompt.ask, console.log, 'Write these changes? (y/n) ', ['y', 'n']) === 'n') {
             throw new ReconcileStoppedError('Stopped: nothing has been written.');
         }
     }

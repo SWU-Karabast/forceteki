@@ -8,7 +8,8 @@ import type { IMockCard, IMockReprint, IOfficialCard, SetCode } from '../../card
 import { compareSetCodes, formatSetCode } from './cardRecord';
 import { ChecksumStatus, checkChecksum } from './checksum';
 import { listFiles } from './files';
-import type { ICardDataPatches, ICardDataSources, ISourceFile } from './generate';
+import type { CardDataPatchesModule, ICardDataPatches, ICardDataSources, ISourceFile } from './generate';
+import { patchesOf } from './generate';
 import { checkMock, checkMockReprints, mockInternalName, mockReprintsFileName } from './mocks';
 import { checkOfficialCard, checkSets, setsFileName } from './officialFiles';
 
@@ -175,9 +176,7 @@ export function loadCardDataPatches(root: string = cardDataRoot): ICardDataPatch
         delete require.cache[path.join(folder, file)];
     }
 
-    const patches = requireFresh(path.join(folder, 'index.ts')) as unknown as ICardDataPatches;
-    const { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } = patches;
-    return { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats };
+    return patchesOf(requireFresh(path.join(folder, 'index.ts')) as unknown as CardDataPatchesModule);
 }
 
 /**

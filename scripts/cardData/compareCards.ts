@@ -100,9 +100,17 @@ const playValues: Record<PlayField, (card: CardDataFile) => string> = {
     [PlayField.BackSideTraits]: (card) => formatList(card.backSideTraits),
 };
 
+/**
+ * An upgrade's power and HP are its upgrade stats: generation gives an official upgrade the stats in upgradeStats.ts
+ * as both, and a mock of an upgrade need not give them. So between two upgrades they are compared as upgrade stats.
+ */
+const upgradeModifierFields: ReadonlySet<PlayField> = new Set([PlayField.Power, PlayField.Hp]);
+
 /** The values that affect play and differ between a mock's card data and its official card's. */
 export function findPlayDifferences(mock: CardDataFile, official: CardDataFile): IPlayDifference[] {
+    const bothUpgrades = mock.types.includes('upgrade') && official.types.includes('upgrade');
     return Object.values(PlayField)
+        .filter((field) => !(bothUpgrades && upgradeModifierFields.has(field)))
         .map((field) => ({ field, mock: playValues[field](mock), official: playValues[field](official) }))
         .filter((difference) => difference.mock !== difference.official);
 }

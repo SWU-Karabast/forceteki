@@ -1,8 +1,10 @@
 import type { IMockCard, IOfficialCard } from '../../../../card-data/defineCard';
+import { aspectPatch } from '../../../../card-data/patches/duplicateAspects';
 import type { ICardDataPatches, ICardDataSources } from '../../../../scripts/cardData/generate';
 import { buildCardData, officialCardsOf } from '../../../../scripts/cardData/generate';
 import type { Ask, IMockToReplace } from '../../../../scripts/cardData/reconcile';
-import { doubledAspectReason, needsAnswers, ReconcileStoppedError, resolveMockDifferencesAsync } from '../../../../scripts/cardData/reconcile';
+import { needsAnswers, ReconcileStoppedError, resolveMockDifferencesAsync } from '../../../../scripts/cardData/reconcile';
+import { Aspect } from '../../../../server/game/core/Constants';
 
 function record(id: string, title: string, number: number, fields: Partial<IOfficialCard> = {}): IOfficialCard {
     return { id, title, type: 'unit', cost: 2, power: 2, hp: 2, arena: 'ground', aspects: [], traits: [], keywords: [], printings: [{ set: 'SOR', number }], ...fields };
@@ -65,7 +67,55 @@ describe('Reconciling mocks with their official cards', function() {
 
         expect(questions.length).toBe(1);
         expect(additions.upgradeStats).toEqual({ blade: [2, 1] });
-        expect(additions.duplicateAspects).toEqual({ rancor: { reason: doubledAspectReason, fields: { aspects: ['aggression', 'aggression'] } } });
+        expect(additions.duplicateAspects).toEqual({ rancor: aspectPatch([Aspect.Aggression, Aspect.Aggression]) });
+    });
+
+    it('offers a leader\'s other side with the values FFG lacks, kept in specialLeaders.ts', async function() {
+        const { ask, questions } = person('y');
+        const leader = record('0000000001', 'Palpatine', 1, { type: 'leader', aspects: ['cunning', 'heroism'] });
+        const mock = mockOf('Palpatine', 1, {
+            type: 'leader', aspects: ['cunning', 'heroism'], backSideTitle: 'Darth Sidious', backSideAspects: ['villainy', 'cunning'], backSideTraits: ['sith'],
+        });
+
+        const additions = await reconcileAsync([leader], [mock], ask);
+
+        expect(questions.length).toBe(1);
+        expect(additions.specialLeaders).toEqual({
+            palpatine: {
+                reason: 'its other side is Darth Sidious, which the official data does not describe',
+                fields: { backSideTitle: 'Darth Sidious', backSideAspects: ['cunning', 'villainy'], backSideTraits: ['sith'] },
+            },
+        });
+        expect(additions.cardCorrections).toEqual({});
+    });
+
+    it('asks about an upgrade\'s upgrade stats alone, and only offers to keep those FFG lacks, which an upgrade needs', async function() {
+        const { ask, questions } = person('n', 'k');
+        const upgrade = record('0000000001', 'Blade', 1, { type: 'upgrade', power: 0, hp: 0, arena: undefined });
+
+        const additions = await reconcileAsync([upgrade], [mockOf('Blade', 1, { type: 'upgrade', power: undefined, hp: undefined, arena: undefined, upgradePower: 2, upgradeHp: 0 })], ask);
+
+        expect(questions[1]).toContain('upgradePower: keep the mock\'s 2 as a patch? (k = keep, q = quit)');
+        expect(questions.length).toBe(2);
+        expect(additions.upgradeStats).toEqual({ blade: [2, 0] });
+    });
+
+    it('compares a Piloting unit\'s Piloting as the mock\'s Piloting text gives it', async function() {
+        const { ask, questions } = person('y');
+        const pilot = record('0000000001', 'Pilot', 1, { keywords: ['piloting'], text: 'Piloting', pilotText: 'Piloting [2 resources]' });
+
+        const additions = await reconcileAsync([pilot], [mockOf('Pilot', 1, { keywords: ['piloting'], pilotText: 'Piloting [2 resources]', upgradePower: 1, upgradeHp: 1 })], ask);
+
+        expect(questions.length).toBe(1);
+        expect(additions.upgradeStats).toEqual({ pilot: [1, 1] });
+        expect(additions.cardCorrections).toEqual({});
+    });
+
+    it('stops, with nothing kept, when the answers leave an official card without a value its type needs', async function() {
+        const pilot = record('0000000001', 'Pilot', 1, { keywords: ['piloting'], text: 'Piloting', pilotText: 'Piloting [2 resources]' });
+
+        await expectAsync(reconcileAsync([pilot], [mockOf('Pilot', 1)], person('a').ask))
+            .toBeRejectedWithError(ReconcileStoppedError, /pilot has no upgrade power\/HP: add them to card-data\/mocks\/0\.ts/);
     });
 
     it('asks whether a mock with an official card\'s printing is that card, and stops if it is not', async function() {
@@ -91,6 +141,24 @@ describe('Reconciling mocks with their official cards', function() {
 
         expect(unlisted.cardCorrections).toEqual({ osha: { reason: 'not listed', fields: { keywords: ['raid'] } } });
         expect(otherValue.cardCorrections).toEqual({ osha: { reason: 'misprint', fields: { keywords: ['raid'], text: 'Raid 2' } } });
+    });
+
+    it('keeps the arena and whether the card is unique as patches, with their reasons joined', async function() {
+        const additions = await reconcileAsync(
+            [record('0000000001', 'Osha', 1, { arena: 'space' })],
+            [mockOf('Osha', 1, { unique: true })],
+            person('k', 'FFG has the wrong arena', 'k', 'FFG lacks the unique dot').ask
+        );
+
+        expect(additions.cardCorrections).toEqual({ osha: { reason: 'FFG has the wrong arena; FFG lacks the unique dot', fields: { arena: 'ground', unique: true } } });
+    });
+
+    it('keeps a leader\'s keyword through its deployed side\'s text, if its keyword list is not enough', async function() {
+        const leader = record('0000000001', 'General', 1, { type: 'leader', keywords: ['overwhelm'], deployBox: 'When Deployed: Draw a card.' });
+
+        const additions = await reconcileAsync([leader], [mockOf('General', 1, { type: 'leader', keywords: ['overwhelm'], deployBox: 'Overwhelm' })], person('k', 'misprint').ask);
+
+        expect(additions.cardCorrections).toEqual({ general: { reason: 'misprint', fields: { keywords: ['overwhelm'], deployBox: 'Overwhelm' } } });
     });
 
     it('only offers to accept a value no patch can change, such as the type', async function() {

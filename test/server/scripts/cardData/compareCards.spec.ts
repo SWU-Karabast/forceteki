@@ -80,6 +80,23 @@ describe('Comparing a mock with its official card', function() {
             .toEqual([{ field: PlayField.Keywords, mock: 'overwhelm, sentinel', official: 'sentinel' }]);
     });
 
+    it('compares an upgrade\'s power and HP as its upgrade stats, which generation gives it as both', function() {
+        const blade: IMockCard = { title: 'Blade', type: 'upgrade', unique: false, cost: 2, upgradePower: 2, upgradeHp: 0, printing: { set: 'SKY', number: 50 } };
+        const patched = officialOf(blade, { power: 2, hp: 0 });
+
+        expect(findPlayDifferences(buildMockCard(blade), patched)).toEqual([]);
+        expect(findPlayDifferences(buildMockCard(blade), officialOf(blade, { power: 3, hp: 0, upgradePower: 3 })))
+            .toEqual([{ field: PlayField.UpgradePower, mock: '2', official: '3' }]);
+    });
+
+    it('reads Piloting from the Piloting text a mock gives, as the engine reads it', function() {
+        const pilot: IMockCard = { ...osha, keywords: ['piloting'], text: 'Piloting', pilotText: 'Piloting [2 resources Vigilance]', upgradePower: 1, upgradeHp: 1 };
+
+        expect(findPlayDifferences(buildMockCard(pilot), officialOf(pilot, { text: 'When Played: Draw a card.' }))).toEqual([]);
+        expect(findPlayDifferences(buildMockCard(pilot), officialOf(pilot, { pilotText: 'Piloting [3 resources Vigilance]' })))
+            .toEqual([{ field: PlayField.Keywords, mock: 'piloting [2 resources, vigilance]', official: 'piloting [3 resources, vigilance]' }]);
+    });
+
     it('lists the text the mock gives that is worded otherwise, ignoring reminder text, punctuation and capitalization', function() {
         const sameWords = officialOf(osha, { text: 'Ambush\nWhen attack or defense ends: you may purge a card from a discard pile' });
         const otherWords = officialOf(osha, { text: 'Ambush\nWhen Attack Ends: You may purge a card from a discard pile.' });

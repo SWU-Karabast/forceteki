@@ -3,7 +3,8 @@ import {
     asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, emptyFetchReport, filterKnownSets,
     findLeftoverMocks, findPublishedMocks, findUnchangedRecordFiles, mapRecords
 } from '../../../../scripts/cardData/fetchRecords';
-import type { ICardDataSources, IGeneratedCardData } from '../../../../scripts/cardData/generate';
+import type { ICardDataPatches, ICardDataSources, IGeneratedCardData } from '../../../../scripts/cardData/generate';
+import { buildCardData, officialCardsOf } from '../../../../scripts/cardData/generate';
 import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
 import { officialCardPath, renderOfficialCard } from '../../../../scripts/cardData/officialFiles';
 import type { IOfficialFilesPlan } from '../../../../scripts/cardData/officialFolder';
@@ -150,18 +151,24 @@ describe('Fetching card data', function() {
         const wampaMock: IMockCard = { title: 'Wampa', type: 'unit', unique: false, printing: { set: 'SKY', number: 1 } };
         const renamedMock: IMockCard = { title: 'Another Name', type: 'unit', unique: false, printing: { set: 'SOR', number: 10 } };
         const unpublishedMock: IMockCard = { title: 'Osha', type: 'unit', unique: false, printing: { set: 'SOR', number: 11 } };
-        const mocks = [wampaMock, renamedMock, unpublishedMock].map((value, index) => ({ path: `card-data/mocks/${index}.ts`, value }));
-        const records = [record('0000000001', 'Wampa', 9), record('0000000002', 'Battlefield Marine', 10)];
+        const correctedMock: IMockCard = { title: 'C-3PO', type: 'unit', unique: false, printing: { set: 'SKY', number: 2 } };
+        const mocks = [wampaMock, renamedMock, unpublishedMock, correctedMock].map((value, index) => ({ path: `card-data/mocks/${index}.ts`, value }));
+        const records = [record('0000000001', 'Wampa', 9), record('0000000002', 'Battlefield Marine', 10), record('0000000003', 'C3P0', 12)];
+        const patches: ICardDataPatches = {
+            fieldPatchSources: {}, tokens: [], uniqueSymbol: {}, upgradeStats: {}, nameCorrections: { c3p0: { reason: 'spelled with a zero', title: 'C-3PO' } },
+        };
+        const officialCards = officialCardsOf(buildCardData(sourcesOf(records, [], ['SOR']), patches));
 
-        it('are those a record has the name of, or else the printing of, with FFG\'s name for the card', function() {
-            expect(findPublishedMocks(records, mocks)).toEqual([
+        it('are those an official card has the name of, as corrected, or else the printing of, with FFG\'s name for the card', function() {
+            expect(findPublishedMocks(mocks, officialCards, records)).toEqual([
                 { mock: mocks[0], officialName: 'wampa', byName: true },
                 { mock: mocks[1], officialName: 'battlefield-marine', byName: false },
+                { mock: mocks[3], officialName: 'c3p0', byName: true },
             ]);
         });
 
         it('leave the others, listed if FFG has published cards of their set', function() {
-            const published = findPublishedMocks(records, mocks);
+            const published = findPublishedMocks(mocks, officialCards, records);
 
             expect(findLeftoverMocks(mocks, published, ['SOR'])).toEqual(['card-data/mocks/2.ts (SOR_011)']);
             expect(findLeftoverMocks(mocks, published, ['SHD'])).toEqual([]);

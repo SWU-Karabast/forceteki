@@ -4,10 +4,11 @@
 // as `fetch-cards` prints them (mockChanges.ts). A difference the PR keeps the mock's value of is a patch, in the
 // diff, so it is not listed.
 //
-// It does not rely on `fetch-cards` having been used: it takes each mock the base commit has and the working tree does
-// not, as the base has it, and compares it with the card data the working tree generates, after patches. Deleting a
-// mock by hand, or editing it first in the same PR, gives the same result. Without --body-file, it prints the note the
-// PR needs. CI runs it on every PR (.github/workflows/mock-changes.yml), with the base the PR merges into.
+// It does not rely on `fetch-cards` having been used: it takes each mock the working tree has removed since it branched
+// from the base (their merge base, so what the base has gained since is not counted), as it was then, and compares it
+// with the card data the working tree generates, after patches. Deleting a mock by hand, or editing it first in the
+// same PR, gives the same result. Without --body-file, it prints the note the PR needs. CI runs it on every PR
+// (.github/workflows/mock-changes.yml), with the base the PR merges into.
 
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -20,20 +21,23 @@ import type { ICardDataSources, ISourceFile } from './generate';
 import { generateCardData, officialCardsOf } from './generate';
 import { checkNote, describeMockChanges, renderNote } from './mockChanges';
 import { buildMockCard, mockReprintsFileName } from './mocks';
+import type { ModuleLoader } from './sources';
 import { loadCardDataSources, requireFresh } from './sources';
 
 const projectRoot = path.join(__dirname, '../..');
 
-function git(args: string[]): string {
-    return execFileSync('git', args, { cwd: projectRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+function git(root: string, args: string[]): string {
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
 /**
- * The mocks the base commit has and the working tree does not, as the base has them. A mock moved to another file (its
- * printing or its name corrected) is still a mock, so it is not one of them.
+ * The mocks the working tree of the repository at `root` has removed since it branched from `base`, as they were then.
+ * A mock moved to another file (its printing or its name corrected) is still a mock, so it is not one of them.
+ * `loadModule` reads a file; the specs give their own, since they run without ts-node.
  */
-function loadRemovedMocks(base: string, current: ICardDataSources): ISourceFile<IMockCard>[] {
-    const deletedFiles = git(['diff', '--no-renames', '--name-only', '--diff-filter=D', base, '--', 'card-data/mocks'])
+export function loadRemovedMocks(base: string, current: ICardDataSources, root: string = projectRoot, loadModule: ModuleLoader = requireFresh): ISourceFile<IMockCard>[] {
+    const branchPoint = git(root, ['merge-base', base, 'HEAD']).trim();
+    const deletedFiles = git(root, ['diff', '--no-renames', '--name-only', '--diff-filter=D', branchPoint, '--', 'card-data/mocks'])
         .split('\n')
         .map((line) => line.trim())
         .filter((file) => file.endsWith('.ts') && file !== `card-data/mocks/${mockReprintsFileName}`);
@@ -41,23 +45,32 @@ function loadRemovedMocks(base: string, current: ICardDataSources): ISourceFile<
         return [];
     }
 
-    // The base's files go in a folder laid out like card-data/, so their imports find the base's defineCard.ts, and are
-    // loaded as the build loads them.
+    // The branch point's card-data/ (but its official records, which no mock imports) goes in a folder laid out like
+    // it, so the mocks' imports find the files they had, and they are loaded as the build loads them.
+    const baseFiles = git(root, ['ls-tree', '-r', '--name-only', branchPoint, '--', 'card-data'])
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((file) => file !== '' && !file.startsWith('card-data/official/') && (file.startsWith('card-data/mocks/') ? deletedFiles.includes(file) : true));
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'check-mock-changes-'));
-    let removed: ISourceFile<IMockCard>[];
     try {
-        for (const file of ['card-data/defineCard.ts', ...deletedFiles]) {
+        for (const file of baseFiles) {
             const target = path.join(folder, file);
             fs.mkdirSync(path.dirname(target), { recursive: true });
-            fs.writeFileSync(target, git(['show', `${base}:${file}`]));
+            fs.writeFileSync(target, git(root, ['show', `${branchPoint}:${file}`]));
         }
-        removed = deletedFiles.map((file) => ({ path: file, value: requireFresh(path.join(folder, file)).default as IMockCard }));
+        const removed = deletedFiles.map((file) => {
+            try {
+                return { path: file, value: loadModule(path.join(folder, file)).default as IMockCard };
+            } catch (error) {
+                throw new Error(`${file}, as it was at ${branchPoint.slice(0, 9)}, cannot be loaded: ${error instanceof Error ? error.message : String(error)}. A removed mock is loaded with the rest of card-data/ as it was then, so it can import only from card-data/.`);
+            }
+        });
+
+        const remainingMocks = current.mocks.map(({ value }) => buildMockCard(value));
+        return removed.filter(({ value }) => findCardOfMock(buildMockCard(value), remainingMocks) == null);
     } finally {
         fs.rmSync(folder, { recursive: true, force: true });
     }
-
-    const remainingMocks = current.mocks.map(({ value }) => buildMockCard(value));
-    return removed.filter(({ value }) => findCardOfMock(buildMockCard(value), remainingMocks) == null);
 }
 
 function main() {
@@ -103,9 +116,11 @@ function main() {
     process.exitCode = 1;
 }
 
-try {
-    main();
-} catch (error) {
-    console.error(error instanceof Error ? error.message : error);
-    process.exitCode = 1;
+if (require.main === module) {
+    try {
+        main();
+    } catch (error) {
+        console.error(error instanceof Error ? error.message : error);
+        process.exitCode = 1;
+    }
 }

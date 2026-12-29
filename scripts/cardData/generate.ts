@@ -15,10 +15,11 @@ import fs from 'fs/promises';
 import path from 'path';
 import type { IMockCard, IMockReprint, IOfficialCard, IPrinting, SetCode } from '../../card-data/defineCard';
 import type { ICardPatch, PatchableCardFields } from '../../card-data/patches';
-import { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } from '../../card-data/patches';
+import * as patchesModule from '../../card-data/patches';
 import type { CardDataFile, CardMapFileEntry } from './cardDataFile';
 import type { MappedCard } from './cardRecord';
 import { buildInternalName, compareSetCodes, formatSetCode, mapRecord, newestSetCode, valuesMatch } from './cardRecord';
+import { findCardOfMock, findPlayDifferences } from './compareCards';
 import { addMockCards, buildMockCard } from './mocks';
 
 /** A record read from a file, with the file's path for messages. */
@@ -37,14 +38,23 @@ export interface ICardDataSources {
 
 /** The corrections generation applies: card-data/patches, unless a test gives its own. */
 export interface ICardDataPatches {
-    fieldPatchSources: typeof fieldPatchSources;
-    nameCorrections: typeof nameCorrections;
-    tokens: typeof tokens;
-    uniqueSymbol: typeof uniqueSymbol;
-    upgradeStats: typeof upgradeStats;
+    fieldPatchSources: typeof patchesModule.fieldPatchSources;
+    nameCorrections: typeof patchesModule.nameCorrections;
+    tokens: typeof patchesModule.tokens;
+    uniqueSymbol: typeof patchesModule.uniqueSymbol;
+    upgradeStats: typeof patchesModule.upgradeStats;
 }
 
-export const cardDataPatches: ICardDataPatches = { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats };
+/** What card-data/patches/index.ts exports. */
+export type CardDataPatchesModule = typeof patchesModule;
+
+/** The corrections in a module laid out like card-data/patches/index.ts (sources.ts loads it again after a change). */
+export function patchesOf(module: CardDataPatchesModule): ICardDataPatches {
+    const { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } = module;
+    return { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats };
+}
+
+export const cardDataPatches: ICardDataPatches = patchesOf(patchesModule);
 
 export interface IGenerationReport {
 
@@ -68,11 +78,6 @@ export interface IGeneratedCardData {
 const gameplayFields = [
     'title', 'subtitle', 'cost', 'power', 'hp', 'unique', 'aspects', 'traits', 'keywords', 'arena', 'types',
     'text', 'deployBox', 'epicAction', 'pilotText', 'upgradePower', 'upgradeHp',
-] as const satisfies readonly (keyof CardDataFile)[];
-
-/** The fields shown when a mock and an official card clash, to help reconcile them. Text is left out: a mock's is often a placeholder. */
-const mockComparedFields = [
-    'cost', 'power', 'hp', 'unique', 'aspects', 'traits', 'keywords', 'arena', 'types', 'upgradePower', 'upgradeHp',
 ] as const satisfies readonly (keyof CardDataFile)[];
 
 /** The lists put in alphabetical order in every card, so the card data does not depend on the order a source gives them in. */
@@ -328,25 +333,24 @@ function addTokens(officialCards: CardDataFile[], tokens: CardDataFile[], report
     ];
 }
 
-/** Fails if a mock has the name or a printing of an official card: a card is either mocked or official. */
+/**
+ * Fails if a mock has the name or a printing of an official card: a card is either mocked or official. The message
+ * shows how each differs from its official card, as `fetch-cards` compares them.
+ */
 function checkMocksAreNotOfficial(cards: CardDataFile[], sources: ICardDataSources) {
-    const officialByName = new Map(cards.map((card) => [card.internalName, card]));
-    const officialBySetCode = new Map(cards.flatMap((card) => (card.setCodes ?? []).map((setCode) => [formatSetCode(setCode), card])));
     const clashes: string[] = [];
 
     for (const { path, value } of sources.mocks) {
         const mock = buildMockCard(value);
-        const official = officialByName.get(mock.internalName) ?? officialBySetCode.get(formatSetCode(mock.setId));
-        if (official == null) {
+        const match = findCardOfMock(mock, cards);
+        if (match == null) {
             continue;
         }
 
-        const sameName = official.internalName === mock.internalName;
-        const differences = mockComparedFields
-            .filter((field) => !valuesMatch(field, mock[field], official[field]))
-            .map((field) => `${field} ${JSON.stringify(mock[field])} (mock) vs ${JSON.stringify(official[field])} (official)`);
+        const differences = findPlayDifferences(mock, match.card)
+            .map((difference) => `${difference.field} ${difference.mock} (mock) vs ${difference.official} (official)`);
         clashes.push(
-            `${path} ${sameName ? 'is the official card' : `has the printing ${formatSetCode(mock.setId)} of the official card`} ${official.internalName}` +
+            `${path} ${match.byName ? 'is the official card' : `has the printing ${formatSetCode(mock.setId)} of the official card`} ${match.card.internalName}` +
             (differences.length > 0 ? ` (${differences.join('; ')})` : '')
         );
     }
@@ -404,31 +408,40 @@ function requiredFields(card: CardDataFile): (keyof CardDataFile)[] {
     return ['cost']; // events and upgrades
 }
 
-function validate(cards: CardDataFile[], mockCardNames: string[]) {
-    const mocks = new Set(mockCardNames);
+/** What a card lacks that its type needs, each saying where to add it: `fixIn`, or else the patch file for it. */
+export function findMissingValues(card: CardDataFile, fixIn: string | null = null): string[] {
     const problems: string[] = [];
 
-    for (const card of cards) {
-        const fixIn = mocks.has(card.internalName) ? 'the mock in card-data/mocks' : null;
-
-        if (card.types.includes('base') && (card.traits == null || card.traits.length === 0)) {
-            problems.push(`${card.internalName} (${formatSetCode(card.setId)}) is a base without traits: add them in ${fixIn ?? 'card-data/patches/cardCorrections.ts'}`);
-        }
-
-        // A leader that deploys as a Pilot says so ("deploy this leader as an upgrade") instead of having Piloting.
-        const deploysAsUpgrade = card.types.includes('leader') &&
-          [card.text, card.deployBox, card.epicAction].some((text) => text?.includes('as an upgrade'));
-        const needsUpgradeStats = card.types.includes('upgrade') || (card.keywords ?? []).includes('piloting') || deploysAsUpgrade;
-        if (needsUpgradeStats && (typeof card.upgradePower !== 'number' || typeof card.upgradeHp !== 'number')) {
-            problems.push(`${card.internalName} has no upgrade power/HP: add them to ${fixIn ?? 'card-data/patches/upgradeStats.ts'}`);
-        }
-
-        const missingFields = requiredFields(card).filter((field) => card[field] == null);
-        if (missingFields.length > 0) {
-            const them = missingFields.length === 1 ? 'it' : 'them';
-            problems.push(`${card.internalName} has no ${missingFields.join(', ')}: add ${them} in ${fixIn ?? 'card-data/patches/cardCorrections.ts'}`);
-        }
+    if (card.types.includes('base') && (card.traits == null || card.traits.length === 0)) {
+        problems.push(`${card.internalName} (${formatSetCode(card.setId)}) is a base without traits: add them in ${fixIn ?? 'card-data/patches/cardCorrections.ts'}`);
     }
+
+    // A leader that deploys as a Pilot says so ("deploy this leader as an upgrade") instead of having Piloting.
+    const deploysAsUpgrade = card.types.includes('leader') &&
+      [card.text, card.deployBox, card.epicAction].some((text) => text?.includes('as an upgrade'));
+    const needsUpgradeStats = card.types.includes('upgrade') || (card.keywords ?? []).includes('piloting') || deploysAsUpgrade;
+    if (needsUpgradeStats && (typeof card.upgradePower !== 'number' || typeof card.upgradeHp !== 'number')) {
+        problems.push(`${card.internalName} has no upgrade power/HP: add them to ${fixIn ?? 'card-data/patches/upgradeStats.ts'}`);
+    }
+
+    const missingFields = requiredFields(card).filter((field) => card[field] == null);
+    if (missingFields.length > 0) {
+        const them = missingFields.length === 1 ? 'it' : 'them';
+        problems.push(`${card.internalName} has no ${missingFields.join(', ')}: add ${them} in ${fixIn ?? 'card-data/patches/cardCorrections.ts'}`);
+    }
+
+    return problems;
+}
+
+/**
+ * Checks that each card has the values its type needs, except the cards `skip` names (`fetch-cards` checks those once
+ * a person has resolved them). Throws, listing each problem, if one does not.
+ */
+export function checkCardData(generated: IGeneratedCardData, skip: ReadonlySet<string> = new Set()) {
+    const mocks = new Set(generated.mockCardNames);
+    const problems = generated.cards
+        .filter((card) => !skip.has(card.internalName))
+        .flatMap((card) => findMissingValues(card, mocks.has(card.internalName) ? 'the mock in card-data/mocks' : null));
 
     if (problems.length > 0) {
         throw new Error('Card data is incomplete:\n  ' + problems.join('\n  '));
@@ -465,7 +478,7 @@ export function buildCardData(sources: ICardDataSources, patches: ICardDataPatch
 /** Generates the card data from what is in card-data/. Throws if it is wrong or incomplete. */
 export function generateCardData(sources: ICardDataSources, patches: ICardDataPatches = cardDataPatches): IGeneratedCardData {
     const generated = buildCardData(sources, patches);
-    validate(generated.cards, generated.mockCardNames);
+    checkCardData(generated);
     return generated;
 }
 

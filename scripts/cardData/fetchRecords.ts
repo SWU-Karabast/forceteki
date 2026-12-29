@@ -6,9 +6,10 @@ import { nameCorrections } from '../../card-data/patches';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile } from './cardDataFile';
 import { buildInternalName, compareSetCodes, formatSetCode, officialInternalName, valuesMatch } from './cardRecord';
+import { findCardOfMock } from './compareCards';
 import type { ICardDataSources, IGeneratedCardData, ISourceFile } from './generate';
 import { isCardUIDGiven, mapCard } from './mapCard';
-import { mockInternalName } from './mocks';
+import { buildMockCard } from './mocks';
 import type { IApiCard, IApiPrinting } from './officialApi';
 import { officialCardPath, setsFileName, setsOf } from './officialFiles';
 import type { IOfficialFilesPlan } from './officialFolder';
@@ -163,23 +164,26 @@ export function chooseRecords(fetched: IOfficialCard[], current: ICardDataSource
 }
 
 /**
- * The mocks FFG has published: those with the name of a record to commit, or else with the printing of one (the
- * official card has another name). Each is reconciled with its official card (reconcile.ts), then removed.
+ * The mocks FFG has published: those that are an official card, by its name or else by its printing (the official
+ * card has another name), as generation matches them (findCardOfMock). `officialCards` are generated from `records`,
+ * the records to commit, without the mocks. Each is reconciled with its official card (reconcile.ts), then removed.
  */
-export function findPublishedMocks(records: IOfficialCard[], mocks: ISourceFile<IMockCard>[]): IMockToReplace[] {
-    const published: IMockToReplace[] = [];
+export function findPublishedMocks(mocks: ISourceFile<IMockCard>[], officialCards: CardDataFile[], records: IOfficialCard[]): IMockToReplace[] {
+    const recordsById = new Map(records.map((record) => [record.id, record]));
 
-    for (const mock of mocks) {
-        const name = mockInternalName(mock.value);
-        const printing = formatSetCode(mock.value.printing);
-        const byName = records.find((record) => internalNamesOf(record).includes(name));
-        const record = byName ?? records.find((candidate) => candidate.printings.some((recordPrinting) => formatSetCode(recordPrinting) === printing));
-        if (record != null) {
-            published.push({ mock, officialName: officialInternalName(record), byName: byName != null });
+    return mocks.flatMap((mock) => {
+        const match = findCardOfMock(buildMockCard(mock.value), officialCards);
+        if (match == null) {
+            return [];
         }
-    }
 
-    return published;
+        // a card's id is its earliest record's
+        const record = recordsById.get(match.card.id);
+        if (record == null) {
+            throw new Error(`${match.card.internalName} has no record with its id ${match.card.id}. This is a bug in fetch-cards: nothing has been written`);
+        }
+        return [{ mock, officialName: officialInternalName(record), byName: match.byName }];
+    });
 }
 
 /** The mocks FFG has not published, in a set it has published cards of: worth checking that the mock is right. */

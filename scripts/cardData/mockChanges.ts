@@ -39,11 +39,35 @@ function normalizeLine(line: string): string {
 }
 
 /**
- * The note's lines in a PR description: the list items after its heading, up to the next heading. Null if the
- * description has no note.
+ * The lines of a PR description that a reader sees: not those in an HTML comment or a fenced code block, which GitHub
+ * hides or shows as code. An unclosed comment or fence hides the rest, as on GitHub.
+ */
+function visibleLines(description: string): string[] {
+    const withoutComments = description.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+    const lines: string[] = [];
+    let fence: string | null = null;
+
+    for (const line of withoutComments.split('\n')) {
+        const marker = (/^ {0,3}(`{3,}|~{3,})(.*)$/).exec(line);
+        if (fence == null) {
+            if (marker == null) {
+                lines.push(line);
+            } else {
+                fence = marker[1];
+            }
+        } else if (marker != null && marker[1][0] === fence[0] && marker[1].length >= fence.length && marker[2].trim() === '') {
+            fence = null;
+        }
+    }
+    return lines;
+}
+
+/**
+ * The note's lines in a PR description, as a reader sees it: the list items after its heading, up to the next
+ * heading. Null if the description has no note.
  */
 export function readNote(description: string): string[] | null {
-    const lines = description.replace(/\r\n?/g, '\n').split('\n');
+    const lines = visibleLines(description);
     const heading = normalizeLine(noteHeading).replace(/^#+ /, '')
         .toLowerCase();
     const start = lines.findIndex((line) => (/^\s*#{1,6}\s/).test(line) && normalizeLine(line).replace(/^#+ /, '')

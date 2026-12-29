@@ -11,23 +11,45 @@ import type { IMockCard, IMockReprint, IOfficialCard, SetCode } from '../../../.
 import { mockCardPath, mockReprintsFileName } from '../../../../scripts/cardData/mocks';
 import { officialCardPath, renderOfficialCard, renderSets, setsFileName } from '../../../../scripts/cardData/officialFiles';
 import type { ModuleLoader } from '../../../../scripts/cardData/sources';
+import * as constantsModule from '../../../../server/game/core/Constants';
 
-/** Loads a file of a card-data folder: its only import is defineCard, which it gets from the real module. */
+/**
+ * Loads a file of a card-data folder. Its imports of defineCard and of the engine's Constants (a patch file's) get the
+ * real modules, and one of another file of the folder (`./cardCorrections`) loads that file the same way.
+ */
 export const transpilingLoader: ModuleLoader = (absolutePath) => {
     const { outputText } = ts.transpileModule(fs.readFileSync(absolutePath, 'utf8'), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
     });
-    const exports: Record<string, unknown> = {};
-    const module = { exports };
-    const requireDefineCard = (specifier: string) => {
-        if (!specifier.endsWith('/defineCard')) {
-            throw new Error(`${absolutePath} imports ${specifier}`);
+    const module: { exports: Record<string, unknown> } = { exports: {} };
+    const requireModule = (specifier: string) => {
+        if (specifier.endsWith('/defineCard')) {
+            return defineCardModule;
         }
-        return defineCardModule;
+        if (specifier.endsWith('/server/game/core/Constants')) {
+            return constantsModule;
+        }
+        if (specifier.startsWith('.')) {
+            return transpilingLoader(path.join(path.dirname(absolutePath), `${specifier}.ts`));
+        }
+        throw new Error(`${absolutePath} imports ${specifier}`);
     };
-    vm.runInThisContext(`(function (exports, require, module) {\n${outputText}\n})`)(module.exports, requireDefineCard, module);
+    vm.runInThisContext(`(function (exports, require, module) {\n${outputText}\n})`)(module.exports, requireModule, module);
     return module.exports;
 };
+
+/** The repository's folder (card-data/patches, say), found from where the spec runs: compiled into build/, or not. */
+export function findRepositoryFolder(folder: string): string {
+    for (let current = __dirname; ; current = path.dirname(current)) {
+        const candidate = path.join(current, folder);
+        if (fs.existsSync(candidate) && fs.readdirSync(candidate).some((file) => file.endsWith('.ts'))) {
+            return candidate;
+        }
+        if (path.dirname(current) === current) {
+            throw new Error(`no ${folder} with TypeScript files above ${__dirname}`);
+        }
+    }
+}
 
 export interface ICardDataFolderContents {
     officialCards?: IOfficialCard[];

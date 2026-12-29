@@ -4,7 +4,8 @@
 import { Aspect } from '../../server/game/core/Constants';
 import type { CardPatches, ICardPatch } from './index';
 
-function aspectPatch(aspects: Aspect[]): ICardPatch {
+/** A doubled aspect's patch: `fetch-cards` writes this file's entries with it too (scripts/cardData/patchWriter.ts). */
+export function aspectPatch(aspects: Aspect[]): ICardPatch {
     return { reason: 'the official data lists a doubled aspect once', fields: { aspects } };
 }
 

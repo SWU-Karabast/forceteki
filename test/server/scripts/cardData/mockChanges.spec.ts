@@ -35,6 +35,16 @@ describe('The note on a PR that removes mocks', function() {
         expect(readNote('No note here')).toBeNull();
     });
 
+    it('is not read from where a reader cannot see it: an HTML comment or a code block', function() {
+        const lines = ['osha#reluctant-detective hp: 3 → 4', 'osha#reluctant-detective traits: force → none'];
+
+        expect(readNote(`Brings in SKY.\n<!--\n${oshaNote}\n-->`)).toBeNull();
+        expect(readNote(`Brings in SKY.\n<!-- ${oshaNote}`)).toBeNull();
+        expect(readNote(`Brings in SKY.\n\`\`\`\n${oshaNote}\n\`\`\``)).toBeNull();
+        expect(readNote(`${oshaNote.split('\n')[0]}\n~~~\n${lines.map((line) => `- ${line}`).join('\n')}\n~~~\n- ${lines[0]}`)).toEqual([lines[0]]);
+        expect(readNote(`<!-- a comment -->\n${oshaNote}`)).toEqual(lines);
+    });
+
     it('passes when the description lists exactly the changes, in any order, with -> for the arrow', function() {
         const lines = ['osha#reluctant-detective hp: 3 → 4', 'osha#reluctant-detective traits: force → none'];
         const reordered = '## Accepted card data changes\n* osha#reluctant-detective traits: force -> none\n-  osha#reluctant-detective  hp: 3 → 4';

@@ -5,6 +5,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { internalNameToPropertyNames } from '../../test/helpers/ContextPropertyNames';
 import { listFiles } from './files';
 
 /** A mock replaced by an official card. */
@@ -27,17 +28,6 @@ export interface IImplementationEdits {
 
 function escapeRegExp(text: string): string {
     return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** The names a spec's `context` gives a card (test/helpers/GameStateBuilder.js internalNameToPropertyNames). */
-export function contextPropertyNames(internalName: string): string[] {
-    const [title, subtitle] = internalName.split('#');
-    const names = subtitle ? [title, `${title}-${subtitle}`] : [title];
-
-    return names.map((name) => {
-        const [first, ...rest] = name.split('-');
-        return ((/^\d/).test(first) ? '_' : '') + first + rest.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('');
-    });
 }
 
 /** A class name for a card: its internal name's words, each capitalized (`OshaReluctantDetective`). */
@@ -90,8 +80,8 @@ export function planImplementationEdits(root: string, replaced: IReplacedMockIds
         }
 
         const namePattern = new RegExp(`(['"])${escapeRegExp(mockName)}\\1`, 'g');
-        const oldProperties = contextPropertyNames(mockName);
-        const newProperties = contextPropertyNames(officialName);
+        const oldProperties = internalNameToPropertyNames(mockName);
+        const newProperties = internalNameToPropertyNames(officialName);
         for (const file of specFiles.filter((spec) => read(spec).search(namePattern) !== -1)) {
             files.set(file, read(file).replace(namePattern, `'${officialName}'`));
 
@@ -103,13 +93,14 @@ export function planImplementationEdits(root: string, replaced: IReplacedMockIds
             }
         }
 
-        // anything else naming the card, such as a scenario spec or a test game setup (capture-states --update
-        // rewrites the captured states)
+        // anything else naming the card, such as a scenario spec, a capture spec or a test game setup (not the generated
+        // card data, and not the captured states, which `capture-states --update` rewrites)
         for (const folder of ['server', 'test']) {
             const absoluteFolder = path.join(root, folder);
             for (const file of listFiles(absoluteFolder)) {
                 const absolute = path.join(absoluteFolder, file);
-                if ((/\.(ts|js|json)$/).test(file) && !(/^(json|stateCaptures)\//).test(file) && !files.has(absolute) && fs.readFileSync(absolute, 'utf8').search(namePattern) !== -1) {
+                const generated = file.startsWith('json/') || (/^stateCaptures\/.*\.json$/).test(file);
+                if ((/\.(ts|js|json)$/).test(file) && !generated && !files.has(absolute) && fs.readFileSync(absolute, 'utf8').search(namePattern) !== -1) {
                     todo.push(`${relative(absolute)}: names ${mockName}, which is ${officialName} now`);
                 }
             }
