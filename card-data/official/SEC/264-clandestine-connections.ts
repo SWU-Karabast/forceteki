@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f9b7c563e6581503
+// checksum: 3e745cbbeef70f70
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5776543759',
     title: 'Clandestine Connections',
+    translatedTitles: { de: 'Geheime Verbindungen', es: 'Contactos clandestinos', fr: 'Connexions Clandestines', it: 'Contatti Clandestini' },
     type: 'upgrade',
     cost: 2,
     power: 0,

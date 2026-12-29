@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d31b5294ceb9dffa
+// checksum: 7215031039755fd4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7270736993',
     title: 'Unrefusable Offer',
+    translatedTitles: { de: 'Unwiderstehliches Angebot', es: 'Oferta irrechazable', fr: 'Une Offre Impossible à Refuser', it: 'Offerta Irrifiutabile' },
     type: 'upgrade',
     cost: 2,
     power: 0,

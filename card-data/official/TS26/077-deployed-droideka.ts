@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9092d076ab303939
+// checksum: 0a0621ea62250148
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0797474670',
     title: 'Deployed Droideka',
+    translatedTitles: { de: 'Droideka im Einsatz', es: 'Droideka desplegado', fr: 'Droïdeka Déployé', it: 'Droideka Schierato' },
     type: 'unit',
     cost: 4,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8504e694647bc694
+// checksum: ebadd06b63a6007e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9702250295',
     title: 'Cloud City Wing Guard',
+    translatedTitles: { de: 'Wolkenstadt-Sicherheitskraft', es: 'Guardia Alada de la Ciudad de las Nubes', fr: 'Garde de la Cité des Nuages', it: 'Guardia di Sicurezza di Cloud City' },
     type: 'unit',
     cost: 3,
     power: 2,

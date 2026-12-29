@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7cdf1bf4205be077
+// checksum: 1c68242f7aedda0b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8968669390',
     title: 'U-Wing Reinforcement',
+    translatedTitles: { de: 'U-Flügler-Verstärkung', es: 'Ala-U de refuerzo', fr: 'Renfort de U-Wings', it: 'Rinforzi dell\'Ala-U' },
     type: 'event',
     cost: 7,
     aspects: ['command', 'heroism'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57e3ce20973bdb25
+// checksum: 949b41916d89e11e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9899705034',
     title: 'Dathomiri Rancor',
+    translatedTitles: { de: 'Rancor von Dathomir', es: 'Rancor de Dathomir', fr: 'Rancor Dathomirien', it: 'Rancor di Dathomir' },
     type: 'unit',
     cost: 7,
     power: 9,

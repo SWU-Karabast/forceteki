@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 42a4dccc3445b61f
+// checksum: b6defee18ec7813d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2638173987',
     title: 'Queen Amidala',
     subtitle: 'Championing Her People',
+    translatedTitles: { de: 'Königin Amidala', es: 'Reina Amidala', fr: 'Reine Amidala', it: 'Regina Amidala' },
     type: 'unit',
     unique: true,
     cost: 5,

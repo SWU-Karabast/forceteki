@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 388235383dc0cc0f
+// checksum: f654382c5f1ab89e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0920001727',
     title: 'Landing Pad',
+    translatedTitles: { de: 'Landeplattform', es: 'Plataforma de aterrizaje', fr: 'Plateforme d\'Atterrissage', it: 'Piattaforma di Atterraggio' },
     type: 'upgrade',
     cost: 3,
     power: 0,

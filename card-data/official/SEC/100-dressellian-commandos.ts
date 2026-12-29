@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f8cc304c7b356ee7
+// checksum: bb9ad0f50c4b4750
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8826807979',
     title: 'Dressellian Commandos',
+    translatedTitles: { de: 'Dressellianische Kommandoeinheit', es: 'Comando dresseliano', fr: 'Commandos Dresselliens', it: 'Commando Dresselliani' },
     type: 'unit',
     cost: 5,
     power: 4,

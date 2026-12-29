@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1f12d979732268ea
+// checksum: 6d700862c507892d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5610901450',
     title: 'Heroes on Both Sides',
+    translatedTitles: { de: 'Helden auf beiden Seiten', es: 'Héroes en ambos bandos', fr: 'Héros des Deux Camps', it: 'Eroi da Ambo gli Schieramenti' },
     type: 'event',
     cost: 2,
     aspects: ['heroism'],

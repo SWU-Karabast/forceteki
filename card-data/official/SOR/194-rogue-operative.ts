@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: dae4d77f4035ea75
+// checksum: 2dd763c325d0ead9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1017822723',
     title: 'Rogue Operative',
+    translatedTitles: { de: 'Abtrünnige Agentin', es: 'Agente independiente', fr: 'Agent Rogue', it: 'Agente Solitaria' },
     type: 'unit',
     cost: 3,
     power: 2,

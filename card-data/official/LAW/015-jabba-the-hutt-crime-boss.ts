@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b8179b07c74ef80b
+// checksum: 36cc1026c5d37728
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2418476827',
     title: 'Jabba the Hutt',
     subtitle: 'Crime Boss',
+    translatedTitles: { de: 'Jabba der Hutte', es: 'Jabba el Hutt', fr: 'Jabba le Hutt' },
     type: 'leader',
     unique: true,
     cost: 6,

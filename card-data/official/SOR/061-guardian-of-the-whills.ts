@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 15b95bf584564a99
+// checksum: 82a35df6c242e0a9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4166047484',
     title: 'Guardian of the Whills',
+    translatedTitles: { de: 'Wächter der Whills', es: 'Guardián de los Whills', fr: 'Gardien des Whills', it: 'Guardiano dei Whills' },
     type: 'unit',
     cost: 2,
     power: 2,

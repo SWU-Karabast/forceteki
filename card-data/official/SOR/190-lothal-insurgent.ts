@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ea53a71860b03710
+// checksum: 49db62a124b41671
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1880931426',
     title: 'Lothal Insurgent',
+    translatedTitles: { de: 'Aufständischer von Lothal', es: 'Insurgente de Lothal', fr: 'Insurgé de Lothal', it: 'Rivoluzionario di Lothal' },
     type: 'unit',
     cost: 2,
     power: 3,

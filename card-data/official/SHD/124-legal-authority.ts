@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 45572783194c8246
+// checksum: 7e5721a899ceaa66
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8877249477',
     title: 'Legal Authority',
+    translatedTitles: { de: 'Rechtliche Befugnis', es: 'Autoridad legal', fr: 'Autorité Légale', it: 'Autorità Legale' },
     type: 'upgrade',
     cost: 2,
     power: 0,

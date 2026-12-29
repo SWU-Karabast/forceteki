@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6d111605a04848aa
+// checksum: 9758b646ad58468e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7936097828',
     title: 'Chancellor Palpatine',
     subtitle: 'I Am the Senate',
+    translatedTitles: { de: 'Kanzler Palpatine', es: 'Canciller Palpatine', fr: 'Chancelier Palpatine', it: 'Cancelliere Palpatine' },
     type: 'unit',
     unique: true,
     cost: 3,

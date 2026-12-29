@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 84ce3e090d302b8e
+// checksum: 54cba5c28dea9c40
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4156019795',
     title: 'The Cyborg Mech',
     subtitle: 'Mysterious Threat',
+    translatedTitles: { de: 'Der Cyborg-Mech', es: 'Cíborg mecánico', fr: 'Le Cyborg Mecha', it: 'Meccanocyborg' },
     type: 'unit',
     unique: true,
     cost: 6,

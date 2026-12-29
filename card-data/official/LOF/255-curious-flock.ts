@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 43575873993f0985
+// checksum: eb8dcb88db2c58a5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4974236883',
     title: 'Curious Flock',
+    translatedTitles: { de: 'Neugieriger Schwarm', es: 'Aves curiosas', fr: 'Couvée Curieuse', it: 'Colonia di Porg Curiosi' },
     type: 'unit',
     cost: 1,
     power: 1,

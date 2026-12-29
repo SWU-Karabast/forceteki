@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3a0adbfd5b1682e0
+// checksum: 5200a189c939aa71
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2798571364',
     title: 'Tauntaun Mount',
+    translatedTitles: { de: 'Reit-Tauntaun', es: 'Montura tauntaun', fr: 'Monture Tauntaun', it: 'Cavalcatura Tauntaun' },
     type: 'unit',
     cost: 2,
     power: 2,

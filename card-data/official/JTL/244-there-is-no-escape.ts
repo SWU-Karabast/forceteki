@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 981d776aaa03278b
+// checksum: a6b64fb1edd3bf03
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9184947464',
     title: 'There Is No Escape',
+    translatedTitles: { de: 'Es gibt kein Entkommen', es: 'No hay escapatoria', fr: 'Tu ne Peux pas t\'Échapper', it: 'Non Hai Scampo' },
     type: 'event',
     cost: 2,
     aspects: ['villainy'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2d0f09e1d608cb0d
+// checksum: b18a38467583c580
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3459567689',
     title: 'Wartime Profiteering',
+    translatedTitles: { de: 'Vom Krieg profitieren', es: 'Oportunismo en tiempos de guerra', fr: 'Spéculation en Temps de Guerre', it: 'Speculazione Bellica' },
     type: 'event',
     cost: 1,
     aspects: ['cunning', 'villainy'],

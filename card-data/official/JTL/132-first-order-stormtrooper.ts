@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 89bbd23dfbe00d42
+// checksum: cee12597c315203b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6861397107',
     title: 'First Order Stormtrooper',
+    translatedTitles: { de: 'Sturmtruppler der Ersten Ordnung', es: 'Soldado de asalto de la Primera Orden', fr: 'Stormtrooper du Premier Ordre', it: 'Assaltatore del Primo Ordine' },
     type: 'unit',
     cost: 1,
     power: 2,

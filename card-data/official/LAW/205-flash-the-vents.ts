@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2703a4c12c9c0d84
+// checksum: 01c4de080d976d03
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3438557190',
     title: 'Flash the Vents',
+    translatedTitles: { de: 'Düsen überhitzen', es: 'Lanzar un fogonazo', fr: 'Aveugler avec ses Réacteurs', it: 'Scarichi Abbaglianti' },
     type: 'event',
     cost: 1,
     aspects: ['aggression'],

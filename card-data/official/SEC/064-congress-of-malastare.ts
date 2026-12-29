@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e48d0e624136c11d
+// checksum: 793c1f4bddc4975e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1629192496',
     title: 'Congress of Malastare',
+    translatedTitles: { de: 'Kongress von Malastare', es: 'Congreso de Malastare', fr: 'Congrès de Malastare', it: 'Congresso di Malastare' },
     type: 'unit',
     cost: 5,
     power: 5,

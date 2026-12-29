@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 369fcec791d1b7b8
+// checksum: b786c245470565cc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4239493544',
     title: 'Log Trap',
+    translatedTitles: { de: 'Baumstammfalle', es: 'Trampa de troncos', fr: 'Piège à Rondins', it: 'Trappola di Tronchi' },
     type: 'event',
     cost: 2,
     aspects: ['command'],

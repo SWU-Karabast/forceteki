@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8d1bb4b52f1a562c
+// checksum: 3abf33b65ac8161f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5154172446',
     title: 'ISB Agent',
+    translatedTitles: { es: 'Agente de la OSI', fr: 'Agent du BSI', it: 'Agente dell\'ISB' },
     type: 'unit',
     cost: 1,
     power: 1,

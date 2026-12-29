@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cbde6935c0e0d18a
+// checksum: 078047b2e604094e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5738033724',
     title: 'Boba Fett\'s Armor',
+    translatedTitles: { de: 'Boba Fetts Rüstung', es: 'Armadura de Boba Fett', fr: 'Armure de Boba Fett', it: 'Armatura di Boba Fett' },
     type: 'upgrade',
     unique: true,
     cost: 2,

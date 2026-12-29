@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 82f52a9f7c0b5389
+// checksum: 8ce33b448123030c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5800386133',
     title: 'Yoda\'s Lightsaber',
+    translatedTitles: { de: 'Yodas Lichtschwert', es: 'Sable de luz de Yoda', fr: 'Sabre Laser de Yoda', it: 'Spada Laser di Yoda' },
     type: 'upgrade',
     unique: true,
     cost: 2,

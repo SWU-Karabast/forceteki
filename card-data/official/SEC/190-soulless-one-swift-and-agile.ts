@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d38f8b0874bf5157
+// checksum: d537a86077034eac
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3595837658',
     title: 'Soulless One',
     subtitle: 'Swift and Agile',
+    translatedTitles: { es: 'Desalmado' },
     type: 'unit',
     unique: true,
     cost: 3,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c03fa4285909a63c
+// checksum: a83fd48ca760c0ab
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2548963403',
     title: 'Syndicate Security',
+    translatedTitles: { de: 'Sicherheitsdienst des Syndikats', es: 'Seguridad del Sindicato', fr: 'Sécurité du Syndicat', it: 'Sicurezza del Sindacato' },
     type: 'unit',
     cost: 5,
     power: 4,

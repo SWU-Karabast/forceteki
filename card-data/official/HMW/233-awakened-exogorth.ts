@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3443ce8361cb8bdf
+// checksum: 55e62e62f41fbbed
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2900138286',
     title: 'Awakened Exogorth',
+    translatedTitles: { de: 'Erwachter Exogorth', es: 'Exogorth despertado', fr: 'Exogorth Réveillé', it: 'Exogorth Risvegliato' },
     type: 'unit',
     cost: 7,
     power: 7,

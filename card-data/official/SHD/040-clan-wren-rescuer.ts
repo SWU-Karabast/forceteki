@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 17c43361e614ac74
+// checksum: 1584c7e4dcf80bbf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0282219568',
     title: 'Clan Wren Rescuer',
+    translatedTitles: { de: 'Lebensretter vom Clan Wren', es: 'Rescatador del clan Wren', fr: 'Sauveteur du Clan Wren', it: 'Soccorritore del Clan Wren' },
     type: 'unit',
     cost: 2,
     power: 1,

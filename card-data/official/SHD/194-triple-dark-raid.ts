@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ebe4c8b9b907a617
+// checksum: 426f5a01d37da6ce
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5696041568',
     title: 'Triple Dark Raid',
+    translatedTitles: { de: 'Dreifachschatten', es: 'Ataque durante la triple oscuridad', fr: 'Assaut Triples Ténèbres', it: 'Assalto al Triplo Oscuro' },
     type: 'event',
     cost: 3,
     aspects: ['cunning', 'villainy'],

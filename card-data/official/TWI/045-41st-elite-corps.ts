@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0a4004470f2deab6
+// checksum: 077ad5f8d2446c48
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2260777958',
     title: '41st Elite Corps',
+    translatedTitles: { de: '41. Elitecorps', es: '41.ª Tropa de Élite', fr: '41e Corps d\'Élite', it: '41° Corpo d\'Elite' },
     type: 'unit',
     cost: 3,
     power: 3,

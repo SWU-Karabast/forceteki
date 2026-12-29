@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d3eacc569375ca3d
+// checksum: f523eafe5d480605
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0800992259',
     title: 'Backed by the Hutts',
+    translatedTitles: { de: 'Von den Hutten finanziert', es: 'Respaldo de los hutts', fr: 'Soutenu par les Hutts', it: 'Sostegno degli Hutt' },
     type: 'event',
     cost: 3,
     aspects: ['cunning'],

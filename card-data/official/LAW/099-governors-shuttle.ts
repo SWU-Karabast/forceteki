@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3c3eb6c640301df2
+// checksum: e4586a0ca4f663ac
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2268751344',
     title: 'Governor\'s Shuttle',
+    translatedTitles: { de: 'Gouverneursfähre', es: 'Lanzadera de gobernador', fr: 'Navette du Gouverneur', it: 'Navetta della Governatrice' },
     type: 'unit',
     cost: 5,
     power: 2,

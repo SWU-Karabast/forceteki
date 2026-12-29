@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7e9c4bd820f96ccd
+// checksum: dd73740c50f3fccc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5195040705',
     title: 'Bravo Squadron Fighter',
+    translatedTitles: { de: 'Jäger der Bravo-Staffel', es: 'Caza del Escuadrón Bravo', fr: 'Chasseur de l\'Escadron Bravo', it: 'Caccia della Squadriglia Bravo' },
     type: 'unit',
     cost: 2,
     power: 2,

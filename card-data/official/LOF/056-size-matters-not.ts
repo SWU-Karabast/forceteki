@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d0d2bea96ae292e9
+// checksum: 04892451ea263bcb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6980075962',
     title: 'Size Matters Not',
+    translatedTitles: { de: 'Größe bedeutet nichts', es: 'No importa nada el tamaño', fr: 'La Taille Importe Peu', it: 'La Grandezza Non Conta' },
     type: 'upgrade',
     cost: 3,
     power: 0,

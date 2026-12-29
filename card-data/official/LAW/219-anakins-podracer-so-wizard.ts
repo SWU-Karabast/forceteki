@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6b8d1a35516f4716
+// checksum: b9c9f9470bca8106
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2642298072',
     title: 'Anakin\'s Podracer',
     subtitle: 'So Wizard!',
+    translatedTitles: { de: 'Anakins Podrenner', es: 'Vaina de carreras de Anakin', fr: 'Module de Course d\'Anakin', it: 'Sguscio di Anakin' },
     type: 'unit',
     unique: true,
     cost: 3,

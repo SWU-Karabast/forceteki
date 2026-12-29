@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ec509524c967b073
+// checksum: a315b354a2c00020
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4446525648',
     title: 'Diplomatic Immunity',
+    translatedTitles: { de: 'Diplomatische Immunität', es: 'Inmunidad diplomática', fr: 'Immunité Diplomatique', it: 'Immunità Diplomatica' },
     type: 'upgrade',
     cost: 2,
     power: 0,

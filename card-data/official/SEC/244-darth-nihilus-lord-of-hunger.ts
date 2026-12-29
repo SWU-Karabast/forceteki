@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0ac05d33e5c81022
+// checksum: ba299e93d5d7bd79
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6372477584',
     title: 'Darth Nihilus',
     subtitle: 'Lord of Hunger',
+    translatedTitles: { fr: 'Dark Nihilus' },
     type: 'unit',
     unique: true,
     cost: 7,

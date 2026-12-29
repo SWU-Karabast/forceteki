@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 039adf3fdc878a9d
+// checksum: e4691f9742364ec6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7232609585',
     title: 'Supporting Eta-2',
+    translatedTitles: { de: 'Unterstützender Eta-2', es: 'Eta-2 de apoyo', fr: 'Eta-2 en Soutien', it: 'Eta-2 di Supporto' },
     type: 'unit',
     cost: 2,
     power: 2,

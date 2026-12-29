@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57661c5a21ea1bf1
+// checksum: df5fade1af092528
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3018017739',
     title: 'Vanguard Ace',
+    translatedTitles: { de: 'Vanguard-Fliegerass', es: 'As de vanguardia', fr: 'As de l\'Avant-Garde', it: 'Asso dell\'Avanguardia' },
     type: 'unit',
     cost: 2,
     power: 1,

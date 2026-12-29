@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b32ddb5ee645541a
+// checksum: 0151a164bc1bd1fa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1304452249',
     title: 'Covetous Rivals',
+    translatedTitles: { de: 'Missgünstige Rivalen', es: 'Rivales codiciosos', fr: 'Rivaux Envieux', it: 'Rivali Avidi' },
     type: 'unit',
     cost: 6,
     power: 5,

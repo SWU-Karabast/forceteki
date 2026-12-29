@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 496bdb13cbdb2fc4
+// checksum: e749d77a131b6e80
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8365703627',
     title: 'The Burden of Masters',
+    translatedTitles: { de: 'Die Bürde aller Meister', es: 'La carga de los maestros', fr: 'Le Fardeau des Maîtres', it: 'Fardello dei Maestri' },
     type: 'event',
     cost: 1,
     aspects: ['command'],

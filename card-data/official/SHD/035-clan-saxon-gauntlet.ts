@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8841a506b1df97f9
+// checksum: f81a8b72111480bd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8228196561',
     title: 'Clan Saxon Gauntlet',
+    translatedTitles: { de: 'Gauntlet vom Clan Saxon', es: 'Guantelete del clan Saxon', fr: 'Gauntlet du Clan Saxon', it: 'Gauntlet del Clan Saxon' },
     type: 'unit',
     cost: 6,
     power: 4,

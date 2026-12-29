@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ed46a3d9c7d4426b
+// checksum: 5c22ddc73144bd4e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6135081953',
     title: 'Doctor Evazan',
     subtitle: 'Wanted on Twelve Systems',
+    translatedTitles: { de: 'Doktor Evazan', fr: 'Docteur Evazan', it: 'Dottor Evazan' },
     type: 'unit',
     unique: true,
     cost: 2,

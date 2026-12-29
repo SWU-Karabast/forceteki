@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ccc85b98422fd0be
+// checksum: 1dd0275207499daf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5836421084',
     title: 'Pyke Sarisa',
+    translatedTitles: { de: 'Sarisa-Kanonenboot der Pykes', es: 'Cañonera Sarisa de los Pyke', fr: 'Sarisa Pyke', it: 'Sarisa dei Pyke' },
     type: 'unit',
     cost: 4,
     power: 4,

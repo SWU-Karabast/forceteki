@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2971e599a25644d1
+// checksum: 004a697f669a026d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1653829589',
     title: 'Tatooine Sand Beast',
+    translatedTitles: { de: 'Sandbestie von Tatooine', es: 'Bestia de las arenas de Tatooine', fr: 'Bête des Sables de Tatooine', it: 'Bestia delle Sabbie di Tatooine' },
     type: 'unit',
     cost: 6,
     power: 8,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: afa347c3c626eee1
+// checksum: a2dab8d7f0ad2709
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1978321046',
     title: 'Village Tender',
+    translatedTitles: { de: 'Dorfheiler', es: 'Cuidador de la aldea', fr: 'Édile du Village', it: 'Curatore del Villaggio' },
     type: 'unit',
     cost: 1,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0d03a407da7b4bbb
+// checksum: ae31dde002d94bc8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4642322279',
     title: 'Partisan Insurgent',
+    translatedTitles: { de: 'Kämpfer der Partisanen', es: 'Partisano insurgente', fr: 'Insurgé Partisan', it: 'Rivoluzionario Partigiano' },
     type: 'unit',
     cost: 2,
     power: 1,

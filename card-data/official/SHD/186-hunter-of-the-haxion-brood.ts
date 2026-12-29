@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 67ee70ef7db06671
+// checksum: a1842f5aa4256767
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6939947927',
     title: 'Hunter of the Haxion Brood',
+    translatedTitles: { de: 'Jäger der Haxion-Brut', es: 'Cazador de los Vástagos de Haxion', fr: 'Chasseur de la Nuée d\'Haxion', it: 'Cacciatore dell\'Haxion Brood' },
     type: 'unit',
     cost: 3,
     power: 4,

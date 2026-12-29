@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 19c61eda2c3bc300
+// checksum: 5272d0e5be423f52
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1072330402',
     title: 'Acclamator Assault Ship',
+    translatedTitles: { de: 'Acclamator-Angriffsschiff', es: 'Nave de asalto clase Aclamador', fr: 'Vaisseau d\'Assaut Acclamator', it: 'Nave d\'Assalto Acclamator' },
     type: 'unit',
     cost: 7,
     power: 5,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f567432672443dcd
+// checksum: 64578c9e03fa7a92
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2674341776',
     title: 'Arcana Star Map',
     subtitle: 'Path to Peridea',
+    translatedTitles: { de: 'Arcana-Sternenkarte', es: 'Mapa estelar de Arcana', fr: 'Carte Stellaire des Arcanes', it: 'Mappa Stellare di Arcana' },
     type: 'upgrade',
     unique: true,
     cost: 1,

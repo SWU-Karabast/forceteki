@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1cbd2961452d0ec7
+// checksum: a51deeb100be4454
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1303370295',
     title: 'Death Space Skirmisher',
+    translatedTitles: { de: 'Kampfflieger der Todesbringer', es: 'Hostigador del Espacio Mortal', fr: 'Tirailleur de l\'Espace Funeste', it: 'Schermagliatore dello Spazio Guavian' },
     type: 'unit',
     cost: 3,
     power: 3,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9f4e08357fcc0f69
+// checksum: 6f36e6ab381a0184
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2554581368',
     title: 'Deceptive Shade',
+    translatedTitles: { de: 'Trügerischer Schatten', es: 'Aparición engañosa', fr: 'Ombre Trompeuse', it: 'Ombra Ingannevole' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 39f4ce4f8fbdb9a2
+// checksum: e4a7cf91bc65c092
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2038476769',
     title: 'Intimidator',
     subtitle: 'Citadel Overwatch',
+    translatedTitles: { es: 'Intimidante' },
     type: 'unit',
     unique: true,
     cost: 11,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a2dc3ec95a376225
+// checksum: 9e9902cb04c423af
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8060312086',
     title: 'Self-Destruct',
+    translatedTitles: { de: 'Selbstzerstörung', es: 'Autodestrucción', fr: 'Autodestruction', it: 'Autodistruzione' },
     type: 'event',
     cost: 2,
     aspects: ['aggression', 'villainy'],

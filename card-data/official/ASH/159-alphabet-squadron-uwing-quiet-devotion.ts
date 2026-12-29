@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c5bd506cb0346db5
+// checksum: 263d1e12d5ceca57
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5203773671',
     title: 'Alphabet Squadron U-Wing',
     subtitle: 'Quiet Devotion',
+    translatedTitles: { de: 'U-Flügler der Alphabet-Staffel', es: 'Ala–U del Escuadrón Alfabeto', fr: 'U-Wing de l\'Escadron Alphabet', it: 'Ala-U della Squadriglia Alphabet' },
     type: 'unit',
     unique: true,
     cost: 5,

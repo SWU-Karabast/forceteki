@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b89710bcf5f429d2
+// checksum: 490480398938f453
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9415708584',
     title: 'Pyrrhic Assault',
+    translatedTitles: { de: 'Himmelfahrtskommando', es: 'Ofensiva pírrica', fr: 'Assaut à la Pyrrhus', it: 'Assalto Pirrico' },
     type: 'event',
     cost: 3,
     aspects: ['command'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5674a62f6f28d2db
+// checksum: 2b772559b98628d1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4234231959',
     title: 'Confidence in Victory',
+    translatedTitles: { de: 'Vertrauen in den Sieg', es: 'Confiar en la victoria', fr: 'Confiant en la Victoire', it: 'Verso la Vittoria' },
     type: 'event',
     cost: 10,
     aspects: ['aggression', 'villainy'],

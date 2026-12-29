@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 24775c968979e317
+// checksum: 3e669f4b3b777ec2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6234240452',
     title: 'Yellow Aces Bomber',
+    translatedTitles: { de: 'Bomber der Gelben Asse', es: 'Bombardero de los Ases Amarillos', fr: 'Bombardier des As Jaunes', it: 'Bombardiere degli Assi Gialli' },
     type: 'unit',
     cost: 3,
     power: 2,

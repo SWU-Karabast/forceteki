@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 152c8f31f305c58d
+// checksum: 8360e2f899a02bbc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0564229530',
     title: 'Old Daka',
     subtitle: 'Oldest and Wisest',
+    translatedTitles: { de: 'Die Alte Daka', es: 'La vieja Daka', fr: 'Vieille Daka', it: 'Vecchia Daka' },
     type: 'unit',
     unique: true,
     cost: 5,

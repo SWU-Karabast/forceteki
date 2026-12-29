@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4fc97e8108ba9890
+// checksum: 217c83d7a183c62c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6339984693',
     title: 'Trexler Armored Marauder',
+    translatedTitles: { de: 'Trexler-Marodeur', es: 'Merodeador blindado Trexler', fr: 'Maraudeur Trexler Blindé', it: 'Trexler Marauder Corazzata' },
     type: 'unit',
     cost: 6,
     power: 5,

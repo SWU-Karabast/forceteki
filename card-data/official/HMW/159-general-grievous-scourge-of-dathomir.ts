@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 89b21fe8a83b3ae3
+// checksum: d136860096825624
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3294806366',
     title: 'General Grievous',
     subtitle: 'Scourge of Dathomir',
+    translatedTitles: { fr: 'Général Grievous', it: 'Generale Grievous' },
     type: 'unit',
     unique: true,
     cost: 7,

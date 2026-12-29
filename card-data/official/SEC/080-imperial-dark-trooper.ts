@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2a3d176ef2a4f500
+// checksum: d0d481baacad149d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2529211493',
     title: 'Imperial Dark Trooper',
+    translatedTitles: { de: 'Imperialer Dunkeltruppler', es: 'Soldado oscuro imperial', fr: 'Dark Trooper Impérial', it: 'Soldato Oscuro Imperiale' },
     type: 'unit',
     cost: 2,
     power: 3,

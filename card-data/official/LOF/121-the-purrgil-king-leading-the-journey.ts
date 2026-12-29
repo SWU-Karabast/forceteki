@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a63f3962e5ea24ed
+// checksum: 87afab2411625ad1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2968188569',
     title: 'The Purrgil King',
     subtitle: 'Leading The Journey',
+    translatedTitles: { de: 'Der Purrgil-König', es: 'El rey de los purrgils', fr: 'Le Roi Purrgil', it: 'Re dei Purrgil' },
     type: 'unit',
     unique: true,
     cost: 8,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8899e2a65bcb18b4
+// checksum: dbe8d3bff31889e8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3669925252',
     title: 'Governor Pryce',
     subtitle: 'Tyrant of Lothal',
+    translatedTitles: { de: 'Gouverneurin Pryce', es: 'Gobernadora Pryce', fr: 'Gouverneur Pryce', it: 'Governatrice Pryce' },
     type: 'leader',
     unique: true,
     cost: 6,

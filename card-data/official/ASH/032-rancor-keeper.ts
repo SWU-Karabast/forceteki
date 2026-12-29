@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 53d2afbd3ac04d41
+// checksum: ad39b22706ea98f9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1069133190',
     title: 'Rancor Keeper',
+    translatedTitles: { de: 'Rancor-Pfleger', es: 'Cuidador del rancor', fr: 'Gardien de Rancor', it: 'Custode del Rancor' },
     type: 'unit',
     cost: 2,
     power: 2,

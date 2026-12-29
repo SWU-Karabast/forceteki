@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4a77fe9edf8b2033
+// checksum: ef8abd228381043e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7572957828',
     title: 'Defenders of the Forest',
+    translatedTitles: { de: 'Verteidiger des Waldes', es: 'Defensores del bosque', fr: 'Défenseurs de la Forêt', it: 'Difensori della Foresta' },
     type: 'unit',
     cost: 5,
     power: 5,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1d97a6ddacdd894c
+// checksum: 00cf6b1d0eb53d36
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0538012086',
     title: 'Mortar Trooper',
+    translatedTitles: { de: 'Mörser-Truppler', es: 'Soldado con mortero', fr: 'Soldat avec Mortier', it: 'Soldato Mortaista' },
     type: 'unit',
     cost: 2,
     power: 1,

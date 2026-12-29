@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a41d437022e61f74
+// checksum: f5c486908396ba97
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1368135704',
     title: 'Relentless Rocket Droid',
+    translatedTitles: { de: 'Unnachgiebiger Raketendroide', es: 'Droide cohete implacable', fr: 'Droïde Rocket Impitoyable', it: 'Droide Razzo Implacabile' },
     type: 'unit',
     cost: 4,
     power: 3,

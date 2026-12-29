@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e38bd8065b0acc20
+// checksum: 8ca9e2f4bba97c63
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5522824465',
     title: 'Life Wind Sage',
+    translatedTitles: { de: 'Weiser des Lebenswinds', es: 'Sabio del Viento Vital', fr: 'Sage du Vent de la Vie', it: 'Saggio del Vento della Vita' },
     type: 'unit',
     cost: 4,
     power: 3,

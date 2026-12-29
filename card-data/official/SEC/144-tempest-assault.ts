@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ed820bca248a51d5
+// checksum: c1064c845c44a957
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2302358538',
     title: 'Tempest Assault',
+    translatedTitles: { de: 'Orkan-Angriff', es: 'Ataque de piratas de la tempestad', fr: 'Assaut Tempêtueux', it: 'Assalto della Tempesta' },
     type: 'event',
     cost: 4,
     aspects: ['aggression', 'villainy'],

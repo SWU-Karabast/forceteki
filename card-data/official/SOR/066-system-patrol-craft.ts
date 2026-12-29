@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 76597c0f0b08008d
+// checksum: c3a8036bd9cdf222
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7751685516',
     title: 'System Patrol Craft',
+    translatedTitles: { de: 'Patrouillenschiff', es: 'Patrullera de sistemas', fr: 'Patrouilleur de Système', it: 'Navetta di Pattuglia del Sistema' },
     type: 'unit',
     cost: 4,
     power: 3,

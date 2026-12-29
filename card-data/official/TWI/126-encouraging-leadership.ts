@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f65371a8d2ae4bfd
+// checksum: f8b7195aa8199d48
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4916334670',
     title: 'Encouraging Leadership',
+    translatedTitles: { de: 'Ermutigende Führung', es: 'Liderazgo alentador', fr: 'Commandement Motivant', it: 'Guida Incoraggiante' },
     type: 'event',
     cost: 3,
     aspects: ['command'],

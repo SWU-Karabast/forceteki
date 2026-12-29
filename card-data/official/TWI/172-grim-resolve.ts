@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 14d0b0031131536a
+// checksum: 29c919640854ca8d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6669050232',
     title: 'Grim Resolve',
+    translatedTitles: { de: 'Grimmige Entschlossenheit', es: 'Determinación férrea', fr: 'Résistance Farouche', it: 'Determinazione Tenace' },
     type: 'event',
     cost: 2,
     aspects: ['aggression'],

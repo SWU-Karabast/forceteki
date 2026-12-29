@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 89f7503e2eefe449
+// checksum: c9c8db07b0e85b8f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8098293047',
     title: 'Occupier Siege Tank',
+    translatedTitles: { de: 'Besatzer-Belagerungspanzer', es: 'Tanque de asedio Ocupador', fr: 'Char de Siège Occupier', it: 'Carro d\'Assedio Occupier' },
     type: 'unit',
     cost: 5,
     power: 5,

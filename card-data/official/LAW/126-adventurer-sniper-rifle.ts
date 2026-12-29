@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2c8ccd9f220ef868
+// checksum: 7692f5ba8cfa5f00
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0201864172',
     title: 'Adventurer Sniper Rifle',
+    translatedTitles: { de: 'Abenteurer-Präzisionsgewehr', es: 'Fusil de precisión Aventurero', fr: 'Fusil à Lunette de l\'Aventurier', it: 'Fucile di Precisione da Avventuriero' },
     type: 'upgrade',
     cost: 2,
     power: 0,

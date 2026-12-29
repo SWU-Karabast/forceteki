@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e240fe5428f0892b
+// checksum: b5d52fcfa235cc43
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0973986542',
     title: 'Carrion Spike',
     subtitle: 'Harbinger of Tyranny',
+    translatedTitles: { de: 'Aasdorn', es: 'Punta Carroña', fr: 'Pic de la Charogne' },
     type: 'unit',
     unique: true,
     cost: 5,

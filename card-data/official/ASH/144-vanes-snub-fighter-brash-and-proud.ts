@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a2359c6137461af0
+// checksum: 90ad10a9ef24df72
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3024525867',
     title: 'Vane\'s Snub Fighter',
     subtitle: 'Brash and Proud',
+    translatedTitles: { de: 'Vanes Einmannjäger', es: 'Caza monoplaza de Vane', fr: 'Mini-chasseur de Vane', it: 'Caccia Snub di Vane' },
     type: 'unit',
     unique: true,
     cost: 3,

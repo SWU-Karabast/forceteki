@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4814bce8fda4034e
+// checksum: 1a714ef01cf646e6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6901817734',
     title: 'Asteroid Sanctuary',
+    translatedTitles: { de: 'Versteck im Asteroiden', es: 'Refugiarse en un asteroide', fr: 'Astéroïde Sanctuaire', it: 'Rifugio nell\'Asteroide' },
     type: 'event',
     cost: 2,
     aspects: ['cunning'],

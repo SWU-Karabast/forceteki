@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ebfbc388a8ad82be
+// checksum: b093a51209b0f582
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9396057440',
     title: 'Kylo Ren\'s Command Shuttle',
     subtitle: 'Icon of Authority',
+    translatedTitles: { de: 'Kylo Rens Kommandoshuttle', es: 'Lanzadera de mando de Kylo Ren', fr: 'Navette de Commandement de Kylo Ren', it: 'Navetta di Comando di Kylo Ren' },
     type: 'unit',
     unique: true,
     cost: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 14b4b8fdedaac29a
+// checksum: 524b03dc14a31e7f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7157369742',
     title: 'TIE Dagger Vanguard',
+    translatedTitles: { de: 'TIE-Dagger an der Front', es: 'TIE Daga en vanguardia', fr: 'Avant-Garde de TIE Dagger', it: 'TIE Dagger d\'Avanguardia' },
     type: 'unit',
     cost: 3,
     power: 2,

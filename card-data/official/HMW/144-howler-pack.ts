@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 01d7f33e47ef9211
+// checksum: 8173f251133892ee
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3609615193',
     title: 'Howler Pack',
+    translatedTitles: { de: 'Heuler-Rudel', es: 'Jauría de aulladores', fr: 'Meute de Hurleurs', it: 'Branco di Ululatori' },
     type: 'unit',
     cost: 6,
     power: 3,

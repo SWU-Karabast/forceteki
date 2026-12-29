@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 56dcaf1936726f98
+// checksum: e3c4ec1ac43ee587
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8084593619',
     title: 'Dendup\'s Loyalist',
+    translatedTitles: { de: 'Loyalistin von König Dendup', es: 'Leal a Dendup', fr: 'Loyaliste de Dendup', it: 'Lealista di Dendup' },
     type: 'unit',
     cost: 2,
     power: 2,

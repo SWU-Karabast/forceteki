@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a724da8c55a615d8
+// checksum: 7bc19abf0dbab305
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1083333786',
     title: 'Battle Droid Legion',
+    translatedTitles: { de: 'Kampfdroiden-Legion', es: 'Legión de droides de combate', fr: 'Légion de Droïdes de Combat', it: 'Legione di Droidi da Battaglia' },
     type: 'unit',
     cost: 9,
     power: 6,

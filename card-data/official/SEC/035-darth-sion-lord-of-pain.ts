@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5071c4818635e0ab
+// checksum: c1476b775ab5b18f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3182035434',
     title: 'Darth Sion',
     subtitle: 'Lord of Pain',
+    translatedTitles: { fr: 'Dark Sion' },
     type: 'unit',
     unique: true,
     cost: 5,

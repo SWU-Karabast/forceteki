@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1c7cd79063ddade1
+// checksum: b134cc9e1d75cc45
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2177194044',
     title: 'Swarming Vulture Droid',
+    translatedTitles: { de: 'Schwärmender Vulture-Droide', es: 'Droide buitre de enjambre', fr: 'Nuée de Droïdes Vulture', it: 'Sciame di Droidi Vulture' },
     type: 'unit',
     cost: 2,
     power: 2,

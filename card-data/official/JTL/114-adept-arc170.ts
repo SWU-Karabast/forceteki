@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 23a05fb9be37c8a0
+// checksum: e1641a309ead1569
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7500360419',
     title: 'Adept ARC-170',
+    translatedTitles: { de: 'Versierter ARC-170', es: 'ARC-170 habilidoso', fr: 'ARC-170 Avisé', it: 'ARC-170 Qualificato' },
     type: 'unit',
     cost: 4,
     power: 3,

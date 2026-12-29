@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d23139f0a1dd1e47
+// checksum: 904b68b91b456780
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2232791747',
     title: 'Grand Admiral Thrawn',
     subtitle: 'Grand Schemer',
+    translatedTitles: { de: 'Großadmiral Thrawn', es: 'Gran almirante Thrawn', fr: 'Grand Amiral Thrawn', it: 'Grand\'Ammiraglio Thrawn' },
     type: 'unit',
     unique: true,
     cost: 7,

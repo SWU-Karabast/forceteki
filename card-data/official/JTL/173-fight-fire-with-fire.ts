@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: dff813594bc508fe
+// checksum: 16ac367d570de3d9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3885807284',
     title: 'Fight Fire With Fire',
+    translatedTitles: { de: 'Feuer mit Feuer bekämpfen', es: 'Combatir el fuego con fuego', fr: 'Combattre le Feu par le Feu', it: 'Combattere il Fuoco con il Fuoco' },
     type: 'event',
     cost: 1,
     aspects: ['aggression'],

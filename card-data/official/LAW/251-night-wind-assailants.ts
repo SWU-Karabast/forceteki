@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 133f2bf8b304485a
+// checksum: 3a0bd9d2113f5541
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5952331790',
     title: 'Night Wind Assailants',
+    translatedTitles: { de: 'Nachtwind-Attentäter', es: 'Asaltantes del Viento Nocturno', fr: 'Assaillants du Night Wind', it: 'Assalitori del Vento Notturno' },
     type: 'unit',
     cost: 5,
     power: 5,

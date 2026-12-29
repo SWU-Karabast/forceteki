@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 289f113c202b29f2
+// checksum: 6c40078e9692120f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2520636620',
     title: 'Mother Talzin',
     subtitle: 'Power Through Magick',
+    translatedTitles: { de: 'Mutter Talzin', es: 'Madre Talzin', fr: 'Mère Talzin', it: 'Madre Talzin' },
     type: 'leader',
     unique: true,
     cost: 5,

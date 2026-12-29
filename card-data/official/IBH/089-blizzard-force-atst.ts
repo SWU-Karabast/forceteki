@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5f00f41b66832205
+// checksum: dcbf5fe6ce6f5df5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1021393786',
     title: 'Blizzard Force AT-ST',
+    translatedTitles: { de: 'AT-ST des Blizzard-Stoßtrupps', es: 'AT-ST de la Fuerza Ventisca', fr: 'TR-TT de la Force Blizzard', it: 'AT-ST della Forza Blizzard' },
     type: 'unit',
     cost: 5,
     power: 5,

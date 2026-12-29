@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e36f2dc6ede650b3
+// checksum: 10a9bc2efa937109
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6040947512',
     title: 'The Max Rebo Band',
     subtitle: 'Jatz-Wailers',
+    translatedTitles: { de: 'Die Max Rebo Band', es: 'La banda de Max Rebo', fr: 'Le Max Rebo Band', it: 'Max Rebo Band' },
     type: 'unit',
     unique: true,
     cost: 3,

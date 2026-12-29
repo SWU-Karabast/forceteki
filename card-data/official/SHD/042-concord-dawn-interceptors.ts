@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ab15d14c067d695f
+// checksum: 1fc361bad17fea15
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7486516061',
     title: 'Concord Dawn Interceptors',
+    translatedTitles: { de: 'Abfangjäger von Concord Dawn', es: 'Interceptores de Concord Dawn', fr: 'Intercepteurs de Concord Dawn', it: 'Intercettori di Concord Dawn' },
     type: 'unit',
     cost: 3,
     power: 1,

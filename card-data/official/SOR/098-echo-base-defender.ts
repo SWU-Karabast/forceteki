@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8d8d6af922950820
+// checksum: 9720a16f6545ac67
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6912684909',
     title: 'Echo Base Defender',
+    translatedTitles: { de: 'Verteidiger der Echo-Basis', es: 'Defensor de la Base Eco', fr: 'Défenseur de la Base Echo', it: 'Difensore della Base Echo' },
     type: 'unit',
     cost: 3,
     power: 4,

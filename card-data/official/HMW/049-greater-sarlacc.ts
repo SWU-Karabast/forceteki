@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6126465900cffd5b
+// checksum: b292d26d59cc2d3d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2124614099',
     title: 'Greater Sarlacc',
+    translatedTitles: { de: 'Großer Sarlacc', es: 'Gran sarlacc', fr: 'Immense Sarlacc', it: 'Grande Sarlacc' },
     type: 'unit',
     cost: 9,
     power: 9,

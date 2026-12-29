@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 75cfb970e6dbfc5f
+// checksum: fe0dc1dd5124a2c7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9744743320',
     title: 'Captain Pellaeon',
     subtitle: 'Plotting from the Shadows',
+    translatedTitles: { es: 'Capitán Pellaeon', fr: 'Capitaine Pellaeon', it: 'Capitano Pellaeon' },
     type: 'unit',
     unique: true,
     cost: 2,

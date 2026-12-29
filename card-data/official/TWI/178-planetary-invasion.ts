@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aeffb418f14ab28d
+// checksum: aaac5d55fba8ead8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1167572655',
     title: 'Planetary Invasion',
+    translatedTitles: { de: 'Planetare Invasion', es: 'Invasión planetaria', fr: 'Invasion Planétaire', it: 'Invasione Planetaria' },
     type: 'event',
     cost: 12,
     aspects: ['aggression'],

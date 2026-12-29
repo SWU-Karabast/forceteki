@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6a8718c474b62817
+// checksum: 665cb55bbe966630
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7728042035',
     title: 'Chimaera',
     subtitle: 'Flagship of the Seventh Fleet',
+    translatedTitles: { es: 'Quimera' },
     type: 'unit',
     unique: true,
     cost: 8,

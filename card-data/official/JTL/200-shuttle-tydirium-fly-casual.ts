@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ec049feae727e42c
+// checksum: 72b96ef85992a4bd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1990020761',
     title: 'Shuttle Tydirium',
     subtitle: 'Fly Casual',
+    translatedTitles: { de: 'Raumfähre Tydirium', es: 'Lanzadera Tydirium', fr: 'Navette Tydirium', it: 'Navetta Tydirium' },
     type: 'unit',
     unique: true,
     cost: 3,

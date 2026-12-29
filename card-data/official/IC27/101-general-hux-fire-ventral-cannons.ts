@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c21203e1c055fba7
+// checksum: a5a36b8985c08c36
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0237606783',
     title: 'General Hux',
     subtitle: 'Fire Ventral Cannons!',
+    translatedTitles: { fr: 'Général Hux', it: 'Generale Hux' },
     type: 'unit',
     unique: true,
     cost: 3,

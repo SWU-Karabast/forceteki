@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e61e774290134359
+// checksum: 209d2fd97e578f04
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1598425314',
     title: 'Underworld Thug',
+    translatedTitles: { de: 'Unterwelt-Ganove', es: 'Matón de los bajos fondos', fr: 'Brute de la Pègre', it: 'Scagnozzo Criminale' },
     type: 'unit',
     cost: 2,
     power: 2,

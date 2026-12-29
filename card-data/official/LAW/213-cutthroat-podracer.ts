@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ebab2620a36e33e7
+// checksum: 3309148d0025da41
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7742850323',
     title: 'Cutthroat Podracer',
+    translatedTitles: { de: 'Halsbrecherischer Podrenner', es: 'Piloto de vaina sin escrúpulos', fr: 'Pilote de Module Sans Pitié', it: 'Sguscio Efferato' },
     type: 'unit',
     cost: 4,
     power: 4,

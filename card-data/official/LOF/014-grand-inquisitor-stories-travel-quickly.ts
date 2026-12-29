@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ddbce29e4f83cafa
+// checksum: debb0f026fad98d2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5917432593',
     title: 'Grand Inquisitor',
     subtitle: 'Stories Travel Quickly',
+    translatedTitles: { de: 'Großinquisitor', es: 'Gran Inquisidor', fr: 'Grand Inquisiteur', it: 'Grande Inquisitore' },
     type: 'leader',
     unique: true,
     cost: 5,

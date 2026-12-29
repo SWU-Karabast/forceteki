@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 09906f73f2e85170
+// checksum: 072300f3eeab4b8e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1201228143',
     title: 'Grassroots Resistance',
+    translatedTitles: { de: 'Graswurzel-Widerstand', es: 'Resistencia tribal', fr: 'Résistance Communautaire', it: 'Resistenza Popolare' },
     type: 'event',
     cost: 4,
     aspects: ['heroism'],

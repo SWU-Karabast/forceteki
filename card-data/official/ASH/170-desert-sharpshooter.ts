@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aa3ca8f3d222aaf9
+// checksum: f39e18eae0083989
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3381567608',
     title: 'Desert Sharpshooter',
+    translatedTitles: { de: 'Wüsten-Scharfschützin', es: 'Francotiradora del desierto', fr: 'Tireur d\'Élite dans le Désert', it: 'Tiratrice Scelta del Deserto' },
     type: 'unit',
     cost: 3,
     power: 3,

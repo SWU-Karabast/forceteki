@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 720a2c71c7e22a07
+// checksum: 5b4fd0148968e769
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8645125292',
     title: 'Covert Strength',
+    translatedTitles: { de: 'Verborgene Stärke', es: 'Fuerza encubierta', fr: 'Force Dissimulée', it: 'Forza Nascosta' },
     type: 'event',
     cost: 1,
     aspects: ['vigilance'],

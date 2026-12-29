@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9075fd47c2c93f8d
+// checksum: 8eb22bf2f3106588
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1900571801',
     title: 'Overwhelming Barrage',
+    translatedTitles: { de: 'Überwältigendes Kreuzfeuer', es: 'Descarga masiva', fr: 'Barrage Dévastateur', it: 'Sbarramento Soverchiante' },
     type: 'event',
     cost: 5,
     aspects: ['command', 'villainy'],

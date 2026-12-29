@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9e1c3962cd7fb4b0
+// checksum: 2e62fdf4fe2c57c8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9695562265',
     title: 'Koiogran Turn',
+    translatedTitles: { de: 'Koiogra-Wende', es: 'Giro koiograno', fr: 'Virage Koiogran', it: 'Virata di Koiogran' },
     type: 'event',
     cost: 3,
     aspects: ['aggression'],

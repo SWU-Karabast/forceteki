@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4fef128d10940bf3
+// checksum: 9692083e69024580
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8552719712',
     title: 'Pirate Battle Tank',
+    translatedTitles: { de: 'Piraten-Kampfpanzer', es: 'Tanque pirata', fr: 'Char de Combat Pirate', it: 'Carro da Battaglia Pirata' },
     type: 'unit',
     cost: 6,
     power: 4,

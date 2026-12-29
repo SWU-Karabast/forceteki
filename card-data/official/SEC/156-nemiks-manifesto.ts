@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e4b704b9caaae0f2
+// checksum: 703f36717ab652e3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9242248347',
     title: 'Nemik\'s Manifesto',
+    translatedTitles: { de: 'Nemiks Manifest', es: 'Manifiesto de Nemik', fr: 'Manifeste de Nemik', it: 'Manifesto di Nemik' },
     type: 'upgrade',
     unique: true,
     cost: 1,

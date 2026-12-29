@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 508689d1facdffc6
+// checksum: 5778c4dfd3be9ac5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4447282259',
     title: 'Zenuas Shadow Fighter',
+    translatedTitles: { de: 'Umbaranischer Zenuas-Jäger', es: 'Caza furtivo Zenuas', fr: 'Chasseur Zenuas Discret', it: 'Caccia Umbarano Zenuas' },
     type: 'unit',
     cost: 2,
     power: 2,

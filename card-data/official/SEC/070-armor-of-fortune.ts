@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4232d8f2683d7b46
+// checksum: e9a0fc0bc239c3fe
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0024944513',
     title: 'Armor of Fortune',
+    translatedTitles: { de: 'Glücksrüstung', es: 'Protección fortuita', fr: 'Armure de Fortune', it: 'Armatura di Fortuna' },
     type: 'upgrade',
     cost: 2,
     power: 0,

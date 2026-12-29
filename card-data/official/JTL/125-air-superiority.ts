@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d5ae0fcc4922b7e8
+// checksum: 17e23fa8e7a6271d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6410144226',
     title: 'Air Superiority',
+    translatedTitles: { de: 'Luftüberlegenheit', es: 'Superioridad aérea', fr: 'Supériorité Aérienne', it: 'Superiorità Aerea' },
     type: 'event',
     cost: 2,
     aspects: ['command'],

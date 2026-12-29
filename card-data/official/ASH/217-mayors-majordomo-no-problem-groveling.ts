@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ac37bfc6af2756fa
+// checksum: 351e1f3937946aea
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6565211534',
     title: 'Mayor\'s Majordomo',
     subtitle: 'No Problem Groveling',
+    translatedTitles: { de: 'Majordomus des Bürgermeisters', es: 'Mayordomo del alcalde', fr: 'Majordome du Maire', it: 'Maggiordomo del Sindaco' },
     type: 'unit',
     unique: true,
     cost: 2,

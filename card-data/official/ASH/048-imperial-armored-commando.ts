@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57746fd3c7cd4e02
+// checksum: 7f90085e22c65b84
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3962920521',
     title: 'Imperial Armored Commando',
+    translatedTitles: { de: 'Imperiale Superkommandos', es: 'Comando acorazado imperial', fr: 'Commando Blindé Impérial', it: 'Commando Corazzato Imperiale' },
     type: 'unit',
     cost: 4,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 598517c2f1398ef7
+// checksum: a7a8a7ceba04a736
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5297853994',
     title: 'Friendly Eopie',
+    translatedTitles: { de: 'Zutrauliches Eopie', es: 'Eopi manso', fr: 'Eopie Amical', it: 'Eopie Amichevole' },
     type: 'unit',
     cost: 2,
     power: 0,

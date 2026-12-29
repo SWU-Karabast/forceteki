@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7797e6bd9780ee5e
+// checksum: 2fb50f54a6b17591
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6813624612',
     title: 'Whistling Birds',
+    translatedTitles: { de: 'Zwitschervögel', es: 'Silbadores', fr: 'Oiseaux Siffleurs', it: 'Sibilanti' },
     type: 'upgrade',
     cost: 3,
     power: 0,

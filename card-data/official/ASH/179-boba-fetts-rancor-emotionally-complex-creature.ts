@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d7bccea35b0c8ab2
+// checksum: 3780f3aac03ef965
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2424880043',
     title: 'Boba Fett\'s Rancor',
     subtitle: 'Emotionally Complex Creature',
+    translatedTitles: { de: 'Boba Fetts Rancor', es: 'Rancor de Boba Fett', fr: 'Rancor de Boba Fett', it: 'Rancor di Boba Fett' },
     type: 'unit',
     unique: true,
     cost: 8,

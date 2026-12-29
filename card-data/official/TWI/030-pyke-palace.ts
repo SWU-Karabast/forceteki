@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9d24e02636d733bb
+// checksum: 50d878ef62b46f31
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2293075446',
     title: 'Pyke Palace',
+    translatedTitles: { de: 'Palast der Pykes', es: 'Palacio Pyke', fr: 'Palais Pyke', it: 'Palazzo dei Pyke' },
     type: 'base',
     hp: 30,
     aspects: ['cunning'],

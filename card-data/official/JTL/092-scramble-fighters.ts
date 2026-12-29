@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7dfc4c4666be1667
+// checksum: 8147f1c254b99602
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5841647666',
     title: 'Scramble Fighters',
+    translatedTitles: { de: 'Alarmrotte', es: 'Despegue urgente de cazas', fr: 'Faites décoller la Chasse', it: 'Decollo dei Caccia' },
     type: 'event',
     cost: 7,
     aspects: ['command', 'villainy'],

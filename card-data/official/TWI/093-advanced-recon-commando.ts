@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 835d764aa9584dee
+// checksum: f3ec461d4d6c249c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8640210306',
     title: 'Advanced Recon Commando',
+    translatedTitles: { de: 'ARC-Soldat', es: 'Comando avanzado de reconocimiento', fr: 'Commando de Reconnaissance Avancée', it: 'Soldato ARC' },
     type: 'unit',
     cost: 3,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ffb35c0f7e8ab25b
+// checksum: 7c51d35eee447751
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8188741082',
     title: 'One Must Destroy to Create',
+    translatedTitles: { de: 'Man muss zerstören, um zu erschaffen', es: 'Hay que destruir para poder crear', fr: 'Détruire pour Créer', it: 'Si Deve Distruggere per Creare' },
     type: 'event',
     cost: 3,
     aspects: ['villainy'],

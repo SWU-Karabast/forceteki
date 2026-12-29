@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5ab493abff281db6
+// checksum: d641d1fa846fae78
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7405707601',
     title: 'Mandalorian Flagship',
     subtitle: 'Captured from the Empire',
+    translatedTitles: { de: 'Mandalorianisches Flaggschiff', es: 'Nave insignia mandaloriana', fr: 'Vaisseau Amiral Mandalorien', it: 'Ammiraglia Mandaloriana' },
     type: 'unit',
     unique: true,
     cost: 7,

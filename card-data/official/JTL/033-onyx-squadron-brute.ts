@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cc30ed6d653bc05e
+// checksum: 8d98dc5e4aa1516b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1164297413',
     title: 'Onyx Squadron Brute',
+    translatedTitles: { de: 'Kämpfer der Onyx-Staffel', es: 'Bruto del Escuadrón Ónice', fr: 'Brute de l\'Escadron Onyx', it: 'Brute della Squadriglia Onyx' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3ca5b5137eab398e
+// checksum: eed634833cd94338
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8991513192',
     title: 'Hunting Nexu',
+    translatedTitles: { de: 'Nexu auf der Pirsch', es: 'Nexu cazador', fr: 'Nexu en Chasse', it: 'Nexu Cacciatore' },
     type: 'unit',
     cost: 4,
     power: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: da35f6933a29b4cf
+// checksum: 33336a53f18e3257
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5264521057',
     title: 'Wilderness Fighter',
+    translatedTitles: { de: 'Wildniskämpfer', es: 'Combatiente de entornos hostiles', fr: 'Combattant des Étendues Sauvages', it: 'Esperto di Ambienti Estremi' },
     type: 'unit',
     cost: 3,
     power: 2,

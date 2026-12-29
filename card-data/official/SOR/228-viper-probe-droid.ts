@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8a8bdcef7531eef8
+// checksum: 173b653fbedeb3b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8986035098',
     title: 'Viper Probe Droid',
+    translatedTitles: { de: 'Viper-Suchdroide', es: 'Droide sonda Víbora', fr: 'Droïde Sonde Viper', it: 'Droide Sonda Viper' },
     type: 'unit',
     cost: 2,
     power: 3,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 96c8613c40e16bb2
+// checksum: bac2d6eb30117e32
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1540696516',
     title: 'Scimitar',
     subtitle: 'Sith Infiltrator',
+    translatedTitles: { es: 'Cimitarra' },
     type: 'unit',
     unique: true,
     cost: 4,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3b87f8b9521f9229
+// checksum: 8c148a2c8afe9ddb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3612941171',
     title: 'Sandtrooper Cavalry',
+    translatedTitles: { de: 'Sandtruppen-Kavallerie', es: 'Caballería de soldados de las arenas', fr: 'Cavalier Sandtrooper', it: 'Cavalleria dei Soldati del Deserto' },
     type: 'unit',
     cost: 4,
     power: 2,

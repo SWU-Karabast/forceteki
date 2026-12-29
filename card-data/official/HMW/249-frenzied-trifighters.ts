@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9d5364e962659fb5
+// checksum: ad493e80b2b6590a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1633962913',
     title: 'Frenzied Tri-Fighters',
+    translatedTitles: { de: 'Rasende Tri-Jäger', es: 'Tricazas frenéticos', fr: 'Tri-Chasseurs Furieux', it: 'Tri-Caccia Frenetici' },
     type: 'unit',
     cost: 5,
     power: 5,

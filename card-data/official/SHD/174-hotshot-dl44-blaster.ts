@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 350707b3e0da2e6e
+// checksum: dd083ca6376185dc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5874342508',
     title: 'Hotshot DL-44 Blaster',
+    translatedTitles: { de: 'Erstklassiger DL-44-Blaster', es: 'Bláster DL-44 de primera', fr: 'Blaster DL-44 de Virtuose', it: 'Blaster DL-44 da Fenomeno' },
     type: 'upgrade',
     cost: 1,
     power: 0,

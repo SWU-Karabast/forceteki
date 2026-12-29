@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4a32d35dabf2087f
+// checksum: 5fbbce64608e9eb2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6216319341',
     title: 'Obi-Wan\'s Interceptor',
     subtitle: 'Nothing Too Fancy',
+    translatedTitles: { de: 'Obi-Wans Abfangjäger', es: 'Interceptor de Obi–Wan', fr: 'Intercepteur d\'Obi-Wan', it: 'Intercettore di Obi-Wan' },
     type: 'unit',
     unique: true,
     cost: 2,

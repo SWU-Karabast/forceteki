@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5a704a7c15506a88
+// checksum: bccc48333dc3be9c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0340520874',
     title: 'Shield Drive Outfitter',
+    translatedTitles: { de: 'Schildmonteur', es: 'Instalador de sistema de escudos', fr: 'Fournisseur de Boucliers', it: 'Installatore di Motori Schermati' },
     type: 'unit',
     cost: 1,
     power: 1,

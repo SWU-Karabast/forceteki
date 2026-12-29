@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a3dfa30b2a4280a2
+// checksum: 1594403799fe43c0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3906840057',
     title: 'Warrior of Clan Ordo',
+    translatedTitles: { de: 'Krieger vom Clan Ordo', es: 'Guerrero del clan Ordo', fr: 'Guerrier du Clan Ordo', it: 'Guerriero del Clan Ordo' },
     type: 'unit',
     cost: 2,
     power: 3,

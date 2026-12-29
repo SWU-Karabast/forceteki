@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b35729e426f4fc31
+// checksum: 70ab0cb03de7e3ec
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2817799723',
     title: 'Marrok\'s Fiend Fighter',
     subtitle: 'Formidable Pursuer',
+    translatedTitles: { de: 'Marroks RP82-Sternenjäger', es: 'Caza Diabólico de Marrok', fr: 'Chasseur Diabolique de Marrok', it: 'Caccia Fiend di Marrok' },
     type: 'unit',
     unique: true,
     cost: 3,

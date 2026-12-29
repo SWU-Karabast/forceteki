@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2959ce4c6d95ecc4
+// checksum: 3c9efc9fae0cd520
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7074896971',
     title: 'J-Type Nubian Starship',
+    translatedTitles: { de: 'Nubian-Typ-J', es: 'Astronave Nubian Tipo-J', fr: 'Vaisseau Nubian de Type J', it: 'Astronave Nubiana Modello J' },
     type: 'unit',
     cost: 3,
     power: 2,

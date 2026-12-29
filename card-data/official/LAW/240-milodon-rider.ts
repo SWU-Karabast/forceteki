@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9aa44372ae1a5f4a
+// checksum: 82d970f55e3afbb7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2463919106',
     title: 'Milodon Rider',
+    translatedTitles: { de: 'Milodon-Reiter', es: 'Jinete de milodón', fr: 'Chevaucheur de Milodon', it: 'Cavalcatore di Milodon' },
     type: 'unit',
     cost: 6,
     power: 5,

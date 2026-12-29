@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d6aa787c2afad149
+// checksum: df0984a92a7da730
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0106886067',
     title: 'Vigilant Scouts',
+    translatedTitles: { de: 'Wachsame Scouts', es: 'Exploradores atentos', fr: 'Éclaireurs Vigilants', it: 'Esploratori Vigili' },
     type: 'unit',
     cost: 4,
     power: 3,

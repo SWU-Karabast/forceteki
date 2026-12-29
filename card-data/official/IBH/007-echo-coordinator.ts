@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cd7544726f79f9af
+// checksum: 59519d8a90194448
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8073149642',
     title: 'Echo Coordinator',
+    translatedTitles: { de: 'Echo-Koordinatorin', es: 'Coordinadora de la Base Eco', fr: 'Coordinateur Echo', it: 'Coordinatrice della Base Echo' },
     type: 'unit',
     cost: 2,
     power: 1,

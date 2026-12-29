@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 722d31ef35a40ab5
+// checksum: 0b046a8921453834
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7426739034',
     title: 'Secessionist Convert',
+    translatedTitles: { de: 'Bekehrter Sezessionist', es: 'Secesionista converso', fr: 'Sécessionniste Converti', it: 'Secessionista Convertito' },
     type: 'unit',
     cost: 2,
     power: 2,

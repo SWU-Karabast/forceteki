@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9042919c8b126459
+// checksum: f9d6915b151971ae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9642863632',
     title: 'Bounty Hunter\'s Quarry',
+    translatedTitles: { de: 'Kopfgeldjäger-Beute', es: 'Presa de cazarrecompensas', fr: 'Gibier de Chasseur de Primes', it: 'Preda del Cacciatore di Taglie' },
     type: 'upgrade',
     cost: 1,
     power: 0,

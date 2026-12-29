@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c8d7432af5bc7a1c
+// checksum: a164bf7725af990a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8421586325',
     title: 'Unleash Rage',
+    translatedTitles: { de: 'Entfesselte Wut', es: 'Ira desatada', fr: 'Rage Déchaînée', it: 'Liberare la Collera' },
     type: 'event',
     cost: 1,
     aspects: ['aggression'],

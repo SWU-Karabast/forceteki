@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fdc74b315e197541
+// checksum: 35b7bf154af9396c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5665291544',
     title: 'Verdant Fortress',
+    translatedTitles: { de: 'Waldfestung', es: 'Fortaleza en la espesura', fr: 'Forteresse Verdoyante', it: 'Fortezza Verdeggiante' },
     type: 'upgrade',
     cost: 2,
     power: 0,

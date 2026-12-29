@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1e8983580702019a
+// checksum: 17fedc5b1aad9252
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2720873461',
     title: 'Disturbance in the Force',
+    translatedTitles: { de: 'Erschütterung der Macht', es: 'Una perturbación en la Fuerza', fr: 'Perturbation de la Force', it: 'Perturbazione nella Forza' },
     type: 'event',
     cost: 1,
     aspects: ['cunning'],

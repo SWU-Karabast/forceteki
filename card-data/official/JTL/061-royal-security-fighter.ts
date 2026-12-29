@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2d0ce115c293b87d
+// checksum: 510260b16f08f16c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5412384703',
     title: 'Royal Security Fighter',
+    translatedTitles: { de: 'Jäger der Königlichen Sicherheitskräfte', es: 'Caza de la Fuerza de Seguridad Real', fr: 'Chasseur de la Sécurité Royale', it: 'Caccia della Sicurezza Reale' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 92acdc884ecf1d40
+// checksum: a3d6db3327af4c2b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9069708911',
     title: 'Canyon Frontrunner',
+    translatedTitles: { de: 'Felsschlucht-Spitzenreiter', es: 'Vaina en cabeza', fr: 'Favori du Canyon', it: 'Favorito del Canyon' },
     type: 'unit',
     cost: 2,
     power: 3,

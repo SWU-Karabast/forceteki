@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 43358b6f42401f93
+// checksum: 0b4bfb1017761140
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9129337737',
     title: 'Premonition of Doom',
+    translatedTitles: { de: 'Vision des Untergangs', es: 'Presagio funesto', fr: 'Prédiction de Malheur', it: 'Premonizione di Sventura' },
     type: 'event',
     cost: 3,
     aspects: ['cunning', 'heroism'],

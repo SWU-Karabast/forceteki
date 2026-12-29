@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fbe99f207861408c
+// checksum: 8fee61c22572357e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0188366437',
     title: 'The Blade Wing',
     subtitle: 'The Secret of Shantipole',
+    translatedTitles: { de: 'Der Blatt-Flügler', es: 'El Ala Bisel', fr: 'Le Blade Wing', it: 'Ala-Blade' },
     type: 'unit',
     unique: true,
     cost: 6,

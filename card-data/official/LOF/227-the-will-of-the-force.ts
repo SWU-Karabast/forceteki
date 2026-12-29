@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3f75ad49a86a2f3d
+// checksum: 2b669fe5ac2588ac
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9021149512',
     title: 'The Will of the Force',
+    translatedTitles: { de: 'Der Wille der Macht', es: 'La voluntad de la Fuerza', fr: 'La Volonté de la Force', it: 'Volere della Forza' },
     type: 'event',
     cost: 4,
     aspects: ['cunning'],

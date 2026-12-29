@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2b8daf15ab2f5153
+// checksum: 676af1747ac8bdaa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7505293719',
     title: 'The Mandalorian',
     subtitle: 'Let\'s See the Puck',
+    translatedTitles: { de: 'Der Mandalorianer', es: 'El mandaloriano', fr: 'Le Mandalorien', it: 'Mandaloriano' },
     type: 'unit',
     unique: true,
     cost: 6,

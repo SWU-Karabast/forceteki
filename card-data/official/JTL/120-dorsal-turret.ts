@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a806b25dbf1cc4d0
+// checksum: 2d89f1bdc2d12ddb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9338356823',
     title: 'Dorsal Turret',
+    translatedTitles: { de: 'Dorsaler Geschützturm', es: 'Torreta dorsal', fr: 'Tourelle Dorsale', it: 'Torretta Dorsale' },
     type: 'upgrade',
     cost: 1,
     power: 0,

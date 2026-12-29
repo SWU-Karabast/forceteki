@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 888b4b7ccd3e12ea
+// checksum: b11b7515642fe947
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6989468664',
     title: 'Kachirho Militia',
+    translatedTitles: { de: 'Kachirho-Miliz', es: 'Milicia de Kachirho', fr: 'Milice de Kachirho', it: 'Milizia di Kachirho' },
     type: 'unit',
     cost: 5,
     power: 4,

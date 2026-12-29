@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 51394049ecd126f8
+// checksum: 4cc9de52c2344ebf
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5351496853',
     title: 'Gideon\'s Light Cruiser',
     subtitle: 'Dark Troopers\' Station',
+    translatedTitles: { de: 'Gideons leichter Kreuzer', es: 'Crucero ligero de Gideon', fr: 'Croiseur Léger de Gideon', it: 'Incrociatore Leggero di Gideon' },
     type: 'unit',
     unique: true,
     cost: 8,

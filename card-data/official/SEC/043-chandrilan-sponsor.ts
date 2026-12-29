@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 869e360037739216
+// checksum: 0bf00058f7430bb0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2720042002',
     title: 'Chandrilan Sponsor',
+    translatedTitles: { de: 'Chandrilanische Förderin', es: 'Inversora chandrilana', fr: 'Sponsor Chandrilan', it: 'Sostenitrice Chandrilana' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d65f1f0c8c39d229
+// checksum: 49c7ebaea2a2082b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1494966475',
     title: 'Quarren Contractor',
+    translatedTitles: { de: 'Angeheuerter Quarren', es: 'Contratista quarren', fr: 'Sous-Traitant Quarren', it: 'Quarren Prezzolato' },
     type: 'unit',
     cost: 4,
     power: 3,

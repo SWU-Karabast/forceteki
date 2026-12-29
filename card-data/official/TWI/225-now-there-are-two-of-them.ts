@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fb7431e0fc9bdc4a
+// checksum: a878b115ca5730ed
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6849037019',
     title: 'Now There Are Two of Them',
+    translatedTitles: { de: 'Jetzt sind es schon zwei davon', es: 'Ahora ya son dos', fr: 'Voilà qu\'Ils Sont Deux', it: 'Ora Ce Ne Sono Due di Loro' },
     type: 'event',
     cost: 3,
     aspects: ['cunning'],

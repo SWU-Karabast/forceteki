@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 508118411c7c52c3
+// checksum: 391c8e4e6552ea2b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9127322562',
     title: 'Surface Assault Bomber',
+    translatedTitles: { de: 'Bodenangriffsbomber', es: 'Bombardero de ataque a tierra', fr: 'Bombardier d\'Assaut en Surface', it: 'Bombardiere da Assalto di Superficie' },
     type: 'unit',
     cost: 2,
     power: 1,

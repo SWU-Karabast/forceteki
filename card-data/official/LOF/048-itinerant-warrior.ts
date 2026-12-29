@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4fb91572a485fcb2
+// checksum: 6d5d5c7a9d553094
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7323186775',
     title: 'Itinerant Warrior',
+    translatedTitles: { de: 'Reisende Kriegerin', es: 'Guerrera errante', fr: 'Guerrière Itinérante', it: 'Guerriera Itinerante' },
     type: 'unit',
     cost: 4,
     power: 4,

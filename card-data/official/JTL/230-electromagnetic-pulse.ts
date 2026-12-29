@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2402035dc61eaaf2
+// checksum: 740f6202459db2a6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4819196588',
     title: 'Electromagnetic Pulse',
+    translatedTitles: { de: 'Elektromagnetischer Impuls', es: 'Pulso electromagnético', fr: 'Impulsion Électromagnétique', it: 'Impulso Elettromagnetico' },
     type: 'event',
     cost: 1,
     aspects: ['cunning'],

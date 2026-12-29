@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b7803179743a7cb0
+// checksum: fa81627de04b97fd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8624812581',
     title: 'Dathomiri Magicks',
+    translatedTitles: { de: 'Magie der Dathomiri', es: 'Magia de Dathomir', fr: 'Magie Dathomirienne', it: 'Magia di Dathomir' },
     type: 'event',
     cost: 6,
     aspects: ['command', 'villainy'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fa42598a881e2a15
+// checksum: 519a080772faa28b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8496220683',
     title: 'Point Rain Reclaimer',
+    translatedTitles: { de: 'Eroberer von Point Rain', es: 'Liberador de Punto de Lluvia', fr: 'Rescapé de Point Rain', it: 'Rivendicatore di Point Rain' },
     type: 'unit',
     cost: 1,
     power: 1,

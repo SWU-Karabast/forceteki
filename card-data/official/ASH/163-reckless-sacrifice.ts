@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7feee7cd5fa21345
+// checksum: 499d9484e6dde26e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8814113279',
     title: 'Reckless Sacrifice',
+    translatedTitles: { de: 'Waghalsiges Opfer', es: 'Sacrificio temerario', fr: 'Sacrifice Irresponsable', it: 'Sacrificio Spericolato' },
     type: 'event',
     cost: 2,
     aspects: ['aggression', 'heroism'],

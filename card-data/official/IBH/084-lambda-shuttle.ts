@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0542741e1552a4c1
+// checksum: aae15215f7a1286e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3796077047',
     title: 'Lambda Shuttle',
+    translatedTitles: { de: 'Lambda-Shuttle', es: 'Lanzadera clase Lambda', fr: 'Navette Lambda', it: 'Navetta Lambda' },
     type: 'unit',
     cost: 4,
     power: 2,

@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a44331667a7a068c
+// checksum: 473099bccffecc2c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5818136044',
     title: 'Xanadu Blood',
     subtitle: 'Cad Bane\'s Reward',
+    translatedTitles: { de: 'Xanadu-Blut', es: 'Sangre de Xanadú' },
     type: 'unit',
     unique: true,
     cost: 6,

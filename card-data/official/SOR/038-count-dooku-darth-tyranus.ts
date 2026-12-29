@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5c650f0ac5b7dba6
+// checksum: 2ca23682b16e09df
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9624333142',
     title: 'Count Dooku',
     subtitle: 'Darth Tyranus',
+    translatedTitles: { es: 'Conde Dooku', fr: 'Comte Dooku', it: 'Conte Dooku' },
     type: 'unit',
     unique: true,
     cost: 7,

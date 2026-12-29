@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 36dc6c06556e32ef
+// checksum: b8160e9790fa43d8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7125768467',
     title: 'Furtive Handmaiden',
+    translatedTitles: { de: 'Unauffällige Zofe', es: 'Doncella real furtiva', fr: 'Servante Discrète', it: 'Ancella Furtiva' },
     type: 'unit',
     cost: 1,
     power: 2,

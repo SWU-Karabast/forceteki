@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 55b3e7032ee015e5
+// checksum: 0578ea4809ced1bc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6128668392',
     title: 'Ascension Cable',
+    translatedTitles: { de: 'Kletterkabel', es: 'Cable de ascensión', fr: 'Câble Ascensionnel', it: 'Cavo da Ascensione' },
     type: 'upgrade',
     cost: 2,
     power: 0,

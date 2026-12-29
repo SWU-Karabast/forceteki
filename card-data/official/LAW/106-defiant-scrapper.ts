@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7ed708aca1c96553
+// checksum: 8a2dfc1f7de661d6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3108628614',
     title: 'Defiant Scrapper',
+    translatedTitles: { de: 'Aufsässige Schrottsammlerin', es: 'Chatarrera insolente', fr: 'Ferrailleuse Provocatrice', it: 'Rottamatrice Sprezzante' },
     type: 'unit',
     cost: 3,
     power: 3,

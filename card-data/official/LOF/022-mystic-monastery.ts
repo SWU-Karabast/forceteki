@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6a794b7bbd459fee
+// checksum: 6deafaf30bcad53f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9434212852',
     title: 'Mystic Monastery',
+    translatedTitles: { de: 'Mystisches Kloster', es: 'Monasterio místico', fr: 'Monastère Mystique', it: 'Monastero Mistico' },
     type: 'base',
     hp: 25,
     aspects: ['command'],

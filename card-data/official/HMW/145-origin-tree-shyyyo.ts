@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c75a0c0205e20058
+// checksum: f635c5b528faf6d1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1467748247',
     title: 'Origin Tree Shyyyo',
+    translatedTitles: { de: 'Shyyyo vom Ursprungsbaum', es: 'Shyyyo del Árbol del Origen', fr: 'Shyyyo de l\'Arbre des Origines', it: 'Shyyyo dell\'Albero delle Origini' },
     type: 'unit',
     cost: 6,
     power: 4,

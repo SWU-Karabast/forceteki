@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2eca993ed6d5a721
+// checksum: 0c7fb838e4235840
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8719468890',
     title: 'Sword and Shield Maneuver',
+    translatedTitles: { de: '„Schwert und Schild“-Manöver', es: 'Maniobra de espada y escudo', fr: 'Manœuvre Épée et Bouclier', it: 'Manovra Spada e Scudo' },
     type: 'event',
     cost: 2,
     aspects: ['heroism'],

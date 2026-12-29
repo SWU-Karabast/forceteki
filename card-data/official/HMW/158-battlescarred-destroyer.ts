@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 925a5d2a42f9f04a
+// checksum: e36b3a84abc0df34
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0405244910',
     title: 'Battle-Scarred Destroyer',
+    translatedTitles: { de: 'Kampferprobter Sternenzerstörer', es: 'Destructor dañado en combate', fr: 'Destroyer Détérioré', it: 'Star Destroyer Martoriato' },
     type: 'unit',
     cost: 6,
     power: 7,

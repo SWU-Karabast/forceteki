@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e8fc2bc90cafd5d6
+// checksum: 4ccf26fc02c95546
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7252605094',
     title: 'Rash Action',
+    translatedTitles: { de: 'Überstürzte Aktion', es: 'Acción impulsiva', fr: 'Action Irréfléchie', it: 'Azione Azzardata' },
     type: 'event',
     cost: 2,
     aspects: ['aggression', 'heroism'],

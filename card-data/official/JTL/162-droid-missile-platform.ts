@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 49eba538df46b709
+// checksum: 9a4fa143eeb6d524
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8287246260',
     title: 'Droid Missile Platform',
+    translatedTitles: { de: 'Droiden-Raketenplattform', es: 'Plataforma droide lanzamisiles', fr: 'Plateforme à Missiles Droïde', it: 'Droide Piattaforma Lanciamissili' },
     type: 'unit',
     cost: 3,
     power: 4,

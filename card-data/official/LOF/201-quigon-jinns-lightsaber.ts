@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 14617ea833c9c009
+// checksum: b41c0e73ec6a59d3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3445044882',
     title: 'Qui-Gon Jinn\'s Lightsaber',
+    translatedTitles: { de: 'Qui-Gon Jinns Lichtschwert', es: 'Sable de luz de Qui-Gon Jinn', fr: 'Sabre Laser de Qui-Gon Jinn', it: 'Spada Laser di Qui-Gon Jinn' },
     type: 'upgrade',
     unique: true,
     cost: 2,

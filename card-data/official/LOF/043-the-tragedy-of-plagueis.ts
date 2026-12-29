@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6cb23cb2ee246b09
+// checksum: d813f2cba3d3c657
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9242267986',
     title: 'The Tragedy of Plagueis',
+    translatedTitles: { de: 'Die Tragödie von Darth Plagueis', es: 'La tragedia de Plagueis', fr: 'La Tragédie de Plagueis', it: 'Tragica Fine di Plagueis' },
     type: 'event',
     cost: 5,
     aspects: ['vigilance', 'villainy'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f03319028fcb4d34
+// checksum: a929e4fdbeefd189
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3796991604',
     title: 'Dogmatic Shock Squad',
+    translatedTitles: { de: 'Dogmatische Schocktruppler', es: 'Tropa de choque dogmática', fr: 'Escouade de Choc Dogmatique', it: 'Squadra di Incursori Dogmatica' },
     type: 'unit',
     cost: 6,
     power: 4,

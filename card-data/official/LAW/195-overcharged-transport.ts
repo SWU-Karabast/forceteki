@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1e931921ccb85cc5
+// checksum: 4192a00df19ebba0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3245865353',
     title: 'Overcharged Transport',
+    translatedTitles: { de: 'Turbogeladener Transporter', es: 'Transporte sobrecargado', fr: 'Transport Surchargé', it: 'Trasporto Sovralimentato' },
     type: 'unit',
     cost: 4,
     power: 4,

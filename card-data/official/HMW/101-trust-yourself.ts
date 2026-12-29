@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3ca08e0da0c16370
+// checksum: 07a165f581d73a58
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8889497602',
     title: 'Trust Yourself',
+    translatedTitles: { de: 'Vertraue dir selbst', es: 'Confía en ti misma', fr: 'Crois en Toi', it: 'Fidati di Te' },
     type: 'event',
     cost: 2,
     aspects: ['vigilance'],

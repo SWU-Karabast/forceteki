@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 436dc70d0fba25e1
+// checksum: 5eedbb145f0d11ee
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9650520838',
     title: 'DDC Defender',
+    translatedTitles: { de: 'DDC-16-Blaster', es: 'Defensor del CDD', fr: 'Defender du CDD', it: 'Blaster DDC Defender' },
     type: 'upgrade',
     cost: 1,
     power: 0,

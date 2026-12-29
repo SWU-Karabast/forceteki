@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 64f9de97f61810ca
+// checksum: d09876ffd1aa649a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6702516903',
     title: 'AAT Incinerator',
+    translatedTitles: { de: 'Flammenwerfer-AAT', es: 'AAT incinerador', fr: 'CAB Incinérateur', it: 'AAT Inceneritore' },
     type: 'unit',
     cost: 5,
     power: 3,

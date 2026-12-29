@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6de48a9bd723111a
+// checksum: 61f4a0a2079cf0d0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0071409385',
     title: 'Rho Medical Shuttle',
+    translatedTitles: { de: 'Rho-Lazarettfähre', es: 'Lanzadera médica clase Rho', fr: 'Navette Médicale Rho', it: 'Navetta Medica Rho' },
     type: 'unit',
     cost: 3,
     power: 3,

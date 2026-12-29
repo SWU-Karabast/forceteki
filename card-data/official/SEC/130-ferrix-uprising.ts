@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: dbf2248d010c8f3c
+// checksum: 6dda761eba444976
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8492928317',
     title: 'Ferrix Uprising',
+    translatedTitles: { de: 'Aufstand auf Ferrix', es: 'Revuelta en Ferrix', fr: 'Soulèvement de Ferrix', it: 'Rivolta di Ferrix' },
     type: 'event',
     cost: 4,
     aspects: ['command'],

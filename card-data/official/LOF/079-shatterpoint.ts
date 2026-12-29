@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b3126e79f0cc44e5
+// checksum: 801d438985d0a6ce
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0033766648',
     title: 'Shatterpoint',
+    translatedTitles: { de: 'Bruchpunkt', es: 'Punto de fractura', fr: 'Point de Bascule', it: 'Punto di Rottura' },
     type: 'event',
     cost: 4,
     aspects: ['vigilance'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: abb49db004180982
+// checksum: 165302ce76539f92
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7653629848',
     title: 'Phoenix Squadron A-Wing',
+    translatedTitles: { de: 'A-Flügler der Phönix-Staffel', es: 'Ala-A del Escuadrón Fénix', fr: 'A-Wing de l\'Escadron Phoenix', it: 'Ala-A della Squadriglia Phoenix' },
     type: 'unit',
     cost: 2,
     power: 3,

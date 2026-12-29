@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 06333ecb78144ecf
+// checksum: f96b579f4f9c7976
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9347873117',
     title: 'Veteran Fleet Officer',
+    translatedTitles: { de: 'Kampferprobter Flottenoffizier', es: 'Oficial veterano de la flota', fr: 'Officier de Flotte Vétéran', it: 'Ufficiale di Flotta Veterano' },
     type: 'unit',
     cost: 3,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: af6afa491e33bc93
+// checksum: 288fb3a76c6e46df
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7291903225',
     title: 'Rickety Quadjumper',
+    translatedTitles: { de: 'Klappriger Quadjumper', es: 'Saltador quad destartalado', fr: 'Quadjumper Bringuebalant', it: 'Quadjumper Sgangherato' },
     type: 'unit',
     cost: 2,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fa2f3a4ffae79396
+// checksum: fb933575bd4225b4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9283787549',
     title: 'Separatist Super Tank',
+    translatedTitles: { de: 'Superpanzer der Separatisten', es: 'Supertanque separatista', fr: 'Super Tank Séparatiste', it: 'Supercarro Separatista' },
     type: 'unit',
     cost: 9,
     power: 8,

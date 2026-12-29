@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 197225867e964e6e
+// checksum: a43d8f4a5902e46f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4033634907',
     title: 'No Disintegrations',
+    translatedTitles: { de: 'Ich will die Besatzung lebend haben', es: 'Nada de desintegraciones', fr: 'Pas de Désintégration', it: 'Niente Disintegrazione' },
     type: 'event',
     cost: 3,
     aspects: ['aggression', 'villainy'],

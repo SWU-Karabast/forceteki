@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 162f1c7ea45bd341
+// checksum: cf865631681ea8a0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4082337781',
     title: 'Sith Legionnaire',
+    translatedTitles: { de: 'Sith-Legionär', es: 'Legionario sith', fr: 'Légionnaire Sith', it: 'Legionario Sith' },
     type: 'unit',
     cost: 2,
     power: 2,

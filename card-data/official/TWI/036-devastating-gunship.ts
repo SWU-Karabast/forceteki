@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 42de36258e415cdd
+// checksum: 75eb351fbaaf0e17
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2761325938',
     title: 'Devastating Gunship',
+    translatedTitles: { de: 'Verheerendes Kanonenboot', es: 'Cañonera devastadora', fr: 'Canonnière Dévastatrice', it: 'Cannoniera Devastatrice' },
     type: 'unit',
     cost: 5,
     power: 3,

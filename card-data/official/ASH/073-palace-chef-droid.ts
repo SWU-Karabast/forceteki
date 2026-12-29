@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a15e3c1962abee4b
+// checksum: eb89e71aa5b0e961
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0408293505',
     title: 'Palace Chef Droid',
+    translatedTitles: { de: 'Palast-Kochdroide', es: 'Droide cocinero de palacio', fr: 'Droïde Cuisinier du Palais', it: 'Droide Cuoco del Palazzo' },
     type: 'unit',
     cost: 2,
     power: 0,

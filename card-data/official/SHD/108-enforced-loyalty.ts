@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: edd0b7f9c720dc2c
+// checksum: a2ab6414a1b9dceb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5984647454',
     title: 'Enforced Loyalty',
+    translatedTitles: { de: 'Erzwungene Loyalität', es: 'Lealtad forzada', fr: 'Loyauté Forcée', it: 'Lealtà Forzata' },
     type: 'event',
     cost: 2,
     aspects: ['command'],

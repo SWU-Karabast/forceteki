@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: afb74b50feca7a0f
+// checksum: bd2a4ec0f7a6a5db
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8042667309',
     title: 'Prime Minister Almec',
     subtitle: 'Scheming Populist',
+    translatedTitles: { de: 'Premierminister Almec', es: 'Primer ministro Almec', fr: 'Premier Ministre Almec', it: 'Primo Ministro Almec' },
     type: 'unit',
     unique: true,
     cost: 4,

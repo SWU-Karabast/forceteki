@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a62639428d116857
+// checksum: c58f60a12eb46614
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6089627415',
     title: 'The Sarlacc of Carkoon',
     subtitle: 'Horror of the Dune Sea',
+    translatedTitles: { de: 'Sarlacc von Carkoon', es: 'El sarlacc de Carkoon', fr: 'Le Sarlacc de Carkoon', it: 'Sarlacc di Carkoon' },
     type: 'unit',
     unique: true,
     cost: 8,

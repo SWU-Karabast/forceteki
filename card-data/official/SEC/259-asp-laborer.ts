@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 33dae57699decbf7
+// checksum: 3a726e472be4cbb6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7399279394',
     title: 'ASP Laborer',
+    translatedTitles: { de: 'ASP-Arbeitsdroide', es: 'ASP obrero', fr: 'Ouvrier ASP', it: 'Droide Operaio ASP' },
     type: 'unit',
     cost: 2,
     power: 1,

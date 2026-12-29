@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3a2b54a4f903668d
+// checksum: cfcf74dfeaeef53b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9283378702',
     title: 'Apology Accepted',
+    translatedTitles: { de: 'Ich nehme Ihre Entschuldigung zur Kenntnis', es: 'Disculpa aceptada', fr: 'Excuses Acceptées', it: 'Scuse Accettate' },
     type: 'event',
     cost: 1,
     aspects: ['command', 'villainy'],

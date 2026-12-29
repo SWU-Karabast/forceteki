@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4ed8e2e2a161c5bb
+// checksum: ca97745ab2b9ac44
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2443835595',
     title: 'Republic Attack Pod',
+    translatedTitles: { de: 'Angriffspod der Republik', es: 'AT-AP de la República', fr: 'Nacelle d\'Attaque de la République', it: 'AT-AP della Repubblica' },
     type: 'unit',
     cost: 6,
     power: 6,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3d636620ef5953b1
+// checksum: b3100da6f4d6f559
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9453163990',
     title: 'Temple of Destruction',
+    translatedTitles: { de: 'Tempel der Zerstörung', es: 'Templo de la destrucción', fr: 'Temple de la Destruction', it: 'Tempio della Devastazione' },
     type: 'base',
     hp: 25,
     aspects: ['aggression'],

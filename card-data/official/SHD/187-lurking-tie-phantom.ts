@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8ab4eb8577ace32c
+// checksum: 2c981d7708911821
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1810342362',
     title: 'Lurking TIE Phantom',
+    translatedTitles: { de: 'Lauernder TIE-Phantom', es: 'TIE Fantasma acechante', fr: 'TIE Phantom Rôdant', it: 'TIE Phantom in Agguato' },
     type: 'unit',
     cost: 3,
     power: 2,

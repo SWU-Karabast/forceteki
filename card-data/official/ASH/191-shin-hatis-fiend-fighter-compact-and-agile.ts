@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2230e9221ad792e1
+// checksum: 4f088826e5e4159f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0834554190',
     title: 'Shin Hati\'s Fiend Fighter',
     subtitle: 'Compact and Agile',
+    translatedTitles: { de: 'Shin Hatis RP82-Sternenjäger', es: 'Caza Diabólico de Shin Hati', fr: 'Chasseur Diabolique de Shin Hati', it: 'Caccia Fiend di Shin Hati' },
     type: 'unit',
     unique: true,
     cost: 2,

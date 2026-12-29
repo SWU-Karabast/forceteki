@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 52f1ac82c3fa5b4e
+// checksum: 2c3f26039653f308
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8495959027',
     title: 'Umbaran Mobile Cannon',
+    translatedTitles: { de: 'Umbaranisches mobiles Geschütz', es: 'Cañón móvil umbarano', fr: 'Canon Mobile Umbaran', it: 'Cannone Mobile Umbarano' },
     type: 'unit',
     cost: 6,
     power: 7,

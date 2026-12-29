@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: eb6033738b3d2ef5
+// checksum: 1fcde0330acb7ddb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9572287182',
     title: 'Chaotic Diversion',
+    translatedTitles: { de: 'Chaotisches Ablenkungsmanöver', es: 'Distracción caótica', fr: 'Diversion Chaotique', it: 'Distrazione Caotica' },
     type: 'event',
     cost: 1,
     aspects: ['aggression', 'cunning'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57ded675d3f13a83
+// checksum: a68349be43d4029e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8294130780',
     title: 'Gladiator Star Destroyer',
+    translatedTitles: { de: 'Gladiator-Sternenzerstörer', es: 'Destructor estelar clase Gladiador', fr: 'Destroyer Stellaire Gladiator', it: 'Star Destroyer Gladiator' },
     type: 'unit',
     cost: 6,
     power: 5,

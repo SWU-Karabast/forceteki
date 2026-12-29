@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7a804b257627736a
+// checksum: 41368e2eb26c2e7d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8413537581',
     title: 'Boss Nass',
     subtitle: 'Otoh Gunga Boss',
+    translatedTitles: { es: 'Jefe Nass' },
     type: 'unit',
     unique: true,
     cost: 4,

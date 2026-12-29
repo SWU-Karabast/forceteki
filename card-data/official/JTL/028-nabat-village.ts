@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b14e8ac6c522ccd6
+// checksum: 23d651e0e68599d2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9586661707',
     title: 'Nabat Village',
+    translatedTitles: { de: 'Nabat', es: 'Pueblo de Nabat', fr: 'Village de Nabat', it: 'Villaggio di Nabat' },
     type: 'base',
     hp: 27,
     aspects: ['cunning'],

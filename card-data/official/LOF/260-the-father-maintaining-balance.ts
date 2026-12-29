@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9c22ee7402dfaf82
+// checksum: 74d5b00741db7a49
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1554637578',
     title: 'The Father',
     subtitle: 'Maintaining Balance',
+    translatedTitles: { de: 'Der Vater', es: 'El Padre', fr: 'Le Père', it: 'Padre' },
     type: 'unit',
     unique: true,
     cost: 8,

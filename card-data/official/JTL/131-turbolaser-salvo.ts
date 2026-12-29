@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 384db28f451a1474
+// checksum: c77d9bc105efcb37
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8174214418',
     title: 'Turbolaser Salvo',
+    translatedTitles: { de: 'Turbolaser-Salve', es: 'Andanada de turboláseres', fr: 'Salve de Turbolaser', it: 'Raffica di Turbolaser' },
     type: 'event',
     cost: 7,
     aspects: ['command'],

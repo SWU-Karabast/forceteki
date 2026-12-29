@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 643c3027877fa4c5
+// checksum: 38f3ca08f48294f9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7235023816',
     title: 'Guerilla Insurgency',
+    translatedTitles: { de: 'Guerilla-Aufstand', es: 'Insurrección guerrillera', fr: 'Insurrection de la Guérilla', it: 'Insurrezione Guerrigliera' },
     type: 'event',
     cost: 8,
     aspects: ['aggression'],

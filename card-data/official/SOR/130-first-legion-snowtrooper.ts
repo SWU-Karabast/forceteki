@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e229c6d159f938ef
+// checksum: fd7022487ae656bb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4619930426',
     title: 'First Legion Snowtrooper',
+    translatedTitles: { de: 'Schneetruppler der Ersten Legion', es: 'Soldado de las nieves de la Primera Legión', fr: 'Snowtrooper de la Première Légion', it: 'Assaltatore da Neve della Prima Legione' },
     type: 'unit',
     cost: 2,
     power: 2,

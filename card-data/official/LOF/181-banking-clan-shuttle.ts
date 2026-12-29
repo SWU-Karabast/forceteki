@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: dec02c55c3631286
+// checksum: 15b6922ea6acff76
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5451377567',
     title: 'Banking Clan Shuttle',
+    translatedTitles: { de: 'Shuttle des Bankenclans', es: 'Lanzadera del Clan Bancario', fr: 'Navette du Clan Bancaire', it: 'Navetta del Clan Bancario' },
     type: 'unit',
     cost: 3,
     power: 3,

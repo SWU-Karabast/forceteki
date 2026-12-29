@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fdaaab999d576ae8
+// checksum: a3421ac1f8072425
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2352370791',
     title: 'Smuggler\'s YT-2400',
+    translatedTitles: { de: 'Schmuggler-YT-2400', es: 'YT-2400 de contrabandista', fr: 'YT-2400 du Contrebandier', it: 'YT-2400 da Contrabbandiere' },
     type: 'unit',
     cost: 5,
     power: 4,

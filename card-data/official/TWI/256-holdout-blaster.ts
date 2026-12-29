@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 51b4e8965c1f963a
+// checksum: 75627194155af4d0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7280804443',
     title: 'Hold-Out Blaster',
+    translatedTitles: { de: 'Miniblaster', es: 'Bláster de bolsillo', fr: 'Blaster de Poche', it: 'Blaster Tascabile' },
     type: 'upgrade',
     cost: 1,
     power: 0,

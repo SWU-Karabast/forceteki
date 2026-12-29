@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1bdeef0af2ce5aa3
+// checksum: 59ef1278b58cce13
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5329736697',
     title: 'Jump to Lightspeed',
+    translatedTitles: { de: 'Umschalten auf Lichtgeschwindigkeit', es: 'Salto a la velocidad de la luz', fr: 'Passage en Vitesse Lumière', it: 'Salto nell\'Iperspazio' },
     type: 'event',
     cost: 2,
     aspects: ['cunning'],

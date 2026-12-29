@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 11eeb0ddcf7241de
+// checksum: 1836f7bf5ece1d17
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0792086629',
     title: 'Onyx Cinder',
     subtitle: 'Adventure Awaits',
+    translatedTitles: { es: 'Ceniza de Ónix' },
     type: 'unit',
     unique: true,
     cost: 6,

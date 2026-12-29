@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 633ab68b4685fbba
+// checksum: 61d67fdd052fe5f3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4935319539',
     title: 'Krayt Dragon',
+    translatedTitles: { de: 'Krayt-Drache', es: 'Dragón krayt', fr: 'Dragon Krayt', it: 'Drago Krayt' },
     type: 'unit',
     cost: 9,
     power: 10,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ce9171ca56dc05ce
+// checksum: cfa4d8055a6720c3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3987987905',
     title: 'Hardpoint Heavy Blaster',
+    translatedTitles: { de: 'Nachgerüsteter Schwerer Blaster', es: 'Afuste de bláster pesado', fr: 'Blaster Lourd Riveté', it: 'Innesto Blaster Pesante' },
     type: 'upgrade',
     cost: 2,
     power: 0,

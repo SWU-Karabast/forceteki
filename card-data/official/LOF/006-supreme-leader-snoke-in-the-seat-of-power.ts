@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5b4648d43b1db801
+// checksum: b44ee4f1a63c3e81
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9919167831',
     title: 'Supreme Leader Snoke',
     subtitle: 'In the Seat of Power',
+    translatedTitles: { de: 'Oberster Anführer Snoke', es: 'Líder supremo Snoke', fr: 'Suprême Leader Snoke', it: 'Leader Supremo Snoke' },
     type: 'leader',
     unique: true,
     cost: 6,

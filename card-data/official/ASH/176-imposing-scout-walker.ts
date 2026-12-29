@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a0a63404fd05aaba
+// checksum: 635a6476282287c8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8185107573',
     title: 'Imposing Scout Walker',
+    translatedTitles: { de: 'Imposanter Scout-Kampfläufer', es: 'Andador explorador imponente', fr: 'Marcheur de Reconnaissance Imposant', it: 'Camminatore Esploratore Imponente' },
     type: 'unit',
     cost: 6,
     power: 4,

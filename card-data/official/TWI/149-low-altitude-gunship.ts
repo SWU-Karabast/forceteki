@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6b34bb518acb6857
+// checksum: 59bdb9c4a50591c7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3476041913',
     title: 'Low Altitude Gunship',
+    translatedTitles: { de: 'TFAT/i-Kanonenboot', es: 'Cañonera de baja altitud', fr: 'Canonnière de Basse Altitude', it: 'Cannoniera da Bassa Quota' },
     type: 'unit',
     cost: 6,
     power: 6,

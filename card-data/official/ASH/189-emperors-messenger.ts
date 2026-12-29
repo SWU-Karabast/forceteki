@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 030852d8e010f31c
+// checksum: e7a6e5ca7520c600
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6725068449',
     title: 'Emperor\'s Messenger',
+    translatedTitles: { de: 'Gesandter des Imperators', es: 'Emisario del Emperador', fr: 'Messager de l\'Empereur', it: 'Messaggero dell\'Imperatore' },
     type: 'unit',
     cost: 1,
     power: 0,

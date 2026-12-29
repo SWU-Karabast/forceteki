@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d15f6a607e3f518e
+// checksum: 010d9b1ce99eb848
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7192849828',
     title: 'Mist Hunter',
     subtitle: 'The Findsman\'s Pursuit',
+    translatedTitles: { de: 'Nebeljäger', es: 'Cazador de la Niebla' },
     type: 'unit',
     unique: true,
     cost: 3,

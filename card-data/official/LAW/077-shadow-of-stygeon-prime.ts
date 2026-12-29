@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3d39881b0b850506
+// checksum: 15dbacdb8a5aab96
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3645451698',
     title: 'Shadow of Stygeon Prime',
+    translatedTitles: { de: 'Schatten von Stygeon Prime', es: 'La sombra de Stygeon Prime', fr: 'Ombre de Stygeon Prime', it: 'Ombra di Stygeon Prime' },
     type: 'upgrade',
     cost: 4,
     power: 0,

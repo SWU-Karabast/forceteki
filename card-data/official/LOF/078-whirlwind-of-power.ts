@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6f4561d91944fe7d
+// checksum: 44ccd6ab4144800a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1655929166',
     title: 'Whirlwind of Power',
+    translatedTitles: { de: 'Mächtiger Wirbelsturm', es: 'Torbellino de poder', fr: 'Tourbillon de Puissance', it: 'Vortice di Potere' },
     type: 'event',
     cost: 3,
     aspects: ['vigilance'],

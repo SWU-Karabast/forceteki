@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c8cd4170c279b606
+// checksum: 3c63040a8175e794
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9595057518',
     title: 'Special Forces TIE Fighter',
+    translatedTitles: { de: 'TIE-Jäger der Spezialeinheit', es: 'Caza TIE de las Fuerzas Especiales', fr: 'Chasseur TIE des Forces Spéciales', it: 'Caccia TIE delle Forze Speciali' },
     type: 'unit',
     cost: 2,
     power: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 67ed61e8d9fc3d9b
+// checksum: 4e59326d8c451616
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7168890908',
     title: 'Always a Bigger Fish',
+    translatedTitles: { de: 'Es gibt immer einen noch größeren Fisch', es: 'Siempre hay un pez más grande', fr: 'Toujours un Plus Gros Poisson', it: 'C\'è Sempre un Pesce Più Grosso' },
     type: 'event',
     cost: 2,
     aspects: ['vigilance'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 18bd6ae8f58ce314
+// checksum: c672372534455383
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2808330391',
     title: 'Protectorate Fighter',
+    translatedTitles: { de: 'Protektoratsjäger', es: 'Caza del Protectorado', fr: 'Chasseur du Protectorat', it: 'Caccia del Protettorato' },
     type: 'unit',
     cost: 3,
     power: 2,

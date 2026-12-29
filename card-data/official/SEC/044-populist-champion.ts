@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 397be2fc094fda29
+// checksum: dff8d16ee9ea9be8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2645450581',
     title: 'Populist Champion',
+    translatedTitles: { de: 'Populistischer Verfechter', es: 'Defensor populista', fr: 'Champion Populiste', it: 'Campione Localista' },
     type: 'unit',
     cost: 3,
     power: 3,

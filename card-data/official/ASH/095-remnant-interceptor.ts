@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 406a7e1c2614de06
+// checksum: 76be3a8bfb6e2ce7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8785481268',
     title: 'Remnant Interceptor',
+    translatedTitles: { de: 'Abfangjäger der Reste des Imperiums', es: 'Interceptor del Remanente', fr: 'Intercepteur Subsistant', it: 'Intercettore dei Resti Imperiali' },
     type: 'unit',
     cost: 2,
     power: 2,

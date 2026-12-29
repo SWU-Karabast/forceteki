@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5c91c8898fdb5608
+// checksum: 0f3e4e65c6ddf11c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0790563774',
     title: 'Geonosian Picador',
+    translatedTitles: { de: 'Geonosianischer Picador', es: 'Picador geonosiano', fr: 'Picador Géonosien', it: 'Picador Geonosiano' },
     type: 'unit',
     cost: 3,
     power: 2,

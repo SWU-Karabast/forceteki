@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4dbb404bea9eb28f
+// checksum: b17bb92ec9b67153
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1087522061',
     title: 'AT-DP Occupier',
+    translatedTitles: { de: 'AT-DP-Besatzer', es: 'AT-DP de ocupación', fr: 'CD-TT d\'Occupation', it: 'AT-DP da Occupazione' },
     type: 'unit',
     cost: 4,
     power: 3,

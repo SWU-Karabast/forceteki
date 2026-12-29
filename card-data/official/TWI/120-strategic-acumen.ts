@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4170427ea91ea522
+// checksum: c1d8cb27dace548a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2397845395',
     title: 'Strategic Acumen',
+    translatedTitles: { de: 'Strategischer Scharfsinn', es: 'Dotes de estratega', fr: 'Sagacité Stratégique', it: 'Acume Tattico' },
     type: 'upgrade',
     cost: 1,
     power: 0,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 51c73e2c2dd4e3e2
+// checksum: bb602dbc2c62a8c3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4576623485',
     title: 'Thermal Detonator',
+    translatedTitles: { de: 'Thermaldetonator', es: 'Detonador térmico', fr: 'Détonateur Thermique', it: 'Detonatore Termico' },
     type: 'upgrade',
     cost: 3,
     power: 0,

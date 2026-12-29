@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9ee8930cf7d7c25a
+// checksum: e090d0b2649f5273
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8227671129',
     title: 'The First Legion',
     subtitle: 'Vader\'s Fist',
+    translatedTitles: { de: 'Die Erste Legion', es: 'La Primera Legión', fr: 'La Première Légion', it: 'Prima Legione' },
     type: 'unit',
     unique: true,
     cost: 4,

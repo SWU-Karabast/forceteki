@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 986045274e0e131b
+// checksum: 3efa0f65dc8bdcde
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6533680901',
     title: 'Watchful',
+    translatedTitles: { de: 'Aufmerksam', es: 'Alerta', fr: 'Prudent', it: 'Guardingo' },
     type: 'upgrade',
     cost: 1,
     power: 0,

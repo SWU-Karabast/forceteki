@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9fa36a50627dc9a4
+// checksum: c6e170c692b0fd36
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6001143439',
     title: 'Sorcerous Blast',
+    translatedTitles: { de: 'Magischer Blitzschlag', es: 'Descarga sobrenatural', fr: 'Décharge Maléfique', it: 'Scarica Stregonesca' },
     type: 'event',
     cost: 1,
     aspects: ['aggression'],

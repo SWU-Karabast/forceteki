@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 2365384461a37d5d
+// checksum: 7390feb3ac7af582
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4087028261',
     title: 'The Desolation of Hoth',
+    translatedTitles: { de: 'Die Eiswüste von Hoth', es: 'La desolación de Hoth', fr: 'La Désolation de Hoth', it: 'Desolazioni di Hoth' },
     type: 'event',
     cost: 6,
     aspects: ['vigilance'],

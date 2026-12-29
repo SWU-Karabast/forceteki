@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a7902b8c417b4a40
+// checksum: 7537502cfd53e5ec
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9783991030',
     title: 'Low Altitude Combat',
+    translatedTitles: { de: 'Luftkampf in Bodennähe', es: 'Combate a baja altitud', fr: 'Combat à Basse Altitude', it: 'Combattimento a Bassa Quota' },
     type: 'event',
     cost: 2,
     aspects: ['command', 'cunning'],

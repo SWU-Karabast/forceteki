@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5afa5840d3626863
+// checksum: ed625076cc8b22ad
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3730933081',
     title: 'Bolstered Endurance',
+    translatedTitles: { de: 'Gestärkte Ausdauer', es: 'Vigor potenciado', fr: 'Endurance Accrue', it: 'Tempra Rafforzata' },
     type: 'upgrade',
     cost: 1,
     power: 0,

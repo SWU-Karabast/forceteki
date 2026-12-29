@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1293abfb43d3629c
+// checksum: d72b6a8e701246e1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3099740319',
     title: 'Blockade Runner',
+    translatedTitles: { de: 'Blockadebrecher', es: 'Nave antibloqueo', fr: 'Forceur de Blocus', it: 'Forzablocchi' },
     type: 'unit',
     cost: 5,
     power: 4,

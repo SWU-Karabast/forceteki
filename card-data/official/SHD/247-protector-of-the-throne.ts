@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fdffdbdc639ec89a
+// checksum: 6406ba2ea3d3f819
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9405733493',
     title: 'Protector of the Throne',
+    translatedTitles: { de: 'Beschützer des Throns', es: 'Protector del trono', fr: 'Protecteur du Trône', it: 'Protettore del Trono' },
     type: 'unit',
     cost: 3,
     power: 2,

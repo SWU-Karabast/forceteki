@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1511af6f91faf806
+// checksum: 7b5ba717bbc532ae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1743599390',
     title: 'Trandoshan Hunters',
+    translatedTitles: { de: 'Trandoshanische Jäger', es: 'Cazadores trandoshanos', fr: 'Chasseurs Trandoshans', it: 'Cacciatori Trandoshani' },
     type: 'unit',
     cost: 5,
     power: 6,

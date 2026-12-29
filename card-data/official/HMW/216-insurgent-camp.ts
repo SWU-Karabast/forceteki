@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 153fb63c48746547
+// checksum: 6476854d965098e5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4289478789',
     title: 'Insurgent Camp',
+    translatedTitles: { de: 'Lager der Aufständischen', es: 'Campamento de insurgentes', fr: 'Camp d\'Insurgés', it: 'Accampamento dei Rivoltosi' },
     type: 'upgrade',
     cost: 1,
     power: 0,

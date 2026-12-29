@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 89654ec351a3d87d
+// checksum: e188bc6d86959d25
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7204838421',
     title: 'Enterprising Lackeys',
+    translatedTitles: { de: 'Geschäftstüchtige Lakaien', es: 'Lacayos emprendedores', fr: 'Laquais Entreprenants', it: 'Lacchè Intraprendenti' },
     type: 'unit',
     cost: 4,
     power: 5,

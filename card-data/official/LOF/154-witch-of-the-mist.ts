@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ed5c5ce1e80bfe44
+// checksum: 093312ad571a3d4a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2897264390',
     title: 'Witch of the Mist',
+    translatedTitles: { de: 'Hexe des Nebels', es: 'Bruja de la bruma', fr: 'Sorcière de la Brume', it: 'Strega della Nebbia' },
     type: 'unit',
     cost: 1,
     power: 1,

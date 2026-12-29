@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ffc58f73132fc672
+// checksum: 9c05c34ff262f859
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3380203065',
     title: 'The Holy City',
+    translatedTitles: { de: 'Die Heilige Stadt', es: 'La Ciudad Sagrada', fr: 'La Ville Sainte', it: 'Città Sacra' },
     type: 'base',
     hp: 28,
     aspects: ['cunning'],

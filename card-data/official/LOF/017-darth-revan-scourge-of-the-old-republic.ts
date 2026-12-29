@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9f7a44187ab14895
+// checksum: 3f1d3c57d84a62a2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4637578649',
     title: 'Darth Revan',
     subtitle: 'Scourge of the Old Republic',
+    translatedTitles: { fr: 'Dark Revan' },
     type: 'leader',
     unique: true,
     cost: 5,

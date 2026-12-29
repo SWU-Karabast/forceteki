@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ebbcba843872bea9
+// checksum: ca9d9aa9a84748a8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5390030381',
     title: 'Infused Brawler',
+    translatedTitles: { de: 'Machterfüllter Kämpfer', es: 'Luchador imbuido', fr: 'Combattant Endoctriné', it: 'Lottatore Infuso' },
     type: 'unit',
     cost: 2,
     power: 2,

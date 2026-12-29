@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: edbb8ae3234f7c35
+// checksum: 6fd296243bb51346
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2740761445',
     title: 'Guild Target',
+    translatedTitles: { de: 'Im Visier der Gilde', es: 'Objetivo del gremio', fr: 'Cible de la Guilde', it: 'Bersaglio della Gilda' },
     type: 'upgrade',
     cost: 0,
     power: 0,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 454b8d8bb79705ca
+// checksum: 2d6e2c69793b7577
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2471168752',
     title: 'Scavenging Sandcrawler',
+    translatedTitles: { de: 'Sandkriecher der Schrottsammler', es: 'Tractor de las arenas en busca de restos', fr: 'Char des Sables Récupérateur', it: 'Cingolato del Deserto Rovistatore' },
     type: 'unit',
     cost: 4,
     power: 1,

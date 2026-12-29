@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f624987d220d97d0
+// checksum: 37a61fe039f72b89
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7325248681',
     title: 'Sabine\'s Masterpiece',
     subtitle: 'Crazy Colorful',
+    translatedTitles: { de: 'Sabines Meisterwerk', es: 'Obra maestra de Sabine', fr: 'Chef d\'Œuvre de Sabine', it: 'Capolavoro di Sabine' },
     type: 'unit',
     unique: true,
     cost: 3,

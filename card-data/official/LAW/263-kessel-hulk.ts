@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 438889fa2c3b8d97
+// checksum: e323ec63ef4235ae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1961735633',
     title: 'Kessel Hulk',
+    translatedTitles: { de: 'Kessel-Schwertransporter', es: 'Nave lastrada de Kessel', fr: 'Mastodonte de Kessel', it: 'Colosso di Kessel' },
     type: 'unit',
     cost: 7,
     power: 5,

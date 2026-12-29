@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e01e8421ec29cd55
+// checksum: 5d6c67c9126efbef
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9395521170',
     title: 'First Legion Trooper',
+    translatedTitles: { de: 'Truppler der Ersten Legion', es: 'Soldado de la Primera Legión', fr: 'Soldat de la Première Légion', it: 'Soldato della Prima Legione' },
     type: 'unit',
     cost: 3,
     power: 3,

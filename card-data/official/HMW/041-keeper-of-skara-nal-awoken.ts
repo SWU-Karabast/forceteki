@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: dd90c8aa1e766191
+// checksum: 2baf94232c443c01
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4533738134',
     title: 'Keeper of Skara Nal',
     subtitle: 'Awoken',
+    translatedTitles: { de: 'Hüter von Skara Nal', es: 'Guardián de Skara Nal', fr: 'Gardien de Skara Nal', it: 'Custode di Skara Nal' },
     type: 'unit',
     unique: true,
     cost: 6,

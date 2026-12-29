@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d2b4e22d71207b0a
+// checksum: 77d14556840e14f0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1876907238',
     title: 'Trust Your Instincts',
+    translatedTitles: { de: 'Vertraue der Macht', es: 'Confía en tu instinto', fr: 'Fie-Toi à Ton Instinct', it: 'Fidati del Tuo Istinto' },
     type: 'event',
     cost: 1,
     aspects: ['cunning'],

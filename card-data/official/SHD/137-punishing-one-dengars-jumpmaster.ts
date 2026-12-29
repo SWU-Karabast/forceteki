@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: eba4697778b948ca
+// checksum: d59d25bb3a54fcd0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8687233791',
     title: 'Punishing One',
     subtitle: 'Dengar\'s Jumpmaster',
+    translatedTitles: { es: 'Castigadora' },
     type: 'unit',
     unique: true,
     cost: 3,

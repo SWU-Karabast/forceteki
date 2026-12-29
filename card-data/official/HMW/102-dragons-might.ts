@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b3d1c7f18c78de34
+// checksum: b2aa455f2fb94bd3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0357262273',
     title: 'Dragon\'s Might',
+    translatedTitles: { de: 'Die Macht des Drachen', es: 'Fuerza de dragón', fr: 'Puissance du Dragon', it: 'Possanza del Drago' },
     type: 'event',
     cost: 4,
     aspects: ['vigilance'],

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 63c721e7b496e56e
+// checksum: dc83581039c2fc90
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4212933603',
     title: 'Helix Starfighter',
+    translatedTitles: { de: 'Helix-Sternenjäger', es: 'Caza estelar Helix', fr: 'Chasseur Helix', it: 'Astrocaccia Helix' },
     type: 'unit',
     cost: 4,
     power: 3,

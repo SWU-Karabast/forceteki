@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 43fff33664ac1d76
+// checksum: 7cb21581989c3de1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8401985446',
     title: 'Topple the Summit',
+    translatedTitles: { de: 'Gipfelsturm', es: 'Derribar la cumbre', fr: 'Renverser le Sommet', it: 'Rovesciare il Vertice' },
     type: 'event',
     cost: 5,
     aspects: ['aggression'],

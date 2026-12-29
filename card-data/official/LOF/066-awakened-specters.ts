@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 647d8115fd1c1b5a
+// checksum: aecfb63f16ab6e30
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7865009723',
     title: 'Awakened Specters',
+    translatedTitles: { de: 'Erweckte Geister', es: 'Espectros despertados', fr: 'Spectres Éveillés', it: 'Spettri Risvegliati' },
     type: 'unit',
     cost: 4,
     power: 4,

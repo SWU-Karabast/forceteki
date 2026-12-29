@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 98d83d748a40d1bc
+// checksum: 2022a250e9d8403d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2090698177',
     title: 'Street Gang Recruiter',
+    translatedTitles: { de: 'Straßengang-Anwerber', es: 'Reclutador de banda callejera', fr: 'Recruteur des Gangs de Rue', it: 'Reclutatore della Gang' },
     type: 'unit',
     cost: 5,
     power: 4,

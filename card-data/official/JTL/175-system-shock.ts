@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aa6c368e5f8371c8
+// checksum: 4bdf809304507de4
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2454329668',
     title: 'System Shock',
+    translatedTitles: { de: 'Systemschock', es: 'Sistemas inutilizados', fr: 'Système Impacté', it: 'Shock ai Sistemi' },
     type: 'event',
     cost: 1,
     aspects: ['aggression'],

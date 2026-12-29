@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3749095d9db2f7e9
+// checksum: 52952b2d1fd3822b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '0388707918',
     title: 'PreMor Personnel Carrier',
+    translatedTitles: { de: 'Pre-Mor-Personentransporter', es: 'Transporte de personal de PreMor', fr: 'Transport de Troupes de PreMor', it: 'Trasporto Personale Pre-Mor' },
     type: 'unit',
     cost: 8,
     power: 6,

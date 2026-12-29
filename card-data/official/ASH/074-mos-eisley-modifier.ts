@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 81fbc36a1ebd51fa
+// checksum: dd5f1257bb026255
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4307074948',
     title: 'Mos Eisley Modifier',
+    translatedTitles: { de: 'Körperhacker von Mos Eisley', es: 'Modificador de Mos Eisley', fr: 'Modificateur de Mos Eisley', it: 'Modificatore di Mos Eisley' },
     type: 'unit',
     cost: 3,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 39f0a66534aa421d
+// checksum: 0dc0dc46419517e9
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '5977238053',
     title: 'Sundari Peacekeeper',
+    translatedTitles: { de: 'Ordnungshüter aus Sundari', es: 'Pacificador de Sundari', fr: 'Pacificateur de Sundari', it: 'Pacificatore di Sundari' },
     type: 'unit',
     cost: 3,
     power: 1,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 588d94f780b98e3c
+// checksum: 7ab22de930ed751d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8426882030',
     title: 'Ryloth Militia',
+    translatedTitles: { de: 'Miliz von Ryloth', es: 'Miliciana de Ryloth', fr: 'Milice de Ryloth', it: 'Milizia di Ryloth' },
     type: 'unit',
     cost: 2,
     power: 2,

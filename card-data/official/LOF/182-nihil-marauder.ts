@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 98d3ffac65cadc24
+// checksum: 5b905120b799678d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4460062481',
     title: 'Nihil Marauder',
+    translatedTitles: { de: 'Nihil-Marodeur', es: 'Saqueador nihil', fr: 'Maraudeur Nihil', it: 'Predone Nihil' },
     type: 'unit',
     cost: 3,
     power: 1,

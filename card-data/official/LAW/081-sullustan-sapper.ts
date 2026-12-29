@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b8c74abb6b5093c5
+// checksum: 05bf242fb662c493
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1808780324',
     title: 'Sullustan Sapper',
+    translatedTitles: { de: 'Sullustanischer Sprengmeister', es: 'Zapador sullustano', fr: 'Sapeur Sullustéen', it: 'Geniere Sullustano' },
     type: 'unit',
     cost: 3,
     power: 4,

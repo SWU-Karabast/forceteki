@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 6752bdbb33ffb855
+// checksum: 53d6270f514383b6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6878039039',
     title: 'Hylobon Enforcer',
+    translatedTitles: { de: 'Hylobonischer Vollstrecker', es: 'Sicario hylobon', fr: 'Exécuteur Hylobon', it: 'Sgherro Hylobon' },
     type: 'unit',
     cost: 1,
     power: 1,

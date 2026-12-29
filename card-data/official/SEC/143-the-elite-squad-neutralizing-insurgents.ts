@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e6840c8d7f469605
+// checksum: 9a923c5f5008931f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2221908324',
     title: 'The Elite Squad',
     subtitle: 'Neutralizing Insurgents',
+    translatedTitles: { de: 'Der Elitetrupp', es: 'La Escuadra de Élite', fr: 'L\'Escouade d\'Élite', it: 'Squadra d\'Elite' },
     type: 'unit',
     unique: true,
     cost: 8,

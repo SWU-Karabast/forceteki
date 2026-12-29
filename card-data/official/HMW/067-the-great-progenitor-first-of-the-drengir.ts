@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f95368c22e0aa97d
+// checksum: 28b39c3ab74fa554
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1666373167',
     title: 'The Great Progenitor',
     subtitle: 'First of the Drengir',
+    translatedTitles: { de: 'Große Stammmutter', es: 'La Gran Progenitora', fr: 'Le Grand Progéniteur', it: 'Grande Progenitrice' },
     type: 'unit',
     unique: true,
     cost: 5,

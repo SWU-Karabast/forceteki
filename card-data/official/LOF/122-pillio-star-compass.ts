@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bb7ec1d4abb67996
+// checksum: 1ec5708ae66ae545
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8580514429',
     title: 'Pillio Star Compass',
+    translatedTitles: { de: 'Pillio-Sternenkompass', es: 'Brújula estelar de Pillio', fr: 'Boussole Stellaire de Pillio', it: 'Astrobussola di Pillio' },
     type: 'upgrade',
     unique: true,
     cost: 2,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bb4a3c1f394f3091
+// checksum: 3136298d8f07286e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4824842849',
     title: 'Subjugating Starfighter',
+    translatedTitles: { de: 'Unterjochender Sternenjäger', es: 'Caza estelar subyugador', fr: 'Chasseur Subjuguant', it: 'Astrocaccia Soggiogatore' },
     type: 'unit',
     cost: 4,
     power: 3,

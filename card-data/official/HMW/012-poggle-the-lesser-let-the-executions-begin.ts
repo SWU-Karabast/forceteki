@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c06c23aa41ab33bf
+// checksum: 4ee584672f932ef6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6595435691',
     title: 'Poggle the Lesser',
     subtitle: 'Let the Executions Begin',
+    translatedTitles: { de: 'Poggle der Geringere', es: 'Poggle el Menor', fr: 'Poggle le Bref', it: 'Poggle il Minore' },
     type: 'leader',
     unique: true,
     cost: 5,

@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 4cf1528ab4f9fa3f
+// checksum: 62986e0eaf237773
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '2248996839',
     title: 'Aldhani Garrison',
+    translatedTitles: { de: 'Garnison auf Aldhani', es: 'Guarnición de Aldhani', fr: 'Garnison d\'Aldhani', it: 'Guarnigione di Aldhani' },
     type: 'base',
     hp: 27,
     aspects: ['command'],

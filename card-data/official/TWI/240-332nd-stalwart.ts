@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e5bc562b018847b6
+// checksum: e28c62edbe2dc783
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '1209133362',
     title: '332nd Stalwart',
+    translatedTitles: { de: 'Getreuer der 332.', es: 'Incondicional de la 332', fr: 'Fantassin de la 332e', it: 'Prode della 332a' },
     type: 'unit',
     cost: 1,
     power: 1,

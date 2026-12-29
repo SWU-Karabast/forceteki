@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ffa234967db6f41a
+// checksum: 7bb89dd639a0de75
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '6815960456',
     title: 'E-Web Gunner',
+    translatedTitles: { de: 'E-Netz-Schütze', es: 'Artillero de E-Web', fr: 'Artilleur E-Web', it: 'Artigliere E-Web' },
     type: 'unit',
     cost: 3,
     power: 0,

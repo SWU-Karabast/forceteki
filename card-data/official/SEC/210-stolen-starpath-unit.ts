@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 078af5884fc6ff63
+// checksum: f968e1927936733e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4966696528',
     title: 'Stolen Starpath Unit',
+    translatedTitles: { de: 'Gestohlene Starpath-Einheit', es: 'Unidad Vía Estelar robada', fr: 'Module Starpath Volé', it: 'Unità Starpath Rubata' },
     type: 'upgrade',
     cost: 1,
     power: 0,

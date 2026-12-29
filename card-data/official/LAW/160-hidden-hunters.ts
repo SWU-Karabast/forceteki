@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 279cd84d4d807d37
+// checksum: 57221d5a49203174
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '3450378734',
     title: 'Hidden Hunters',
+    translatedTitles: { de: 'Verborgene Jäger', es: 'Cazadores encubiertos', fr: 'Chasseurs Cachés', it: 'Cacciatori Nascosti' },
     type: 'unit',
     cost: 4,
     power: 4,

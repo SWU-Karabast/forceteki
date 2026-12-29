@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 06dd01c7e0e37c16
+// checksum: cd07dda3ab5e1c8c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9742372393',
     title: 'Kryze Castle',
+    translatedTitles: { de: 'Burg Kryze', es: 'Castillo de Kryze', fr: 'Château des Kryze', it: 'Castello Kryze' },
     type: 'base',
     hp: 30,
     aspects: ['command'],

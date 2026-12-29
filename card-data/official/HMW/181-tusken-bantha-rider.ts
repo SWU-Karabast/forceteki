@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9103787092a2ee5e
+// checksum: af0874058bbdce38
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9640177423',
     title: 'Tusken Bantha Rider',
+    translatedTitles: { de: 'Bantha-Reiter der Tusken', es: 'Jinete de bantha tusken', fr: 'Chevaucheur de Bantha Tusken', it: 'Cavalcatore di Bantha Tusken' },
     type: 'unit',
     cost: 3,
     power: 0,

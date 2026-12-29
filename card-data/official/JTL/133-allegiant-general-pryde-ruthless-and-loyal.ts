@@ -1,11 +1,12 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 80d9a45a84c7f9bc
+// checksum: dd1b4a77167afea0
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9611596703',
     title: 'Allegiant General Pryde',
     subtitle: 'Ruthless and Loyal',
+    translatedTitles: { de: 'General Pryde', es: 'General leal Pryde', fr: 'Le Dévoué Général Pryde', it: 'Generale Alleante Pryde' },
     type: 'unit',
     unique: true,
     cost: 2,

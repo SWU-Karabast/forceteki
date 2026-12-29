@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: de258dc048115b29
+// checksum: 4a6578bfed5b2540
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4113123883',
     title: 'Unnatural Life',
+    translatedTitles: { de: 'Unnatürliches Leben', es: 'Vida antinatural', fr: 'Existence Surnaturelle', it: 'Vita Innaturale' },
     type: 'event',
     cost: 3,
     aspects: ['cunning', 'villainy'],

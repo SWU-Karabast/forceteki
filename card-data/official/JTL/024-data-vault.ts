@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 34fa663c502d5f51
+// checksum: a77ab7d7f32f6a8f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '4028826022',
     title: 'Data Vault',
+    translatedTitles: { de: 'Datenkammer', es: 'Almacén de datos', fr: 'Crypte des Données', it: 'Centro Dati' },
     type: 'base',
     hp: 33,
     aspects: ['command'],

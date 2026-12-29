@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e482bd9dd1d81814
+// checksum: ef8038636f517932
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '9459170449',
     title: 'Cargo Juggernaut',
+    translatedTitles: { de: 'Juggernaut-Transporter', es: 'Juggernaut de carga', fr: 'Juggernaut de Transport', it: 'Juggernaut da Trasporto' },
     type: 'unit',
     cost: 6,
     power: 4,

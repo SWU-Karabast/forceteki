@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5da5861f57eb2d7c
+// checksum: 61b888bcc5c31e4e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '8773190295',
     title: 'There Is No Conflict',
+    translatedTitles: { de: 'Es gibt keinen Konflikt', es: 'No hay lucha interna', fr: 'Il n\'y a pas de Conflit', it: 'Non C\'è Nessun Conflitto' },
     type: 'upgrade',
     cost: 2,
     power: 0,

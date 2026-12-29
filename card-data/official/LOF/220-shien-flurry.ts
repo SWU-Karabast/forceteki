@@ -1,10 +1,11 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a3b83cd1b907058a
+// checksum: 5e5c28e282cd748a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
     id: '7981459508',
     title: 'Shien Flurry',
+    translatedTitles: { de: 'Shien-Wirbel', es: 'Brío de shien', fr: 'Enchaînement Shien', it: 'Turbine Shien' },
     type: 'event',
     cost: 1,
     aspects: ['cunning'],
