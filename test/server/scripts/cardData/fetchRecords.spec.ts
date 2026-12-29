@@ -1,7 +1,7 @@
 import type { IMockCard, IOfficialCard, SetCode } from '../../../../card-data/defineCard';
 import {
     asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, emptyFetchReport, filterKnownSets,
-    findUnchangedRecordFiles, mapRecords
+    findLeftoverMocks, findPublishedMocks, findUnchangedRecordFiles, mapRecords
 } from '../../../../scripts/cardData/fetchRecords';
 import type { ICardDataSources, IGeneratedCardData } from '../../../../scripts/cardData/generate';
 import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
@@ -99,18 +99,11 @@ describe('Fetching card data', function() {
             expect(chooseRecords([fetched], sourcesOf([committed]), emptyFetchReport())).toEqual([fetched]);
         });
 
-        it('leaves a card that is still mocked as it was, by name or by printing, and lists it', function() {
-            const report = emptyFetchReport();
-            const mocks: IMockCard[] = [
-                { title: 'Wampa', type: 'unit', unique: false, printing: { set: 'SKY', number: 1 } },
-                { title: 'Another Name', type: 'unit', unique: false, printing: { set: 'SOR', number: 10 } },
-            ];
-            const fetched = [record('0000000001', 'Wampa', 9, { hp: 5 }), record('0000000002', 'Battlefield Marine', 10)];
+        it('takes the records of cards that are still mocked: the mocks are replaced', function() {
+            const mocks: IMockCard[] = [{ title: 'Wampa', type: 'unit', unique: false, printing: { set: 'SKY', number: 1 } }];
+            const fetched = record('0000000001', 'Wampa', 9, { hp: 5 });
 
-            const chosen = chooseRecords(fetched, sourcesOf([committed], mocks), report);
-
-            expect(chosen).toEqual([committed]);
-            expect(report.stillMocked).toEqual(['wampa (SOR_009)', 'battlefield-marine (SOR_010)']);
+            expect(chooseRecords([fetched], sourcesOf([], mocks), emptyFetchReport())).toEqual([fetched]);
         });
 
         it('keeps a committed record FFG no longer lists, and lists it', function() {
@@ -153,6 +146,28 @@ describe('Fetching card data', function() {
         });
     });
 
+    describe('the mocks FFG has published', function() {
+        const wampaMock: IMockCard = { title: 'Wampa', type: 'unit', unique: false, printing: { set: 'SKY', number: 1 } };
+        const renamedMock: IMockCard = { title: 'Another Name', type: 'unit', unique: false, printing: { set: 'SOR', number: 10 } };
+        const unpublishedMock: IMockCard = { title: 'Osha', type: 'unit', unique: false, printing: { set: 'SOR', number: 11 } };
+        const mocks = [wampaMock, renamedMock, unpublishedMock].map((value, index) => ({ path: `card-data/mocks/${index}.ts`, value }));
+        const records = [record('0000000001', 'Wampa', 9), record('0000000002', 'Battlefield Marine', 10)];
+
+        it('are those a record has the name of, or else the printing of, with FFG\'s name for the card', function() {
+            expect(findPublishedMocks(records, mocks)).toEqual([
+                { mock: mocks[0], officialName: 'wampa', byName: true },
+                { mock: mocks[1], officialName: 'battlefield-marine', byName: false },
+            ]);
+        });
+
+        it('leave the others, listed if FFG has published cards of their set', function() {
+            const published = findPublishedMocks(records, mocks);
+
+            expect(findLeftoverMocks(mocks, published, ['SOR'])).toEqual(['card-data/mocks/2.ts (SOR_011)']);
+            expect(findLeftoverMocks(mocks, published, ['SHD'])).toEqual([]);
+        });
+    });
+
     describe('the sets', function() {
         const wampa = record('0000000001', 'Wampa', 9);
         const wampaPrinting = printing('a', '1', 'Wampa', 'SOR', 9);
@@ -165,12 +180,10 @@ describe('Fetching card data', function() {
 
         it('are those the records to commit have printings in, so a set comes in with its first record', function() {
             const report = emptyFetchReport();
-            const mocks: IMockCard[] = [{ title: 'Kylo Ren', type: 'unit', unique: false, printing: { set: 'LAW', number: 3 } }];
             const printings = [wampaPrinting, printing('b', null, 'Rey', 'SKY', 14), printing('c', '3', 'Kylo Ren', 'LAW', 3)];
 
-            expect(setsWritten(printings, sourcesOf([wampa], mocks, ['SOR']), new Set(), report)).toEqual(['SOR']);
+            expect(setsWritten(printings, sourcesOf([wampa], [], ['SOR']), new Set(), report)).toEqual(['SOR', 'LAW']);
             expect(report.incomplete).toEqual(['rey (SKY_014)']);
-            expect(report.stillMocked).toEqual(['kylo-ren (LAW_003)']);
         });
 
         it('fails when a committed set is missing from the response, which would take its printings from every card', function() {

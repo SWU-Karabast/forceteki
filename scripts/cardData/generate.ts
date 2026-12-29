@@ -353,7 +353,7 @@ function checkMocksAreNotOfficial(cards: CardDataFile[], sources: ICardDataSourc
 
     if (clashes.length > 0) {
         throw new Error(
-            'A card is either mocked or official, and these mocks are official cards. Remove each mock, once a patch in card-data/patches keeps any value the mock has right and FFG has wrong:\n  ' +
+            'A card is either mocked or official, and these mocks are official cards. `npm run fetch-cards` replaces each with its official card, once you have resolved the differences between them:\n  ' +
             clashes.join('\n  ')
         );
     }
@@ -437,8 +437,11 @@ function validate(cards: CardDataFile[], mockCardNames: string[]) {
 
 // ############################# Generation #############################
 
-/** Generates the card data from what is in card-data/. Throws if it is wrong or incomplete. */
-export function generateCardData(sources: ICardDataSources, patches: ICardDataPatches = cardDataPatches): IGeneratedCardData {
+/**
+ * Generates the card data from what is in card-data/, short of checking that each card has the values its type needs
+ * (generateCardData does). Throws if it is wrong.
+ */
+export function buildCardData(sources: ICardDataSources, patches: ICardDataPatches = cardDataPatches): IGeneratedCardData {
     const report: IGenerationReport = { obsolete: [], notes: [] };
 
     const patcher = new CardPatcher(patches);
@@ -456,9 +459,20 @@ export function generateCardData(sources: ICardDataSources, patches: ICardDataPa
     const { mockCardNames, cards } = addMocks(withTokens, sources, report);
     sortLists(cards);
 
-    validate(cards, mockCardNames);
-
     return { cards, mockCardNames, officialCardCount: officialCards.length, report };
+}
+
+/** Generates the card data from what is in card-data/. Throws if it is wrong or incomplete. */
+export function generateCardData(sources: ICardDataSources, patches: ICardDataPatches = cardDataPatches): IGeneratedCardData {
+    const generated = buildCardData(sources, patches);
+    validate(generated.cards, generated.mockCardNames);
+    return generated;
+}
+
+/** The official cards of generated card data: not the mocks or the tokens. */
+export function officialCardsOf(generated: IGeneratedCardData): CardDataFile[] {
+    const mockNames = new Set(generated.mockCardNames);
+    return generated.cards.filter((card) => !mockNames.has(card.internalName) && !card.types.includes('token'));
 }
 
 // ############################# Output #############################

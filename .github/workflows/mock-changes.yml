@@ -1,0 +1,51 @@
+name: Mock Changes
+# When a PR removes mocks, checks that its description lists each difference that affects play between a removed mock
+# and the official card that replaces it, as `npm run fetch-cards` prints them (scripts/cardData/checkMockChanges.ts).
+# It is a workflow of its own because it also runs when someone edits the PR description, and the other checks do not.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches:
+      - main
+  merge_group:
+# a newer commit or description cancels the run for the older one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check-mock-changes:
+    # Skipped (which counts as passing) in the merge queue, which has no description to read and only takes PRs that
+    # passed, and for drafts, like the other checks: marking a PR ready runs it.
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      # HEAD is the PR merged into main, and HEAD^1 the main commit it merges into
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Find the mocks the PR removes
+        id: removed
+        run: |
+          if git diff --no-renames --name-only --diff-filter=D HEAD^1 HEAD -- card-data/mocks | grep -q .; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The PR removes no mock: nothing to check."
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.removed.outputs.any == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .tool-versions
+          cache: "npm"
+      - if: steps.removed.outputs.any == 'true'
+        run: npm install
+
+      # the description goes from the event into a file, never into a command line
+      - if: steps.removed.outputs.any == 'true'
+        run: jq -r '.pull_request.body // ""' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/pr-description.md"
+      - if: steps.removed.outputs.any == 'true'
+        run: npm run check-mock-changes -- --base HEAD^1 --body-file "$RUNNER_TEMP/pr-description.md"

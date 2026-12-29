@@ -30,7 +30,7 @@ The card's numeric ID must come from `test/json/_cardMap.json` (any build writes
 grep -i "card-internal-name" test/json/_cardMap.json
 ```
 
-The internal name format is `card-name#subtitle` (lowercase, hyphenated). The ID is the numeric string on the same line.
+The internal name format is `card-name#subtitle` (lowercase, hyphenated). The ID is the numeric string on the same line. A preview card FFG has not published yet is a mock (`card-data/mocks/`), whose ID is its internal name followed by `-id` (`osha#reluctant-detective-id`): use that, and `npm run fetch-cards` replaces it with the official ID once FFG publishes the card.
 
 ---
 

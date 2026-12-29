@@ -1,17 +1,18 @@
 // What `fetch-cards` does with FFG's response, short of reading and writing files (fetchCards.ts): the records to
 // commit, and how they differ from the committed ones.
 
-import type { IOfficialCard, IPrinting, SetCode } from '../../card-data/defineCard';
+import type { IMockCard, IOfficialCard, IPrinting, SetCode } from '../../card-data/defineCard';
 import { nameCorrections } from '../../card-data/patches';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile } from './cardDataFile';
 import { buildInternalName, compareSetCodes, formatSetCode, officialInternalName, valuesMatch } from './cardRecord';
-import type { ICardDataSources, IGeneratedCardData } from './generate';
+import type { ICardDataSources, IGeneratedCardData, ISourceFile } from './generate';
 import { isCardUIDGiven, mapCard } from './mapCard';
 import { mockInternalName } from './mocks';
 import type { IApiCard, IApiPrinting } from './officialApi';
 import { officialCardPath, setsFileName, setsOf } from './officialFiles';
 import type { IOfficialFilesPlan } from './officialFolder';
+import type { IMockToReplace } from './reconcile';
 
 /** Fields whose change is shown only by name: their values are long. */
 const longFields = new Set<string>(['text', 'deployBox', 'epicAction', 'pilotText']);
@@ -21,9 +22,6 @@ export interface IFetchReport {
 
     /** Records FFG lists without a cardUID yet, left out. */
     incomplete: string[];
-
-    /** Records FFG has published whose card is still mocked. */
-    stillMocked: string[];
 
     /** Committed records FFG no longer lists, kept. */
     missing: string[];
@@ -36,7 +34,7 @@ export interface IFetchReport {
 }
 
 export function emptyFetchReport(): IFetchReport {
-    return { notes: [], incomplete: [], stillMocked: [], missing: [], replaced: [], retired: [] };
+    return { notes: [], incomplete: [], missing: [], replaced: [], retired: [] };
 }
 
 /**
@@ -124,35 +122,18 @@ export function internalNamesOf(record: IOfficialCard): string[] {
 }
 
 /**
- * The records to commit: FFG's, except that one whose card is still mocked stays as committed (or absent). A committed
- * one FFG no longer lists is kept, unless FFG now lists every one of its printings under another record (it has been
- * replaced) or `retire` has its id.
+ * The records to commit: FFG's. A committed one FFG no longer lists is kept, unless FFG now lists every one of its
+ * printings under another record (it has been replaced) or `retire` has its id.
  */
 export function chooseRecords(fetched: IOfficialCard[], current: ICardDataSources, report: IFetchReport, retire: ReadonlySet<string> = new Set()): IOfficialCard[] {
-    const mockNames = new Set(current.mocks.map((mock) => mockInternalName(mock.value)));
-    const mockPrintings = new Set(current.mocks.map((mock) => formatSetCode(mock.value.printing)));
-    const currentById = new Map(current.officialCards.map((record) => [record.value.id, record.value]));
     const fetchedIds = new Set(fetched.map((record) => record.id));
 
-    const chosen: IOfficialCard[] = [];
+    const chosen = [...fetched];
     const listedPrintings = new Map<string, string>();
     for (const record of fetched) {
-        const isMocked = internalNamesOf(record).some((name) => mockNames.has(name)) ||
-          record.printings.some((printing) => mockPrintings.has(formatSetCode(printing)));
-
-        if (!isMocked) {
-            chosen.push(record);
-            for (const printing of record.printings) {
-                listedPrintings.set(formatSetCode(printing), record.id);
-            }
-            continue;
+        for (const printing of record.printings) {
+            listedPrintings.set(formatSetCode(printing), record.id);
         }
-
-        const committed = currentById.get(record.id);
-        if (committed != null) {
-            chosen.push(committed);
-        }
-        report.stillMocked.push(`${officialInternalName(record)} (${record.printings.map(formatSetCode).join(', ')})`);
     }
 
     const unknownRetirements = new Set(retire);
@@ -179,6 +160,34 @@ export function chooseRecords(fetched: IOfficialCard[], current: ICardDataSource
     }
 
     return chosen;
+}
+
+/**
+ * The mocks FFG has published: those with the name of a record to commit, or else with the printing of one (the
+ * official card has another name). Each is reconciled with its official card (reconcile.ts), then removed.
+ */
+export function findPublishedMocks(records: IOfficialCard[], mocks: ISourceFile<IMockCard>[]): IMockToReplace[] {
+    const published: IMockToReplace[] = [];
+
+    for (const mock of mocks) {
+        const name = mockInternalName(mock.value);
+        const printing = formatSetCode(mock.value.printing);
+        const byName = records.find((record) => internalNamesOf(record).includes(name));
+        const record = byName ?? records.find((candidate) => candidate.printings.some((recordPrinting) => formatSetCode(recordPrinting) === printing));
+        if (record != null) {
+            published.push({ mock, officialName: officialInternalName(record), byName: byName != null });
+        }
+    }
+
+    return published;
+}
+
+/** The mocks FFG has not published, in a set it has published cards of: worth checking that the mock is right. */
+export function findLeftoverMocks(mocks: ISourceFile<IMockCard>[], published: IMockToReplace[], sets: SetCode[]): string[] {
+    const publishedPaths = new Set(published.map(({ mock }) => mock.path));
+    return mocks
+        .filter((mock) => !publishedPaths.has(mock.path) && sets.includes(mock.value.printing.set))
+        .map((mock) => `${mock.path} (${formatSetCode(mock.value.printing)})`);
 }
 
 /** What changes in the sets (card-data/official/sets.ts), which are those the records to commit have printings in. */

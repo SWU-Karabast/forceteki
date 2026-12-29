@@ -8,6 +8,10 @@ import { EnumHelpers } from '../utils/EnumHelpers';
 import { BountyKeywordInstance, KeywordInstance, KeywordWithAbilityDefinition, KeywordWithCostValues, KeywordWithNumericValue } from './KeywordInstance';
 import type { PlayCardAction } from './PlayCardAction';
 import type { IReplaceKeywordProperties } from '../ongoingEffect/effectImpl/ReplaceKeyword';
+import type { IParsedKeyword } from './KeywordTextParser';
+import { isNumericType, parseKeywordsFromText } from './KeywordTextParser';
+
+export { isNumericType };
 
 export function parseKeywords(
     card: Card,
@@ -17,40 +21,28 @@ export function parseKeywords(
 ): KeywordInstance[] {
     const expectedKeywords = EnumHelpers.checkConvertToEnum(expectedKeywordsRaw, KeywordName);
 
-    const keywords: KeywordInstance[] = [];
+    return parseKeywordsFromText(expectedKeywords, cardText, pilotText, card.internalName)
+        .map((keyword) => buildKeywordInstance(keyword, card));
+}
 
-    for (const keywordName of expectedKeywords) {
-        if (isNumericType[keywordName]) {
-            const keywordValueOrNull = parseNumericKeywordValueIfEnabled(keywordName, cardText, card.internalName);
-            if (keywordValueOrNull != null) {
-                keywords.push(new KeywordWithNumericValue(keywordName as NumericKeywordName, card, keywordValueOrNull));
-            }
-        } else if (keywordName === KeywordName.Piloting) {
-            const pilotingValuesOrNull = parseKeywordWithCostValuesIfEnabled(KeywordName.Piloting, pilotText, card);
-            if (pilotingValuesOrNull != null) {
-                keywords.push(pilotingValuesOrNull);
-            }
-        } else if (keywordName === KeywordName.Smuggle) {
-            const smuggleValuesOrNull = parseKeywordWithCostValuesIfEnabled(KeywordName.Smuggle, cardText, card);
-            if (smuggleValuesOrNull != null) {
-                keywords.push(smuggleValuesOrNull);
-            }
-        } else if (keywordName === KeywordName.Bounty) {
-            if (isKeywordEnabled(keywordName, cardText, card.internalName)) {
-                keywords.push(new BountyKeywordInstance(keywordName, card));
-            }
-        } else if (keywordName === KeywordName.Coordinate) {
-            if (isKeywordEnabled(keywordName, cardText, card.internalName)) {
-                keywords.push(new KeywordWithAbilityDefinition(keywordName, card));
-            }
-        } else { // default case is a keyword with no params
-            if (isKeywordEnabled(keywordName, cardText, card.internalName)) {
-                keywords.push(new KeywordInstance(keywordName, card));
-            }
-        }
+function buildKeywordInstance(keyword: IParsedKeyword, card: Card): KeywordInstance {
+    if (keyword.value != null) {
+        return new KeywordWithNumericValue(keyword.name as NumericKeywordName, card, keyword.value);
     }
 
-    return keywords;
+    if (keyword.cost != null) {
+        const aspects = keyword.cost.aspects.length > 0 ? EnumHelpers.checkConvertToEnum(keyword.cost.aspects, Aspect) : [];
+        return new KeywordWithCostValues(keyword.name as CostKeywordName, card, keyword.cost.amount, aspects, keyword.cost.additionalCosts);
+    }
+
+    switch (keyword.name) {
+        case KeywordName.Bounty:
+            return new BountyKeywordInstance(keyword.name, card);
+        case KeywordName.Coordinate:
+            return new KeywordWithAbilityDefinition(keyword.name, card);
+        default: // default case is a keyword with no params
+            return new KeywordInstance(keyword.name, card);
+    }
 }
 
 /**
@@ -175,27 +167,6 @@ export function keywordFromProperties(properties: IKeywordProperties, card: Card
     }
 }
 
-export const isNumericType: Record<KeywordName, boolean> = {
-    [KeywordName.Ambush]: false,
-    [KeywordName.Bolster]: true,
-    [KeywordName.Bounty]: false,
-    [KeywordName.Coordinate]: false,
-    [KeywordName.Exploit]: true,
-    [KeywordName.Fortify]: false,
-    [KeywordName.Grit]: false,
-    [KeywordName.Hidden]: false,
-    [KeywordName.Overwhelm]: false,
-    [KeywordName.Piloting]: false,
-    [KeywordName.Plot]: false,
-    [KeywordName.Raid]: true,
-    [KeywordName.Restore]: true,
-    [KeywordName.Saboteur]: false,
-    [KeywordName.Sentinel]: false,
-    [KeywordName.Shielded]: false,
-    [KeywordName.Smuggle]: false,
-    [KeywordName.Support]: false
-};
-
 export const hasWhileInPlayAbility: Record<KeywordName, boolean> = {
     [KeywordName.Ambush]: false,
     [KeywordName.Bolster]: false,
@@ -216,138 +187,6 @@ export const hasWhileInPlayAbility: Record<KeywordName, boolean> = {
     [KeywordName.Smuggle]: false,
     [KeywordName.Support]: false
 };
-
-/**
- * Checks if the specific keyword is "enabled" in the text, i.e., if it is on by default
- * or is enabled as part of an ability effect.
- *
- * Should not be used for "numeric" keywords like raid and restore, see {@link parseNumericKeywordValueIfEnabled}.
- *
- * @returns null if the keyword is not enabled, or the numeric value if enabled
- */
-function isKeywordEnabled(keyword: KeywordName, cardText: string, cardName: string): boolean {
-    const regex = getRegexForKeyword(keyword);
-    const matchIter = cardText.matchAll(regex);
-
-    const match = matchIter.next();
-    if (match.done) {
-        return false;
-    }
-
-    if (matchIter.next().done !== true) {
-        throw new Error(`Expected to match at most one instance of enabled keyword ${keyword} in card ${cardName}, but found multiple`);
-    }
-
-    return true;
-}
-
-/**
- * Checks if the specific keyword is "enabled" in the text, i.e., if it is on by default
- * or is enabled as part of an ability effect. Only checks for "numeric" keywords, meaning
- * keywords that have a numberic value like "Raid 2" or "Restore 1".
- *
- * @returns null if the keyword is not enabled, or the numeric value if enabled
- */
-function parseNumericKeywordValueIfEnabled(keyword: KeywordName, cardText: string, cardName: string): number | null {
-    Contract.assertTrue(isNumericType[keyword]);
-
-    const regex = getRegexForKeyword(keyword);
-    const matchIter = cardText.matchAll(regex);
-
-    const match = matchIter.next();
-    if (match.done) {
-        return null;
-    }
-
-    if (matchIter.next().done !== true) {
-        throw new Error(`Expected to match at most one instance of enabled keyword ${keyword} in card ${cardName}, but found multiple`);
-    }
-
-    // regex capture group will be numeric keyword value
-    return Number(match.value[1]);
-}
-
-/**
- * Checks if the Smuggle keyword is enabled and returns
- *
- * @returns null if the keyword is not enabled, or the numeric value if enabled
- */
-function parseKeywordWithCostValuesIfEnabled(keyword: CostKeywordName, cardText: string, card: Card): KeywordWithCostValues {
-    const regex = getRegexForKeyword(keyword);
-    const matchIter = cardText.matchAll(regex);
-
-    const match = matchIter.next();
-
-    if (match.done) {
-        return null;
-    }
-
-    if (matchIter.next().done !== true) {
-        throw new Error(`Expected to match at most one instance of enabled keyword ${keyword} in card ${card.internalName}, but found multiple`);
-    }
-
-    const cost = Number(match.value[1]);
-    const aspectString = match.value[2];
-
-    let aspects: Aspect[] = [];
-    if (aspectString && aspectString.length > 0) {
-        aspects = EnumHelpers.checkConvertToEnum(aspectString.toLowerCase().split(' '), Aspect);
-    }
-
-    const additionalCosts = match.value[3] !== undefined;
-
-    // regex capture group will be keyword value with costs
-    return new KeywordWithCostValues(keyword, card, cost, aspects, additionalCosts);
-}
-
-function getRegexForKeyword(keyword: KeywordName) {
-    // these regexes check that the keyword is starting on its own line, indicating that it's not part of an ability text.
-    // For numeric keywords, the regex also grabs the numeric value after the keyword as a capture group.
-    // For Smuggle, this also captures the aspects that are part of the Smuggle cost.
-    // Does not capture any ability text for Bounty or Coordinate since that must provided explicitly in the card implementation.
-
-    switch (keyword) {
-        case KeywordName.Ambush:
-            return /(?:^|(?:\n))Ambush/g;
-        case KeywordName.Bolster:
-            return /(?:^|(?:\n))Bolster ([\d]+)/g;
-        case KeywordName.Bounty:
-            return /(?:^|(?:\n))Bounty/g;
-        case KeywordName.Coordinate:
-            return /(?:^|(?:\n))Coordinate/g;
-        case KeywordName.Exploit:
-            return /(?:^|(?:\n))Exploit ([\d]+)/g;
-        case KeywordName.Fortify:
-            return /(?:^|(?:\n))Fortify/g;
-        case KeywordName.Grit:
-            return /(?:^|(?:\n))Grit/g;
-        case KeywordName.Hidden:
-            return /(?:^|(?:\n))Hidden/g;
-        case KeywordName.Overwhelm:
-            return /(?:^|(?:\n))Overwhelm/g;
-        case KeywordName.Piloting:
-            return /Piloting\s\[\s*(\d+)\s+resource(?:s)?\s*([\w\s]*)\]/g;
-        case KeywordName.Plot:
-            return /(?:^|(?:\n))Plot/g;
-        case KeywordName.Raid:
-            return /(?:^|(?:\n))Raid ([\d]+)/g;
-        case KeywordName.Restore:
-            return /(?:^|(?:\n))Restore ([\d]+)/g;
-        case KeywordName.Saboteur:
-            return /(?:^|(?:\n))Saboteur/g;
-        case KeywordName.Sentinel:
-            return /(?:^|(?:\n))Sentinel/g;
-        case KeywordName.Shielded:
-            return /(?:^|(?:\n))Shielded/g;
-        case KeywordName.Smuggle:
-            return /(?:\n)?Smuggle\s\[\s*(\d+)\s+resources(?:,\s*|\s+)([\w\s]+)(,.*)?\]/g;
-        case KeywordName.Support:
-            return /(?:^|(?:\n))Support/g;
-        default:
-            // eslint-disable-next-line forceteki/no-raw-token-text
-            throw new Error(`Keyword '${keyword}' is not implemented yet`);
-    }
-}
 
 export function getCheapestPlayAction<TAbility extends PlayCardAction>(playType: PlayType, actions: TAbility[]): PlayCardAction | null {
     const nonMatchingActions = actions.filter((action) => action.playType !== playType);
