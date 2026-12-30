@@ -1,0 +1,22 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 6cc2f6b1bb0ac42d
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '6563724409',
+    title: 'General Rieekan',
+    subtitle: 'Stalwart Tactician',
+    type: 'unit',
+    unique: true,
+    cost: 4,
+    power: 2,
+    hp: 6,
+    arena: 'ground',
+    aspects: ['command', 'heroism'],
+    traits: ['official', 'rebel'],
+    keywords: [],
+    text: 'Action [Exhaust]: Attack with another Heroism unit. It gets +2/+0 for this attack. (You can only attack with a ready friendly unit.)',
+    printings: [
+        { set: 'IBH', number: 36 },
+    ],
+});

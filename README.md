@@ -25,10 +25,6 @@ The following demonstrates how to install dependencies and also some sample comm
 # install node dependencies
 npm install
 
-# run once to download card definition files
-# NOTE: TWI cards are currently being filtered out
-npm run get-cards
-
 # run this to transpile (build) the code. the 'npm test' command will automatically run it's own build script.
 # rm -r build/  # needed if files are added / deleted / renamed between builds
 npm run build

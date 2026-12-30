@@ -77,7 +77,7 @@ const isSetId = (value: unknown): value is ISetId =>
 
 const printingKey = (setId: ISetId) => `${setId.set} ${setId.number}`;
 
-/** What normalizing reads from the card data `get-cards` downloads. */
+/** What normalizing reads from the card data `generate-cards` writes. */
 interface ICardIndex {
 
     /** Each printing's first printing, keyed by `printingKey`. */
@@ -106,7 +106,7 @@ const cards = (): ICardIndex => {
 
 /**
  * The first printing of the card printed as `setId`. The engine sends a card's newest printing as
- * its `setId`, which changes whenever a card is reprinted; its first printing never does. `get-cards`
+ * its `setId`, which changes whenever a card is reprinted; its first printing never does. The card data
  * lists a card's printings in `setCodes` with the first printing first. Keyed by printing rather than
  * card id, so a `setId` is normalized wherever it appears, with or without its card's id beside it.
  */

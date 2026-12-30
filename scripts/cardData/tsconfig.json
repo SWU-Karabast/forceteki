@@ -1,0 +1,15 @@
+// The card data build runs from source with ts-node (see `fetch-cards` and `generate-cards` in package.json), outside
+// the server's compile.
+// Its own config turns on strict checks; `npx tsc -p scripts/cardData` checks it.
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "incremental": false,
+        // cardDataHash.js, which the scripts import, has looser JSDoc types
+        "checkJs": false
+    },
+    "include": ["./**/*.ts"],
+    "exclude": []
+}

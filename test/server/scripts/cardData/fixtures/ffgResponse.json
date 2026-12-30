@@ -1,0 +1,973 @@
+[
+  {
+    "id": "6abba2795c798b153098e0fb",
+    "cardNumber": 5,
+    "set": {
+      "id": "6a502106bc64e6faa2bfd677",
+      "code": "SOR",
+      "name": "Spark of Rebellion",
+      "releaseDate": "2024-03-01T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb8bcfa461dd197268bddb",
+      "cardUID": "2579145458",
+      "title": "Luke Skywalker",
+      "subtitle": "Faithful Friend",
+      "unique": true,
+      "cost": null,
+      "power": 4,
+      "hp": 7,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad17",
+          "slug": "vigilance",
+          "name": "Vigilance"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad3f",
+          "slug": "heroism",
+          "name": "Heroism"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad85",
+          "slug": "force",
+          "name": "Force"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad8f",
+          "slug": "rebel",
+          "name": "Rebel"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138af97",
+          "slug": "leader",
+          "name": "Leader"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Action [</strong><i class=\"lexical-icon icon-cost_1\" data-icon=\"cost_1\">cost_1</i><strong>,</strong><i class=\"lexical-icon icon-exhaust\" data-icon=\"exhaust\">exhaust</i><strong>]:</strong> Give a Shield token to a<i class=\"lexical-icon icon-heroism\" data-icon=\"heroism\">heroism</i>unit you played this phase. </p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"><p><strong>Epic Action:</strong> If you control 6 or more resources, deploy this leader. <em>(Flip him, ready him, and move him to the ground arena.)</em></p></div>",
+      "reverse": {
+        "title": "Luke Skywalker",
+        "subtitle": "Faithful Friend",
+        "cost": 6,
+        "abilityText_html": "<div class=\"payload-richtext\"><p><strong>On Attack:</strong> You may give another unit a Shield token. </p></div>"
+      }
+    }
+  },
+  {
+    "id": "6abbad13c5cede85942dc849",
+    "cardNumber": 12,
+    "set": {
+      "id": "6a56998bbc64e6faa2c01669",
+      "code": "TWI",
+      "name": "Twilight of the Republic",
+      "releaseDate": "2024-11-08T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb8f845fc2bdcc8cb566ba",
+      "cardUID": "8777351722",
+      "title": "Anakin Skywalker",
+      "subtitle": "What it Takes to Win",
+      "unique": true,
+      "cost": null,
+      "power": 4,
+      "hp": 7,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad2b",
+          "slug": "aggression",
+          "name": "Aggression"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad3f",
+          "slug": "heroism",
+          "name": "Heroism"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad85",
+          "slug": "force",
+          "name": "Force"
+        },
+        {
+          "id": "6a674a23d90b41f5a138adc1",
+          "slug": "jedi",
+          "name": "Jedi"
+        },
+        {
+          "id": "6a674a26d90b41f5a138aebb",
+          "slug": "republic",
+          "name": "Republic"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138af97",
+          "slug": "leader",
+          "name": "Leader"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Action [</strong><i class=\"lexical-icon icon-exhaust\" data-icon=\"exhaust\">exhaust</i><strong>, deal 2 damage to your base]:</strong> Attack with a unit. If it’s attacking a unit, it gets <strong>+2</strong>/<strong>+0</strong> for this attack.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"><p><strong>Epic Action:</strong> If you control 6 or more resources, deploy this leader.</p></div>",
+      "reverse": {
+        "title": "Anakin Skywalker",
+        "subtitle": "What it Takes to Win",
+        "cost": 6,
+        "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Overwhelm</strong> <em>(When attacking an enemy unit, deal excess damage to the opponent’s base.)</em></p><p>This unit gets <strong>+1</strong>/<strong>+0</strong> for every 5 damage on your base.</p></div>"
+      }
+    }
+  },
+  {
+    "id": "6abbad13c5cede85942dc8ab",
+    "cardNumber": 17,
+    "set": {
+      "id": "6a56998bbc64e6faa2c01669",
+      "code": "TWI",
+      "name": "Twilight of the Republic",
+      "releaseDate": "2024-11-08T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb8f8a5fc2bdcc8cb56889",
+      "cardUID": "26166404",
+      "title": "Chancellor Palpatine",
+      "subtitle": "Playing Both Sides",
+      "unique": true,
+      "cost": null,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad3f",
+          "slug": "heroism",
+          "name": "Heroism"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad49",
+          "slug": "villainy",
+          "name": "Villainy"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad5d",
+          "slug": "official",
+          "name": "Official"
+        },
+        {
+          "id": "6a674a26d90b41f5a138aebb",
+          "slug": "republic",
+          "name": "Republic"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138af97",
+          "slug": "leader",
+          "name": "Leader"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"><p>This leader starts the game with this side faceup.</p><p><strong>Action [</strong><i class=\"lexical-icon icon-exhaust\" data-icon=\"exhaust\">exhaust</i><strong>]:</strong> If a friendly<i class=\"lexical-icon icon-heroism\" data-icon=\"heroism\">heroism</i>unit was defeated this phase, draw a card, heal 2 damage from your base, then flip this leader.</p></div>",
+      "auxiliaryText_html": "",
+      "reverse": {
+        "title": "Chancellor Palpatine",
+        "subtitle": "Playing Both Sides",
+        "cost": 0,
+        "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Action [</strong><i class=\"lexical-icon icon-exhaust\" data-icon=\"exhaust\">exhaust</i><strong>]:</strong> If you played a<i class=\"lexical-icon icon-villainy\" data-icon=\"villainy\">villainy</i>card this phase, create a Clone Trooper token, deal 2 damage to each enemy base, then flip this leader.</p></div>"
+      }
+    }
+  },
+  {
+    "id": "6abbb36ff602f2ce730cedf9",
+    "cardNumber": 30,
+    "set": {
+      "id": "6a1f068a909b3783dbb5c1d0",
+      "code": "JTL",
+      "name": "Jump to Lightspeed",
+      "releaseDate": "2025-03-14T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb91479dd7e1ee84adc8f6",
+      "cardUID": "4751899478",
+      "title": "Mos Eisley",
+      "subtitle": null,
+      "unique": null,
+      "cost": 0,
+      "power": 0,
+      "hp": 30,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6b06e1c876e7de9f9d5bb27c",
+          "slug": "tatooine",
+          "name": "Tatooine"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afab",
+          "slug": "base",
+          "name": "Base"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbd2fbe24b472db4c2b1d6",
+    "cardNumber": 32,
+    "set": {
+      "id": "6abb8aded7686c731a4b4b37",
+      "code": "HMW",
+      "name": "Homeworlds",
+      "releaseDate": "2026-10-09T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb9aca38fc0c9b0657718e",
+      "cardUID": "7593539273",
+      "title": "Mos Eisley",
+      "subtitle": null,
+      "unique": null,
+      "cost": 0,
+      "power": 0,
+      "hp": 30,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6b06e1c876e7de9f9d5bb27c",
+          "slug": "tatooine",
+          "name": "Tatooine"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afab",
+          "slug": "base",
+          "name": "Base"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbc048c080de5ea1a895b6",
+    "cardNumber": 10,
+    "set": {
+      "id": "6a674a2cd90b41f5a138b089",
+      "code": "IBH",
+      "name": "Intro Battle: Hoth",
+      "releaseDate": "2025-10-03T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb94b8cb903718cec2c304",
+      "cardUID": "4136801536",
+      "title": "Han Solo",
+      "subtitle": "Scruffy-Looking Nerf Herder",
+      "unique": true,
+      "cost": 6,
+      "power": 4,
+      "hp": 6,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad3f",
+          "slug": "heroism",
+          "name": "Heroism"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad8f",
+          "slug": "rebel",
+          "name": "Rebel"
+        }
+      ],
+      "keywords": [
+        {
+          "id": "6a674a30d90b41f5a138b127",
+          "slug": "raid",
+          "name": "Raid"
+        }
+      ],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afbf",
+          "slug": "unit",
+          "name": "Unit"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Raid 2</strong> <em>(This unit gets +2/+0 while attacking.)</em></p><p><strong>On Attack:</strong>The defending unit gets -2/-0 for this attack.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbcbf803dcc415f705d2b1",
+    "cardNumber": 15,
+    "set": {
+      "id": "6a674a2ed90b41f5a138b0cf",
+      "code": "TS26",
+      "name": "2026 Twin Suns",
+      "releaseDate": "2026-05-08T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb987359cb8ab1c46bfd3d",
+      "cardUID": "9349017358",
+      "title": "C-3P0",
+      "subtitle": "Die, Jedi Dogs!",
+      "unique": true,
+      "cost": 2,
+      "power": 2,
+      "hp": 5,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad17",
+          "slug": "vigilance",
+          "name": "Vigilance"
+        },
+        {
+          "id": "6a674a21d90b41f5a138ad21",
+          "slug": "command",
+          "name": "Command"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a23d90b41f5a138ada3",
+          "slug": "droid",
+          "name": "Droid"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afbf",
+          "slug": "unit",
+          "name": "Unit"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>When Played:</strong> An opponent takes control of this unit.</p><p><strong>Action [</strong><i class=\"lexical-icon icon-exhaust\" data-icon=\"exhaust\">exhaust</i><strong>]:</strong> Deal damage equal to this unit&#39;s power to another ground unit. Only opponents may use this ability.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbb36ff602f2ce730cee5b",
+    "cardNumber": 34,
+    "set": {
+      "id": "6a1f068a909b3783dbb5c1d0",
+      "code": "JTL",
+      "name": "Jump to Lightspeed",
+      "releaseDate": "2025-03-14T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb91499dd7e1ee84adc965",
+      "cardUID": "3878744555",
+      "title": "Interceptor Ace",
+      "subtitle": null,
+      "unique": null,
+      "cost": 3,
+      "power": 2,
+      "hp": 3,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad17",
+          "slug": "vigilance",
+          "name": "Vigilance"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad49",
+          "slug": "villainy",
+          "name": "Villainy"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad53",
+          "slug": "imperial",
+          "name": "Imperial"
+        },
+        {
+          "id": "6a674a28d90b41f5a138af5b",
+          "slug": "pilot",
+          "name": "Pilot"
+        }
+      ],
+      "keywords": [
+        {
+          "id": "6a674a2fd90b41f5a138b0ff",
+          "slug": "grit",
+          "name": "Grit"
+        },
+        {
+          "id": "6a674a31d90b41f5a138b159",
+          "slug": "piloting",
+          "name": "Piloting"
+        }
+      ],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afbf",
+          "slug": "unit",
+          "name": "Unit"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Grit</strong> <em>(This unit gets </em><em><strong>+1</strong></em><em>/</em><em><strong>+0</strong></em><em> for each damage on it.)</em></p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"><p><strong>Piloting</strong> <strong>[</strong><i class=\"lexical-icon icon-cost_3\" data-icon=\"cost_3\">cost_3</i><i class=\"lexical-icon icon-vigilance\" data-icon=\"vigilance\">vigilance</i><i class=\"lexical-icon icon-villainy\" data-icon=\"villainy\">villainy</i><strong>]</strong> <em>(You may play this as an upgrade on a friendly Vehicle without a Pilot.)</em></p><p>Attached unit gains <strong>Grit</strong>.</p></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbc04bc080de5ea1a898a2",
+    "cardNumber": 42,
+    "set": {
+      "id": "6a674a2cd90b41f5a138b089",
+      "code": "IBH",
+      "name": "Intro Battle: Hoth",
+      "releaseDate": "2025-10-03T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb94c3cb903718cec2c597",
+      "cardUID": "3504602511",
+      "title": "Han Solo",
+      "subtitle": "Scruffy-Looking Nerf Herder",
+      "unique": true,
+      "cost": 6,
+      "power": 4,
+      "hp": 6,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad3f",
+          "slug": "heroism",
+          "name": "Heroism"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad8f",
+          "slug": "rebel",
+          "name": "Rebel"
+        }
+      ],
+      "keywords": [
+        {
+          "id": "6a674a30d90b41f5a138b127",
+          "slug": "raid",
+          "name": "Raid"
+        }
+      ],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afbf",
+          "slug": "unit",
+          "name": "Unit"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Raid 2</strong> <em>(This unit gets +2/+0 while attacking.)</em></p><p><strong>On Attack:</strong>The defending unit gets -2/-0 for this attack.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbb9767fd5781baf1b301e",
+    "cardNumber": 42,
+    "set": {
+      "id": "6a674a2cd90b41f5a138b06b",
+      "code": "LOF",
+      "name": "Legends of the Force",
+      "releaseDate": "2025-07-18T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb931522d7590a64d10bf5",
+      "cardUID": "463147975",
+      "title": "Always Two",
+      "subtitle": null,
+      "unique": null,
+      "cost": 4,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad17",
+          "slug": "vigilance",
+          "name": "Vigilance"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad49",
+          "slug": "villainy",
+          "name": "Villainy"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad99",
+          "slug": "sith",
+          "name": "Sith"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afb5",
+          "slug": "event",
+          "name": "Event"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"><p>Choose 2 friendly<i class=\"lexical-icon icon-cunning\" data-icon=\"cunning\">cunning</i><em><strong>Sith</strong></em> units. If you do, give 2 Shield tokens and 2 Experience tokens to each chosen unit. Defeat all other friendly units.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abba3e1ffb301a7c878fc44",
+    "cardNumber": 120,
+    "set": {
+      "id": "6a502106bc64e6faa2bfd677",
+      "code": "SOR",
+      "name": "Spark of Rebellion",
+      "releaseDate": "2024-03-01T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb8d340d3023e5e410f474",
+      "cardUID": "3463676231",
+      "title": "Academy Training",
+      "subtitle": null,
+      "unique": null,
+      "cost": 2,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad21",
+          "slug": "command",
+          "name": "Command"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a25d90b41f5a138ae4d",
+          "slug": "learned",
+          "name": "Learned"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afc9",
+          "slug": "upgrade",
+          "name": "Upgrade"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "",
+      "auxiliaryText_html": "",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abba60b3de1fc8660bb7579",
+    "cardNumber": 207,
+    "set": {
+      "id": "6a557707bc64e6faa2c007f6",
+      "code": "SHD",
+      "name": "Shadows of the Galaxy",
+      "releaseDate": "2024-07-12T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb8e3f251fe8c409c56c24",
+      "cardUID": "4717189843",
+      "title": "A New Adventure",
+      "subtitle": null,
+      "unique": null,
+      "cost": 2,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a24d90b41f5a138ae39",
+          "slug": "gambit",
+          "name": "Gambit"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afb5",
+          "slug": "event",
+          "name": "Event"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"><p>Return a non-leader unit that costs 6 or less to its owner’s hand. Then, its owner may play it for free.</p></div>",
+      "auxiliaryText_html": "",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbba2b3f2b7ff70bcaecee",
+    "cardNumber": 224,
+    "set": {
+      "id": "6a674a2cd90b41f5a138b06b",
+      "code": "LOF",
+      "name": "Legends of the Force",
+      "releaseDate": "2025-07-18T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb9451cb87d6ec0fc7de56",
+      "cardUID": "3591040205",
+      "title": "Pounce",
+      "subtitle": null,
+      "unique": null,
+      "cost": 2,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a24d90b41f5a138ae2f",
+          "slug": "trick",
+          "name": "Trick"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afb5",
+          "slug": "event",
+          "name": "Event"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"><p>Attack with a <em><strong>Creature</strong></em> unit. It gets <strong>+4</strong>/<strong>+0</strong> for this attack.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6abbd42752edb57888199a3f",
+    "cardNumber": 239,
+    "set": {
+      "id": "6abb8aded7686c731a4b4b37",
+      "code": "HMW",
+      "name": "Homeworlds",
+      "releaseDate": "2026-10-09T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb9c336d325c284229387c",
+      "cardUID": "9286460165",
+      "title": "Pounce",
+      "subtitle": null,
+      "unique": null,
+      "cost": 2,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a24d90b41f5a138ae2f",
+          "slug": "trick",
+          "name": "Trick"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afb5",
+          "slug": "event",
+          "name": "Event"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"><p>Attack with a <em><strong>Creature</strong></em> unit. It gets <strong>+4</strong>/<strong>+0</strong> for this attack.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6b08305e6685a374245048b6",
+    "cardNumber": 12,
+    "set": {
+      "id": "6ac5441c9f3ec0ea66b6a6ee",
+      "code": "IC27",
+      "name": "Icons 2027 Edition",
+      "releaseDate": "2026-11-20T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb91479dd7e1ee84adc8f6",
+      "cardUID": "4751899478",
+      "title": "Mos Eisley",
+      "subtitle": null,
+      "unique": null,
+      "cost": 0,
+      "power": 0,
+      "hp": 30,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6b06e1c876e7de9f9d5bb27c",
+          "slug": "tatooine",
+          "name": "Tatooine"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afab",
+          "slug": "base",
+          "name": "Base"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "<div class=\"payload-richtext\"></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6b0830626685a37424504e26",
+    "cardNumber": 93,
+    "set": {
+      "id": "6ac5441c9f3ec0ea66b6a6ee",
+      "code": "IC27",
+      "name": "Icons 2027 Edition",
+      "releaseDate": "2026-11-20T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb8d340d3023e5e410f474",
+      "cardUID": "3463676231",
+      "title": "Academy Training",
+      "subtitle": null,
+      "unique": null,
+      "cost": 2,
+      "power": 0,
+      "hp": 0,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad21",
+          "slug": "command",
+          "name": "Command"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a25d90b41f5a138ae4d",
+          "slug": "learned",
+          "name": "Learned"
+        }
+      ],
+      "keywords": [],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afc9",
+          "slug": "upgrade",
+          "name": "Upgrade"
+        }
+      ],
+      "arenas": [],
+      "abilityText_html": "",
+      "auxiliaryText_html": "",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  },
+  {
+    "id": "6b0830646685a374245052ae",
+    "cardNumber": 161,
+    "set": {
+      "id": "6ac5441c9f3ec0ea66b6a6ee",
+      "code": "IC27",
+      "name": "Icons 2027 Edition",
+      "releaseDate": "2026-11-20T00:00:00.000Z"
+    },
+    "card": {
+      "id": "6abb94b8cb903718cec2c304",
+      "cardUID": "4136801536",
+      "title": "Han Solo",
+      "subtitle": "Scruffy-Looking Nerf Herder",
+      "unique": true,
+      "cost": 6,
+      "power": 4,
+      "hp": 6,
+      "aspects": [
+        {
+          "id": "6a674a21d90b41f5a138ad35",
+          "slug": "cunning",
+          "name": "Cunning"
+        },
+        {
+          "id": "6a674a22d90b41f5a138ad3f",
+          "slug": "heroism",
+          "name": "Heroism"
+        }
+      ],
+      "traits": [
+        {
+          "id": "6a674a22d90b41f5a138ad8f",
+          "slug": "rebel",
+          "name": "Rebel"
+        }
+      ],
+      "keywords": [
+        {
+          "id": "6a674a30d90b41f5a138b127",
+          "slug": "raid",
+          "name": "Raid"
+        }
+      ],
+      "types": [
+        {
+          "id": "6a674a2ad90b41f5a138afbf",
+          "slug": "unit",
+          "name": "Unit"
+        }
+      ],
+      "arenas": [
+        {
+          "id": "6a674a21d90b41f5a138ad03",
+          "slug": "ground",
+          "name": "Ground"
+        }
+      ],
+      "abilityText_html": "<div class=\"payload-richtext\"><p><strong>Raid 2</strong> <em>(This unit gets +2/+0 while attacking.)</em></p><p><strong>On Attack:</strong>The defending unit gets -2/-0 for this attack.</p></div>",
+      "auxiliaryText_html": "<div class=\"payload-richtext\"></div>",
+      "reverse": {
+        "abilityText_html": ""
+      }
+    }
+  }
+]

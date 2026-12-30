@@ -1,0 +1,20 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: cbba02efce886ff6
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '5032370330',
+    title: 'Lifetree Caravan',
+    type: 'unit',
+    cost: 3,
+    power: 2,
+    hp: 1,
+    arena: 'ground',
+    aspects: ['command'],
+    traits: ['ewok'],
+    keywords: [],
+    text: 'When Played: If you control 3 or more units (including this one), you may resource the top card of your deck.',
+    printings: [
+        { set: 'HMW', number: 136 },
+    ],
+});
