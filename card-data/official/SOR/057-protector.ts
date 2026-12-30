@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a0fe9852c5759b2c
+// checksum: ee7aea207a4183fb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,12 +7,12 @@ export default defineCard({
     title: 'Protector',
     type: 'upgrade',
     cost: 1,
-    power: 1,
-    hp: 1,
-    aspects: ['vigilance', 'vigilance'],
+    power: 0,
+    hp: 0,
+    aspects: ['vigilance'],
     traits: ['innate'],
     keywords: ['sentinel'],
-    text: 'Attached unit gains Sentinel. (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'Attached unit gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'SOR', number: 57 },
     ],

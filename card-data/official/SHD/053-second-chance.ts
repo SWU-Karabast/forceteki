@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cee5527ed220e850
+// checksum: ff302ecc3c886a38
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -9,7 +9,7 @@ export default defineCard({
     cost: 4,
     power: 0,
     hp: 0,
-    aspects: ['vigilance', 'vigilance'],
+    aspects: ['vigilance'],
     traits: ['gambit'],
     keywords: [],
     text: 'Attach to a non-leader unit.\nAttached unit gains: “When Defeated: For this phase, this unit\'s owner may play it from their discard pile for free.”',

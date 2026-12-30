@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 96db540f23ee9dab
+// checksum: a3d9d3e0b1fae01d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'Issue a Command',
     type: 'event',
     cost: 4,
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['plan'],
     keywords: [],
     text: 'Reveal the top card of your deck. If it\'s a unit, draw it.\nGive an Experience token to a friendly unit.\nResource this event.',

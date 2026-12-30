@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e2230aea3e84fc76
+// checksum: b214083b6f5c3a90
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['trick'],
     keywords: [],
-    text: 'Exhaust a non-unique unit.\nCreate a Clone Trooper token.',
+    text: 'Exhaust a non-Cunning unit.\nCreate a Clone Trooper token.',
     printings: [
         { set: 'TWI', number: 200 },
     ],

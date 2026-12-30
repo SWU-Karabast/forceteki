@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: e1be158d38845a27
+// checksum: 11d2a3cf1923f66c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'heroism'],
     traits: ['mandalorian', 'rebel', 'spectre'],
     keywords: [],
-    text: 'While there are at least 3 aspects among other friendly units, this unit can\'t be attacked (unless she gains Sentinel).\n\nOn Attack: You may deal 1 damage to the defender or to a base.',
+    text: 'While there are at least 3 aspects among other friendly units, this unit can\'t be attacked (unless she gains Sentinel).\nOn Attack: You may deal 1 damage to the defending unit or to a base.',
     printings: [
         { set: 'SOR', number: 142 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5e3927c4674bf634
+// checksum: ff1a79368f73f777
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['force', 'jedi', 'republic'],
     keywords: ['grit'],
-    text: 'Grit\nWhen this unit completes an attack (and survives): You may defeat a unit with less remaining HP than this unit\'s power.',
+    text: 'Grit\nWhen Attack Ends: If this unit survived, you may defeat a unit with less remaining HP than this unit\'s power.',
     printings: [
         { set: 'LOF', number: 38 },
     ],

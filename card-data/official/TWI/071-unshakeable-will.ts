@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7bf41b9efc99fe13
+// checksum: 7d5329adf7ea7fa5
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,12 +7,12 @@ export default defineCard({
     title: 'Unshakeable Will',
     type: 'upgrade',
     cost: 4,
-    power: 2,
-    hp: 2,
+    power: 0,
+    hp: 0,
     aspects: ['vigilance'],
     traits: ['innate'],
     keywords: ['sentinel'],
-    text: 'Attached unit gains Sentinel. (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'Attached unit gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'TWI', number: 71 },
     ],

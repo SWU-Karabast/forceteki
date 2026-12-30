@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9cc2c8221b066e9f
+// checksum: 80d9a45a84c7f9bc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['first order', 'official'],
     keywords: [],
-    text: 'When indirect damage is dealt to a unit: You may defeat a non-unique upgrade on it.\nOn Attack: If you have the initiative, deal 2 indirect damage to a player.',
+    text: 'When indirect damage is dealt to a unit: You may defeat a non-Cunning upgrade on it.\nOn Attack: If you have the initiative, deal 2 indirect damage to a player.',
     printings: [
         { set: 'JTL', number: 133 },
     ],

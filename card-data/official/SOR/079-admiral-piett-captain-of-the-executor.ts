@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c3771c2e5f10fa09
+// checksum: 25a31572210c2351
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['ambush'],
-    text: 'Each friendly non-leader unit that costs 6 or more gains Ambush. (After you play that unit, it may ready and attack an enemy unit.)',
+    text: 'Each friendly non-leader unit that costs 6 or more gains Ambush. (When you play that unit, it may attack an enemy unit.)',
     printings: [
         { set: 'SOR', number: 79 },
     ],

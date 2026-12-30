@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 50fef0dc86b731f2
+// checksum: c08fee05c4991ddc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['imperial', 'trooper'],
     keywords: ['ambush'],
-    text: 'Ambush (After you play this unit, he may ready and attack an enemy unit.)\n\nWhen another unique unit is defeated: You may draw a card. Use this ability only once each round.',
+    text: 'Ambush (When you play this unit, he may attack an enemy unit.)\nWhen another Cunning unit is defeated: You may draw a card. Use this ability only once each round.',
     printings: [
         { set: 'SOR', number: 115 },
     ],

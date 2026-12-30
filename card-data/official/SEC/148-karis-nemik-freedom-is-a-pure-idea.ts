@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9f9c2ff6a0dc7de9
+// checksum: a6abafae7f14d772
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'heroism'],
     traits: ['rebel'],
     keywords: ['hidden'],
-    text: 'Hidden\nWhen Defeated: You may disclose AggressionHeroism (reveal cards from your hand with these aspect icons among them). If you do, create a Spy token and ready it.',
+    text: 'Hidden\nWhen Defeated: You may disclose Aggression Heroism (reveal cards from your hand with these aspect icons among them). If you do, create a Spy token and ready it.',
     printings: [
         { set: 'SEC', number: 148 },
     ],

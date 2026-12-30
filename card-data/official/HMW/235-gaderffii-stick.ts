@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 7de65e5c52cebf7a
+// checksum: ff0b7a51dea81bf3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Gaderffii Stick',
     type: 'upgrade',
     cost: 1,
-    power: 2,
-    hp: 1,
+    power: 0,
+    hp: 0,
     aspects: ['cunning'],
     traits: ['item', 'weapon'],
     keywords: [],

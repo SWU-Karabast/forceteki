@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 69507641b5cd3926
+// checksum: 82660357d0a9b1c7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['overwhelm', 'sentinel'],
-    text: 'Action [Exhaust]: Choose one:\nGive each ground unit Sentinel and Overwhelm for this phase.\nGive each space unit Sentinel and Overwhelm for this phase.\n',
+    text: 'Action [Exhaust]: Choose one:\nGive each ground unit Sentinel and Overwhelm for this phase.\nGive each space unit Sentinel and Overwhelm for this phase.',
     deployBox: 'Overwhelm\nEach other friendly unit gains Overwhelm and Sentinel.',
     epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader.',
     printings: [

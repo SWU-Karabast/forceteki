@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d28864d747c53f4c
+// checksum: 4307f0a952a67650
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,6 +13,5 @@ export default defineCard({
     text: 'Attack with a unit. It gets +2/+0 for this attack. (You can only attack with a ready friendly unit.)',
     printings: [
         { set: 'IBH', number: 21 },
-        { set: 'IBH', number: 30 },
     ],
 });

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fbe4f1af8c06a4aa
+// checksum: 3403ee5fe1505569
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['capital ship', 'rebel', 'vehicle'],
     keywords: [],
-    text: 'When Played: Choose one:\nAttack with a unit. It gets +2/+0 for this attack.\nLook at an opponent\'s hand. You may discard a card from it. If you do, they draw a card.\n',
+    text: 'When Played: Choose one:\nAttack with a unit. It gets +2/+0 for this attack.\nLook at an opponent\'s hand. You may discard a card from it. If you do, they draw a card.',
     printings: [
         { set: 'HMW', number: 232 },
     ],

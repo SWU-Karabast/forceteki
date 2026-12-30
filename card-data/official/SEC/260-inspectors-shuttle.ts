@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: eb6c88c38a34f3db
+// checksum: eecfadb17bd4a96e
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: [],
     traits: ['republic', 'transport', 'vehicle'],
     keywords: [],
-    text: 'When Played: Name a card, then an opponent reveals their hand. For each copy of the named card in their hand, give an Experience token to this unit.',
+    text: 'When Played: Name a card, then an opponent reveals their hand. For each card with that name in their hand, give an Experience token to this unit.',
     printings: [
         { set: 'SEC', number: 260 },
     ],

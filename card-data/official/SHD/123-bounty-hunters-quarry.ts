@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 55a5f16243743387
+// checksum: 9042919c8b126459
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['bounty', 'condition'],
     keywords: ['bounty'],
-    text: 'Attached unit gains: “Bounty — Search the top 5 cards of your deck, or 10 cards instead if this unit is unique, for a unit that costs 3 or less and play it for free.” (Put the other cards on the bottom of your deck in a random order.)',
+    text: 'Attached unit gains: “Bounty — Search the top 5 cards of your deck, or 10 cards instead if this unit is Cunning, for a unit that costs 3 or less and play it for free.” (Put the other cards on the bottom of your deck in a random order.)',
     printings: [
         { set: 'SHD', number: 123 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: af7aa0e4d766dc95
+// checksum: 04150b515fe2c69b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['official', 'separatist'],
     keywords: [],
-    text: 'When Played/On Attack: Choose one:\nCreate a Battle Droid token.\nGive 2 Experience tokens to a Battle Droid token.\n',
+    text: 'When Played/On Attack: Choose one:\nCreate a Battle Droid token.\nGive 2 Experience tokens to a Battle Droid token.',
     printings: [
         { set: 'TS26', number: 49 },
     ],

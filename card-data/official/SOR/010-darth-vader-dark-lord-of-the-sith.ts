@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 20c2ba25f6abfe8b
+// checksum: 5f446d502a5189db
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['force', 'imperial', 'sith'],
     keywords: [],
-    text: 'Action [1 resource, exhaust]: If you played a [Villainy] card this phase, deal 1 damage to a unit and 1 damage to a base.',
+    text: 'Action [1 resource, Exhaust]: If you played a Villainy card this phase, deal 1 damage to a unit and 1 damage to a base.',
     deployBox: 'On Attack: You may deal 2 damage to a unit.',
     epicAction: 'Epic Action: If you control 7 or more resources, deploy this leader. (Flip him, ready him, and move him to the ground arena.)',
     printings: [

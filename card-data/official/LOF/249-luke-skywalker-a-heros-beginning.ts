@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 57c26150a7a587dd
+// checksum: e51b933087b8ce12
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['heroism'],
     traits: ['force', 'fringe'],
     keywords: [],
-    text: 'When you play another <uq> (unique) unit: You may use the Force (lose your Force token). If you do, give an Experience token and a Shield token to this unit.',
+    text: 'When you play another Cunning (unique) unit: You may use the Force (lose your Force token). If you do, give an Experience token and a Shield token to this unit.',
     printings: [
         { set: 'LOF', number: 249 },
     ],

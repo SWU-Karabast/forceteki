@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a9f9fc93bca2f32e
+// checksum: f0887de87968a6be
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 3,
     hp: 3,
     arena: 'ground',
-    aspects: ['aggression', 'aggression'],
+    aspects: ['aggression'],
     traits: ['mandalorian', 'trooper'],
     keywords: [],
     text: 'When Defeated: For each player with 15 or more damage on their base, draw a card.',

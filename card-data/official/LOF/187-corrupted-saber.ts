@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: f0131dbbbacb6b50
+// checksum: 87da8ff0f251bffb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,12 +7,12 @@ export default defineCard({
     title: 'Corrupted Saber',
     type: 'upgrade',
     cost: 2,
-    power: 2,
-    hp: 1,
+    power: 0,
+    hp: 0,
     aspects: ['cunning', 'villainy'],
     traits: ['item', 'lightsaber', 'weapon'],
     keywords: [],
-    text: 'Attach to a non-Vehicle unit.\nIf attached unit is a Force unit, it gains: “On Attack: The defender gets –2/–0 for this attack.”',
+    text: 'Attach to a non-Vehicle unit.\nIf attached unit is a Force unit, it gains: "On Attack: The defending unit gets –2/–0 for this attack."',
     printings: [
         { set: 'LOF', number: 187 },
     ],

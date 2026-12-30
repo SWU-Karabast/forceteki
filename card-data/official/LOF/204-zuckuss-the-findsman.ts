@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c1316bff5b45ce43
+// checksum: 2548256216b8fc81
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 4,
     hp: 7,
     arena: 'ground',
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['bounty hunter', 'force'],
     keywords: [],
     text: 'On Attack: Name a card, then discard the top card of the defending player\'s deck. If a card with that name is discarded, this unit gets +4/+0 for this attack.',

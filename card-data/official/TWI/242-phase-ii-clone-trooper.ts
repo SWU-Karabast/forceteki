@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 683e7d4d1601cec4
+// checksum: 6eba5e443be381b8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['heroism'],
     traits: ['clone', 'republic', 'trooper'],
     keywords: ['ambush'],
-    text: 'Ambush (When you play this unit, it may ready and attack an enemy unit.)',
+    text: 'Ambush (When you play this unit, it may attack an enemy unit.)',
     printings: [
         { set: 'TWI', number: 242 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 56d07f5106bde307
+// checksum: 5f50f7015e3b14e1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['speeder', 'underworld', 'vehicle'],
     keywords: ['ambush'],
-    text: 'While you control another [Command] unit, this unit gains Ambush. (After you play this unit, it may ready and attack an enemy unit.)',
+    text: 'While you control another Command unit, this unit gains Ambush. (When you play this unit, it may attack an enemy unit.)',
     printings: [
         { set: 'SOR', number: 114 },
     ],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: bcfec8431cd07df9
+// checksum: 448bf8df5fdb0529
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'cunning'],
     traits: ['transport', 'underworld', 'vehicle'],
     keywords: ['bounty'],
-    text: 'When Played: This unit captures a non‑leader unit.\nBounty — A friendly unit captures a non‑leader unit. (When this unit is defeated or captured, your opponent collects its bounty.) ',
+    text: 'When Played: This unit captures a non‑leader unit.\nBounty — A friendly unit captures a non‑leader unit. (When this unit is defeated or captured, your opponent collects its bounty.)',
     printings: [
         { set: 'TS26', number: 27 },
     ],

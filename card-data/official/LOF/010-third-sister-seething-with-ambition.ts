@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 66e2af0c8d748b00
+// checksum: 064effc872641ba1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['force', 'imperial', 'inquisitor'],
     keywords: ['hidden'],
     text: 'Action [Exhaust]: Play a unit from your hand. It gains Hidden for this phase. (It can\'t be attacked for this phase unless it has Sentinel.)',
-    deployBox: 'Hidden (This unit can\'t be attacked if she was deployed this phase.)\nOn Attack: The next unit you play this phase gains Hidden.',
+    deployBox: 'Hidden (This unit can\'t be attacked if she was deployed this phase.)\nOn Attack: The next unit you play this phase gains Hidden for this phase.',
     epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader.',
     printings: [
         { set: 'LOF', number: 10 },

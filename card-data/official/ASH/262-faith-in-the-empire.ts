@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 55ce6e1fd5134775
+// checksum: 4eca8a7eba39daa1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Faith in the Empire',
     type: 'upgrade',
     cost: 2,
-    power: 1,
-    hp: 2,
+    power: 0,
+    hp: 0,
     aspects: [],
     traits: ['imperial'],
     keywords: [],

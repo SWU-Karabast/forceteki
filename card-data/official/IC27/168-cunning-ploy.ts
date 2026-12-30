@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b8eaf4af787686b9
+// checksum: 9e60faa6d4fa9767
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'Cunning Ploy',
     type: 'event',
     cost: 4,
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['trick'],
     keywords: [],
     text: 'Look at an opponent\'s hand. You may discard a card from it. If you do, that player draws a card.\nExhaust an enemy unit.\nYou may attack with a unit. It gets +3/+0 for this attack.',

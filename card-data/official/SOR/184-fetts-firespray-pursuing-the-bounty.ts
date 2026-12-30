@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0f76e70d2668309e
+// checksum: 38b01de5d1ca89e7
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['transport', 'underworld', 'vehicle'],
     keywords: [],
-    text: 'When Played: If you control Boba Fett or Jango Fett (as a leader or unit), ready this unit.\n\nAction [2 resources]: Exhaust a non-unique unit.',
+    text: 'When Played: If you control Boba Fett or Jango Fett (as a leader or unit), ready this unit.\nAction [2 resources]: Exhaust a non-Cunning unit.',
     printings: [
         { set: 'SOR', number: 184 },
     ],

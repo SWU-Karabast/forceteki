@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 11f67c4092351866
+// checksum: 79edd529af46a193
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['ambush'],
-    text: 'Ambush (When you play this unit, it may attack an enemy unit.)\nOn Attack: Create a Spy token.',
+    text: 'Ambush (When you play this unit, she may attack an enemy unit.)\nOn Attack: Create a Spy token.',
     printings: [
         { set: 'SEC', number: 87 },
     ],

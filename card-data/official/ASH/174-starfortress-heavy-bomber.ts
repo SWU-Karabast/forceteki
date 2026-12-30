@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 78185dd412b2a988
+// checksum: f131ac283f03bb54
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['aggression'],
     traits: ['resistance', 'transport', 'vehicle'],
     keywords: [],
-    text: 'When Played: You may deal 6 damage to a non-<uq> ground unit.',
+    text: 'When Played: You may deal 6 damage to a non-Cunning ground unit.',
     printings: [
         { set: 'ASH', number: 174 },
     ],

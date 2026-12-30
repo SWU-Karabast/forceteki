@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d9a66519bbd04602
+// checksum: 1233a4c9f1402b82
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['underworld'],
     keywords: [],
-    text: 'When Played: You may return a non-unique upgrade to its owner\'s hand.',
+    text: 'When Played: You may return a non-Cunning upgrade to its owner\'s hand.',
     printings: [
         { set: 'SHD', number: 209 },
     ],

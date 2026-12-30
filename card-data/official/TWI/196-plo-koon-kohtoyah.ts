@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 51d4561d246bab00
+// checksum: dc5d9ab45ab4d365
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['force', 'jedi', 'republic'],
     keywords: ['ambush', 'coordinate', 'raid'],
-    text: 'Ambush (When you play this unit, it may ready and attack an enemy unit.)\nCoordinate — Raid 3 (Gain this keyword while you control 3 or more units. This unit gets +3/+0 while attacking.)',
+    text: 'Ambush (When you play this unit, he may attack an enemy unit.)\nCoordinate — Raid 3 (Gain this keyword while you control 3 or more units. This unit gets +3/+0 while attacking.)',
     printings: [
         { set: 'TWI', number: 196 },
     ],

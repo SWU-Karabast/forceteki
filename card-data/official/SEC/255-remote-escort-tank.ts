@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 859db90635a643c2
+// checksum: f1d16849f91393cd
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     arena: 'ground',
     aspects: ['heroism'],
     traits: ['republic', 'tank', 'vehicle'],
-    keywords: ['plot'],
+    keywords: ['plot', 'sentinel'],
     text: 'When Played: Give a unit Sentinel for this phase.\nPlot (When you deploy a leader, you may play this card from your resources, paying its cost. Replace it with the top card of your deck.)',
     printings: [
         { set: 'SEC', number: 255 },

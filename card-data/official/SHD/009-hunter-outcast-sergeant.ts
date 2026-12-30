@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8dac7844bd1ce962
+// checksum: a3183926507c8e0b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,8 +15,8 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['clone', 'fringe'],
     keywords: ['overwhelm'],
-    text: 'Action [1 resource, Exhaust]: Reveal a resource you control. If it shares a name with a friendly unique unit, return the resource to its owner\'s hand and put the top card of your deck into play as a resource.',
-    deployBox: 'Overwhelm\nOn Attack: You may reveal a resource you control. If it shares a name with a friendly unique unit, return the resource to its owner’s hand and put the top card of your deck into play as a resource.',
+    text: 'Action [1 resource, Exhaust]: Reveal a resource you control. If it shares a name with a friendly Cunning unit, return the resource to its owner\'s hand and resource the top card of your deck.',
+    deployBox: 'Overwhelm\nOn Attack: You may reveal a resource you control. If it shares a name with a friendly Cunning unit, return the resource to its owner\'s hand and resource the top card of your deck.',
     epicAction: 'Epic Action: If you control 7 or more resources, deploy this leader.',
     printings: [
         { set: 'SHD', number: 9 },

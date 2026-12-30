@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 5b2202cb8711e33e
+// checksum: 8f280d51b67cd799
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'heroism'],
     traits: ['droid', 'rebel', 'spectre'],
     keywords: [],
-    text: 'When this unit deals combat damage to a base: Each player discards a card from their hand.',
+    text: 'When Attack Ends: If this unit dealt combat damage to a base, each player discards a card from their hand.',
     printings: [
         { set: 'SEC', number: 147 },
     ],

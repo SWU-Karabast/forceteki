@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: fb151dec33ff58e5
+// checksum: c47bb44cd8d9203d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'Endless Legions',
     type: 'event',
     cost: 14,
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['supply'],
     keywords: [],
     text: 'Reveal any number of resources you control. Play each unit revealed this way for free (one at a time).',

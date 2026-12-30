@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 54cbb9d0874a6d9b
+// checksum: 5927ca3ad6fe7e3a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     power: 3,
     hp: 3,
     arena: 'ground',
-    aspects: ['cunning'],
+    aspects: [],
     traits: ['creature', 'gungan'],
     keywords: ['sentinel'],
     text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)',

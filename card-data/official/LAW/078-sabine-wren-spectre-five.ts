@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0dbcfc6eb42ae731
+// checksum: a5c6c88d82523f09
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'cunning', 'heroism'],
     traits: ['mandalorian', 'rebel', 'spectre'],
     keywords: ['ambush'],
-    text: 'Ambush (When you play this unit, she may attack an enemy unit.)\nWhen Played: You may defeat a non-<uq> upgrade. If you control a Vigilance or Command unit, you may defeat an upgrade instead.',
+    text: 'Ambush (When you play this unit, she may attack an enemy unit.)\nWhen Played: You may defeat a non-Cunning upgrade. If you control a Vigilance or Command unit, you may defeat an upgrade instead.',
     printings: [
         { set: 'LAW', number: 78 },
     ],

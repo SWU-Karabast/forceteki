@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a814a7422916df35
+// checksum: 512d8b263b1a3ac1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Mandalorian Armor',
     type: 'upgrade',
     cost: 2,
-    power: 1,
-    hp: 3,
+    power: 0,
+    hp: 0,
     aspects: ['vigilance'],
     traits: ['armor', 'item'],
     keywords: [],

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8ebe5882ba41d464
+// checksum: 6e75b8763f59afaa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['force', 'fringe', 'pilot'],
     keywords: ['piloting'],
-    pilotText: 'Piloting [2 resources Cunning Heroism] (You may play this as an upgrade on a friendly Vehicle without a Pilot.)\nWhen attached unit completes an attack (and survives): You may return this upgrade to its owner\'s hand.',
+    pilotText: 'Piloting [2 resources Cunning Heroism] (You may play this as an upgrade on a friendly Vehicle without a Pilot.)\nWhen attached unit\'s attack ends: If it survived, you may return this upgrade to its owner\'s hand.',
     printings: [
         { set: 'JTL', number: 197 },
     ],

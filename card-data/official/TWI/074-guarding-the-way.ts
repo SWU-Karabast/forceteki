@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 60f1cf7b8e5b20f9
+// checksum: cca384ce50468ef3
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['vigilance'],
     traits: ['tactic'],
     keywords: ['sentinel'],
-    text: 'Give a unit Sentinel for this phase. (Units in its arena can\'t attack your non-Sentinel units or your base.)\nIf you have the initiative, also give that unit +2/+2 for this phase.',
+    text: 'Give a unit Sentinel for this phase. (Enemy units in this arena must attack a Sentinel when they attack you.)\nIf you have the initiative, also give that unit +2/+2 for this phase.',
     printings: [
         { set: 'TWI', number: 74 },
     ],

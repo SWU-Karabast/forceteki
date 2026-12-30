@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d9a0d9496953358f
+// checksum: 5eff86569c9ee469
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['fringe', 'transport', 'vehicle'],
     keywords: ['ambush'],
-    text: 'Ambush\nWhen Played: Choose a card in your discard pile. Put it into play as a resource if it shares a name with a unit you control.',
+    text: 'Ambush\nWhen Played: Choose a card in your discard pile. Resource it if it shares a name with a unit you control.',
     printings: [
         { set: 'SHD', number: 102 },
     ],

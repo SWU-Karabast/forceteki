@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b2dcef7131b6d248
+// checksum: 3ceaa8baadb8f433
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression', 'villainy'],
     traits: ['force', 'imperial', 'inquisitor'],
     keywords: ['saboteur'],
-    text: 'Saboteur (When this unit attacks, ignore Sentinel and defeat the defender\'s Shields.)\n\nWhen this unit deals combat damage to an opponent\'s base: You may deal 3 damage to a ground unit that opponent controls.',
+    text: 'Saboteur\nWhen Attack Ends: If this unit dealt combat damage to an opponent\'s base, you may deal 3 damage to a ground unit that opponent controls.',
     printings: [
         { set: 'SOR', number: 133 },
     ],

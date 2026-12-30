@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d6ff5c4b805358d0
+// checksum: 503d716118f2e27d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['aggression'],
     traits: ['law'],
     keywords: [],
-    text: 'You may disclose AggressionAggression (reveal cards from your hand with these aspect icons among them). If you do, deal 5 damage to a unit.',
+    text: 'You may disclose Aggression Aggression (reveal cards from your hand with these aspect icons among them). If you do, deal 5 damage to a unit.',
     printings: [
         { set: 'SEC', number: 182 },
     ],

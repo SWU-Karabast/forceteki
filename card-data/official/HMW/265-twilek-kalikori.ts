@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b6133fab478f83ae
+// checksum: b6ee2aa5d2dca311
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Twi\'lek Kalikori',
     type: 'upgrade',
     cost: 4,
-    power: 2,
-    hp: 2,
+    power: 0,
+    hp: 0,
     aspects: ['heroism'],
     traits: ['item'],
     keywords: [],

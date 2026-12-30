@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3bd5cba59ce78307
+// checksum: 8ff9004417408a3d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Defeated: You may return a non-<uq> Imperial unit from your discard pile to your hand.',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Defeated: You may return a non-Cunning Imperial unit from your discard pile to your hand.',
     printings: [
         { set: 'ASH', number: 97 },
     ],

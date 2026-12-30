@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 41710c9c5ef71b8d
+// checksum: 00111deaef349a81
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['command'],
     traits: ['underworld'],
     keywords: ['smuggle'],
-    text: 'Smuggle [6 resources, command] (If this card is a resource, you may play it for its smuggle cost. Replace it with the top card of your deck.)\n\nWhen played using Smuggle: Give 3 Experience tokens to this unit.',
+    text: 'Smuggle [6 resources Command] (If this card is a resource, you may play it for its smuggle cost. Replace it with the top card of your deck.)\nWhen played using Smuggle: Give 3 Experience tokens to this unit.',
     printings: [
         { set: 'SHD', number: 113 },
     ],

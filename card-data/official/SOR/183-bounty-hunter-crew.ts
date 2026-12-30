@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: cbc339683ce24b8d
+// checksum: e8a9c355573c73b2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['bounty hunter', 'underworld'],
     keywords: ['ambush'],
-    text: 'Ambush (After you play this unit, it may ready and attack an enemy unit.)\n\nWhen Played: You may return an event from a discard pile to its owner\'s hand.',
+    text: 'Ambush (When you play this unit, it may attack an enemy unit.)\nWhen Played: You may return an event from a discard pile to its owner\'s hand.',
     printings: [
         { set: 'SOR', number: 183 },
     ],

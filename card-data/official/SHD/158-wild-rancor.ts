@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 9e86f5ec80d52079
+// checksum: b75cf2aee6512452
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     power: 6,
     hp: 8,
     arena: 'ground',
-    aspects: ['aggression', 'aggression'],
+    aspects: ['aggression'],
     traits: ['creature'],
     keywords: ['overwhelm'],
     text: 'Overwhelm\nWhen Played: Deal 2 damage to each other ground unit.',

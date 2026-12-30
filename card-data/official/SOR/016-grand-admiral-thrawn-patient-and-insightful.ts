@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1efacd64bcf54d46
+// checksum: 7b42ffd83f77d127
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,8 +15,8 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: [],
-    text: 'When the action phase starts: Look at the top card of each player\'s deck.\n\nAction [1 resource, exhaust]: Reveal the top card of any player\'s deck. Exhaust a unit that costs the same as or less than the revealed card.',
-    deployBox: 'When the action phase starts: Look at the top card of each player\'s deck.\n\nOn Attack: You may reveal the top card of any player\'s deck. Exhaust a unit that costs the same as or less than the revealed card.',
+    text: 'When the action phase starts: Look at the top card of each player\'s deck.\nAction [1 resource, Exhaust]: Reveal the top card of any player\'s deck. Exhaust a unit that costs the same as or less than the revealed card.',
+    deployBox: 'When the action phase starts: Look at the top card of each player\'s deck.\nOn Attack: You may reveal the top card of any player\'s deck. Exhaust a unit that costs the same as or less than the revealed card.',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader.',
     printings: [
         { set: 'SOR', number: 16 },

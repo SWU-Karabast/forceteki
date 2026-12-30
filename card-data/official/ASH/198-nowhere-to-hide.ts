@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 677ad2a996ee7d05
+// checksum: 8ba9e123bb9dbc81
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,7 +7,7 @@ export default defineCard({
     title: 'Nowhere to Hide',
     type: 'upgrade',
     cost: 2,
-    power: -2,
+    power: 0,
     hp: 0,
     aspects: ['cunning', 'villainy'],
     traits: ['condition'],

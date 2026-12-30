@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b665dcc3a0165a94
+// checksum: 19c61eda2c3bc300
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     power: 5,
     hp: 8,
     arena: 'space',
-    aspects: ['command', 'command'],
+    aspects: ['command'],
     traits: ['capital ship', 'republic', 'vehicle'],
     keywords: [],
     text: 'On Attack: You may give another unit +5/+5 for this phase.',

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 05ac15a7440f64e2
+// checksum: 7487fbb2eaa32116
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance'],
     traits: ['fighter', 'fringe', 'vehicle'],
     keywords: [],
-    text: 'When Defeated: You may give a Shield token to a [Vigilance] unit.',
+    text: 'When Defeated: You may give a Shield token to a Vigilance unit.',
     printings: [
         { set: 'SOR', number: 60 },
     ],

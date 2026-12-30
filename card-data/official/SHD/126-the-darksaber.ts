@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 514eeb83720f25a7
+// checksum: 1c3983e0b646b8e1
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -8,8 +8,8 @@ export default defineCard({
     type: 'upgrade',
     unique: true,
     cost: 4,
-    power: 4,
-    hp: 3,
+    power: 0,
+    hp: 0,
     aspects: ['command'],
     traits: ['item', 'mandalorian', 'weapon'],
     keywords: [],

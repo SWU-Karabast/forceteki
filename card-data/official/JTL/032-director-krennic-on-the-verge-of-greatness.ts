@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d6e15e9c234636c6
+// checksum: bb3c9ffaa3d1d767
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: ['shielded'],
-    text: 'Shielded (When you play this unit, give a Shield token to it.)\nThe first unit you play each round that has a “When Defeated” ability costs 1 resource less.',
+    text: 'Shielded (When you play this unit, give a Shield token to him.)\nThe first unit you play each round that has a "When Defeated" ability costs 1 resource less.',
     printings: [
         { set: 'JTL', number: 32 },
     ],

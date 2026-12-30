@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: ba40c1cc2e639bd1
+// checksum: acc2682d439aa734
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['official', 'separatist'],
     keywords: [],
-    text: 'Ignore the aspect penalty on each Lightsaber upgrade you play on this unit.\nOn Attack: If this unit has 4 or more Lightsaber upgrades attached to him, defeat 4 enemy units.',
+    text: 'Ignore the aspect penalties on each Lightsaber upgrade you play on this unit.\nOn Attack: If this unit has 4 or more Lightsaber upgrades attached to him, defeat 4 enemy units.',
     printings: [
         { set: 'TWI', number: 34 },
     ],

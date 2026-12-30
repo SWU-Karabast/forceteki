@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8910a00d3056cc2d
+// checksum: 32289bc30cd3cf31
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['rebel', 'transport', 'vehicle'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\n\nWhen Played: You may return a friendly non-leader ground unit to its owner\'s hand. If you do, draw a card.',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Played: You may return a friendly non-leader ground unit to its owner\'s hand. If you do, draw a card.',
     printings: [
         { set: 'SOR', number: 99 },
     ],

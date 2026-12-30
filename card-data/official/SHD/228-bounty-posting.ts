@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: aca3b06249d70fb0
+// checksum: 5a372b20f390fde8
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -10,7 +10,7 @@ export default defineCard({
     aspects: ['cunning'],
     traits: ['plan'],
     keywords: [],
-    text: 'Search your deck for a Bounty upgrade, reveal it, and draw it. (Shuffle your deck.) \nYou may play that upgrade (paying its cost).',
+    text: 'Search your deck for a Bounty upgrade, reveal it, and draw it. (Shuffle your deck.)\nYou may play that upgrade (paying its cost).',
     printings: [
         { set: 'SHD', number: 228 },
     ],

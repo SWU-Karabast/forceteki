@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: b87532b992bfd9e1
+// checksum: 6d111605a04848aa
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -14,7 +14,7 @@ export default defineCard({
     arena: 'ground',
     aspects: ['command', 'villainy'],
     traits: ['official', 'republic'],
-    keywords: ['plot'],
+    keywords: ['plot', 'sentinel'],
     text: 'When Played: If you control a leader unit, create 2 Spy tokens and give those tokens Sentinel for this phase.\nPlot',
     printings: [
         { set: 'SEC', number: 82 },

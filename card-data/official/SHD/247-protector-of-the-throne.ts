@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 82274844daa5cd8b
+// checksum: fdffdbdc639ec89a
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['heroism'],
     traits: ['mandalorian'],
     keywords: ['sentinel'],
-    text: 'While this unit is upgraded, it gains Sentinel. (Units in this arena can\'t attack your non-Sentinel units or your base.)',
+    text: 'While this unit is upgraded, it gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)',
     printings: [
         { set: 'SHD', number: 247 },
     ],

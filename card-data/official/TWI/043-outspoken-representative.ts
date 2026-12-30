@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c1bd33eca030f1f6
+// checksum: 55beb2bc8493ec8c
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['heroism', 'vigilance'],
     traits: ['official', 'republic'],
     keywords: ['sentinel'],
-    text: 'While you control another Republic unit, this unit gains Sentinel. (Units in this arena can\'t attack your non-Sentinel units or your base.)\nWhen Defeated: Create a Clone Trooper token.',
+    text: 'While you control another Republic unit, this unit gains Sentinel. (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Defeated: Create a Clone Trooper token.',
     printings: [
         { set: 'TWI', number: 43 },
     ],

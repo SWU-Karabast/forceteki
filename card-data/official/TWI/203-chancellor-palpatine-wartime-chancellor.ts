@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0d0db4d28c30cd23
+// checksum: c1987132f5a28a4f
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     power: 2,
     hp: 6,
     arena: 'ground',
-    aspects: ['cunning', 'cunning'],
+    aspects: ['cunning'],
     traits: ['official', 'republic'],
     keywords: [],
     text: 'Each token unit you create enters play ready.\nOn Attack: If a unit left play this phase, create a Clone Trooper token.',

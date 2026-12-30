@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 0acd1afd002bac75
+// checksum: 90f06435510f61dc
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['heroism', 'vigilance'],
     traits: ['rebel', 'spectre', 'transport', 'vehicle'],
     keywords: ['shielded'],
-    text: 'Shielded (When you play this unit, give a Shield token to it.)\n\nWhen Played/On Attack: You may give a Shield token to another SPECTRE unit.',
+    text: 'Shielded (When you play this unit, give a Shield token to it.)\nWhen Played/On Attack: You may give a Shield token to another SPECTRE unit.',
     printings: [
         { set: 'SOR', number: 50 },
     ],

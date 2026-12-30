@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a0a77b386dd3fa22
+// checksum: 6aebb8e7745e00ae
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['villainy'],
     traits: ['imperial', 'trooper'],
     keywords: [],
-    text: 'While attacking, this unit deals combat damage before the defender. (If the defender is defeated, it deals no combat damage.)',
+    text: 'While attacking, this unit deals combat damage before the defending unit. (If the defending unit is defeated, it deals no combat damage.)',
     printings: [
         { set: 'SHD', number: 234 },
     ],

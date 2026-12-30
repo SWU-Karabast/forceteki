@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 517595a919c03fbb
+// checksum: 84b57a106b167121
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -7,8 +7,8 @@ export default defineCard({
     title: 'Twin Laser Turret',
     type: 'upgrade',
     cost: 2,
-    power: 2,
-    hp: 2,
+    power: 0,
+    hp: 0,
     aspects: ['aggression'],
     traits: ['modification', 'weapon'],
     keywords: [],

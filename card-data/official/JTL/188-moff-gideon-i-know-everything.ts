@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 699f7622776c24dd
+// checksum: 4022579967271acb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'villainy'],
     traits: ['imperial', 'official'],
     keywords: [],
-    text: 'When this unit deals combat damage to an opponent\'s base: Each unit that opponent plays this phase costs 1 resource more.',
+    text: 'When Attack Ends: If this unit dealt combat damage to an opponent\'s base, each unit that opponent plays this phase costs 1 resource more.',
     printings: [
         { set: 'JTL', number: 188 },
     ],

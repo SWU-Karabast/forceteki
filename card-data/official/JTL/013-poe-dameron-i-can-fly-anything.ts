@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 65b5c235efa4708c
+// checksum: 36fbdd4f69bd837b
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -16,7 +16,7 @@ export default defineCard({
     traits: ['pilot', 'resistance'],
     keywords: [],
     text: 'Action [1 resource, Exhaust]: Flip this leader and attach him as an upgrade to a friendly Vehicle unit without a Pilot on it.',
-    deployBox: '\nAction [1 resource]: Attach this upgrade to a friendly Vehicle unit without a Pilot on it. Use this ability only once each round.\n',
+    deployBox: 'Action [1 resource]: Attach this upgrade to a friendly Vehicle unit without a Pilot on it. Use this ability only once each round.',
     epicAction: 'Epic Action: If you control 5 or more resources, deploy this leader (as a unit).',
     printings: [
         { set: 'JTL', number: 13 },

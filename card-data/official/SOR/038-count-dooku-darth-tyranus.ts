@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 1d7f3f32c4e64ad4
+// checksum: 5c650f0ac5b7dba6
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['vigilance', 'villainy'],
     traits: ['force', 'separatist', 'sith'],
     keywords: ['shielded'],
-    text: 'Shielded (When you play this unit, give him a Shield token.)\n\nWhen Played: You may defeat a unit with 4 or less remaining HP.',
+    text: 'Shielded (When you play this unit, give a Shield token to him.)\nWhen Played: You may defeat a unit with 4 or less remaining HP.',
     printings: [
         { set: 'SOR', number: 38 },
     ],

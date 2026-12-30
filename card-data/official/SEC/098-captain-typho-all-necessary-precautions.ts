@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 8e0276779fcc1ec2
+// checksum: 7a7e9ed6f6b65e13
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['command', 'heroism'],
     traits: ['naboo', 'republic', 'trooper'],
     keywords: ['sentinel'],
-    text: 'Sentinel\nWhen this unit is attacked: You may disclose CommandHeroism. If you do, heal 1 damage from your base.',
+    text: 'Sentinel\nOn Defense: You may disclose Command Heroism. If you do, heal 1 damage from your base.',
     printings: [
         { set: 'SEC', number: 98 },
     ],

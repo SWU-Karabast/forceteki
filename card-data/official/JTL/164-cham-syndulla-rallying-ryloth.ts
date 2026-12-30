@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: a2b109d69dbff3ad
+// checksum: 51aa1000399d3bfb
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['aggression'],
     traits: ['rebel', 'twi\'lek'],
     keywords: [],
-    text: 'When Played: If an opponent controls more resources than you, you may put the top card of your deck into play as a resource.',
+    text: 'When Played: If you control fewer resources than an opponent, you may resource the top card of your deck.',
     printings: [
         { set: 'JTL', number: 164 },
         { set: 'IC27', number: 131 },

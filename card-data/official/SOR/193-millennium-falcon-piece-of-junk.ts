@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 3d4ca57e4903e946
+// checksum: cf57e5a1dbc0cbb2
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['transport', 'underworld', 'vehicle'],
     keywords: [],
-    text: 'This unit enters play ready.\n\nWhen you ready cards during the regroup phase: Either pay [1 resource] or return this unit to her owner\'s hand.',
+    text: 'This unit enters play ready.\nWhen you ready cards during the regroup phase: Either pay 1 resource or return this unit to her owner\'s hand.',
     printings: [
         { set: 'SOR', number: 193 },
     ],

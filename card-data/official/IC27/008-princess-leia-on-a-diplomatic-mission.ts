@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: d5e95d944eb4c357
+// checksum: 3a8769323688dd7d
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -15,7 +15,7 @@ export default defineCard({
     aspects: ['cunning', 'heroism'],
     traits: ['official', 'rebel'],
     keywords: [],
-    text: 'Action [1 resource, Exhaust]: Draw a card, \nthen put a card from your hand on the top or bottom of your deck.',
+    text: 'Action [1 resource, Exhaust]: Draw a card, then put a card from your hand on the top or bottom of your deck.',
     deployBox: 'On Attack: Draw a card, then put a card from your hand on the top or bottom of your deck.',
     epicAction: 'Epic Action: If you control 6 or more resources, deploy this leader. (Flip her, ready her, and move her to the ground arena.',
     printings: [

@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: 12054eb49a04a5aa
+// checksum: d20282a2d1bed071
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -12,7 +12,7 @@ export default defineCard({
     aspects: ['vigilance'],
     traits: ['condition', 'law'],
     keywords: [],
-    text: 'Attach to a non-leader unit.\nAttached unit loses its current abilities and can\'t gain abilities.',
+    text: 'Attach to a non-leader unit.\nAttached unit loses all abilities.',
     printings: [
         { set: 'SHD', number: 72 },
     ],

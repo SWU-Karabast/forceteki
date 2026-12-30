@@ -1,5 +1,5 @@
 // Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
-// checksum: c7f46050a2b8cd62
+// checksum: 9a054a8e2d031202
 import { defineCard } from '../../defineCard';
 
 export default defineCard({
@@ -13,7 +13,7 @@ export default defineCard({
     aspects: ['vigilance'],
     traits: ['fringe', 'trooper'],
     keywords: ['sentinel'],
-    text: 'Sentinel (Units in this arena can\'t attack your non-Sentinel units or your base.)\nWhen Played: Give a Shield token to each of up to 2 Fringe units.',
+    text: 'Sentinel (Enemy units in this arena must attack a Sentinel when they attack you.)\nWhen Played: Give a Shield token to each of up to 2 Fringe units.',
     printings: [
         { set: 'JTL', number: 72 },
     ],
