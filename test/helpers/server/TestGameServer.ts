@@ -9,6 +9,7 @@ import { TestScheduler } from './TestScheduler';
 import { FakeDynamoDbService } from './FakeDynamoDbService';
 import { FakeHttpClient } from './FakeHttpClient';
 import type { FeatureFlagDefinitions } from '../../../server/utils/featureFlags/FeatureFlags';
+import { featureFlagDefinitions } from '../../../server/utils/featureFlags/FeatureFlags';
 import type { ITestDbServices } from './TestDatabase';
 import { createTestDbServicesAsync } from './TestDatabase';
 
@@ -53,7 +54,7 @@ export interface ITestGameServerOptions {
     database?: boolean | DatabaseSeeder | FakeDynamoDbService;
 
     /** The feature flags the server knows, in place of production's. */
-    featureFlags?: FeatureFlagDefinitions;
+    featureFlags?: FeatureFlagDefinitions<string>;
 }
 
 /**
@@ -198,6 +199,9 @@ export class TestGameServer extends GameServer {
     public static async startAsync(setup: ITestGameServerSetup, options: ITestGameServerOptions = {}): Promise<TestGameServer> {
         const clock = new TestScheduler(options.clockStart?.getTime());
 
+        // the server is typed to production's flags, so a spec's own are passed off as those here and nowhere else
+        const featureFlags = (options.featureFlags ?? featureFlagDefinitions) as FeatureFlagDefinitions;
+
         let fakeDatabase: FakeDynamoDbService | undefined;
         let dbServices: ITestDbServices | undefined;
         let dbServiceTaskCount = 0;
@@ -205,13 +209,13 @@ export class TestGameServer extends GameServer {
             fakeDatabase = TestGameServer.resolveDatabase(options.database, clock);
 
             // before the server exists: see routeDatabaseThrough
-            dbServices = await createTestDbServicesAsync(fakeDatabase, clock, options.featureFlags);
+            dbServices = await createTestDbServicesAsync(fakeDatabase, clock, featureFlags);
 
             // the clock is new and the server not yet built, so everything scheduled so far is theirs
             dbServiceTaskCount = clock.pendingTaskCount;
         }
 
-        const server = new TestGameServer(setup, clock, buildTestConfig(options.config), new FakeHttpClient(), dbServices, fakeDatabase, dbServiceTaskCount, options.featureFlags);
+        const server = new TestGameServer(setup, clock, buildTestConfig(options.config), new FakeHttpClient(), dbServices, fakeDatabase, dbServiceTaskCount, featureFlags);
         await server.listenOnEphemeralPortAsync();
         return server;
     }

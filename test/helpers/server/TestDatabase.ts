@@ -45,10 +45,10 @@ export function routeDatabaseThrough(fake: FakeDynamoDbService): void {
 
 /**
  * Builds the real role, settings, feature flag, cosmetics and mod-action services over `fake`, driven by `scheduler`
- * so their refresh timers and clocks are the spec's virtual ones. The feature flag cache knows `featureFlags`, or
- * production's flags if none are given.
+ * so their refresh timers and clocks are the spec's virtual ones. The feature flag cache knows
+ * `featureFlags`.
  */
-export async function createTestDbServicesAsync(fake: FakeDynamoDbService, scheduler: IScheduler, featureFlags?: FeatureFlagDefinitions): Promise<ITestDbServices> {
+export async function createTestDbServicesAsync(fake: FakeDynamoDbService, scheduler: IScheduler, featureFlags: FeatureFlagDefinitions): Promise<ITestDbServices> {
     routeDatabaseThrough(fake);
 
     // `CosmeticsService.createAsync` refuses to build in development unless a local DynamoDB is
@@ -59,7 +59,7 @@ export async function createTestDbServicesAsync(fake: FakeDynamoDbService, sched
     try {
         const serverRoleUsersCache = await ServerRoleUsersCache.createAsync(GameServer.ServerCacheRefreshMinutes, scheduler);
         const serverSettingsCache = await ServerSettingsCache.createAsync(GameServer.ServerCacheRefreshMinutes, scheduler);
-        const featureFlagsCache = await FeatureFlagsCache.createAsync(GameServer.ServerCacheRefreshMinutes, serverRoleUsersCache, scheduler, featureFlags);
+        const featureFlagsCache = await FeatureFlagsCache.createAsync(GameServer.ServerCacheRefreshMinutes, serverRoleUsersCache, featureFlags, scheduler);
         const cosmeticsService = await CosmeticsService.createAsync(scheduler);
         const modActionService = await ModActionService.createAsync(scheduler);
 

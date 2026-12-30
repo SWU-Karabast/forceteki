@@ -65,7 +65,7 @@ export interface IServerTestOptions {
      * The feature flags the server knows, in place of production's, so a spec of the flag system has flags to
      * work with whatever production defines.
      */
-    featureFlags?: FeatureFlagDefinitions;
+    featureFlags?: FeatureFlagDefinitions<string>;
 }
 
 /** How {@link ServerTestHarness.openLobbyAsync} and the builders on top of it set a custom lobby up. */

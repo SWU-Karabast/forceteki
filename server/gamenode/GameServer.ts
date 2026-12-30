@@ -44,8 +44,8 @@ import { authMiddleware, getSessionToken } from '../middleware/AuthMiddleWare';
 import { NotStoredAdminError, ServerRoleUsersCache } from '../utils/ServerRoleUsersCache';
 import { ServerSettingsCache } from '../utils/ServerSettingsCache';
 import { FeatureFlagsCache, type IFeatureFlagState } from '../utils/featureFlags/FeatureFlagsCache';
-import type { FeatureFlagDefinitions } from '../utils/featureFlags/FeatureFlags';
-import { featureFlagDefinitions, isDefinedFeatureFlag } from '../utils/featureFlags/FeatureFlags';
+import type { FeatureFlagDefinitions, FeatureFlagName } from '../utils/featureFlags/FeatureFlags';
+import { featureFlagDefinitions, getClientFeatureFlagNames, isDefinedFeatureFlag } from '../utils/featureFlags/FeatureFlags';
 import { signInRefusalCode, UserFactory } from '../utils/user/UserFactory';
 import { validateUsernameFormat } from '../utils/user/UsernameRules';
 import { DeckService } from '../utils/deck/DeckService';
@@ -376,7 +376,7 @@ export class GameServer {
             console.log('SETUP: Initializing caches for server roles and customizations.');
             serverRoleUsersCache = await ServerRoleUsersCache.createAsync(GameServer.ServerCacheRefreshMinutes);
             serverSettingsCache = await ServerSettingsCache.createAsync(GameServer.ServerCacheRefreshMinutes);
-            featureFlagsCache = await FeatureFlagsCache.createAsync(GameServer.ServerCacheRefreshMinutes, serverRoleUsersCache);
+            featureFlagsCache = await FeatureFlagsCache.createAsync(GameServer.ServerCacheRefreshMinutes, serverRoleUsersCache, featureFlagDefinitions);
             cosmeticsService = await CosmeticsService.createAsync();
             modActionCache = await ModActionService.createAsync();
             console.log('SETUP: Caches for server roles and customizations initialized.');
@@ -2562,7 +2562,7 @@ export class GameServer {
      * Every flag is on when there is no feature flag cache, which is the case on a local dev box running
      * without DynamoDB, so that local development can reach everything that is behind a flag.
      */
-    private isFeatureEnabledFor(flag: string, user: User): boolean {
+    private isFeatureEnabledFor(flag: FeatureFlagName, user: User): boolean {
         return this.featureFlagsCache?.isEnabledFor(flag, user) ?? true;
     }
 
@@ -2570,14 +2570,10 @@ export class GameServer {
      * The value of every flag the client is told about, for this user. Only the answer goes out, never
      * who the flag is on for.
      */
-    private getClientFeatureFlags(user: User): Partial<Record<string, boolean>> {
-        const flags: Partial<Record<string, boolean>> = {};
-        for (const [flag, definition] of Object.entries(this.featureFlagDefinitions)) {
-            if (definition.exposeToClient) {
-                flags[flag] = this.isFeatureEnabledFor(flag, user);
-            }
-        }
-        return flags;
+    private getClientFeatureFlags(user: User): Partial<Record<FeatureFlagName, boolean>> {
+        return Object.fromEntries(
+            getClientFeatureFlagNames(this.featureFlagDefinitions).map((flag) => [flag, this.isFeatureEnabledFor(flag, user)])
+        );
     }
 
     private sendFeatureFlagsUnavailableResponse(res: Response) {

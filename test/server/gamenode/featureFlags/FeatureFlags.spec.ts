@@ -15,7 +15,7 @@ const testFlag = 'testFlag';
 /** A flag the client is never told about. */
 const serverOnlyFlag = 'serverOnlyFlag';
 
-const testFlagDefinitions: FeatureFlagDefinitions = {
+const testFlagDefinitions: FeatureFlagDefinitions<typeof testFlag | typeof serverOnlyFlag> = {
     [testFlag]: {
         description: 'A flag only these specs define',
         defaultEnabled: false,
