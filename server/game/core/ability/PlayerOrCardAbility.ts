@@ -62,6 +62,10 @@ export abstract class PlayerOrCardAbility extends GameObjectBase {
     public readonly canBeTriggeredBy: RelativePlayerFilter;
     public readonly playerChoosingOptional: RelativePlayer;
     public readonly optionalButtonTextOverride?: string;
+    // LKI migration, temporary: card code reads this as context.ability.card, in three restriction callbacks and one
+    // additional-cost callback: nothing keeps the engine's fields off the card surface yet.
+    // Those sites read context.source, and D-40's lint and typed guard refuse it (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public readonly card: Card;` unchanged and read by the engine only, with `context.source` in place of `context.ability.card` at those four sites.
     public readonly card: Card;
     public readonly properties: IPlayerOrCardAbilityProps<AbilityContext>;
     public readonly triggerHandlingMode: TriggerHandlingMode;

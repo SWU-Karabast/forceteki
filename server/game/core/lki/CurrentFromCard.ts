@@ -1,11 +1,13 @@
 import type { ZoneName } from '../Constants';
 import type { Attack } from '../attack/Attack';
+import type { ICardWithDamageProperty } from '../card/propertyMixins/Damage';
 import type { Zone } from '../../Interfaces';
 import { Contract } from '../utils/Contract';
 import type {
     ICurrentBaseProperties,
     ICurrentCardProperties,
     ICurrentDamageableProperties,
+    ICurrentEventProperties,
     ICurrentExhaustableProperties,
     ICurrentUnitInPlayProperties,
     ICurrentUnitProperties,
@@ -16,9 +18,8 @@ import { notOfKind } from './ViewHelpers';
 import { ViewFromCard } from './ViewFromCard';
 
 /**
- * The current view of a card's current copy: the card as it is now, never a record (D-37, D-38). The
- * only view with presence: where the card is, and whether it is in play, attached, a resource or in an
- * attack.
+ * The current view of a card's current copy: the card as it is now, never a record (D-37, D-38). Reads
+ * presence from the card: where it is, and whether it is in play, attached, a resource or in an attack.
  *
  * A reference to a copy that no longer exists gets {@link CurrentOfFormerCopy} instead.
  */
@@ -26,10 +27,6 @@ export class CurrentFromCard extends ViewFromCard
     implements ICurrentUnitInPlayProperties, ICurrentUpgradeInPlayProperties, ICurrentBaseProperties {
     public isSameCopy(): this is ICurrentCardProperties {
         return true;
-    }
-
-    public asSameCopy(): ICurrentCardProperties {
-        return this;
     }
 
     public isUnit(): this is ICurrentUnitProperties {
@@ -55,11 +52,75 @@ export class CurrentFromCard extends ViewFromCard
     }
 
     public canBeExhausted(): this is ICurrentExhaustableProperties {
-        return this.card.canBeExhausted();
+        return this.hasReadyStateNow();
+    }
+
+    public asExhaustable(): ICurrentExhaustableProperties {
+        this.assertHasReadyStateNow();
+        return this;
     }
 
     public canBeDamaged(): this is ICurrentDamageableProperties {
-        return this.card.canBeDamaged();
+        return this.takesDamageNow();
+    }
+
+    public asDamageable(): ICurrentDamageableProperties {
+        this.assertTakesDamageNow();
+        return this;
+    }
+
+    public isEvent(): this is ICurrentEventProperties {
+        return this.card.isEvent();
+    }
+
+    public isNonLeaderUnit(): this is ICurrentUnitProperties {
+        return this.card.isNonLeaderUnit();
+    }
+
+    public isTokenUnit(): this is ICurrentUnitProperties {
+        return this.card.isTokenUnit();
+    }
+
+    public isLeaderUnit(): this is ICurrentUnitInPlayProperties {
+        return this.card.isLeaderUnit();
+    }
+
+    public isTokenUpgrade(): this is ICurrentUpgradeProperties {
+        return this.card.isTokenUpgrade();
+    }
+
+    public isShield(): this is ICurrentUpgradeProperties {
+        return this.card.isShield();
+    }
+
+    public isExperience(): this is ICurrentUpgradeProperties {
+        return this.card.isExperience();
+    }
+
+    public isAdvantage(): this is ICurrentUpgradeProperties {
+        return this.card.isAdvantage();
+    }
+
+    public isWeakness(): this is ICurrentUpgradeProperties {
+        return this.card.isWeakness();
+    }
+
+    // ----- abilities, as the card has them now
+
+    public hasWhenDefeatedAbility(): boolean {
+        return this.card.canRegisterTriggeredAbilities() && this.card.getWhenDefeatedAbilities().length > 0;
+    }
+
+    public hasWhenPlayedAbility(): boolean {
+        return this.card.canRegisterTriggeredAbilities() && this.card.getTriggeredAbilities().some((ability) => ability.isWhenPlayed);
+    }
+
+    public hasAnyAbility(): boolean {
+        const card = this.card;
+        return card.getConstantAbilities().length > 0 ||
+          card.getActionAbilities().length > 0 ||
+          (card.canRegisterTriggeredAbilities() && card.getTriggeredAbilities().length > 0) ||
+          card.keywords.length > 0;
     }
 
     // ----- presence
@@ -90,25 +151,29 @@ export class CurrentFromCard extends ViewFromCard
         return this.card.isResource();
     }
 
-    // The attack members fail as on `Card` outside the zones where attacks happen.
+    // The attack members answer for every card, where `Card`'s fail outside the zones where attacks happen: a card
+    // there, or of a kind that is never in an attack, is in no attack (D-37).
 
     public isAttacking(): boolean {
-        return this.unitCard('isAttacking').isAttacking();
+        const card = this.card;
+        return card.isUnit() && card.isActiveAttackEnabledForZone() && card.isAttacking();
     }
 
     public isDefending(): boolean {
-        const card = this.card;
-        Contract.assertTrue(card.canBeDamaged(), () => `'isDefending' does not apply to ${this.ref}, which cannot be damaged`);
-        return card.isDefending();
+        return this.cardWithAttackState()?.isDefending() ?? false;
     }
 
     public get activeAttack(): Attack | null {
-        const card = this.card;
-        Contract.assertTrue(card.canBeDamaged(), () => `'activeAttack' does not apply to ${this.ref}, which cannot be damaged`);
-        return card.activeAttack;
+        return this.cardWithAttackState()?.activeAttack ?? null;
     }
 
     protected override get inPlayGuardName(): string {
         return 'isInPlay()';
+    }
+
+    /** The card, if where it is now gives it an attack state: a unit in an arena, or a base. */
+    private cardWithAttackState(): ICardWithDamageProperty | null {
+        const card = this.card;
+        return card.canBeDamaged() && card.isActiveAttackEnabledForZone() ? card : null;
     }
 }

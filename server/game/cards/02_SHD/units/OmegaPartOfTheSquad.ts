@@ -5,6 +5,7 @@ import { CardType, RelativePlayer, Trait, WildcardCardType, WildcardZoneName } f
 import { TextHelper } from '../../../core/utils/TextHelper';
 import type { StateWatcherRegistrar } from '../../../core/stateWatcher/StateWatcherRegistrar';
 import type { CardsPlayedThisPhaseWatcher } from '../../../stateWatchers/CardsPlayedThisPhaseWatcher';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class OmegaPartOfTheSquad extends NonLeaderUnitCard {
     private cardsPlayedThisPhaseWatcher: CardsPlayedThisPhaseWatcher;
@@ -20,7 +21,7 @@ export default class OmegaPartOfTheSquad extends NonLeaderUnitCard {
         this.cardsPlayedThisPhaseWatcher = AbilityHelper.stateWatchers.cardsPlayedThisPhase();
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `Ignore the aspect penalty on the first ${TextHelper.Trait.Clone} unit you play each round`,
             targetController: RelativePlayer.Self,
@@ -28,7 +29,7 @@ export default class OmegaPartOfTheSquad extends NonLeaderUnitCard {
             targetZoneFilter: WildcardZoneName.AnyArena,
             ongoingEffect: AbilityHelper.ongoingEffects.ignoreAllAspectPenalties({
                 cardTypeFilter: WildcardCardType.NonLeaderUnit,
-                match: (card) => this.isFirstClonePlayedByControllerThisPhase(card),
+                match: (card) => this.isFirstClonePlayedByControllerThisPhase(card, cardStates),
                 limit: AbilityHelper.limit.perRound(1)
             }),
         });
@@ -46,10 +47,10 @@ export default class OmegaPartOfTheSquad extends NonLeaderUnitCard {
         });
     }
 
-    private isFirstClonePlayedByControllerThisPhase(card) {
+    private isFirstClonePlayedByControllerThisPhase(card, cardStates: ICardStateGetter) {
         return card.hasSomeTrait(Trait.Clone) && !this.cardsPlayedThisPhaseWatcher.someCardPlayed((playedCardEntry) =>
             playedCardEntry.playedBy === card.controller &&
-            playedCardEntry.card.hasSomeTrait(Trait.Clone) &&
+            cardStates.getLastKnownProperties(playedCardEntry.card).hasSomeTrait(Trait.Clone) &&
             playedCardEntry.card !== card
         );
     }

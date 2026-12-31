@@ -6,6 +6,10 @@ import { registerState, stateRefMap } from '../../GameObjectUtils';
 import { OngoingEffectValueWrapper, OngoingEffectValueWrapperBase } from './OngoingEffectValueWrapper';
 import { StaticOngoingEffectImplBase } from './StaticOngoingEffectImpl';
 
+// LKI migration, temporary: a dynamic effect's calculation gets its target as the live Card: engine callbacks
+// hand out cards until D-40's present switch.
+// The present switch passes a current view for a card target, at recalculateValue (long-term-project-docs/lki-migration-guide.md, "Coming next").
+// Final form, roughly: `export type CalculateOngoingEffect<TValue> = (target: ICurrentCardProperties | Player, context: AbilityContext, game: Game) => TValue;` (the value wrapper's alike), `recalculateValue` passing a card target as `viewOf(target)`.
 export type CalculateOngoingEffect<TValue> = (target: any, context: AbilityContext, game: Game) => TValue;
 export type CalculateOngoingEffectValueWrapper<TValue> = (target: any, context: AbilityContext, game: Game) => TValue | OngoingEffectValueWrapperBase<TValue>;
 

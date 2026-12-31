@@ -67,7 +67,7 @@ Card code reads a card's members through the card state getter, `cardStates`, ra
 |---|---|
 | a characteristic: title, traits, aspects, cost, power, damage, controller, … | `cardStates.getLastKnownProperties(card).title` |
 | where a card is: `zoneName`, `zone`, `isInPlay()`, `isAttached()`, `isResource()`, the attack members | `cardStates.getCurrentProperties(card).zoneName` |
-| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …) or a card a zone helper's `condition` is given, every read | `cardStates.getCurrentProperties(card)` |
+| a selector's candidate (`cardCondition`, `matchTarget`, `attackerCondition`, …), an attach condition's `context.attachTarget`, or a card card code takes from a zone itself (a zone helper's `condition`, a callback or loop over a zone's cards), every read | directly for now (D-40: they become current views, which the codemod converts), as the card it is now: `card.cost` |
 
 - `getPower()`, `getHp()`, `getPrintedPower()`, `getPrintedHp()` and `getType()` are `power`, `hp`,
   `printedPower`, `printedHp` and `type` on the views.
@@ -75,10 +75,11 @@ Card code reads a card's members through the card state getter, `cardStates`, ra
   members (`power`, `hp`, `damage`, `exhausted`, `upgrades`, an upgrade's `parentCard`) need `asInPlay()`.
 - `parentCard`, `upgrades` and the other card-valued members are references on the views: read each
   through the getter in turn (`cardStates.getLastKnownProperties(view.parentCard).title`). To hand the
-  card to a system, take the member from the `Card` itself.
-- The card stays a `Card`: compare it and pass it to systems and helpers as it is. A helper that reads a
-  card takes `cardStates` as a parameter.
-- The lint rule `forceteki/lki-read-candidates-now` enforces the candidate reads in the swept sets.
+  card to a system, take the member from the `Card` itself for now (D-40: systems accept references).
+- The card stays a `Card` for now (D-40: it becomes a reference or a view, and the codemod converts it):
+  compare it and pass it to systems and helpers as it is. A helper that reads a card takes `cardStates` as
+  a parameter.
+- A card reached through a candidate (`card.parentCard`) is not a candidate: read it through the getter.
 
 Every case, before and after, is in `long-term-project-docs/lki-migration-guide.md`. Comments marked
 `LKI migration, temporary:` flag what the codemod leaves on the live card for now; do not copy those

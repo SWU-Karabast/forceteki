@@ -130,7 +130,7 @@ export class BaseCard extends BaseCardParent implements IBaseCard {
         return true;
     }
 
-    private setEpicActionAbility(properties: IEpicActionProps<this>): void {
+    private setEpicActionAbility(properties: IEpicActionProps<BaseCard>): void {
         Contract.assertIsNullLike(this._epicActionAbility, 'Epic action ability already set');
 
         this._epicActionAbility = new EpicActionAbility(this.game, this, properties);
@@ -158,7 +158,7 @@ export class BaseCard extends BaseCardParent implements IBaseCard {
     protected override getAbilityRegistrar(): IBaseAbilityRegistrar {
         return {
             ...super.getAbilityRegistrar() as IBasicAbilityRegistrar<BaseCard>,
-            setEpicActionAbility: (properties: IEpicActionProps<this>) => this.setEpicActionAbility(properties),
+            setEpicActionAbility: (properties: IEpicActionProps<BaseCard>) => this.setEpicActionAbility(properties),
         };
     }
 

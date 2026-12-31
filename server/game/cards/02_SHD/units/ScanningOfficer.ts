@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { KeywordName, RelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class ScanningOfficer extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class ScanningOfficer extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addWhenPlayedAbility({
             title: `Reveal 3 enemy resources. Defeat each resource with ${TextHelper.Smuggle} that was revealed and replace it with the top card of its controllers deck.`,
             immediateEffect: AbilityHelper.immediateEffects.randomSelection((context) => ({
@@ -28,9 +29,9 @@ export default class ScanningOfficer extends NonLeaderUnitCard {
             })),
             then: (thenContext) => ({
                 title: `Defeat each resource with ${TextHelper.Smuggle}`,
-                thenCondition: () => thenContext.events[0].cards.some((card) => card.hasSomeKeyword(KeywordName.Smuggle)),
+                thenCondition: () => thenContext.events[0].cards.some((card) => cardStates.getLastKnownProperties(card).hasSomeKeyword(KeywordName.Smuggle)),
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous(() => {
-                    const smuggleCards = thenContext.events[0].cards.filter((card) => card.hasSomeKeyword(KeywordName.Smuggle));
+                    const smuggleCards = thenContext.events[0].cards.filter((card) => cardStates.getLastKnownProperties(card).hasSomeKeyword(KeywordName.Smuggle));
                     return [
                         AbilityHelper.immediateEffects.defeat({
                             target: smuggleCards

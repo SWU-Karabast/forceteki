@@ -18,7 +18,7 @@ export default class KihraxzHeavyFighter extends NonLeaderUnitCard {
             targetResolver: {
                 cardTypeFilter: WildcardCardType.Unit,
                 controller: RelativePlayer.Self,
-                cardCondition: (card, context) => context.source !== card,
+                excludeSelf: true,
                 immediateEffect: AbilityHelper.immediateEffects.exhaust()
             },
             ifYouDo: {

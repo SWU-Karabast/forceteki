@@ -1,0 +1,176 @@
+// A read of the legacy last-known information, an event's `lastKnownInformation` or an attack event's
+// `attackerLastKnownInformation` or `defendersLastKnownInformation`, stays as it is, with a note: phase 4 reads it
+// through the getter. So does a member read off a value of its type that no such member holds, as the exploit cost's
+// selected units are (`CostHelpers.getExploitedUnits(…)`). The note quotes the member read off the struct, with the
+// source's optional chaining and any cast, or the member that holds it where nothing is read off the struct (the
+// array's `filter(…)`), on one line however the code below breaks it, without the comments in it, on lines of their
+// own, after code or right after an opening bracket, a note the codemod writes there among them, and with any
+// backticks of its own. A card read off it (`exploited.card.cost`) goes through the getter where it is, not in a local
+// at the top of the function, which would take the read the note quotes away from the note. So a check on that card
+// narrows nothing for a later read of it: after `exploited.card.hasCost()`, `exploited.card.cost` does not compile
+// through the getter, and both stay on the live card. `isUnit()` still serves, as the getter's `asUnit()` asserts it.
+import type { IAbilityHelper } from '../../AbilityHelper';
+import type { AbilityContext } from '../../core/ability/AbilityContext';
+import type { INonLeaderUnitAbilityRegistrar } from '../../core/card/AbilityRegistrationInterfaces';
+import { NonLeaderUnitCard } from '../../core/card/NonLeaderUnitCard';
+import { EventName, WildcardCardType, WildcardRelativePlayer, ZoneName } from '../../core/Constants';
+import * as CostHelpers from '../../core/cost/CostHelpers';
+import type { GameEvent } from '../../core/event/GameEvent';
+import type { ILastKnownInformation } from '../../core/event/LastKnownInformation';
+import { EnumHelpers } from '../../core/utils/EnumHelpers';
+
+export default class LegacyLastKnown extends NonLeaderUnitCard {
+    protected override getImplementationId() {
+        return { id: 'fixture-legacy-last-known', internalName: 'fixture-legacy-last-known' };
+    }
+
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+        registrar.addTriggeredAbility({
+            title: 'Draw a card when an enemy unit leaves play',
+            when: {
+                onCardLeavesPlay: (event, context) => EnumHelpers.isUnit(event.lastKnownInformation.type) && event.lastKnownInformation.controller !== context.player
+            },
+            immediateEffect: AbilityHelper.immediateEffects.draw()
+        });
+
+        registrar.addTriggeredAbility({
+            title: 'Give a Shield token to a friendly unit in the same arena as the attacker',
+            when: {
+                onAttackDeclared: (event, context) => event.attack.getAllTargets().includes(context.player.base)
+            },
+            targetResolver: {
+                cardCondition: (card, context) => card.controller === context.player && card.zoneName === context.event.attackerLastKnownInformation.arena,
+                immediateEffect: AbilityHelper.immediateEffects.giveShield()
+            }
+        });
+
+        registrar.addWhenDefeatedAbility({
+            title: 'Return an upgrade that was attached to this unit to its owner\'s hand',
+            optional: true,
+            targetResolver: {
+                zoneFilter: ZoneName.Discard,
+                controller: WildcardRelativePlayer.Any,
+                cardCondition: (card, context) => context.event?.lastKnownInformation?.upgrades.includes(card),
+                immediateEffect: AbilityHelper.immediateEffects.returnToHand()
+            }
+        });
+
+        registrar.addWhenDefeatedAbility({
+            title: 'Deal damage to the enemy base equal to this unit\'s power',
+            immediateEffect: AbilityHelper.immediateEffects.damage((context) => {
+                const lastKnown = context.event.lastKnownInformation;
+                return { target: context.player.opponent.base, amount: lastKnown.power };
+            })
+        });
+
+        registrar.addActionAbility({
+            title: 'Return a non-leader unit to its owner\'s hand. If you do, deal damage equal to its cost to the enemy base',
+            cost: AbilityHelper.costs.exhaustSelf(),
+            targetResolver: {
+                cardTypeFilter: WildcardCardType.NonLeaderUnit,
+                immediateEffect: AbilityHelper.immediateEffects.returnToHand()
+            },
+            ifYouDo: (ifYouDoContext) => ({
+                title: 'Deal damage equal to its cost to the enemy base',
+                immediateEffect: AbilityHelper.immediateEffects.damage({ target: ifYouDoContext.player.opponent.base, amount: this.returnedUnitCost(ifYouDoContext) })
+            })
+        });
+
+        registrar.addWhenDefeatedAbility({
+            title: 'Deal damage to the enemy base equal to the cost of a defeated upgrade that was on this unit',
+            immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
+                target: context.player.opponent.base,
+                amount: this.defeatedUpgradeCost(context)
+            }))
+        });
+
+        registrar.addActionAbility({
+            title: 'Return a non-leader unit to its owner\'s hand. If you do, draw a card',
+            cost: AbilityHelper.costs.exhaustSelf(),
+            targetResolver: {
+                cardTypeFilter: WildcardCardType.NonLeaderUnit,
+                immediateEffect: AbilityHelper.immediateEffects.returnToHand()
+            },
+            ifYouDo: (ifYouDoContext) => ({
+                title: `Draw a card for returning ${this.movedCardTitle(ifYouDoContext)}`,
+                immediateEffect: AbilityHelper.immediateEffects.draw()
+            })
+        });
+
+        registrar.addWhenPlayedAbility({
+            title: 'Deal damage to the enemy base equal to the power of each unit exploited to play this unit',
+            immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
+                target: context.player.opponent.base,
+                amount: CostHelpers.getExploitedUnits(context.event).reduce((sum, exploited) => sum + exploited.power, 0)
+            }))
+        });
+
+        registrar.addOnAttackAbility({
+            title: 'Give a Shield token to this unit if the defender had more power than it',
+            immediateEffect: AbilityHelper.immediateEffects.conditional({
+                condition: (context) => context.event.defendersLastKnownInformation?.[0]?.power > context.source.getPower(),
+                onTrue: AbilityHelper.immediateEffects.giveShield()
+            })
+        });
+
+        registrar.addOnAttackAbility({
+            title: 'Deal 1 damage to the enemy base for each defender with 4 or more power',
+            immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
+                target: context.player.opponent.base,
+                amount: context.event.defendersLastKnownInformation.filter((defender) => defender.power >= 4).length
+            }))
+        });
+
+        registrar.addWhenPlayedAbility({
+            title: 'Deal damage to the enemy base equal to the cost of each unit exploited to play this unit',
+            immediateEffect: AbilityHelper.immediateEffects.sequential((context) => CostHelpers.getExploitedUnits(context.event).map((exploited) =>
+                AbilityHelper.immediateEffects.damage({
+                    target: context.player.opponent.base,
+                    amount: exploited.card.isUnit() ? exploited.card.cost : 0
+                })
+            ))
+        });
+
+        registrar.addWhenPlayedAbility({
+            title: 'Deal 1 damage to the enemy base for each unit exploited to play this unit that cost 3 or less',
+            immediateEffect: AbilityHelper.immediateEffects.sequential((context) => CostHelpers.getExploitedUnits(context.event).map((exploited) =>
+                AbilityHelper.immediateEffects.damage({
+                    target: context.player.opponent.base,
+                    amount: exploited.card.hasCost() && exploited.card.cost <= 3 ? 1 : 0
+                })
+            ))
+        });
+
+        registrar.addWhenDefeatedAbility({
+            title: 'Deal damage to the enemy base equal to this unit\'s cost',
+            immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({
+                target: context.player.opponent.base,
+                amount: this.defeatedCost(context.event)
+            }))
+        });
+    }
+
+    private defeatedCost(event: GameEvent): number {
+        return event.lastKnownInformation.card.isUnit() ? event.lastKnownInformation.card.cost : 0;
+    }
+
+    private returnedUnitCost(context: AbilityContext): number {
+        return context.events.find(
+            (event) => event.name === EventName.OnCardMoved && event.card === context.target
+        )?.lastKnownInformation?.cost ?? 0;
+    }
+
+    private defeatedUpgradeCost(context: AbilityContext<NonLeaderUnitCard>): number {
+        return context.events.find((event) => { // the first `onCardDefeated` of one
+            // an upgrade that was on this unit, not `context.target`
+            if (event.name !== EventName.OnCardDefeated) { /* `return false` skips it */
+                return false;
+            }
+            return context.source.upgrades.includes(event.card);
+        })?.lastKnownInformation?.cost ?? 0;
+    }
+
+    private movedCardTitle(context: AbilityContext): string {
+        return (context.events.find((event) => `${/* its name */ event.name}` === `${EventName.OnCardMoved}`)?.lastKnownInformation as ILastKnownInformation)?.title;
+    }
+}

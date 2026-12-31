@@ -1,4 +1,5 @@
 import type { IAbilityPropsWithType, IActionAbilityPropsWithGainCondition, IAttachCardContext, IConstantAbilityProps, IConstantAbilityPropsWithGainCondition, IDamageModificationAbilityProps, IDamageModificationEffectAbilityPropsWithGainCondition, IEpicActionProps, IEventAbilityProps, IKeywordPropertiesWithGainCondition, IPlayCostProperties, IPlayRestrictionAbilityProps, IReplacementEffectAbilityPropsWithGainCondition, ITriggeredAbilityBaseProps, ITriggeredAbilityBasePropsWithGainCondition, ITriggeredAbilityPropsWithGainCondition } from '../../Interfaces';
+import type { CardTypeFilterValue, DefaultCardTypeFilter, DefaultZoneFilter, ZoneFilterValue } from '../../TargetInterfaces';
 import type { BaseCard } from './BaseCard';
 import type { ICardWithUpgrades } from './CardInterfaces';
 import type { IAdjustCostAbilityProps, IDecreaseCostAbilityProps, IIgnoreAllAspectPenaltiesProps, IIgnoreSpecificAspectPenaltyProps } from './baseClasses/PlayableOrDeployableCard';
@@ -26,8 +27,12 @@ export interface IInPlayCardAbilityRegistrar<T extends Card> extends IBasicAbili
     addAlternatePlayCost(properties: IPlayCostProperties<T>): void;
     addAdjustCostAbility(properties: IAdjustCostAbilityProps<T>): void;
     addDecreaseCostAbility(properties: IDecreaseCostAbilityProps<T>): void;
-    addWhenPlayedAbility(properties: ITriggeredAbilityBaseProps<T>): void;
-    addWhenDefeatedAbility(properties: ITriggeredAbilityBaseProps<T>): void;
+    addWhenPlayedAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: ITriggeredAbilityBaseProps<T, TType, TZone>
+    ): void;
+    addWhenDefeatedAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: ITriggeredAbilityBaseProps<T, TType, TZone>
+    ): void;
     addIgnoreAllAspectPenaltiesAbility(properties: IIgnoreAllAspectPenaltiesProps<T>): void;
     addIgnoreSpecificAspectPenaltyAbility(properties: IIgnoreSpecificAspectPenaltyProps<T>): void;
 }
@@ -72,11 +77,15 @@ export type IUpgradeAbilityRegistrar = IBasicAbilityRegistrar<UpgradeCard> &
   };
 
 export type IBaseAbilityRegistrar = IBasicAbilityRegistrar<BaseCard> & {
-    setEpicActionAbility(properties: IEpicActionProps<BaseCard>): void;
+    setEpicActionAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: IEpicActionProps<BaseCard, TType, TZone>
+    ): void;
 };
 
 export type IEventAbilityRegistrar = IBasicAbilityRegistrar<EventCard> & {
-    setEventAbility(properties: IEventAbilityProps): void;
+    setEventAbility<TType extends CardTypeFilterValue = DefaultCardTypeFilter, TZone extends ZoneFilterValue = DefaultZoneFilter>(
+        properties: IEventAbilityProps<Card, TType, TZone>
+    ): void;
     addAdditionalPlayCost(properties: IPlayCostProperties<EventCard>): void;
     addAlternatePlayCost(properties: IPlayCostProperties<EventCard>): void;
     addAdjustCostAbility(properties: IAdjustCostAbilityProps<EventCard>): void;

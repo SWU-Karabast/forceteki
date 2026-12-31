@@ -2,6 +2,7 @@ import type { IAbilityHelper } from '../../../AbilityHelper';
 import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { CardType, Trait } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class LadyProximaWhiteWormMatriarch extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -11,12 +12,12 @@ export default class LadyProximaWhiteWormMatriarch extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addTriggeredAbility({
             title: 'Deal 1 damage to a base.',
             when: {
                 onCardPlayed: (event, context) =>
-                    event.card.hasSomeTrait(Trait.Underworld) &&
+                    cardStates.getLastKnownProperties(event.card).hasSomeTrait(Trait.Underworld) &&
                     event.player === context.player &&
                     event.card !== context.source
             },

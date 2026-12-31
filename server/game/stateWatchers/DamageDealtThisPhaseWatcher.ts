@@ -12,6 +12,8 @@ import { EnumHelpers } from '../core/utils/EnumHelpers';
 import type { IInPlayCard } from '../core/card/baseClasses/InPlayCard';
 import type { IUnitCard } from '../core/card/propertyMixins/UnitProperties';
 import type { TriggeredAbilityContext } from '../core/ability/TriggeredAbilityContext';
+import type { ICardReference } from '../core/lki/CardRef';
+import { currentCardOf } from '../core/lki/CardStateGetter';
 
 import { registerState, type GameObjectId } from '../core/GameObjectUtils';
 
@@ -65,13 +67,15 @@ export class DamageDealtThisPhaseWatcher extends StateWatcher<DamageDealtEntry> 
         return this.getDamageDealtByPlayer(player, filter).length > 0;
     }
 
-    public wasUnitDamagedThisPhase(card: IUnitCard): boolean {
+    public wasUnitDamagedThisPhase(cardOrRef: IUnitCard | ICardReference): boolean {
+        const card = currentCardOf(cardOrRef);
         return this.getCurrentValue().some(
             (entry) => entry.targets.some((target) => target === card)
         );
     }
 
-    public unitHasDealtDamage(card: Card, filter: (entry: UnwrapRef<DamageDealtEntry>) => boolean = () => true): boolean {
+    public unitHasDealtDamage(cardOrRef: Card | ICardReference, filter: (entry: UnwrapRef<DamageDealtEntry>) => boolean = () => true): boolean {
+        const card = currentCardOf(cardOrRef);
         return this.getCurrentValue()
             .filter((entry) =>
                 card.canBeInPlay() &&

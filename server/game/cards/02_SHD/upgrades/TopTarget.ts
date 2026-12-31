@@ -3,6 +3,7 @@ import type { IUpgradeAbilityRegistrar } from '../../../core/card/AbilityRegistr
 import { UpgradeCard } from '../../../core/card/UpgradeCard';
 import { CardType, KeywordName, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class TopTarget extends UpgradeCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class TopTarget extends UpgradeCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IUpgradeAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addGainKeywordTargetingAttached({
             keyword: KeywordName.Bounty,
             ability: {
@@ -20,7 +21,7 @@ export default class TopTarget extends UpgradeCard {
                 targetResolver: {
                     controller: WildcardRelativePlayer.Any,
                     cardTypeFilter: [CardType.Base, WildcardCardType.Unit],
-                    immediateEffect: AbilityHelper.immediateEffects.heal((context) => ({ amount: context.source.unique ? 6 : 4 })),
+                    immediateEffect: AbilityHelper.immediateEffects.heal((context) => ({ amount: cardStates.getLastKnownProperties(context.source).unique ? 6 : 4 })),
                 }
             }
         });

@@ -14,8 +14,7 @@ export default class WhenDefeatedPower extends NonLeaderUnitCard {
         registrar.addWhenDefeatedAbility({
             title: 'Deal damage equal to this unit\'s power to a unit',
             targetResolver: {
-                immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({ amount: cardStates.getLastKnownProperties(context.source).asUnit()
-                    .asInPlay().power }))
+                immediateEffect: AbilityHelper.immediateEffects.damage((context) => ({ amount: cardStates.getLastKnownProperties(context.source).asUnit().asInPlay().power }))
             }
         });
     }

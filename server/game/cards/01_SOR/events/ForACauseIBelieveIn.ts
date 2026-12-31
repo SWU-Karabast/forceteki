@@ -3,6 +3,7 @@ import type { Card } from '../../../core/card/Card';
 import { EventCard } from '../../../core/card/EventCard';
 import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
 import { Aspect } from '../../../core/Constants';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class ForACauseIBelieveIn extends EventCard {
     protected override getImplementationId() {
@@ -12,13 +13,13 @@ export default class ForACauseIBelieveIn extends EventCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.setEventAbility({
             title: 'Reveal the top 4 cards of your deck',
             immediateEffect: AbilityHelper.immediateEffects.simultaneous((context) => {
                 const topCardsOfDeck = context.player.getTopCardsOfDeck(4);
                 const heroicCount = this.getHeroicCountFromCards(topCardsOfDeck);
-                const opponentBaseRemainingHp = context.player.opponent.base.remainingHp;
+                const opponentBaseRemainingHp = cardStates.getLastKnownProperties(context.player.opponent.base).remainingHp;
 
                 // Do a simple chat reveal if this will deal lethal damage
                 const revealEffect = (heroicCount >= opponentBaseRemainingHp)

@@ -22,6 +22,9 @@ export default class VanguardAce extends NonLeaderUnitCard {
         registrar.addWhenPlayedAbility({
             title: 'Give one experience for each other card you played this turn',
             immediateEffect: AbilityHelper.immediateEffects.giveExperience((context) => {
+                // LKI migration, temporary: `context.source.inPlayId` stays on the live card: it tells copies apart by hand, and the views have no in-play id.
+                // D-40's flip compares references instead (long-term-project-docs/lki-migration-guide.md, "In-play ids compared by hand").
+                // Final form, roughly: `cardPlay.card !== context.source`.
                 const otherFriendlyCardsPlayedThisPhase = this.cardsPlayedThisWatcher.getCardsPlayed(
                     (cardPlay) =>
                         cardPlay.playedBy === context.player &&

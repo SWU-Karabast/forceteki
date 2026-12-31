@@ -18,6 +18,9 @@ export default class SawGerreraExtremist extends NonLeaderUnitCard {
             targetController: RelativePlayer.Opponent,
             sourceZoneFilter: ZoneName.GroundArena,
             ongoingEffect: OngoingEffectBuilder.player.static(EffectName.AdditionalPlayCost, (game) => (context) => {
+                // LKI migration, temporary: `context.ability.card.isEvent()` stays on the live card: the codemod cannot tell that `context.ability.card` is a card.
+                // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                // Final form, roughly: `cardStates.getLastKnownProperties(context.source).isEvent()`.
                 if (context.ability.card.isEvent()) {
                     return AbilityHelper.costs.dealDamageSpecific(2, context.player.base);
                 }

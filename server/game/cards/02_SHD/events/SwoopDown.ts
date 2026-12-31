@@ -4,6 +4,7 @@ import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrat
 import { EffectName, KeywordName, ZoneName } from '../../../core/Constants';
 import { OngoingEffectBuilder } from '../../../core/ongoingEffect/OngoingEffectBuilder';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class SwoopDown extends EventCard {
     protected override getImplementationId() {
@@ -13,7 +14,7 @@ export default class SwoopDown extends EventCard {
         };
     }
 
-    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: IEventAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.setEventAbility({
             title: `Attack with a space unit. It gains ${TextHelper.Saboteur} and can attack ground units for this attack. If it attacks a ground unit, it gets +2/+0 and the defender gets –2/–0 for this attack.`,
             initiateAttack: {
@@ -22,12 +23,12 @@ export default class SwoopDown extends EventCard {
                     { effect: OngoingEffectBuilder.card.static(EffectName.CanAttackGroundArenaFromSpaceArena) },
                     { effect: AbilityHelper.ongoingEffects.gainKeyword(KeywordName.Saboteur) },
                     {
-                        condition: (attack) => attack.targetIsUnit((card) => card.zoneName === ZoneName.GroundArena),
+                        condition: (attack) => attack.targetIsUnit((card) => cardStates.getCurrentProperties(card).zoneName === ZoneName.GroundArena),
                         effect: AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 0 }),
                     },
                 ],
                 defenderLastingEffects: {
-                    condition: (attack) => attack.targetIsUnit((card) => card.zoneName === ZoneName.GroundArena),
+                    condition: (attack) => attack.targetIsUnit((card) => cardStates.getCurrentProperties(card).zoneName === ZoneName.GroundArena),
                     effect: AbilityHelper.ongoingEffects.modifyStats({ power: -2, hp: 0 }),
                 }
             }

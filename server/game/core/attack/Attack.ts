@@ -59,6 +59,10 @@ export class Attack {
         this.isAmbush = isAmbush;
     }
 
+    // LKI migration, temporary: the attacker is the live Card: card code compares it with context.source, so it
+    // converts at D-40's flip with the other channels.
+    // The flip makes it a reference to the copy that attacked, rebound only when the attacker is replaced (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public get attacker(): ICardReference { return this._attacker; }`, written as `this._attacker = exposeCard(attacker)` in the constructor and in the renamed replace mutator.
     public get attacker(): IUnitCard {
         return this._attacker;
     }
@@ -120,15 +124,25 @@ export class Attack {
         return this.defendingPlayer;
     }
 
+    // LKI migration, temporary: the defenders are live Cards: they convert at D-40's flip with the other channels.
+    // The flip makes them references to the copies declared (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getSingleTarget(): ICardReference`, over `this.targets = exposeCard(targets)` from the constructor.
     public getSingleTarget(): IAttackableCard {
         Contract.assertTrue(this.targets.length === 1, `Expected one target but there are multiple (${this.targets.length})`);
         return this.targets[0];
     }
 
+    // LKI migration, temporary: the defenders are live Cards: they convert at D-40's flip with the other channels.
+    // The flip makes them references to the copies declared (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getAllTargets(): ICardReference[]`, over `this.targets = exposeCard(targets)` from the constructor.
     public getAllTargets(): IAttackableCard[] {
         return this.targets;
     }
 
+    // LKI migration, temporary: the condition gets the live unit, and a target counts while it is in play in any
+    // copy: present channels hand out cards until D-40's present switch.
+    // The present switch hands it a current view, and the flip has it test the declared copy, isTargetStillInPlay (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public targetIsUnit(condition: (unitCurrent: ICurrentUnitInPlayProperties) => boolean = () => true, allowMultipleMatches: boolean = false): boolean`, its loop testing `this.isTargetStillInPlay(target)` and calling `condition(viewOf(cardOf(target)))`.
     public targetIsUnit(condition: (card: IUnitCard) => boolean = () => true, allowMultipleMatches: boolean = false): boolean {
         const matchingUnits = [];
 
@@ -208,6 +222,9 @@ export class Attack {
         return RelativeDamageTiming.Simultaneous;
     }
 
+    // LKI migration, temporary: the defenders are live Cards: they convert at D-40's flip with the other channels.
+    // The flip makes them references to the copies declared (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getLegalTargets(): ICardReference[]`, over `this.targets = exposeCard(targets)` from the constructor.
     public getLegalTargets(): IAttackableCard[] {
         if (!this.isAttackerLegal()) {
             return [];

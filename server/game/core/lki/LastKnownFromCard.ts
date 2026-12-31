@@ -2,6 +2,7 @@ import { Contract } from '../utils/Contract';
 import type {
     ILastKnownBaseProperties,
     ILastKnownDamageableProperties,
+    ILastKnownEventProperties,
     ILastKnownExhaustableProperties,
     ILastKnownUnitInPlayProperties,
     ILastKnownUnitProperties,
@@ -43,11 +44,57 @@ export class LastKnownFromCard extends ViewFromCard
     }
 
     public canBeExhausted(): this is ILastKnownExhaustableProperties {
-        return this.card.canBeExhausted();
+        return this.hasReadyStateNow();
+    }
+
+    public asExhaustable(): ILastKnownExhaustableProperties {
+        this.assertHasReadyStateNow();
+        return this;
     }
 
     public canBeDamaged(): this is ILastKnownDamageableProperties {
-        return this.card.canBeDamaged();
+        return this.takesDamageNow();
+    }
+
+    public asDamageable(): ILastKnownDamageableProperties {
+        this.assertTakesDamageNow();
+        return this;
+    }
+
+    public isEvent(): this is ILastKnownEventProperties {
+        return this.card.isEvent();
+    }
+
+    public isNonLeaderUnit(): this is ILastKnownUnitProperties {
+        return this.card.isNonLeaderUnit();
+    }
+
+    public isTokenUnit(): this is ILastKnownUnitProperties {
+        return this.card.isTokenUnit();
+    }
+
+    public isLeaderUnit(): this is ILastKnownUnitInPlayProperties {
+        return this.card.isLeaderUnit();
+    }
+
+    public isTokenUpgrade(): this is ILastKnownUpgradeProperties {
+        return this.card.isTokenUpgrade();
+    }
+
+    public isShield(): this is ILastKnownUpgradeProperties {
+        return this.card.isShield();
+    }
+
+    public isExperience(): this is ILastKnownUpgradeProperties {
+        return this.card.isExperience();
+    }
+
+    public isAdvantage(): this is ILastKnownUpgradeProperties {
+        return this.card.isAdvantage();
+    }
+
+    public isWeakness(): this is ILastKnownUpgradeProperties {
+        return this.card.isWeakness();
     }
 
     /**

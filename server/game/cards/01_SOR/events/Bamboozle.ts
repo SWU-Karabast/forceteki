@@ -21,6 +21,9 @@ export default class Bamboozle extends EventCard {
                 immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                     AbilityHelper.immediateEffects.exhaust(),
                     AbilityHelper.immediateEffects.returnToHand((context) => ({
+                        // LKI migration, temporary: `context.target.upgrades` stays on the live card: it is handed to a system, which takes cards.
+                        // D-40 lets systems take a reference and moves it onto the view (long-term-project-docs/lki-migration-guide.md, "Card-valued members used as cards").
+                        // Final form, roughly: `cardStates.getLastKnownProperties(context.target).asUnit().asInPlay().upgrades`.
                         target: context.target.upgrades
                     }))
                 ])
@@ -30,7 +33,8 @@ export default class Bamboozle extends EventCard {
         registrar.addAlternatePlayCost({
             title: `Play Bamboozle by discarding a ${TextHelper.Cunning} card`,
             cost: AbilityHelper.costs.discardCardFromOwnHand({
-                cardCondition: (card, context) => card !== context.source && card.hasSomeAspect(Aspect.Cunning)
+                excludeSelf: true,
+                cardCondition: (card) => card.hasSomeAspect(Aspect.Cunning)
             })
         });
     }

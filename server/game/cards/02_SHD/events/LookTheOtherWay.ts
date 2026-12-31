@@ -25,6 +25,9 @@ export default class LookTheOtherWay extends EventCard {
                     dependsOn: 'targetUnit',
                     unlessEffect: {
                         effect: (context) => AbilityHelper.immediateEffects.payResources({
+                            // LKI migration, temporary: `context.targets.targetUnit.controller` stays on the live card: the codemod cannot tell that `context.targets.targetUnit` is a card.
+                            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                            // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.targetUnit).controller`.
                             target: context.targets.targetUnit.controller,
                             amount: 2
                         }),
@@ -36,7 +39,13 @@ export default class LookTheOtherWay extends EventCard {
                         }),
                         promptButtonText: NamedAction.Exhaust
                     },
+                    // LKI migration, temporary: `context.targets.targetUnit.controller` stays on the live card: the codemod cannot tell that `context.targets.targetUnit` is a card.
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.targetUnit).controller`.
                     choosingPlayer: (context) => EnumHelpers.asRelativePlayer(context.player, context.targets.targetUnit.controller),
+                    // LKI migration, temporary: `context.targets.targetUnit.title` stays on the live card: the codemod cannot tell that `context.targets.targetUnit` is a card.
+                    // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                    // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.targetUnit).title`.
                     activePromptTitle: (context) => `[Exhaust] ${context.targets.targetUnit.title} or [Pay] ${TextHelper.resource(2)}`,
                     highlightCards: (context) => context.targets.targetUnit,
                 }

@@ -3,6 +3,7 @@ import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import { Aspect, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class KyloRenKillingThePast extends NonLeaderUnitCard {
     protected override getImplementationId() {
@@ -12,7 +13,7 @@ export default class KyloRenKillingThePast extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addIgnoreSpecificAspectPenaltyAbility({
             title: `If you control Rey, ignore the ${TextHelper.Villainy} aspect when playing this`,
             ignoredAspect: Aspect.Villainy,
@@ -29,7 +30,7 @@ export default class KyloRenKillingThePast extends NonLeaderUnitCard {
                         effect: AbilityHelper.ongoingEffects.modifyStats({ power: 2, hp: 0 })
                     }),
                     AbilityHelper.immediateEffects.conditional({
-                        condition: (context) => context.target.aspects.includes(Aspect.Villainy),
+                        condition: (context) => cardStates.getLastKnownProperties(context.target).aspects.includes(Aspect.Villainy),
                         onFalse: AbilityHelper.immediateEffects.giveExperience()
                     })
                 ])

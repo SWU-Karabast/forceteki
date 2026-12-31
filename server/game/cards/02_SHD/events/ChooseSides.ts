@@ -30,10 +30,16 @@ export default class ChooseSides extends EventCard {
                     immediateEffect: AbilityHelper.immediateEffects.simultaneous([
                         AbilityHelper.immediateEffects.takeControlOfUnit((context) => ({
                             target: context.targets.friendlyUnit,
+                            // LKI migration, temporary: `context.targets.friendlyUnit.controller` stays on the live card: the codemod cannot tell that `context.targets.friendlyUnit` is a card.
+                            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                            // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.friendlyUnit).controller`.
                             newController: context.targets.friendlyUnit.controller.opponent,
                         })),
                         AbilityHelper.immediateEffects.takeControlOfUnit((context) => ({
                             target: context.targets.enemyUnit,
+                            // LKI migration, temporary: `context.targets.enemyUnit.controller` stays on the live card: the codemod cannot tell that `context.targets.enemyUnit` is a card.
+                            // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+                            // Final form, roughly: `cardStates.getLastKnownProperties(context.targets.enemyUnit).controller`.
                             newController: context.targets.enemyUnit.controller.opponent,
                         })),
                     ])

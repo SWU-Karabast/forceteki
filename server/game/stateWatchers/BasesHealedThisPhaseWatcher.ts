@@ -5,6 +5,8 @@ import type { Game } from '../core/Game';
 import type { UnwrapRefObject } from '../core/GameObjectBase';
 import { registerState, type GameObjectId } from '../core/GameObjectUtils';
 import type { IBaseCard } from '../core/card/BaseCard';
+import type { ICardReference } from '../core/lki/CardRef';
+import { currentCardOf } from '../core/lki/CardStateGetter';
 
 export interface HealedBaseEntry {
     base: GameObjectId<IBaseCard>;
@@ -33,7 +35,8 @@ export class BasesHealedThisPhaseWatcher extends StateWatcher<HealedBaseEntry> {
     }
 
     /** Check if a specific base was healed this phase */
-    public wasHealedThisPhase(card: IBaseCard): boolean {
+    public wasHealedThisPhase(cardOrRef: IBaseCard | ICardReference): boolean {
+        const card = currentCardOf(cardOrRef);
         return this.getCurrentValue().some(
             (entry) => entry.base === card
         );

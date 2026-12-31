@@ -25,7 +25,7 @@ export default class InspiringMentor extends UpgradeCard {
             targetResolver: {
                 controller: RelativePlayer.Self,
                 cardTypeFilter: WildcardCardType.Unit,
-                cardCondition: (card, context) => card !== context.source,
+                excludeSelf: true,
                 immediateEffect: AbilityHelper.immediateEffects.giveExperience()
             }
         });

@@ -3,6 +3,7 @@ import type { INonLeaderUnitAbilityRegistrar } from '../../../core/card/AbilityR
 import { NonLeaderUnitCard } from '../../../core/card/NonLeaderUnitCard';
 import { RelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
+import type { ICardStateGetter } from '../../../core/lki/CardStateGetter';
 
 export default class EnfysNestMarauder extends NonLeaderUnitCard {
     protected override getImplementationId () {
@@ -12,7 +13,7 @@ export default class EnfysNestMarauder extends NonLeaderUnitCard {
         };
     }
 
-    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper) {
+    public override setupCardAbilities(registrar: INonLeaderUnitAbilityRegistrar, AbilityHelper: IAbilityHelper, cardStates: ICardStateGetter) {
         registrar.addConstantAbility({
             title: `When a friendly unit is attacking using ${TextHelper.Ambush}, the defender gets -3/-0`,
             targetController: RelativePlayer.Opponent,
@@ -20,7 +21,7 @@ export default class EnfysNestMarauder extends NonLeaderUnitCard {
                 card.isUnit() &&
                 card.isInPlay() &&
                 card.isDefending() &&
-                card.activeAttack.attacker.controller === context.player &&
+                cardStates.getLastKnownProperties(card.activeAttack.attacker).controller === context.player &&
                 card.activeAttack.isAmbush,
             ongoingEffect: AbilityHelper.ongoingEffects.modifyStats({ power: -3, hp: 0 })
         });

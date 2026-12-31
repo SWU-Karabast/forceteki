@@ -150,6 +150,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
     }
 
     @stateRef() private accessor _base: IBaseCard | null = null;
+    // LKI migration, temporary: the base is the live Card: card code compares it with event cards and attack
+    // targets, which convert at D-40's flip.
+    // D-40 types it as a base reference, and the flip makes it one; the engine and the test harness then read baseZone.base instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public get base(): IBaseReference { return exposeCard(this._base); }`.
     public get base(): IBaseCard {
         return this._base;
     }
@@ -277,10 +281,18 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         this.game.addAlert(alertType, '{0} has {1} seconds of main time remaining.', this, secondsRemaining);
     }
 
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getArenaCards(filter: IAllArenasForPlayerCardFilterProperties = {}): ICurrentInPlayCardProperties[]`, returning `this.game.allArenas.getCards({ ...filter, controller: this }).map(viewOf)`.
     public getArenaCards(filter: IAllArenasForPlayerCardFilterProperties = {}) {
         return this.game.allArenas.getCards({ ...filter, controller: this });
     }
 
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getInPlayCards(filter: IInPlayZoneCardFilterProperties = {}): ICurrentInPlayCardProperties[]`, returning `[...arenaCards, ...baseZoneCards].map(viewOf)`.
     public getInPlayCards(filter: IInPlayZoneCardFilterProperties = {}) {
         const arenaCards = this.game.allArenas.getCards({ ...filter, controller: this });
         const baseZoneCards = this.baseZone.getCards(filter);
@@ -296,6 +308,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
         return this.getInPlayCards({ ...filter, type: WildcardCardType.Upgrade }).length > 0;
     }
 
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getLeaderCards(filter: Omit<IInPlayZoneCardFilterProperties, 'type'> = {}): ICurrentInPlayCardProperties[]`, over `getInPlayCards` as now.
     public getLeaderCards(filter: Omit<IInPlayZoneCardFilterProperties, 'type'> = {}) {
         const leaderFilter = [WildcardCardType.LeaderUnit, CardType.Leader, CardType.LeaderUpgrade];
         return this.getInPlayCards({ ...filter, type: leaderFilter });
@@ -308,6 +324,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
     /**
      * @param {import('./zone/AllArenasZone').IAllArenasForPlayerSpecificTypeCardFilterProperties} filter
      */
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getArenaUnits(filter: IAllArenasForPlayerSpecificTypeCardFilterProperties = {}): ICurrentUnitInPlayProperties[]`, returning `this.game.allArenas.getUnitCards({ ...filter, controller: this }).map(viewOf)`.
     public getArenaUnits(filter: IAllArenasForPlayerSpecificTypeCardFilterProperties = {}) {
         return this.game.allArenas.getUnitCards({ ...filter, controller: this });
     }
@@ -388,6 +408,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * @param {ZoneName} zoneName
      * @returns {Card[]}
      */
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getCardsInZone(zoneName: ZoneName): readonly ICurrentCardProperties[]`, each case returning its zone's `cards.map(viewOf)`.
     public getCardsInZone(zoneName: ZoneName): readonly Card[] {
         switch (zoneName) {
             case ZoneName.Hand:
@@ -506,6 +530,9 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * @param {any} ignoreUnit
      * @returns {boolean} true/false if the trait is in play
      */
+    // LKI migration, temporary: ignoreUnit is typed any, and card code hands it context.source, a live Card.
+    // D-40's inputs step types it as a card, a reference or a view, and compares by card (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public isTraitInPlay(trait: Trait | Trait[], ignoreUnit: Card | ICardReference | ICardView = null): boolean`.
     public isTraitInPlay(trait: Trait | Trait[], ignoreUnit: any = null): boolean {
         return this.hasSomeArenaUnit({ trait, otherThan: ignoreUnit });
     }
@@ -516,6 +543,9 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * @param {any} ignoreUnit
      * @returns {boolean} true/false if the trait is in play
      */
+    // LKI migration, temporary: ignoreUnit is typed any, and card code hands it context.source, a live Card.
+    // D-40's inputs step types it as a card, a reference or a view, and compares by card (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public isAspectInPlay(aspect: Aspect | Aspect[], ignoreUnit: Card | ICardReference | ICardView = null): boolean`.
     public isAspectInPlay(aspect: Aspect | Aspect[], ignoreUnit: any = null): boolean {
         return this.hasSomeArenaUnit({ aspect, otherThan: ignoreUnit });
     }
@@ -526,6 +556,9 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * @param {any} ignoreUnit
      * @returns {boolean} true/false if the trait is in play
      */
+    // LKI migration, temporary: ignoreUnit is typed any, and card code hands it context.source, a live Card.
+    // D-40's inputs step types it as a card, a reference or a view, and compares by card (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public isKeywordInPlay(keyword: KeywordName | KeywordName[], ignoreUnit: Card | ICardReference | ICardView = null): boolean`.
     public isKeywordInPlay(keyword: KeywordName | KeywordName[], ignoreUnit: any = null): boolean {
         return this.hasSomeArenaUnit({ keyword, otherThan: ignoreUnit });
     }
@@ -626,6 +659,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * Returns ths top card of the player's deck
      * @returns {import('./card/baseClasses/PlayableOrDeployableCard').IPlayableCard | null} the Card, or null if the deck is empty
      */
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getTopCardOfDeck(): ICurrentCardProperties | null`, returning `viewOf(this.deckZone.deck[0])` when the deck has a card.
     public getTopCardOfDeck(): IPlayableCard | null {
         if (this.drawDeck.length > 0) {
             return this.drawDeck[0];
@@ -638,6 +675,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * @param {number} numCard
      * @returns {import('./card/baseClasses/PlayableOrDeployableCard').IPlayableCard[]} the Card, or null if the deck is empty
      */
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getTopCardsOfDeck(numCard: number): ICurrentCardProperties[]`, returning `this.deckZone.deck.slice(0, cardsToGet).map(viewOf)`.
     public getTopCardsOfDeck(numCard: number): IPlayableCard[] {
         Contract.assertPositiveNonZero(numCard);
         const deckLength = this.drawDeck.length;
@@ -972,6 +1013,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
     }
 
     // TODO NOISY PR: rearrange this file into sections
+    // LKI migration, temporary: hand, discard, resources and drawDeck return live Cards: zone queries hand out cards until D-40's
+    // present switch, which needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public get hand(): readonly ICurrentCardProperties[]`, `public get discard(): readonly ICurrentCardProperties[]`, `public get resources(): readonly ICurrentExhaustableProperties[]` and `public get drawDeck(): readonly ICurrentCardProperties[]`, each returning its zone's cards `.map(viewOf)`.
     public get hand() {
         return this.handZone.cards;
     }
@@ -1079,6 +1124,10 @@ export class Player extends GameObject implements IGameStatisticsTrackable {
      * @param {AbilityContext} context
      * @param {number} amount
      */
+    // LKI migration, temporary: returns live Cards: zone queries hand out cards until D-40's present switch, which
+    // needs systems to accept views first.
+    // The present switch makes them current views, and the engine and the test harness read the zones instead (long-term-project-docs/lki-migration-guide.md, "Coming next").
+    // Final form, roughly: `public getRandomResources(context: AbilityContext, amount: number): ICurrentExhaustableProperties[]`, returning `this.resourceZone.getCards().splice(0, amount).map(viewOf)`.
     public getRandomResources(context: AbilityContext, amount: number) {
         this.resourceZone.rearrangeResourceExhaustState(context);
         return this.resourceZone.getCards().splice(0, amount);

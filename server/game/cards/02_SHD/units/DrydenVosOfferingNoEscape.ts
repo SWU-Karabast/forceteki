@@ -13,6 +13,9 @@ export default class DrydenVosOfferingNoEscape extends NonLeaderUnitCard {
     }
 
     private checkIfTargetIsGuardedByControlledUnit(card, context) {
+        // LKI migration, temporary: `card.zone.captor.controller` stays on the live card: the codemod cannot tell that `card.zone.captor` is a card.
+        // D-40 moves it onto the view before its flip (long-term-project-docs/lki-migration-guide.md, "Other reads left on the live card").
+        // Final form, roughly: `cardStates.getLastKnownProperties(cardCurrent.captor).controller`.
         return card.zoneName === ZoneName.Capture && card.zone.captor.controller === context.player;
     }
 

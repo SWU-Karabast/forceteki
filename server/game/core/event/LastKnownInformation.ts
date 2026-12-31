@@ -9,6 +9,9 @@ import type { Attack } from '../attack/Attack';
 import type { CardRef } from '../lki/CardRef';
 
 /** Records the "last known information" of a card before it left the arena, in case ability text needs to refer back to it. See SWU 8.12. */
+// LKI migration, temporary: card, parentCard and upgrades are typed as live Cards: the struct predates references.
+// D-40 retypes them as references with the card-facing event, until phase 4 removes the struct (long-term-project-docs/lki-migration-guide.md, "Coming next").
+// Final form: deleted at phase 4's end; the last-known view, `cardStates.getLastKnownProperties(event.card)`, takes its place.
 export interface ILastKnownInformation {
     card: Card;
     title: string;
