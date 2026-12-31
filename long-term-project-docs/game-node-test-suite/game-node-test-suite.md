@@ -1094,9 +1094,10 @@ queries and paging, conditional writes beyond those, and whether the fake still 
 - **Deck gates.** `change-deck` legality and the start-time deck-size check. (The identity gate on `change-deck`
   is covered by `AnonymousIdentity`; `TestClient.changeDeckAsync` already exists.) Since the best-of-three area's step d,
   `updateDeck` is refused from a ready player and in a matched lobby before its first game, and a player readies only
-  with a deck that can start a game; `change-deck` still takes a new deck in both cases (a quick lobby's must be fully
-  legal), so in a custom lobby it is now the only way to reach the start-time check with a deck that blocks the start.
-  Whether `change-deck` should follow `updateDeck`'s refusals is for this area's step a. `SpectatorIdentity`'s *names a
+  with a deck that can start a game. `change-deck` is refused from a ready player too (since the review of that area's
+  PR), so a player with a deck reaches the start-time check only with one that can start a game. In a matched lobby before
+  its first game `change-deck` still takes a new deck, which must be fully legal; whether it should follow `updateDeck`
+  there is for this area's step a. `SpectatorIdentity`'s *names a
   player whose deck is too small to start* reaches that check with a guest who has no deck: its `updateDeck` is refused
   (`the sender has no deck`), so the deck it means to shrink is never there.
 - The deck checks found by core's coverage run: `change-deck` refusing a deck that cannot be resolved or applied, and the
@@ -1153,7 +1154,8 @@ forfeit of the set.
   the queue, core's row B3), and `handleGameEnd`, in a timed set only. Since step d a set's result, once stored, is
   final; the game that gives a player their second win stores `wonTwoGames` as it ends, timed or not
   (`recordBo3SetWonOnTwoWins`, in place of `isBo3SetComplete`), and `isMatchComplete` only reads; and
-  `bothPlayersLobbyTimeout` is gone, with the ready timer's branch that wrote it.
+  `bothPlayersLobbyTimeout` is gone, with the ready timer's branch that wrote it. Since the PR's review the stored result
+  is what the players are sent, with nothing worked out from the score.
 - *Between the games of a set.* The client's end-of-game screen (`EndGameOptions`) offers "Ready for Next Game"
   (`proceedToNextBo3Game`) and "Concede Bo3 Set" (`concedeBo3`) while the set is undecided, and a new set once it is over.
   One player's confirmation adds a game chat line and a lobby alert. Once both have confirmed, `transitionToNextBo3Game`
@@ -1177,7 +1179,9 @@ forfeit of the set.
   deck-size gate (`startNewGameAsync`; the decks area's). Since step d a player's ready status is taken only while the
   lobby has no game and the set has not ended, and for a deck a game can start with; `updateDeck` is refused from a
   ready player, and in a matched lobby until its first game; and every game's start clears both players' ready statuses. The timer
-  therefore runs out only with one player ready, and its branches for both and for neither are gone (S13).
+  therefore runs out only with one player ready, and its branches for both and for neither are gone (S13). Since the PR's
+  review, running out in any other state is logged and recovered from: the game starts if both players are ready, and
+  otherwise the timer stops, for the next ready to start again.
 - *A concession.* `concedeBo3` concedes the running game if it has not ended and stores `concede` if the set has no
   result yet. It then says so in the game chat ("{0} concedes the best-of-three set") or the lobby chat ("{0} has conceded
   the set."). In best of one it is a `Contract` failure. The client offers it in a set's end-of-game screen, and in the
@@ -1185,10 +1189,14 @@ forfeit of the set.
   before the set's first game and once the set has ended (decision 4, S15), and a concession during a game is stored
   before that game ends, so the game's end finds the set over (no transition timer, no move to the next game). Since
   step e a concession after a game has ended is final too: that game can no longer be undone past its end (decision 10).
+  Since the PR's review, giving up the set in a game that gives the opponent their second win, however it is given up,
+  stores `wonTwoGames`, which is what the players were already sent.
 - *A timeout.* A player whose time runs out in a game of a timed set forfeits the set first
-  (`Game.onGameTimerExpired` → `onBo3SetForfeit` → `concedeBo3ByUserId`), then loses the game by timeout.
+  (`Game.onGameTimerExpired` → `onBo3SetForfeit` → `forfeitBo3Set`), then loses the game by timeout. Until the PR's
+  review the forfeit conceded the game first, so the timeout came to a game that had already ended.
 - *Leaving.* Once a set has started (its first game running, or a later game number) and while it has no result,
-  `removeUser` concedes the set for the player leaving; a running game then ends with `PlayerLeft`.
+  `removeUser` concedes the set for the player leaving; a running game then ends with `PlayerLeft` (since the PR's
+  review; it was conceded first, as on a timeout).
   Before the first game a player leaves a set freely.
 - *The first player.* A set's first game and a new set are a coin flip ("You won the flip. …"); later games go to the
   loser of the latest game that was not a draw ("You lost the previous game. …"), and to a coin flip when every earlier
@@ -1248,15 +1256,15 @@ row is asserted on the wire.
 | S5 | a set decided by two wins: `wonTwoGames` to both players, in a timed set and an untimed one, and stored as the set's result | covered (`SetProgress`, both; the stored result since step d, open finding #27: a player who leaves after the win is not announced as conceding) |
 | S6 | a decided set does not go on: `proceedToNextBo3Game` is refused once the set has a result | covered (`protocol/CommandRejections`, a set won and one conceded), step d (open finding #26, decision 2) |
 | S7 | games past the third, after draws: the set goes on until a player has two wins, a drawn game counting for nobody (decision 3) | covered (`SetProgress`, in a timed set, where a game can be drawn by both timers running out) |
-| S8 | conceding the set during a game (the game conceded, the game chat line, `concede` naming the player) and between games (the lobby chat line) | covered (`SetForfeits`) |
+| S8 | conceding the set during a game (the game conceded, the game chat line, `concede` naming the player, or `wonTwoGames` when that game is the opponent's second win) and between games (the lobby chat line) | covered (`SetForfeits`; the second win since the PR's review) |
 | S9 | a set's result is final: what follows it (a player leaving after a win, the ready timer after a concession) leaves it as it is, and the timers stop as the set ends | covered (`SetProgress`, `SetTimers`), step d; a set conceded after a game stays conceded, with that game no longer undone past its end (`undo/UndoPastTheEnd`), step e (decision 10) |
-| S10 | leaving a set: before its first game (no concession), during a game (the set conceded, and the game ended with `PlayerLeft` for the other player), between games (the set conceded); a drop past the 20-second grace window as leaving | covered (`SetForfeits`) |
+| S10 | leaving a set: before its first game (no concession), during a game (the set conceded, or won when that game is the other player's second win, and the game ended with `PlayerLeft` for the other player, not conceded), between games (the set conceded); a drop past the 20-second grace window as leaving | covered (`SetForfeits`, the exact chat lines since the PR's review) |
 | S11 | the transition timer (timed sets): started by a game that does not decide the set, with its alert; at 30 seconds, to the millisecond, the move to the next game ("Time expired"); none after the deciding game, or a game in which the set is conceded; stopped by a concession after the game; nothing more once both players have confirmed first | covered (`SetTimers`; the concessions since step d) |
 | S12 | the ready timer (timed sets): started by the first ready, for 120 seconds less the time since the lobby loaded and at least 30, with its alert; `sideboardTimeoutStatus` from no alert to `Warning` at 20 seconds and `Danger` at 10, with their alerts; stopped with its alert when neither player is ready, and started again by the next ready; none in an untimed set | covered (`SetTimers`; after a conversion from best of one since step d, open finding #29) |
-| S13 | the ready timer running out: with one player ready, `onePlayerLobbyTimeout` naming the other, with its alert. It runs only while one player is ready, so it cannot run out with both or neither | covered (`SetTimers`); the branches for both and for neither removed in step d as unreachable, with `bothPlayersLobbyTimeout` |
-| S14 | time running out in a game of a timed set forfeits the set: conceded by that player, the game lost by timeout | covered (`SetForfeits`; the scripted set game's own spec in `ServerTestHarness`, step b) |
+| S13 | the ready timer running out: with one player ready, `onePlayerLobbyTimeout` naming the other, with its alert. It runs only while one player is ready, so it cannot run out with both or neither | covered (`SetTimers`); the branches for both and for neither removed in step d as unreachable, with `bothPlayersLobbyTimeout`; a recovery stands in for them, which no spec can reach |
+| S14 | time running out in a game of a timed set forfeits the set: conceded by that player, or won when that game is the opponent's second win, the game lost by timeout and not conceded | covered (`SetForfeits`, the exact chat lines since the PR's review; the scripted set game's own spec in `ServerTestHarness`, step b) |
 | S15 | the commands' state checks, refused with `notAllowed` and changing nothing: `concedeBo3` in best of one, before the set's first game (decision 4) and once the set has ended; `proceedToNextBo3Game` in best of one, before the set's first game, while its game is being played, and from a player who has already confirmed | covered (`protocol/CommandRejections`), step d (P7's exception closed); the repeated confirmation, step e |
-| S16 | the deck commands: `updateDeck` refused from a player who is ready, and in a matched lobby before its first game | covered (`protocol/CommandRejections`), step d |
+| S16 | the deck commands: `updateDeck` refused from a player who is ready, and in a matched lobby before its first game; `change-deck` refused from a player who is ready | covered (`protocol/CommandRejections`, step d; `change-deck` in `lobby/GameServerLobbyApi`, since the PR's review) |
 | S17 | undo past the end of a set's game (U13's other half): the game goes on, its result and the set's end revert, the transition timer stops and the confirmations are cleared; going on is refused while it goes on, and conceding the set concedes it (open finding #21); refused once a player has conceded the set after the game, as is allowing a request for it that was open then (decision 10) | covered (`undo/UndoPastTheEnd`, on scripted set games; the deciding game since step d, as a scripted set game given the earlier games' results, and #21's fix; the refusals since step e) |
 | S18 | the ready status: `setReadyStatus` refused while the lobby has a game, once the set has ended, and with a deck that cannot start a game | covered (`protocol/CommandRejections`), step d |
 | R1 | a rematch after best of one (`regular`): the request's alert, its acceptance by the other player, both players unready, the last winner kept, and its loser choosing the initiative; a request withdrawn by an undo past the end of the game, or by either player leaving (decision 11) | covered (`Rematch`, the leaving since step e; the loser's choice in R2; the undo's withdrawal in `undo/UndoPastTheEnd`, step d) |
@@ -1469,6 +1477,14 @@ Three more followed from step e's review, taken the same day:
     which the timer's own check that its game has ended backs up; and, in R1's and S3's specs, where the ready statuses
     were cleared, since the game's start does it first (R5's spec covers `rematch`'s own).
   - 1,770 → 1,776 non-game specs. Each change in behaviour was checked against a deliberate break (eight in all, every one caught).
+- **The PR's review (2026-12-31).** Four comments, all taken; the history document has the detail:
+  - a timeout, and leaving, end the game for their own reason and no longer concede it first (S10, S14);
+  - the players are sent the set's stored result, and giving up the set in a game that is the opponent's second win
+    stores the win (S8, S10, S14);
+  - the ready timer recovers, where it asserted, should it run out with no one player to time out (S13). *Defensive,* for
+    the coverage list; checked by making the two states happen in the compiled server;
+  - `change-deck` is refused from a ready player (S16).
+  - 1,776 → 1,781 non-game specs. Six deliberate breaks, every one caught.
 - **What remains:** nothing on the server. The client's halves of decision 9 and S18 are on forceteki-client's
   `ammayberry1/bo3-button-fix`, to be merged with this area's PR or after it.
 - **Not this area's:**

@@ -254,6 +254,34 @@ describe('GameServer lobby API', function () {
                 expect(owner.ownLobbyEntry.deck).withContext('the owner keeps the deck they had')
                     .toEqual(deckBefore);
             });
+
+            it('refuses another deck from a player who is ready, until they no longer are', async function () {
+                const { owner, guest, lobbyId } = await harness.createLobbyWithGuestAsync({}, {}, { isPrivate: true });
+                const deckBefore = owner.ownLobbyEntry.deck;
+                // one card too few in the deck, which a custom lobby takes, since its player can still move the card back
+                const { deck: [card, ...otherCards], ...restOfDecklist } = harness.decklists.validDecklist();
+                const decklist = {
+                    ...restOfDecklist,
+                    deck: [{ ...card, count: card.count - 1 }, ...otherCards],
+                    sideboard: [{ id: card.id, count: 1 }],
+                };
+                await owner.setReadyStatusAsync(true);
+
+                const refused = await owner.changeDeckAsync(lobbyId, decklist);
+
+                expect(refused.status).toBe(400);
+                expect(refused.body).toEqual({ success: false, error: 'Changing decks is not allowed while ready' });
+
+                // a refused deck sends no lobby state, so a change of the other player's sends everyone the lobby state again
+                await guest.setReadyStatusAsync(true);
+                expect(owner.ownLobbyEntry.ready).toBeTrue();
+                expect(owner.ownLobbyEntry.deck).withContext('the owner keeps the deck they readied with')
+                    .toEqual(deckBefore);
+
+                await owner.setReadyStatusAsync(false);
+                expect((await owner.changeDeckAsync(lobbyId, decklist)).status).toBe(200);
+                expect(owner.ownLobbyEntry.deck).not.toEqual(deckBefore);
+            });
         });
     });
 });

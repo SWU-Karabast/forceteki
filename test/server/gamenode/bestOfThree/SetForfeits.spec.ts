@@ -1,14 +1,31 @@
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
-import { concededBy, moveOnAsync, setConcededLine, setHistoryOf, startPrivateSetAsync, startPublicSetAsync } from '../../../helpers/server/BestOfThreeSteps';
+import {
+    concededBy,
+    moveOnAsync,
+    setConcededLine,
+    setHistoryOf,
+    startNextGameAsync,
+    startPrivateSetAsync,
+    startPublicSetAsync,
+    wonTwoGames
+} from '../../../helpers/server/BestOfThreeSteps';
 import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
+import type { TestClient } from '../../../helpers/server/TestClient';
 
 const disconnectGraceMs = 20_000;
 
+/** The game chat from `line` on, which shows all that was said of the end of a game and not only that it was said. */
+function gameChatFromLine(client: TestClient, line: string): string[] {
+    const start = client.gameChatLines.indexOf(line);
+    return start === -1 ? [] : client.gameChatLines.slice(start);
+}
+
 /**
- * A best-of-three set ended before a player has won two games (the best-of-three area's rows S8, S10 and S14): conceding
- * it, during a game or between games; leaving it, which concedes it once its first game has started; and running out of
- * time in one of its games. Each ends the set with a concession by that player, which both players are sent.
+ * A best-of-three set given up by a player (the best-of-three area's rows S8, S10 and S14): conceding it, during a game or
+ * between games; leaving it, which concedes it once its first game has started; and running out of time in one of its
+ * games. Each ends the set with a concession by that player, which both players are sent, unless the game being played gives
+ * the opponent their second win: the set is then won on that.
  */
 describe('Forfeiting a best-of-three set', function () {
     serverIntegration(function (contextRef) {
@@ -30,6 +47,40 @@ describe('Forfeiting a best-of-three set', function () {
                         ]));
                     expect(client.setHistory).withContext(client.id)
                         .toEqual(setHistoryOf(lobby, 1, [1, 0], concededBy(guest)));
+                }
+            });
+
+            it('during a game after winning one: the set ends as conceded, with a win each', async function () {
+                const { harness } = contextRef;
+                const lobby = await startPrivateSetAsync(harness);
+                const { owner, guest } = lobby;
+                await guest.concedeAsync();
+                await moveOnAsync(lobby);
+                await startNextGameAsync(lobby);
+
+                await owner.concedeBo3Async();
+
+                for (const client of [owner, guest]) {
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual(setHistoryOf(lobby, 2, [1, 1], concededBy(owner)));
+                }
+            });
+
+            it('during a game that gives the opponent their second win: the set is won on that', async function () {
+                const { harness } = contextRef;
+                const lobby = await startPrivateSetAsync(harness);
+                const { owner, guest } = lobby;
+                await guest.concedeAsync();
+                await moveOnAsync(lobby);
+                await startNextGameAsync(lobby);
+
+                await guest.concedeBo3Async();
+
+                for (const client of [owner, guest]) {
+                    expect(client.gameChatLines).withContext(client.id)
+                        .toContain(setConcededLine(guest));
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual(setHistoryOf(lobby, 2, [2, 0], wonTwoGames));
                 }
             });
 
@@ -62,7 +113,7 @@ describe('Forfeiting a best-of-three set', function () {
                 expect(owner.setHistory.setEndResult).toBeUndefined();
             });
 
-            it('during a game concedes the set for the player who leaves, and the other player wins the game', async function () {
+            it('during a game concedes the set for the player who leaves, and the other player wins the game they left', async function () {
                 const { harness } = contextRef;
                 const lobby = await startPrivateSetAsync(harness);
                 const { owner, guest } = lobby;
@@ -70,11 +121,26 @@ describe('Forfeiting a best-of-three set', function () {
                 await guest.manualDisconnectAsync();
 
                 expect(owner.gameState.winners).toEqual([owner.username]);
-                expect(owner.gameChatLines).toEqual(jasmine.arrayContaining([
-                    setConcededLine(guest),
-                    `${guest.username} has left the game`,
-                ]));
+                expect(gameChatFromLine(owner, setConcededLine(guest))).withContext('the game is not conceded')
+                    .toEqual([
+                        setConcededLine(guest),
+                        `${guest.username} has left the game`,
+                        `${owner.username} has won the game`,
+                    ]);
                 expect(owner.setHistory).toEqual(setHistoryOf(lobby, 1, [1, 0], concededBy(guest)));
+            });
+
+            it('during a game that gives the other player their second win ends the set as won', async function () {
+                const { harness } = contextRef;
+                const lobby = await startPrivateSetAsync(harness);
+                const { owner, guest } = lobby;
+                await guest.concedeAsync();
+                await moveOnAsync(lobby);
+                await startNextGameAsync(lobby);
+
+                await guest.manualDisconnectAsync();
+
+                expect(owner.setHistory).toEqual(setHistoryOf(lobby, 2, [2, 0], wonTwoGames));
             });
 
             it('between games concedes the set for the player who leaves', async function () {
@@ -125,13 +191,35 @@ describe('Forfeiting a best-of-three set', function () {
                 for (const client of [active, waiting]) {
                     expect(client.gameState.winners).withContext(client.id)
                         .toEqual([waiting.username]);
-                    expect(client.gameChatLines).withContext(client.id)
-                        .toEqual(jasmine.arrayContaining([
+                    expect(gameChatFromLine(client, `Game ended due to ${active.username} timing out.`)).withContext(`${client.id}: the game is not conceded`)
+                        .toEqual([
                             `Game ended due to ${active.username} timing out.`,
                             setConcededLine(active),
-                        ]));
+                            `${waiting.username} has won the game`,
+                        ]);
                     expect(client.setHistory.setEndResult).withContext(client.id)
                         .toEqual(concededBy(active));
+                    expect(client.lobbyChatLines).withContext(`${client.id}: no move to a next game`)
+                        .not.toContain(jasmine.stringContaining('moved to the next lobby'));
+                }
+            });
+
+            it('ends the set as won when the game gives the opponent their second win', async function () {
+                const { harness } = contextRef;
+                const lobby = await startPublicSetAsync(harness);
+                const { owner, guest } = lobby;
+                await guest.concedeAsync();
+                await moveOnAsync(lobby);
+                await startNextGameAsync(lobby);
+                // the guest, who lost game 1 and so chooses, takes the initiative, and is the one to act
+                const { active } = await harness.playThroughSetupAsync(owner, guest, guest);
+                expect(active).toBe(guest);
+
+                await harness.clock.advanceAsync(actionTimerLimits.turnTimeMs + actionTimerLimits.mainTimeMs);
+
+                for (const client of [owner, guest]) {
+                    expect(client.setHistory).withContext(client.id)
+                        .toEqual(setHistoryOf(lobby, 2, [2, 0], wonTwoGames));
                 }
             });
         }, { config: { actionTimersEnabled: true } });

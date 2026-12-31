@@ -539,18 +539,11 @@ export class Lobby {
             }
         }
 
-        // Dynamically determine setEndResult based on current win counts (supports undo scenarios)
-        // If someone has 2 wins, the set is won - return WonTwoGames result
-        // Otherwise, use the stored setEndResult (which may indicate concede/timeout)
-        const setEndResult: IBo3SetEndResult = this.hasBo3PlayerWithTwoWins()
-            ? { endedReason: Bo3SetEndedReason.WonTwoGames }
-            : this.winHistory.setEndResult;
-
         return {
             gamesToWinMode: this.winHistory.gamesToWinMode,
             currentGameNumber: this.winHistory.currentGameNumber,
             winsPerPlayer,
-            setEndResult,
+            setEndResult: this.winHistory.setEndResult,
             playerNames: this.winHistory.playerNames
         };
     }
@@ -1260,22 +1253,9 @@ export class Lobby {
         this.concedeBo3ByUserId(socket.user.getId());
     }
 
-    /**
-     * Core implementation for conceding a Bo3 set by user ID.
-     * Can be called from RPC (via concedeBo3) or internally (e.g., from removeUser).
-     */
+    /** The player with id `userId` concedes the set, and the game being played if there is one. */
     private concedeBo3ByUserId(userId: string): void {
-        Contract.assertFalse(
-            this.gamesToWinMode === GamesToWinMode.BestOfOne,
-            'Cannot concede Bo3 set when in Bo1 mode'
-        );
-        Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree);
-
-        const user = this.getUser(userId);
-
-        // The concession is the set's result unless it already has one. It is recorded before the game it concedes ends,
-        // so that the game's end finds the set over.
-        this.recordBo3SetEnd({ endedReason: Bo3SetEndedReason.Concede, concedingPlayerId: userId });
+        this.forfeitBo3Set(userId);
 
         // a game being played is conceded too, including one an undo past its end has taken back into play; one that has
         // ended cannot be taken back any more, since the set would go on after its result
@@ -1285,17 +1265,36 @@ export class Lobby {
             this.game?.blockUndoPastEnd();
         }
 
-        // Add message to game chat if game exists
+        if (this.game) {
+            this.sendGameState(this.game);
+        }
+        this.sendLobbyState();
+    }
+
+    /**
+     * Has the player with id `userId` give up the set, by conceding it, leaving it, or running out of time in one of its
+     * games: records that as the set's result, unless it already has one, and says so in the chat. It sends nothing, and
+     * leaves a game being played running: the caller ends that game next, as a loss for this player and for its own reason,
+     * so that the game's end finds the set over.
+     */
+    private forfeitBo3Set(userId: string): void {
+        Contract.assertTrue(this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree, 'Only a best-of-three set can be forfeited');
+
+        const user = this.getUser(userId);
+
+        // against an opponent who has won a game already, losing the one being played loses the set, and its end records that
+        const opponentHasWon = this.winHistory.winnerIdsInOrder.some((winnerId) => winnerId !== 'draw' && winnerId !== userId);
+        if (!this.hasGameInProgress || !opponentHasWon) {
+            this.recordBo3SetEnd({ endedReason: Bo3SetEndedReason.Concede, concedingPlayerId: userId });
+        }
+
         if (this.game) {
             this.game.gameChat.addMessage('{0} concedes the best-of-three set', this.game.getPlayerById(userId));
-            this.sendGameState(this.game);
         } else {
             this.gameChat.addMessage('{0} has conceded the set.', this.lobbyChatPlayer(user));
         }
 
-        logger.info(`Lobby: user ${user.username} conceded the Bo3 set`, { lobbyId: this.id, userName: user.username, userId: user.id });
-
-        this.sendLobbyState();
+        logger.info(`Lobby: user ${user.username} forfeited the Bo3 set`, { lobbyId: this.id, userName: user.username, userId: user.id });
     }
 
     private resetSideboards() {
@@ -1365,7 +1364,8 @@ export class Lobby {
      * Applies a deck-change for the given user in this lobby. Used by both the
      * `changeDeck` socket handler and the lobby-scoped REST endpoint
      * (`POST /api/lobby/:lobbyId/change-deck`). Throws if the lobby is in a
-     * Bo3 game ≥ 2 state where deck-changes are disallowed; callers should
+     * Bo3 game ≥ 2 state where deck-changes are disallowed, or if the user is
+     * ready, since their deck was checked as they readied; callers should
      * translate that to an appropriate user-facing error.
      */
     public changeDeckForUser(userId: string, deck: ISwuDbFormatDecklist): IDeckValidationFailures | undefined {
@@ -1376,6 +1376,10 @@ export class Lobby {
 
         const activeUser = this.users.find((u) => u.id === userId);
         Contract.assertNotNullLike(activeUser, `Lobby.changeDeckForUser: user ${userId} not found in lobby ${this.id}`);
+
+        if (activeUser.ready) {
+            throw new Error('Changing decks is not allowed while ready');
+        }
 
         // we check if the deck is valid.
         const validationProperties: IDeckValidationProperties = { format: this.gameFormat, cardPool: this.cardPool };
@@ -1569,10 +1573,11 @@ export class Lobby {
             return;
         }
 
-        // If we're in a Bo3 set and game 1 has started, concede the set for the leaving player (before removing them)
+        // If we're in a Bo3 set and game 1 has started, the leaving player forfeits the set (before removing them). A game
+        // being played ends below, once they are gone.
         // Players can freely leave before game 1 starts without forfeiting the set
         if (this.winHistory.gamesToWinMode === GamesToWinMode.BestOfThree && !this.winHistory.setEndResult && this.hasBo3SetStarted) {
-            this.concedeBo3ByUserId(id);
+            this.forfeitBo3Set(id);
         }
 
         // Record matchmaking entry for quick match to prevent immediate rematches (before removing user)
@@ -1830,8 +1835,9 @@ export class Lobby {
     }
 
     /**
-     * What a game calls when one of its players runs out of time, in a set: that player forfeits the set. None in best
-     * of one. Only the lobby's current game decides anything; a stale one's call changes nothing.
+     * What a game calls when one of its players runs out of time, in a set, before it ends for that reason: that player
+     * forfeits the set. None in best of one. Only the lobby's current game decides anything; a stale one's call changes
+     * nothing.
      */
     private buildBo3SetForfeitHandler(): ((losingPlayerId: string, game: Game) => void) | undefined {
         if (this.gamesToWinMode !== GamesToWinMode.BestOfThree) {
@@ -1840,7 +1846,7 @@ export class Lobby {
 
         return (losingPlayerId: string, game: Game) => {
             if (game === this.game) {
-                this.concedeBo3ByUserId(losingPlayerId);
+                this.forfeitBo3Set(losingPlayerId);
             }
         };
     }
@@ -2974,12 +2980,17 @@ export class Lobby {
         }
 
         // the timer runs only while one of the two players is ready: it starts as the first readies, and stops as that
-        // player unreadies, as the other readies (which starts the game), and as either leaves (which ends the set)
+        // player unreadies, as the other readies (which starts the game), and as either leaves (which ends the set). Should
+        // it run out otherwise, there is no one player to time out, and the set goes on rather than being left stuck.
         const notReadyUsers = this.users.filter((u) => !u.ready);
-        Contract.assertTrue(
-            this.users.length === 2 && notReadyUsers.length === 1,
-            () => `Bo3 lobby ready timer expired with ${notReadyUsers.length} of ${this.users.length} players not ready in lobby ${this.id}`
-        );
+        if (this.users.length !== 2 || notReadyUsers.length !== 1) {
+            logger.error(
+                `Lobby: Bo3 lobby ready timer expired with ${notReadyUsers.length} of ${this.users.length} players not ready`,
+                { lobbyId: this.id }
+            );
+            this.recoverFromBo3LobbyReadyTimer();
+            return;
+        }
 
         const timeoutPlayer = notReadyUsers[0];
         logger.info(`Lobby: Bo3 lobby ready timer expired, player ${timeoutPlayer.username} timed out`, { lobbyId: this.id, userName: timeoutPlayer.username, userId: timeoutPlayer.id });
@@ -2990,6 +3001,26 @@ export class Lobby {
         });
 
         this.gameChat.addAlert(AlertType.Danger, '{0} did not ready in time. The set has ended.', this.lobbyChatPlayer(timeoutPlayer));
+        this.sendLobbyState();
+    }
+
+    /**
+     * Keeps a set going whose ready timer ran out with no one player to time out: starts the game if both players are
+     * ready for it, and otherwise stops the timer, which the next player to ready starts again.
+     */
+    private recoverFromBo3LobbyReadyTimer(): void {
+        this.bo3LobbyReadyTimer?.stop();
+
+        if (this.users.length === 2 && this.users.every((u) => u.ready)) {
+            this.startNewGameAsync().catch((error) => {
+                logger.error(
+                    'Lobby: error starting the next Bo3 game after the lobby ready timer expired',
+                    { error: { message: error.message, stack: error.stack }, lobbyId: this.id }
+                );
+            });
+            return;
+        }
+
         this.sendLobbyState();
     }
 

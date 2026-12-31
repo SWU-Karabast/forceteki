@@ -1454,6 +1454,37 @@ base-damage board, the sideboard fixture); the scripted game's options recorded 
 The engine's undo scenarios pass (209 specs, one of them pending as before), and the captured states are unchanged.
 1,770 → 1,776 non-game specs.
 
+### Best-of-three and rematch — the PR's review (2026-12-31)
+
+Four comments on the area's PR (#3275), all taken:
+
+- *A timeout conceded the game.* `Game.onGameTimerExpired` has the lobby forfeit the set before it ends the game, and the
+  forfeit went through `concedeBo3ByUserId`, which conceded the running game: the chat said "concedes the game", and the
+  game had ended before the timeout reached it. `Lobby.forfeitBo3Set` now records the set's result and says so, and
+  leaves the game to whoever called it. Leaving a set during a game had the same fault, and the same fix. The specs, which
+  only looked for the lines they expected, now assert the exact chat lines from the forfeit on. In the chat of a set
+  conceded during a game, the line for the set now comes before those for the game.
+- *The stored result could differ from the one sent.* Conceding the set in a game that gave the opponent their second win
+  stored `concede`, while the players were sent `wonTwoGames`, worked out from the score. Of the two ways to agree, the
+  one that changes nothing for the players was taken: such a game's end records the win, and the stored result is sent.
+- *The ready timer's handler asserted* that one player was ready. Should that ever not hold, it now logs an error and
+  starts the game if both are ready, or stops the timer, which the next ready starts again. No spec can reach it; both
+  states were made to happen in the compiled server, and the set went on.
+- *`change-deck` was taken from a ready player,* where `updateDeck` is refused. `Lobby.changeDeckForUser` refuses it.
+
+**The breaks**, each run against the best-of-three specs and `GameServerLobbyApi`:
+
+| Break | Failures |
+|---|---|
+| A timeout conceding the game | 1 |
+| Leaving conceding the game | 1 |
+| A concession stored although the game is the opponent's second win | 3 |
+| The conceding player's own win counted as the opponent's | 1 |
+| No concession stored during a game | 6 |
+| Another deck taken from a ready player | 1 |
+
+The engine's undo scenarios pass (209 specs, one of them pending as before). 1,776 → 1,781 non-game specs.
+
 ## The account-auth PR
 
 ### Account-auth guards and suite guardrails (merged in #3021, 2026-10-17)

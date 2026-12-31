@@ -1008,7 +1008,7 @@ export class Game extends EventEmitter {
             // Both players nearly timed out - treat as draw, don't forfeit Bo3 set
             this.endGame([player, player.opponent], GameEndReason.Timeout);
         } else {
-            // Single player timeout - forfeit Bo3 set if applicable
+            // Single player timeout - forfeit Bo3 set if applicable, before the game ends so that its end finds the set over
             if (this.onBo3SetForfeit) {
                 this.onBo3SetForfeit(player.id, this);
             }
