@@ -4,7 +4,8 @@ import { Phase, PhaseInitializeMode } from './Phase';
 import { SimpleStep } from '../SimpleStep';
 import { ResourcePrompt } from '../prompts/ResourcePrompt';
 import { MulliganPrompt } from '../prompts/MulliganPrompt';
-import { PhaseName, SnapshotType } from '../../Constants';
+import { InitiativeChoiceReason, PhaseName, SnapshotType } from '../../Constants';
+import { Contract } from '../../utils/Contract';
 import { PromptType } from '../PromptInterfaces';
 import type { SnapshotManager } from '../../snapshot/SnapshotManager';
 import { SnapshotTimepoint } from '../../snapshot/SnapshotInterfaces';
@@ -58,34 +59,43 @@ export class SetupPhase extends Phase {
     }
 
     private chooseFirstPlayer() {
-        let firstPlayer: Player;
-        let activePromptTitle;
+        const preset = this.game.presetInitiativeChooser;
 
-        if (this.game.preselectedFirstPlayerId) {
-            // Loser of previous game gets to choose
-            firstPlayer = this.game.getPlayerById(this.game.preselectedFirstPlayerId);
-            activePromptTitle = 'You lost the previous game. Choose the player to start with initiative:';
-        } else {
-            // Random selection (coin flip)
-            firstPlayer = Helpers.randomItem(this.game.getPlayers(), this.game.randomGenerator);
-            activePromptTitle = 'You won the flip. Choose the player to start with initiative:';
-        }
+        // the player the previous game gives the choice to chooses, or else the winner of a coin flip
+        const chooser: Player = preset
+            ? this.game.getPlayerById(preset.playerId)
+            : Helpers.randomItem(this.game.getPlayers(), this.game.randomGenerator);
+        this.game.initiativeChooser = chooser;
 
-        this.game.promptWithHandlerMenu(firstPlayer, {
+        this.game.promptWithHandlerMenu(chooser, {
             promptType: PromptType.Initiative,
-            activePromptTitle,
+            activePromptTitle: SetupPhase.initiativePromptTitle(preset?.reason),
             source: 'choose initiative player',
             choices: ['Yourself', 'Opponent'],
             resetActionTimerOnComplete: true,
             handlers: [
                 () => {
-                    this.game.initiativePlayer = firstPlayer;
+                    this.game.initiativePlayer = chooser;
                 },
                 () => {
-                    this.game.initiativePlayer = firstPlayer.opponent;
+                    this.game.initiativePlayer = chooser.opponent;
                 }
             ]
         });
+    }
+
+    /** What the player who chooses who starts with initiative is told, for why they choose it (none: they won the flip). */
+    private static initiativePromptTitle(reason: InitiativeChoiceReason | undefined): string {
+        switch (reason) {
+            case undefined:
+                return 'You won the flip. Choose the player to start with initiative:';
+            case InitiativeChoiceReason.LostPreviousGame:
+                return 'You lost the previous game. Choose the player to start with initiative:';
+            case InitiativeChoiceReason.ChoseForDrawnGame:
+                return 'The previous game was a draw. Choose the player to start with initiative:';
+            default:
+                Contract.fail(`Unknown initiative choice reason: ${reason}`);
+        }
     }
 
     private drawStartingHands() {

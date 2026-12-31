@@ -6,7 +6,7 @@ import { AbilityType } from '../../Constants';
 import type { Game } from '../../Game';
 import type { IGameObjectBaseState } from '../../GameObjectBase';
 import { Contract } from '../../utils/Contract';
-import { OngoingEffectValueWrapperBase } from './OngoingEffectValueWrapper';
+import { GrantedAbilityEffectBase } from './GrantedAbilityEffectBase';
 import { describeGainedAbility, gainedAbilityTriggerLabel } from './GainAbilityDescription';
 import { registerState, stateRef, stateValue, statePrimitive, type GameObjectId } from '../../GameObjectUtils';
 
@@ -18,7 +18,7 @@ export interface IGainAbilityState extends IGameObjectBaseState {
 }
 
 @registerState()
-export class GainAbility extends OngoingEffectValueWrapperBase<IAbilityPropsWithType> {
+export class GainAbility extends GrantedAbilityEffectBase<IAbilityPropsWithType> {
     public readonly abilityType: AbilityType;
     public readonly properties: IAbilityPropsWithType;
 
@@ -81,7 +81,10 @@ export class GainAbility extends OngoingEffectValueWrapperBase<IAbilityPropsWith
         Contract.assertNotNullLike(this.gainAbilitySource, 'gainAbility.apply() called before gainAbility.setContext()');
         Contract.assertDoesNotHaveKey(this._abilityUuidByTargetCard, target.uuid, `Attempting to apply gain ability effect '${this._abilityIdentifier}' to card ${target.internalName} twice`);
 
-        const properties = Object.assign(this.getValue(), { gainAbilitySource: this.gainAbilitySource, abilityIdentifier: this._abilityIdentifier });
+        const properties = this.withRecipientLimit(
+            { ...this.getValue(), gainAbilitySource: this.gainAbilitySource, abilityIdentifier: this._abilityIdentifier },
+            target
+        );
 
         let gainedAbilityUuid: string;
         switch (properties.type) {

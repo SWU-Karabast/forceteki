@@ -138,5 +138,46 @@ describe('Take Cover', function () {
             // chewbacca (leader) + Mace with the Darksaber (a leader unit) = 2 leader units
             expect(context.player1.exhaustedResourceCount).toBe(1);
         });
+
+        it('should not give a Shield if no unit is chosen', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['take-cover'],
+                    groundArena: [{ card: 'atst', damage: 5 }],
+                    base: 'colossus'
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.takeCover);
+            context.player1.setDistributeHealingPromptState(new Map());
+
+            expect(context.player2).toBeActivePlayer();
+            expect(context.atst.damage).toBe(5);
+            expect(context.atst).toHaveExactUpgradeNames([]);
+            expect(context.takeCover).toBeInZone('discard');
+        });
+
+        it('should have no effect if there are no units in play', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    hand: ['take-cover'],
+                    base: 'colossus'
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.takeCover);
+            expect(context.player1).toHavePrompt('Playing Take Cover will have no effect. Are you sure you want to play it?');
+            context.player1.clickPrompt('Play anyway');
+
+            expect(context.player2).toBeActivePlayer();
+            expect(context.takeCover).toBeInZone('discard');
+            expect(context.player1.exhaustedResourceCount).toBe(3);
+        });
     });
 });

@@ -72,7 +72,7 @@ describe('Undo policy', function () {
                 await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, true);
 
                 expect(lobby.guest.lobbyState.settings.requestUndo).toBeTrue();
-                expect(lobby.guest.lobbyChat.map((entry) => entry.text)).toContain(`${lobby.owner.username} has enabled undo confirmation`);
+                expect(lobby.guest.lobbyChatLines).toContain(`${lobby.owner.username} has enabled undo confirmation`);
                 await harness.startLobbyGameAsync(lobby);
                 expect(await undoOfferedAtFirstActionAsync(harness, lobby.owner, lobby.guest)).toBe(QuickUndoAvailableState.RequestUndoAvailable);
             });
@@ -85,7 +85,7 @@ describe('Undo policy', function () {
                 await lobby.owner.updateSettingAsync(LobbySettingKeys.RequestUndo, false);
 
                 expect(lobby.guest.lobbyState.settings.requestUndo).toBeFalse();
-                expect(lobby.guest.lobbyChat.map((entry) => entry.text)).toContain(`${lobby.owner.username} has disabled undo confirmation`);
+                expect(lobby.guest.lobbyChatLines).toContain(`${lobby.owner.username} has disabled undo confirmation`);
                 await harness.startLobbyGameAsync(lobby);
                 expect(await undoOfferedAtFirstActionAsync(harness, lobby.owner, lobby.guest)).toBe(QuickUndoAvailableState.FreeUndoAvailable);
             });
@@ -166,7 +166,7 @@ describe('Undo policy', function () {
                 expect(owner.rejections.length).withContext('no new refusal')
                     .toBe(2);
                 expect(guest.lobbyState.settings.requestUndo).toBeTrue();
-                expect(guest.lobbyChat.map((entry) => entry.text)).toContain(`${owner.username} has enabled undo confirmation`);
+                expect(guest.lobbyChatLines).toContain(`${owner.username} has enabled undo confirmation`);
             });
         });
 
