@@ -1,0 +1,458 @@
+{
+  "luke-skywalker#faithful-friend": {
+    "title": "Luke Skywalker",
+    "subtitle": "Faithful Friend",
+    "cost": 6,
+    "hp": 7,
+    "power": 4,
+    "text": "Action [1 resource, Exhaust]: Give a Shield token to a Heroism unit you played this phase.",
+    "deployBox": "On Attack: You may give another unit a Shield token.",
+    "epicAction": "Epic Action: If you control 6 or more resources, deploy this leader. (Flip him, ready him, and move him to the ground arena.)",
+    "unique": true,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "2579145458",
+    "aspects": [
+      "heroism",
+      "vigilance"
+    ],
+    "traits": [
+      "force",
+      "rebel"
+    ],
+    "arena": "ground",
+    "keywords": [],
+    "types": [
+      "leader"
+    ],
+    "internalName": "luke-skywalker#faithful-friend",
+    "setId": {
+      "set": "SOR",
+      "number": 5
+    },
+    "setCodes": [
+      {
+        "set": "SOR",
+        "number": 5
+      }
+    ]
+  },
+  "mos-eisley": {
+    "title": "Mos Eisley",
+    "subtitle": "",
+    "cost": null,
+    "hp": 30,
+    "power": null,
+    "text": "",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": false,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "4751899478",
+    "aspects": [
+      "cunning"
+    ],
+    "traits": [
+      "tatooine"
+    ],
+    "keywords": [],
+    "types": [
+      "base"
+    ],
+    "internalName": "mos-eisley",
+    "setId": {
+      "set": "IC27",
+      "number": 12
+    },
+    "setCodes": [
+      {
+        "set": "JTL",
+        "number": 30
+      },
+      {
+        "set": "HMW",
+        "number": 32
+      },
+      {
+        "set": "IC27",
+        "number": 12
+      }
+    ]
+  },
+  "han-solo#scruffylooking-nerf-herder": {
+    "title": "Han Solo",
+    "subtitle": "Scruffy-Looking Nerf Herder",
+    "cost": 6,
+    "hp": 6,
+    "power": 4,
+    "text": "Raid 2 (This unit gets +2/+0 while attacking.)\nOn Attack:The defending unit gets -2/-0 for this attack.",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": true,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "4136801536",
+    "aspects": [
+      "cunning",
+      "heroism"
+    ],
+    "traits": [
+      "rebel"
+    ],
+    "arena": "ground",
+    "keywords": [
+      "raid"
+    ],
+    "types": [
+      "unit"
+    ],
+    "internalName": "han-solo#scruffylooking-nerf-herder",
+    "setId": {
+      "set": "IC27",
+      "number": 161
+    },
+    "setCodes": [
+      {
+        "set": "IBH",
+        "number": 10
+      },
+      {
+        "set": "IBH",
+        "number": 42
+      },
+      {
+        "set": "IC27",
+        "number": 161
+      }
+    ]
+  },
+  "interceptor-ace": {
+    "title": "Interceptor Ace",
+    "subtitle": "",
+    "cost": 3,
+    "hp": 3,
+    "power": 2,
+    "text": "Grit (This unit gets +1/+0 for each damage on it.)",
+    "deployBox": null,
+    "epicAction": null,
+    "unique": false,
+    "rules": null,
+    "upgradePower": 2,
+    "upgradeHp": 3,
+    "id": "3878744555",
+    "aspects": [
+      "vigilance",
+      "villainy"
+    ],
+    "traits": [
+      "imperial",
+      "pilot"
+    ],
+    "arena": "ground",
+    "keywords": [
+      "grit",
+      "piloting"
+    ],
+    "types": [
+      "unit"
+    ],
+    "internalName": "interceptor-ace",
+    "pilotText": "Piloting [3 resources Vigilance Villainy] (You may play this as an upgrade on a friendly Vehicle without a Pilot.)\nAttached unit gains Grit.",
+    "setId": {
+      "set": "JTL",
+      "number": 34
+    },
+    "setCodes": [
+      {
+        "set": "JTL",
+        "number": 34
+      }
+    ]
+  },
+  "academy-training": {
+    "title": "Academy Training",
+    "subtitle": "",
+    "cost": 2,
+    "hp": 2,
+    "power": 2,
+    "text": "",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": false,
+    "rules": null,
+    "upgradePower": 2,
+    "upgradeHp": 2,
+    "id": "3463676231",
+    "aspects": [
+      "command"
+    ],
+    "traits": [
+      "learned"
+    ],
+    "keywords": [],
+    "types": [
+      "upgrade"
+    ],
+    "internalName": "academy-training",
+    "setId": {
+      "set": "IC27",
+      "number": 93
+    },
+    "setCodes": [
+      {
+        "set": "SOR",
+        "number": 120
+      },
+      {
+        "set": "IC27",
+        "number": 93
+      }
+    ]
+  },
+  "pounce": {
+    "title": "Pounce",
+    "subtitle": "",
+    "cost": 2,
+    "hp": null,
+    "power": null,
+    "text": "Attack with a Creature unit. It gets +4/+0 for this attack.",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": false,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "3591040205",
+    "aspects": [
+      "cunning"
+    ],
+    "traits": [
+      "trick"
+    ],
+    "keywords": [],
+    "types": [
+      "event"
+    ],
+    "internalName": "pounce",
+    "setId": {
+      "set": "HMW",
+      "number": 239
+    },
+    "setCodes": [
+      {
+        "set": "LOF",
+        "number": 224
+      },
+      {
+        "set": "HMW",
+        "number": 239
+      }
+    ]
+  },
+  "c3po#die-jedi-dogs": {
+    "title": "C-3PO",
+    "subtitle": "Die, Jedi Dogs!",
+    "cost": 2,
+    "hp": 5,
+    "power": 2,
+    "text": "When Played: An opponent takes control of this unit.\nAction [Exhaust]: Deal damage equal to this unit's power to another ground unit. Only opponents may use this ability.",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": true,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "9349017358",
+    "aspects": [
+      "command",
+      "vigilance"
+    ],
+    "traits": [
+      "droid"
+    ],
+    "arena": "ground",
+    "keywords": [],
+    "types": [
+      "unit"
+    ],
+    "internalName": "c3po#die-jedi-dogs",
+    "setId": {
+      "set": "TS26",
+      "number": 15
+    },
+    "setCodes": [
+      {
+        "set": "TS26",
+        "number": 15
+      }
+    ]
+  },
+  "a-new-adventure": {
+    "title": "A New Adventure",
+    "subtitle": "",
+    "cost": 2,
+    "hp": null,
+    "power": null,
+    "text": "Return a non-leader unit that costs 6 or less to its owner's hand. Then, its owner may play it for free.",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": false,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "4717189843",
+    "aspects": [
+      "cunning",
+      "cunning"
+    ],
+    "traits": [
+      "gambit"
+    ],
+    "keywords": [],
+    "types": [
+      "event"
+    ],
+    "internalName": "a-new-adventure",
+    "setId": {
+      "set": "SHD",
+      "number": 207
+    },
+    "setCodes": [
+      {
+        "set": "SHD",
+        "number": 207
+      }
+    ]
+  },
+  "always-two": {
+    "title": "Always Two",
+    "subtitle": "",
+    "cost": 4,
+    "hp": null,
+    "power": null,
+    "text": "Choose 2 friendly unique Sith units. If you do, give 2 Shield tokens and 2 Experience tokens to each chosen unit. Defeat all other friendly units.",
+    "deployBox": null,
+    "epicAction": "",
+    "unique": false,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "0463147975",
+    "aspects": [
+      "vigilance",
+      "villainy"
+    ],
+    "traits": [
+      "sith"
+    ],
+    "keywords": [],
+    "types": [
+      "event"
+    ],
+    "internalName": "always-two",
+    "setId": {
+      "set": "LOF",
+      "number": 42
+    },
+    "setCodes": [
+      {
+        "set": "LOF",
+        "number": 42
+      }
+    ]
+  },
+  "chancellor-palpatine#playing-both-sides": {
+    "title": "Chancellor Palpatine",
+    "subtitle": "Playing Both Sides",
+    "cost": null,
+    "hp": null,
+    "power": null,
+    "text": "This leader starts the game with this side faceup.\nAction [Exhaust]: If a friendly Heroism unit was defeated this phase, draw a card, heal 2 damage from your base, then flip this leader.",
+    "deployBox": "Action [Exhaust]: If you played a Villainy card this phase, create a Clone Trooper token, deal 2 damage to each enemy base, then flip this leader.",
+    "epicAction": "",
+    "unique": true,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "0026166404",
+    "aspects": [
+      "cunning",
+      "heroism"
+    ],
+    "traits": [
+      "official",
+      "republic"
+    ],
+    "keywords": [],
+    "types": [
+      "leader"
+    ],
+    "internalName": "chancellor-palpatine#playing-both-sides",
+    "backSideTitle": "Darth Sidious",
+    "backSideAspects": [
+      "cunning",
+      "villainy"
+    ],
+    "backSideTraits": [
+      "force",
+      "separatist",
+      "sith"
+    ],
+    "setId": {
+      "set": "TWI",
+      "number": 17
+    },
+    "setCodes": [
+      {
+        "set": "TWI",
+        "number": 17
+      }
+    ]
+  },
+  "anakin-skywalker#what-it-takes-to-win": {
+    "title": "Anakin Skywalker",
+    "subtitle": "What it Takes to Win",
+    "cost": 6,
+    "hp": 7,
+    "power": 4,
+    "text": "Action [Exhaust, deal 2 damage to your base]: Attack with a unit. If it's attacking a unit, it gets +2/+0 for this attack.",
+    "deployBox": "Overwhelm (When attacking an enemy unit, deal excess damage to the opponent's base.)\nThis unit gets +1/+0 for every 5 damage on your base.",
+    "epicAction": "Epic Action: If you control 6 or more resources, deploy this leader.",
+    "unique": true,
+    "rules": null,
+    "upgradePower": null,
+    "upgradeHp": null,
+    "id": "8777351722",
+    "aspects": [
+      "aggression",
+      "heroism"
+    ],
+    "traits": [
+      "force",
+      "jedi",
+      "republic"
+    ],
+    "arena": "ground",
+    "keywords": [
+      "overwhelm"
+    ],
+    "types": [
+      "leader"
+    ],
+    "internalName": "anakin-skywalker#what-it-takes-to-win",
+    "setId": {
+      "set": "TWI",
+      "number": 12
+    },
+    "setCodes": [
+      {
+        "set": "TWI",
+        "number": 12
+      }
+    ]
+  }
+}

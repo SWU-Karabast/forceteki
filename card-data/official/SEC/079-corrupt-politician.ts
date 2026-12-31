@@ -1,0 +1,20 @@
+// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.
+// checksum: 9386302050215daf
+import { defineCard } from '../../defineCard';
+
+export default defineCard({
+    id: '8854921497',
+    title: 'Corrupt Politician',
+    type: 'unit',
+    cost: 1,
+    power: 2,
+    hp: 2,
+    arena: 'ground',
+    aspects: ['command', 'villainy'],
+    traits: ['official', 'republic'],
+    keywords: ['sentinel'],
+    text: 'While you control more units than an opponent, this unit gains Sentinel.',
+    printings: [
+        { set: 'SEC', number: 79 },
+    ],
+});

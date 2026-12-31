@@ -24,6 +24,10 @@
   },
   "bookmarks.saveBookmarksInProject": false,
   "files.eol": "\n",
+  // written by `npm run fetch-cards` only: generation fails for a file edited by hand
+  "files.readonlyInclude": {
+    "card-data/official/**": true
+  },
   "typescript.tsdk": "node_modules\\typescript\\lib",
   "typescript.enablePromptUseWorkspaceTsdk": true
 }

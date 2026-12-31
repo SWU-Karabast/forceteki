@@ -72,9 +72,9 @@ function loadCards() {
         return CARDS;
     }
     if (!fs.existsSync(CARD_DIR) || !fs.existsSync(CARD_MAP)) {
-        throw new Error(`Card data not found at ${CARD_DIR}. Run "npm run get-cards" first.`);
+        throw new Error(`Card data not found at ${CARD_DIR}. Run "npm run generate-cards" first.`);
     }
-    // `npm run get-cards` never clears test/json/Card, so cards from older runs (such as removed mock cards) can
+    // An older test/json/Card can hold cards from earlier runs (such as removed mock cards), which can
     // linger there. Only the cards in the current _cardMap.json are real.
     const current = new Set(JSON.parse(fs.readFileSync(CARD_MAP, 'utf8')).map((c) => c.internalName));
     CARDS = {};
