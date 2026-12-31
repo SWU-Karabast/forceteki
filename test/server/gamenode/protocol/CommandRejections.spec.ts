@@ -12,7 +12,7 @@ import {
 } from '../../../../server/gamenode/SocketCommands';
 import { DecklistSection } from '../../../../server/utils/deck/DeckInterfaces';
 import { moveOnAsync, startNextGameAsync, startPrivateSetAsync } from '../../../helpers/server/BestOfThreeSteps';
-import { premierBestOfThree } from '../../../helpers/server/MatchConfigs';
+import { fauxSunsBestOfOne, premierBestOfThree } from '../../../helpers/server/MatchConfigs';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import type { IServerLogWatch } from '../../../helpers/server/ServerLog';
 import { watchServerLog } from '../../../helpers/server/ServerLog';
@@ -113,6 +113,18 @@ async function runningGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
 /** A private best-of-one lobby whose game has just ended, the guest having conceded. */
 async function endedGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
     const players = await harness.startLiveGameAsync({}, {}, { isPrivate: true });
+    await players.guest.concedeAsync();
+    return players;
+}
+
+/** {@link endedGameAsync}, for a game of 1v1 Twin Suns (Faux Suns), which is not played as a best-of-three set. */
+async function endedFauxSunsGameAsync(harness: ServerTestHarness): Promise<IPlayers> {
+    const players = await harness.startLiveGameAsync({}, {}, {
+        isPrivate: true,
+        config: fauxSunsBestOfOne,
+        deck: harness.decklists.validDecklist(fauxSunsBestOfOne),
+        guestDeck: harness.decklists.validDecklist(fauxSunsBestOfOne),
+    });
     await players.guest.concedeAsync();
     return players;
 }
@@ -519,6 +531,14 @@ const refusedCommands: IRefusedCommand[] = [
         sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Bo1ConvertToBo3),
         read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.gameChatLines],
     })),
+    {
+        sent: 'requestRematch converting to best of three after a game of a format not played as a set',
+        command: LobbyCommand.RequestRematch,
+        reason: CommandRejectionReason.NotAllowed,
+        setUpAsync: endedFauxSunsGameAsync,
+        sendAsync: (sender) => sender.requestRematchAsync(RematchMode.Bo1ConvertToBo3),
+        read: ({ guest }) => [guest.lobbyState.rematchRequest, guest.gameChatLines],
+    },
     {
         sent: 'requestRematch for a new set while the set goes on',
         command: LobbyCommand.RequestRematch,

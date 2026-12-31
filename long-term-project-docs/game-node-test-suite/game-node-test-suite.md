@@ -1421,6 +1421,8 @@ Three more followed from step e's review, taken the same day:
     of the game a request followed withdraws it (`handleUndoGameEnd`), so a request cannot outlive its game.
   - *Decision 9, R9:* the conversion is refused outside a private lobby when neither player is signed in, unless the
     server allows anonymous sets (`mayBecomeBestOfThree`). The client's button is a forceteki-client change.
+    It is also refused for a format whose lobbies are best of one only (`isBestOfThreeFormat`): Faux Suns, since it went
+    live as 1v1 Twin Suns.
   - *#29:* the conversion records the set's players and when its lobby opened.
   - *#25:* each game's start clears `deckChangedSinceLastGame`; choosing the next first player no longer does.
   - *#28, decision 3:* `GameConfiguration.initiativeChooser` (a player and an `InitiativeChoiceReason`) replaces
