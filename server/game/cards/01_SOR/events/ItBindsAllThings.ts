@@ -1,7 +1,7 @@
 import type { IAbilityHelper } from '../../../AbilityHelper';
 import { EventCard } from '../../../core/card/EventCard';
 import type { IEventAbilityRegistrar } from '../../../core/card/AbilityRegistrationInterfaces';
-import { Trait, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
+import { EventName, Trait, WildcardCardType, WildcardRelativePlayer } from '../../../core/Constants';
 import { TextHelper } from '../../../core/utils/TextHelper';
 
 export default class ItBindsAllThings extends EventCard {
@@ -22,15 +22,17 @@ export default class ItBindsAllThings extends EventCard {
                 cardTypeFilter: WildcardCardType.Unit,
                 maxTargets: 1,
             }),
-            then: (thenContext) => ({
+            // the first event is for the whole distribution, and resolves even if the player chooses no unit. The healed
+            // unit is on the heal event
+            ifYouDo: (ifYouDoContext) => ({
                 title: `If you control a ${TextHelper.Trait.Force} unit, you may deal that much damage to another unit.`,
                 optional: true,
-                thenCondition: () => thenContext.player.isTraitInPlay(Trait.Force) &&
-                  thenContext.events[0].totalDistributed > 0,
+                ifYouDoCondition: () => ifYouDoContext.player.isTraitInPlay(Trait.Force) &&
+                  ifYouDoContext.events[0].totalDistributed > 0,
                 targetResolver: {
                     cardTypeFilter: WildcardCardType.Unit,
-                    cardCondition: (card) => card !== thenContext.events[0].card,
-                    immediateEffect: AbilityHelper.immediateEffects.damage({ amount: thenContext.events[0].totalDistributed }),
+                    cardCondition: (card) => card !== ifYouDoContext.events.find((event) => event.name === EventName.OnDamageHealed).card,
+                    immediateEffect: AbilityHelper.immediateEffects.damage({ amount: ifYouDoContext.events[0].totalDistributed }),
                 }
             })
         });

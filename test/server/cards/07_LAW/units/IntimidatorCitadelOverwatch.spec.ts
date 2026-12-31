@@ -73,5 +73,27 @@ describe('Intimidator, Citadel Overwatch', function() {
                 expect(context.player2).toBeActivePlayer();
             });
         });
+
+        it('Intimidator\'s When Played ability should do nothing if its controller has no resources', async function () {
+            await contextRef.setupTestAsync({
+                phase: 'action',
+                player1: {
+                    base: 'shadowed-undercity',
+                    hand: ['intimidator#citadel-overwatch'],
+                    leader: { card: 'hondo-ohnaka#thats-good-business', deployed: true },
+                    resources: 0,
+                    credits: 11
+                }
+            });
+
+            const { context } = contextRef;
+
+            context.player1.clickCard(context.intimidator);
+            context.player1.clickPrompt('Use 11 Credits');
+
+            expect(context.intimidator).toBeInZone('spaceArena');
+            expect(context.player1.credits).toBe(0);
+            expect(context.player2).toBeActivePlayer();
+        });
     });
 });
