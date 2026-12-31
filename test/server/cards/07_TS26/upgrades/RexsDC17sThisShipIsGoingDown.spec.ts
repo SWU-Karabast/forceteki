@@ -203,6 +203,48 @@ describe('Rex\'s DC-17s, This Ship Is Going Down', function() {
                 // Battlefield Marine should ready due to Frozen in Carbonite's restriction
                 expect(context.battlefieldMarine.exhausted).toBe(true);
             });
+
+            it('can be used again in the same round by a unit it is moved to', async function() {
+                await contextRef.setupTestAsync({
+                    phase: 'action',
+                    player1: {
+                        leader: 'rex#no-other-option',
+                        resources: 5,
+                        hand: ['jocasta-nu#the-gift-of-knowledge'],
+                        groundArena: [
+                            { card: 'battlefield-marine', exhausted: true, upgrades: ['rexs-dc17s#this-ship-is-going-down'] },
+                            { card: 'consular-security-force', exhausted: true }
+                        ]
+                    },
+                    player2: {
+                        hand: ['bravado'],
+                        groundArena: [
+                            { card: 'wampa', exhausted: true },
+                            { card: 'atst', exhausted: true }
+                        ]
+                    }
+                });
+
+                const { context } = contextRef;
+
+                // Rex readies Wampa, so Battlefield Marine uses the gained ability
+                context.player1.clickCard(context.rex);
+                context.player1.clickCard(context.wampa);
+                expect(context.battlefieldMarine.exhausted).toBe(false);
+
+                context.player2.passAction();
+
+                // Jocasta Nu moves Rex's DC-17s to Consular Security Force
+                context.player1.clickCard(context.jocastaNu);
+                context.player1.clickCard(context.rexsDc17s);
+                context.player1.clickCard(context.consularSecurityForce);
+                expect(context.consularSecurityForce).toHaveExactUpgradeNames(['rexs-dc17s#this-ship-is-going-down']);
+
+                // Bravado readies AT-ST. Consular Security Force has its own use of the gained ability
+                context.player2.clickCard(context.bravado);
+                context.player2.clickCard(context.atst);
+                expect(context.consularSecurityForce.exhausted).toBe(false);
+            });
         });
     });
 });
