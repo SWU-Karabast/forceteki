@@ -69,7 +69,7 @@ const lobbyCommands: Record<LobbyCommand, CommandEntry> = {
                     .toBeFalse();
                 expect(client.lobbyState.rematchRequest).withContext(client.id)
                     .toBeNull();
-                expect(client.lobbyState.users.map((user: { ready: boolean }) => user.ready)).withContext(client.id)
+                expect(client.readyStatuses).withContext(client.id)
                     .toEqual([false, false]);
             }
         },

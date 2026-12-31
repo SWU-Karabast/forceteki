@@ -479,9 +479,10 @@ export class ServerTestHarness {
     /**
      * A game built from `setup`, a board in the `setupTestAsync` schema, played by two new anonymous clients over real
      * sockets: the way `start-test-game` builds a test game, but with the spec's own board and players, played as
-     * `options` say (`IScriptedGameOptions`: the undo policy, and whether the players have action timers). Use it for a
-     * situation a game from its setup would take many moves to reach. Without action timers, as a test game, the game pushes
-     * no state on its own: each player is sent the state after every command, as in any game.
+     * `options` say (`IScriptedGameOptions`: the undo policy, whether the players have action timers, and whether the game
+     * is a best-of-three set's, its first or, given the earlier games' results, a later one). Use it for a situation a game
+     * from its setup would take many moves to reach. Without action timers, as a test game, the game pushes no state on
+     * its own: each player is sent the state after every command, as in any game.
      *
      * Throws, rather than failing an expectation, if either player is not sent the game, or if `setup` gives the undo
      * mode (`enableConfirmationToUndo`), which a spec gives as `options.undoMode`.

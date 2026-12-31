@@ -816,3 +816,13 @@ export enum RematchMode {
     Bo1ConvertToBo3 = 'bo1ConvertToBo3',
     NewBo3 = 'newBo3',
 }
+
+/** Why a player, rather than a coin flip, chooses who starts a game with the initiative. */
+export enum InitiativeChoiceReason {
+
+    /** The player lost the previous game. */
+    LostPreviousGame = 'lostPreviousGame',
+
+    /** The previous game was a draw, and the player chose who started it with the initiative. */
+    ChoseForDrawnGame = 'choseForDrawnGame',
+}

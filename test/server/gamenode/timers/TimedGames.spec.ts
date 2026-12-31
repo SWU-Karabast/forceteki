@@ -2,6 +2,7 @@ import { PlayerTimeRemainingStatus } from '../../../../server/game/core/actionTi
 import { QuickUndoAvailableState } from '../../../../server/game/core/snapshot/SnapshotInterfaces';
 import { UndoMode } from '../../../../server/game/core/snapshot/SnapshotManager';
 import { actionTimerLimits } from '../../../helpers/server/ActionTimerLimits';
+import { gameWonOnBaseDamageAsync } from '../../../helpers/server/GameEndSteps';
 import { serverIntegration } from '../../../helpers/server/ServerIntegrationHelper';
 import { initiativeChooserOf } from '../../../helpers/server/ServerTestHarness';
 
@@ -159,17 +160,8 @@ describe('Timed games', function () {
 
                 it('picks the timers back up after an undo past a base-damage win', async function () {
                     const { harness } = contextRef;
-                    // the only end an undo can go back past; a Wampa's attack defeats a 30-HP base with 26 damage on it
-                    const { player1, player2 } = await harness.startScriptedGameAsync({
-                        phase: 'action',
-                        player1: { groundArena: ['wampa'] },
-                        player2: { base: { card: 'kestro-city', damage: 26 } },
-                    }, { undoMode: UndoMode.Request, actionTimers: true });
+                    const { player1, player2 } = await gameWonOnBaseDamageAsync(harness, { undoMode: UndoMode.Request, actionTimers: true });
 
-                    await player1.clickCardAsync(player1.cardNamed('Wampa').uuid);
-                    await player1.clickCardAsync(player1.cardNamed('Kestro City', player2).uuid);
-
-                    expect(player1.gameState.winners).toEqual([player1.username]);
                     expect(player1.timerOf(player1)).toEqual(notTimed);
                     expect(player1.timerOf(player2)).toEqual(notTimed);
 
