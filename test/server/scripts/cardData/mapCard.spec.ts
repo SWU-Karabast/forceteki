@@ -1,5 +1,6 @@
 import type { IOfficialCard, IPrinting } from '../../../../card-data/defineCard';
 import { mapRecord } from '../../../../scripts/cardData/cardRecord';
+import type { LocalizedTitles } from '../../../../scripts/cardData/mapCard';
 import { mapCard } from '../../../../scripts/cardData/mapCard';
 import type { IApiCard, IApiRelation } from '../../../../scripts/cardData/officialApi';
 
@@ -30,6 +31,7 @@ function apiCard(type: string, fields: Partial<IApiCard>): IApiCard {
 }
 
 const printings: IPrinting[] = [{ set: 'SOR', number: 5 }];
+const noTitles: LocalizedTitles = {};
 const asTitled = (title: string) => title;
 
 describe('Card data mapping', function() {
@@ -47,7 +49,7 @@ describe('Card data mapping', function() {
                 abilityText_html: '<p>When Played: Draw a card.</p>',
             });
 
-            expect(mapCard(card, printings)).toEqual({
+            expect(mapCard(card, printings, noTitles)).toEqual({
                 id: '0000000042',
                 title: 'Wampa',
                 type: 'unit',
@@ -63,6 +65,26 @@ describe('Card data mapping', function() {
             });
         });
 
+        it('keeps its titles in the other languages where they differ from its English title, the languages in alphabetical order', function() {
+            // FFG gives the English title where it has none, as it does for this record's German and Italian titles
+            const titles: LocalizedTitles = {
+                fr: { 'record-1': 'Triompher', 'record-2': 'Autre' },
+                it: { 'record-1': 'Vanquish' },
+                es: { 'record-1': 'Vencer' },
+                de: {},
+            };
+            const record = mapCard(apiCard('Event', { title: 'Vanquish', cost: 5 }), printings, titles);
+
+            expect(record.translatedTitles).toEqual({ es: 'Vencer', fr: 'Triompher' });
+            expect(Object.keys(record.translatedTitles)).toEqual(['es', 'fr']);
+        });
+
+        it('leaves out the translated titles when every language has the English title', function() {
+            const record = mapCard(apiCard('Unit', { title: 'Wampa' }), printings, { fr: { 'record-1': 'Wampa' }, de: { 'record-1': '' } });
+
+            expect('translatedTitles' in record).toBeFalse();
+        });
+
         it('puts aspects, traits and keywords in alphabetical order, so FFG reordering them changes no file', function() {
             const card = apiCard('Unit', {
                 cost: 2,
@@ -75,7 +97,7 @@ describe('Card data mapping', function() {
                 abilityText_html: '<p>Raid 1</p><p>Sentinel</p>',
             });
 
-            const record = mapCard(card, printings);
+            const record = mapCard(card, printings, noTitles);
 
             expect([record.aspects, record.traits, record.keywords]).toEqual([['command', 'villainy'], ['imperial', 'trooper'], ['raid', 'sentinel']]);
         });
@@ -94,7 +116,7 @@ describe('Card data mapping', function() {
                 reverse: { cost: 6, abilityText_html: '<p>On Attack: Draw a card.</p>' },
             });
 
-            const record = mapCard(card, printings);
+            const record = mapCard(card, printings, noTitles);
 
             expect(record.cost).toBe(6);
             expect(record.unique).toBeTrue();
@@ -113,18 +135,18 @@ describe('Card data mapping', function() {
                 auxiliaryText_html: '<p>Attached unit gets +1/+0.</p>',
             });
 
-            const record = mapCard(card, printings);
+            const record = mapCard(card, printings, noTitles);
 
             expect(record.pilotText).toBe('Attached unit gets +1/+0.');
             expect(record.epicAction).toBeUndefined();
         });
 
         it('gives an event no power or HP, and a base no cost or power', function() {
-            expect(mapCard(apiCard('Event', { cost: 2, power: 0, hp: 0 }), printings)).toEqual(jasmine.objectContaining({ cost: 2 }));
-            expect(mapCard(apiCard('Event', { cost: 2, power: 0, hp: 0 }), printings).power).toBeUndefined();
-            expect(mapCard(apiCard('Event', { cost: 2, power: 0, hp: 0 }), printings).hp).toBeUndefined();
+            expect(mapCard(apiCard('Event', { cost: 2, power: 0, hp: 0 }), printings, noTitles)).toEqual(jasmine.objectContaining({ cost: 2 }));
+            expect(mapCard(apiCard('Event', { cost: 2, power: 0, hp: 0 }), printings, noTitles).power).toBeUndefined();
+            expect(mapCard(apiCard('Event', { cost: 2, power: 0, hp: 0 }), printings, noTitles).hp).toBeUndefined();
 
-            const base = mapCard(apiCard('Base', { cost: 0, power: 0, hp: 30 }), printings);
+            const base = mapCard(apiCard('Base', { cost: 0, power: 0, hp: 30 }), printings, noTitles);
 
             expect(base.cost).toBeUndefined();
             expect(base.power).toBeUndefined();
@@ -132,15 +154,15 @@ describe('Card data mapping', function() {
         });
 
         it('fails for a record without exactly one card type', function() {
-            expect(() => mapCard(apiCard('Unit', { types: relations('Unit', 'Upgrade') }), printings)).toThrowError(/exactly one of leader, base, unit, event, upgrade$/);
-            expect(() => mapCard(apiCard('Token', {}), printings)).toThrowError(/exactly one of leader, base, unit, event, upgrade$/);
+            expect(() => mapCard(apiCard('Unit', { types: relations('Unit', 'Upgrade') }), printings, noTitles)).toThrowError(/exactly one of leader, base, unit, event, upgrade$/);
+            expect(() => mapCard(apiCard('Token', {}), printings, noTitles)).toThrowError(/exactly one of leader, base, unit, event, upgrade$/);
         });
 
         it('fails for a record without its text fields', function() {
             const card = apiCard('Unit', {});
             delete (card as Partial<IApiCard>).abilityText_html;
 
-            expect(() => mapCard(card, printings)).toThrowError(/abilityText_html/);
+            expect(() => mapCard(card, printings, noTitles)).toThrowError(/abilityText_html/);
         });
     });
 

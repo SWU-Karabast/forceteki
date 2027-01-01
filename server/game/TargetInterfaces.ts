@@ -5,6 +5,7 @@ import type { Card } from './core/card/Card';
 import type { CardTypeFilter, GameStateChangeRequired, NamedAction, RelativePlayer, RelativePlayerFilter, TargetMode, ZoneFilter } from './core/Constants';
 import type { PlayerTargetSystem } from './core/gameSystem/PlayerTargetSystem';
 import type { AggregateSystem } from './core/gameSystem/AggregateSystem';
+import type { INameList } from '../utils/cardData/CardDataInterfaces';
 
 // allow block comments without spaces so we can have compact jsdoc descriptions in this file
 /* eslint @stylistic/lines-around-comment: off */
@@ -78,7 +79,7 @@ export interface INumberTargetResolver<TContext extends AbilityContext> extends 
 
 export interface IDropdownListTargetResolver<TContext extends AbilityContext> extends ITargetResolverBase<TContext> {
     mode: TargetMode.DropdownList;
-    options: string[] | ((context: TContext) => string[]);
+    options: INameList | ((context: TContext) => INameList);
     condition?: (context: AbilityContext) => boolean;
     logSelection?: boolean;
 }

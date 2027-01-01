@@ -3,7 +3,7 @@ import fs from 'fs';
 import { Contract } from '../../game/core/utils/Contract';
 import type { ITokenCardsData } from './CardDataGetter';
 import { CardDataGetter } from './CardDataGetter';
-import type { ICardDataJson, ICardMapJson } from './CardDataInterfaces';
+import type { ICardDataJson, ICardMapJson, INameTranslationsJson } from './CardDataInterfaces';
 
 export class LocalFolderCardDataGetter extends CardDataGetter {
     public static async createAsync(folderRoot: string, isDevelopment = true): Promise<LocalFolderCardDataGetter> {
@@ -34,7 +34,11 @@ export class LocalFolderCardDataGetter extends CardDataGetter {
 
         const leaderNames = await LocalFolderCardDataGetter.readFileAsync(folderRoot, CardDataGetter.leaderNamesFileName)
             .then((data) => data as { name: string; id: string; subtitle?: string }[]);
-        return new LocalFolderCardDataGetter(folderRoot, cardMap, tokenData, allNonLeaderCardTitles, playableCardTitles, setCodeMap, leaderNames);
+
+        const nameTranslations = await LocalFolderCardDataGetter.readFileAsync(folderRoot, CardDataGetter.nameTranslationsFileName)
+            .then((data) => data as INameTranslationsJson);
+
+        return new LocalFolderCardDataGetter(folderRoot, cardMap, tokenData, allNonLeaderCardTitles, playableCardTitles, setCodeMap, leaderNames, nameTranslations);
     }
 
     protected static validateFolderContents(directory: string, isDevelopment: boolean) {
@@ -75,8 +79,9 @@ export class LocalFolderCardDataGetter extends CardDataGetter {
         playableCardTitles: string[],
         setCodeMap: Record<string, string>,
         leaderNames: { name: string; id: string; subtitle?: string }[],
+        nameTranslations: INameTranslationsJson,
     ) {
-        super(cardMapJson, tokenData, allNonLeaderCardTitles, playableCardTitles, setCodeMap, leaderNames);
+        super(cardMapJson, tokenData, allNonLeaderCardTitles, playableCardTitles, setCodeMap, leaderNames, nameTranslations);
 
         this.folderRoot = folderRoot;
     }

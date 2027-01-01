@@ -1,27 +1,32 @@
 // The files in card-data/official: how `fetch-cards` writes them, where each one goes, and what `generate-cards`
 // checks when it reads them.
 //
-// official/sets.ts lists the sets the records have printings in, and official/<SET>/<NNN>-<internal name>.ts holds
-// one FFG card record, named after its first printing.
+// official/sets.ts lists the sets the records have printings in, official/traitNames.ts the traits' names in the other
+// languages, and official/<SET>/<NNN>-<internal name>.ts holds one FFG card record, named after its first printing.
 
-import type { IOfficialCard, SetCode } from '../../card-data/defineCard';
+import type { IOfficialCard, SetCode, TraitNameTranslations } from '../../card-data/defineCard';
 import { officialTypeFields } from '../../card-data/defineCard';
 import { cardFilePath, compareSetsByRelease, officialInternalName } from './cardRecord';
 import { withChecksum } from './checksum';
 import type { FieldRules } from './fieldRules';
-import { basicRules, checkFields, checkTypeFields, isPrinting, isSorted } from './fieldRules';
+import { basicRules, checkFields, checkTypeFields, isPlainObject, isPrinting, isSorted, isTraitName } from './fieldRules';
 
 const header = '// Written by `npm run fetch-cards`. Do not edit: correct a card in card-data/patches instead.';
 const setsHeader = '// Written by `npm run fetch-cards`. Do not edit.';
+const traitNamesHeader = '// Written by `npm run fetch-cards`. Do not edit: correct a name in card-data/patches/nameTranslations.ts instead.';
 
 /** The path of the sets file, relative to card-data/official. */
 export const setsFileName = 'sets.ts';
+
+/** The path of the trait names file, relative to card-data/official. */
+export const traitNamesFileName = 'traitNames.ts';
 
 /** The fields of a record, in the order they are written. */
 const officialCardRules: Record<keyof IOfficialCard, FieldRules[string]> = {
     id: { required: true, check: (value) => typeof value === 'string' && (/^\d{10}$/).test(value), expected: 'a string of 10 digits' },
     title: { ...basicRules.text, required: true },
     subtitle: basicRules.text,
+    translatedTitles: basicRules.translatedNames,
     type: { ...basicRules.type, required: true },
     unique: { check: (value) => value === true, expected: 'true (left out for a card that is not unique)' },
     cost: basicRules.count,
@@ -66,7 +71,15 @@ export function quote(text: string): string {
     return `'${escaped}'`;
 }
 
-/** A string, number or boolean literal, or a list of them, as it is written in a file of card-data/. */
+/** An object's key: as it is if it is a name, such as `fr`, and quoted otherwise. */
+function objectKey(key: string): string {
+    return (/^[A-Za-z_$][\w$]*$/).test(key) ? key : quote(key);
+}
+
+/**
+ * A string, number or boolean literal, or a list or object of them, as it is written in a file of card-data/. An
+ * object's keys keep their order.
+ */
 export function literal(value: unknown): string {
     if (typeof value === 'string') {
         return quote(value);
@@ -76,6 +89,10 @@ export function literal(value: unknown): string {
     }
     if (Array.isArray(value)) {
         return `[${value.map(literal).join(', ')}]`;
+    }
+    if (isPlainObject(value)) {
+        return `{ ${Object.entries(value).map(([key, entry]) => `${objectKey(key)}: ${literal(entry)}`)
+            .join(', ')} }`;
     }
     throw new Error(`Cannot write the value ${JSON.stringify(value)}`);
 }
@@ -152,6 +169,45 @@ export function renderSets(sets: SetCode[]): string {
     ];
 
     return withChecksum(setsHeader, lines.join('\n'));
+}
+
+/** The problems with the trait names of official/traitNames.ts, as `fetch-cards` writes them or as read. */
+export function checkTraitNames(names: unknown): string[] {
+    if (!isPlainObject(names)) {
+        return ['is not an object'];
+    }
+
+    const problems: string[] = [];
+    for (const [trait, translations] of Object.entries(names)) {
+        if (!isTraitName(trait)) {
+            problems.push(`has names for ${JSON.stringify(trait)}, which is not a trait the engine knows (the Trait enum in server/game/core/Constants.ts)`);
+        } else if (!basicRules.translatedNames.check(translations)) {
+            problems.push(`has names for ${trait} that are not ${basicRules.translatedNames.expected}: ${JSON.stringify(translations)}`);
+        }
+    }
+    if (!isSorted(Object.keys(names))) {
+        problems.push('has traits out of alphabetical order');
+    }
+    return problems;
+}
+
+/** The trait names file `fetch-cards` writes. */
+export function renderTraitNames(names: TraitNameTranslations): string {
+    const problems = checkTraitNames(names);
+    if (problems.length > 0) {
+        throw new Error(`Cannot write the trait names: they ${problems.join(', ')}`);
+    }
+
+    const lines = [
+        'import { defineTraitNames } from \'../defineCard\';',
+        '',
+        'export default defineTraitNames({',
+        ...Object.entries(names).map(([trait, translations]) => `    ${quote(trait)}: ${literal(translations)},`),
+        '});',
+        '',
+    ];
+
+    return withChecksum(traitNamesHeader, lines.join('\n'));
 }
 
 // ############################# Reading #############################

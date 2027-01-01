@@ -1,3 +1,5 @@
+import type { CardLanguage } from './CardLanguage';
+
 export interface ICardMapEntry {
     id: string;
     title: string;
@@ -8,6 +10,23 @@ export interface ICardMapEntry {
 
 export type ICardMapJson = ICardMapEntry[];
 export type ICardMap = Map<string, ICardMapEntry>;
+
+/** The kinds of name that `_nameTranslations.json` translates, by the key it keeps each under. */
+export enum NameType {
+    CardTitle = 'cardTitles',
+    Trait = 'traits',
+}
+
+/** A list of names for a player to choose from ("name a card", "name a trait"), in English. */
+export interface INameList {
+
+    /** The same word can be translated differently as a card and as a trait, so a list says which its names are. */
+    type: NameType;
+    names: string[];
+}
+
+/** For each language, the translation of every name that differs from English. Traits are lowercase, as in the card data. */
+export type INameTranslationsJson = Partial<Record<CardLanguage, Record<NameType, Record<string, string>>>>;
 
 export interface ISetCode {
     set: string;

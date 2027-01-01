@@ -1,11 +1,11 @@
-import type { IMockCard, IOfficialCard, SetCode } from '../../../../card-data/defineCard';
+import type { IMockCard, IOfficialCard, SetCode, TraitNameTranslations } from '../../../../card-data/defineCard';
 import {
-    asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, emptyFetchReport, filterKnownSets,
-    findUnchangedRecordFiles, mapRecords
+    asSources, checkCommittedSetsInResponse, chooseRecords, compareCardData, compareRecords, compareSets, compareTraitNames, emptyFetchReport,
+    filterKnownSets, findUnchangedRecordFiles, mapRecords, mapTraitNames
 } from '../../../../scripts/cardData/fetchRecords';
 import type { ICardDataSources, IGeneratedCardData } from '../../../../scripts/cardData/generate';
 import type { IApiPrinting } from '../../../../scripts/cardData/officialApi';
-import { officialCardPath, renderOfficialCard } from '../../../../scripts/cardData/officialFiles';
+import { officialCardPath, renderOfficialCard, renderTraitNames, traitNamesFileName } from '../../../../scripts/cardData/officialFiles';
 import type { IOfficialFilesPlan } from '../../../../scripts/cardData/officialFolder';
 
 function printing(recordId: string, cardUID: string | null, title: string, set: string, number: number): IApiPrinting {
@@ -38,10 +38,11 @@ function record(id: string, title: string, number: number, fields: Partial<IOffi
     return { id, title, type: 'unit', cost: 2, power: 2, hp: 2, arena: 'ground', aspects: [], traits: [], keywords: [], printings: [{ set: 'SOR', number }], ...fields };
 }
 
-function sourcesOf(records: IOfficialCard[], mocks: IMockCard[] = [], sets: SetCode[] = []): ICardDataSources {
+function sourcesOf(records: IOfficialCard[], mocks: IMockCard[] = [], sets: SetCode[] = [], traitNames: TraitNameTranslations = {}): ICardDataSources {
     return {
         officialCards: records.map((value) => ({ path: `card-data/official/${value.id}.ts`, value })),
         sets,
+        traitNames,
         mocks: mocks.map((value) => ({ path: 'card-data/mocks/x.ts', value })),
         mockReprints: [],
     };
@@ -67,7 +68,7 @@ describe('Fetching card data', function() {
                 printing('b', '2', 'Battlefield Marine', 'SOR', 10),
             ];
 
-            const records = mapRecords(printings, emptyFetchReport());
+            const records = mapRecords(printings, {}, emptyFetchReport());
 
             expect(records.map((mapped) => [mapped.id, mapped.printings])).toEqual([
                 ['0000000001', [{ set: 'SOR', number: 9 }, { set: 'SHD', number: 3 }]],
@@ -79,14 +80,48 @@ describe('Fetching card data', function() {
             const report = emptyFetchReport();
             const printings = [printing('a', '1', 'Wampa', 'SOR', 9), printing('b', null, 'Kylo Ren', 'SKY', 3), printing('c', '', 'Rey', 'SKY', 14)];
 
-            expect(mapRecords(printings, report).map((mapped) => mapped.id)).toEqual(['0000000001']);
+            expect(mapRecords(printings, {}, report).map((mapped) => mapped.id)).toEqual(['0000000001']);
             expect(report.incomplete).toEqual(['kylo-ren (SKY_003)', 'rey (SKY_014)']);
+        });
+
+        it('gives each card record its titles in the other languages, by the record\'s id', function() {
+            const printings = [printing('a', '1', 'Vanquish', 'SOR', 9), printing('b', '2', 'Wampa', 'SOR', 10)];
+
+            const records = mapRecords(printings, { fr: { a: 'Triompher', b: 'Wampa' }, de: { a: 'Bezwingen' } }, emptyFetchReport());
+
+            expect(records.map((mapped) => mapped.translatedTitles)).toEqual([{ de: 'Bezwingen', fr: 'Triompher' }, undefined]);
         });
 
         it('fails for two card records with the same cardUID', function() {
             const printings = [printing('a', '1', 'Wampa', 'SOR', 9), printing('b', '1', 'Wampa', 'SOR', 10)];
 
-            expect(() => mapRecords(printings, emptyFetchReport())).toThrowError(/same cardUID: 0000000001/);
+            expect(() => mapRecords(printings, {}, emptyFetchReport())).toThrowError(/same cardUID: 0000000001/);
+        });
+    });
+
+    describe('reading the trait names', function() {
+        const english = { 'bounty-hunter': 'Bounty Hunter', jedi: 'Jedi', 'new-trait': 'New Trait' };
+
+        it('keeps each trait\'s names that differ from English, by the trait as the card data names it, in alphabetical order', function() {
+            const report = emptyFetchReport();
+
+            const traitNames = mapTraitNames({
+                en: english,
+                fr: { 'bounty-hunter': 'Chasseur de Primes', jedi: 'Jedi' },
+                de: { 'bounty-hunter': 'Kopfgeldjäger', jedi: 'Jedi' },
+                es: {},
+                it: { jedi: 'Jedi', 'new-trait': 'Nuovo' },
+            }, report);
+
+            expect(traitNames).toEqual({ 'bounty hunter': { de: 'Kopfgeldjäger', fr: 'Chasseur de Primes' } });
+        });
+
+        it('leaves out, and notes, a trait the engine does not know', function() {
+            const report = emptyFetchReport();
+
+            mapTraitNames({ en: english, fr: {}, de: {}, es: {}, it: {} }, report);
+
+            expect(report.notes).toEqual([jasmine.stringMatching(/^FFG lists the trait New Trait, which the Trait enum .* does not have/)]);
         });
     });
 
@@ -160,7 +195,7 @@ describe('Fetching card data', function() {
         /** The sets `fetch-cards` writes from these printings over these committed sources, as it works them out. */
         function setsWritten(printings: IApiPrinting[], current: ICardDataSources, retire: ReadonlySet<string> = new Set(), report = emptyFetchReport()) {
             checkCommittedSetsInResponse(current, printings, retire);
-            return asSources(chooseRecords(mapRecords(printings, report), current, report, retire), current).sets;
+            return asSources(chooseRecords(mapRecords(printings, {}, report), current, report, retire), {}, current).sets;
         }
 
         it('are those the records to commit have printings in, so a set comes in with its first record', function() {
@@ -225,6 +260,25 @@ describe('Fetching card data', function() {
                 'wampa (0000000001): aspects ["aggression","aggression"] -> ["aggression"]',
                 'wampa (0000000003): new record, with SOR_030',
             ]);
+        });
+
+        it('lists what changes in the trait names', function() {
+            expect(compareTraitNames(
+                { 'bounty hunter': { fr: 'Chasseur' }, jedi: { it: 'Jedi Italiano' } },
+                { 'bounty hunter': { fr: 'Chasseur de Primes' }, trooper: { it: 'Soldato' } }
+            )).toEqual([
+                'bounty hunter: {"fr":"Chasseur"} -> {"fr":"Chasseur de Primes"}',
+                'jedi: {"it":"Jedi Italiano"} -> null',
+                'trooper: null -> {"it":"Soldato"}',
+            ]);
+        });
+
+        it('counts the trait names file among those rewritten unchanged only if its names have not changed', function() {
+            const traitNames: TraitNameTranslations = { trooper: { it: 'Soldato' } };
+            const plan: IOfficialFilesPlan = { write: new Map([[traitNamesFileName, renderTraitNames(traitNames)]]), remove: [] };
+
+            expect(findUnchangedRecordFiles(plan, sourcesOf([], [], [], traitNames), sourcesOf([], [], [], traitNames))).toEqual([traitNamesFileName]);
+            expect(findUnchangedRecordFiles(plan, sourcesOf([]), sourcesOf([], [], [], traitNames))).toEqual([]);
         });
 
         it('finds the files rewritten although their records have not changed, which nothing else in the report explains', function() {

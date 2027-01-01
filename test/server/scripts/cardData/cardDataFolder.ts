@@ -7,9 +7,9 @@ import path from 'path';
 import ts from 'typescript';
 import vm from 'vm';
 import * as defineCardModule from '../../../../card-data/defineCard';
-import type { IMockCard, IMockReprint, IOfficialCard, SetCode } from '../../../../card-data/defineCard';
+import type { IMockCard, IMockReprint, IOfficialCard, SetCode, TraitNameTranslations } from '../../../../card-data/defineCard';
 import { mockCardPath, mockReprintsFileName } from '../../../../scripts/cardData/mocks';
-import { officialCardPath, renderOfficialCard, renderSets, setsFileName } from '../../../../scripts/cardData/officialFiles';
+import { officialCardPath, renderOfficialCard, renderSets, renderTraitNames, setsFileName, traitNamesFileName } from '../../../../scripts/cardData/officialFiles';
 import type { ModuleLoader } from '../../../../scripts/cardData/sources';
 
 /** Loads a file of a card-data folder: its only import is defineCard, which it gets from the real module. */
@@ -32,6 +32,9 @@ export const transpilingLoader: ModuleLoader = (absolutePath) => {
 export interface ICardDataFolderContents {
     officialCards?: IOfficialCard[];
     sets?: SetCode[] | null;
+
+    /** Left out unless given. */
+    traitNames?: TraitNameTranslations;
     mocks?: IMockCard[];
     mockReprints?: IMockReprint[] | null;
 }
@@ -53,13 +56,16 @@ export function mockFileText(mock: IMockCard): string {
 }
 
 /** Writes a folder laid out like card-data/ in a new temporary folder, and returns it. `null` leaves a file out. */
-export function writeCardDataFolder({ officialCards = [], sets = [], mocks = [], mockReprints = [] }: ICardDataFolderContents): string {
+export function writeCardDataFolder({ officialCards = [], sets = [], traitNames, mocks = [], mockReprints = [] }: ICardDataFolderContents): string {
     const root = makeTemporaryFolder();
     for (const card of officialCards) {
         writeFile(root, `official/${officialCardPath(card)}`, renderOfficialCard(card));
     }
     if (sets != null) {
         writeFile(root, `official/${setsFileName}`, renderSets(sets));
+    }
+    if (traitNames != null) {
+        writeFile(root, `official/${traitNamesFileName}`, renderTraitNames(traitNames));
     }
     for (const mock of mocks) {
         writeFile(root, `mocks/${mockCardPath(mock)}`, mockFileText(mock));

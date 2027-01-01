@@ -9,17 +9,25 @@
 //   3. Add the tokens (patches/tokens.ts) and the mocks (card-data/mocks): a card is either mocked or official, so the
 //      run fails for a mock with the name or a printing of an official card. Put every list in alphabetical order,
 //      validate, and list the cards.
+//   4. Translate the card titles and traits a player can name into the other languages the cards are printed in
+//      (nameTranslations.ts), from the records' translated titles, official/traitNames.ts and patches/nameTranslations.ts.
 // It reads nothing itself: sources.ts loads card-data/.
 
 import fs from 'fs/promises';
 import path from 'path';
-import type { IMockCard, IMockReprint, IOfficialCard, IPrinting, SetCode } from '../../card-data/defineCard';
+import type { IMockCard, IMockReprint, IOfficialCard, IPrinting, SetCode, TraitNameTranslations } from '../../card-data/defineCard';
 import type { ICardPatch, PatchableCardFields } from '../../card-data/patches';
-import { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats } from '../../card-data/patches';
+import {
+    fieldPatchSources, nameCorrections, tokens, tokenTitleTranslations, traitTranslationCorrections, uniqueSymbol, upgradeStats
+} from '../../card-data/patches';
+import { Trait } from '../../server/game/core/Constants';
+import type { INameTranslationsJson } from '../../server/utils/cardData/CardDataInterfaces';
 import type { CardDataFile, CardMapFileEntry } from './cardDataFile';
 import type { MappedCard } from './cardRecord';
 import { buildInternalName, compareSetCodes, formatSetCode, mapRecord, newestSetCode, valuesMatch } from './cardRecord';
 import { addMockCards, buildMockCard } from './mocks';
+import type { ITitledRecord } from './nameTranslations';
+import { buildNameTranslations } from './nameTranslations';
 
 /** A record read from a file, with the file's path for messages. */
 export interface ISourceFile<T> {
@@ -31,6 +39,7 @@ export interface ISourceFile<T> {
 export interface ICardDataSources {
     officialCards: ISourceFile<IOfficialCard>[];
     sets: SetCode[];
+    traitNames: TraitNameTranslations;
     mocks: ISourceFile<IMockCard>[];
     mockReprints: IMockReprint[];
 }
@@ -42,9 +51,13 @@ export interface ICardDataPatches {
     tokens: typeof tokens;
     uniqueSymbol: typeof uniqueSymbol;
     upgradeStats: typeof upgradeStats;
+    tokenTitleTranslations: typeof tokenTitleTranslations;
+    traitTranslationCorrections: typeof traitTranslationCorrections;
 }
 
-export const cardDataPatches: ICardDataPatches = { fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats };
+export const cardDataPatches: ICardDataPatches = {
+    fieldPatchSources, nameCorrections, tokens, uniqueSymbol, upgradeStats, tokenTitleTranslations, traitTranslationCorrections,
+};
 
 export interface IGenerationReport {
 
@@ -53,6 +66,12 @@ export interface IGenerationReport {
 
     /** Other things worth a look: tokens the official data now has, mock reprints it already has. */
     notes: string[];
+
+    /**
+     * Names left in English because their translations would look the same, which a player could not tell apart. Only
+     * `fetch-cards` lists them, as they stay until the official data changes.
+     */
+    translationClashes: string[];
 }
 
 export interface IGeneratedCardData {
@@ -61,6 +80,9 @@ export interface IGeneratedCardData {
     cards: CardDataFile[];
     mockCardNames: string[];
     officialCardCount: number;
+
+    /** Every name a player can choose from a list, in the other languages, where it differs from English. */
+    nameTranslations: INameTranslationsJson;
     report: IGenerationReport;
 }
 
@@ -260,7 +282,7 @@ class CardPatcher {
  * and id; every printing adds its set code. Throws if two records with the same internal name disagree on a
  * game-relevant field once patched.
  */
-function buildOfficialCards(records: ISourceFile<IOfficialCard>[], patcher: CardPatcher): CardDataFile[] {
+function buildOfficialCards(records: ISourceFile<IOfficialCard>[], patcher: CardPatcher) {
     const printings = records
         .flatMap((record) => record.value.printings.map((printing) => ({ record, printing })))
         .sort((a, b) => compareSetCodes(a.printing, b.printing));
@@ -305,10 +327,23 @@ function buildOfficialCards(records: ISourceFile<IOfficialCard>[], patcher: Card
         );
     }
 
-    return [...cards.values()].map(({ data, setCodes }) => {
+    const officialCards: CardDataFile[] = [...cards.values()].map(({ data, setCodes }) => {
         setCodes.sort(compareSetCodes);
         return { ...data, setId: newestSetCode(setCodes), setCodes };
     });
+    return { officialCards, mappedRecords };
+}
+
+/**
+ * The records whose titles can be in a list (every one but the leaders'), with their titles as the card data has them,
+ * newest printing first: the order they decide a title's translation in.
+ */
+function listTitledRecords(mappedRecords: Map<ISourceFile<IOfficialCard>, MappedCard>): ITitledRecord[] {
+    return [...mappedRecords]
+        .filter(([, data]) => !data.types.includes('leader'))
+        .map(([{ value }, data]) => ({ newest: newestSetCode(value.printings), title: data.title, translatedTitles: value.translatedTitles }))
+        .sort((a, b) => compareSetCodes(b.newest, a.newest))
+        .map(({ title, translatedTitles }) => ({ title, translatedTitles }));
 }
 
 // ############################# Tokens and mocks #############################
@@ -439,11 +474,11 @@ function validate(cards: CardDataFile[], mockCardNames: string[]) {
 
 /** Generates the card data from what is in card-data/. Throws if it is wrong or incomplete. */
 export function generateCardData(sources: ICardDataSources, patches: ICardDataPatches = cardDataPatches): IGeneratedCardData {
-    const report: IGenerationReport = { obsolete: [], notes: [] };
+    const report: IGenerationReport = { obsolete: [], notes: [], translationClashes: [] };
 
     const patcher = new CardPatcher(patches);
 
-    const officialCards = buildOfficialCards(sources.officialCards, patcher);
+    const { officialCards, mappedRecords } = buildOfficialCards(sources.officialCards, patcher);
 
     // A patch that finds no card means a renamed card, a typo, or official data that is missing cards: fail rather
     // than generate without it.
@@ -458,7 +493,20 @@ export function generateCardData(sources: ICardDataSources, patches: ICardDataPa
 
     validate(cards, mockCardNames);
 
-    return { cards, mockCardNames, officialCardCount: officialCards.length, report };
+    const translations = buildNameTranslations({
+        cardTitles: buildCardLists(cards).allNonLeaderCardTitles,
+        records: listTitledRecords(mappedRecords),
+        traits: Object.values(Trait),
+        traitNames: sources.traitNames,
+        patches,
+    });
+    if (translations.unmatched.length > 0) {
+        throw new Error(`card-data/patches/nameTranslations.ts has entries for names no list offers (check the spelling):\n  ${translations.unmatched.join('\n  ')}`);
+    }
+    report.obsolete.push(...translations.obsolete);
+    report.translationClashes.push(...translations.clashes);
+
+    return { cards, mockCardNames, officialCardCount: officialCards.length, nameTranslations: translations.nameTranslations, report };
 }
 
 // ############################# Output #############################
@@ -527,6 +575,7 @@ export function renderCardData(generated: IGeneratedCardData): Map<string, strin
     files.set('_setCodeMap.json', json(setCodeMap));
     files.set('_mockCardNames.json', json(mockCardNames));
     files.set('_leaderNames.json', json(leaderNames));
+    files.set('_nameTranslations.json', json(generated.nameTranslations));
 
     return files;
 }

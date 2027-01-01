@@ -1,3 +1,5 @@
+import type { CardLanguage } from '../utils/cardData/CardLanguage';
+
 export enum ModerationType {
     Mute = 'Mute',
     Ban = 'Ban',
@@ -6,14 +8,6 @@ export enum ModerationType {
 export enum ModerationFieldState {
     Enabled = 'enabled',
     EnabledAndSeen = 'enabledAndSeen',
-}
-
-export enum CardImageLocale {
-    English = 'en',
-    French = 'fr',
-    German = 'de',
-    Spanish = 'es',
-    Italian = 'it',
 }
 
 export interface IModerationAction {
@@ -116,7 +110,7 @@ export interface IUserPreferences {
     };
     gameOptions?: {
         muteChat?: boolean;
-        cardLanguage?: CardImageLocale;
+        cardLanguage?: CardLanguage;
         timerVisibility?: TimerVisibility;
 
         // Currently only relevant for moderators: it is used by the mod tools (user management,

@@ -1,8 +1,10 @@
 import ts from 'typescript';
 import vm from 'vm';
-import type { IOfficialCard, SetCode } from '../../../../card-data/defineCard';
+import type { IOfficialCard, SetCode, TraitNameTranslations } from '../../../../card-data/defineCard';
 import { ChecksumStatus, checkChecksum, withChecksum } from '../../../../scripts/cardData/checksum';
-import { checkOfficialCard, checkSets, officialCardPath, renderOfficialCard, renderSets, setsOf } from '../../../../scripts/cardData/officialFiles';
+import {
+    checkOfficialCard, checkSets, checkTraitNames, officialCardPath, renderOfficialCard, renderSets, renderTraitNames, setsOf
+} from '../../../../scripts/cardData/officialFiles';
 
 /** Runs a file of card-data/official as generation would load it, and returns its default export. */
 function load(fileText: string): unknown {
@@ -13,7 +15,7 @@ function load(fileText: string): unknown {
     vm.runInNewContext(outputText, {
         module,
         exports: moduleExports,
-        require: () => ({ defineCard: identity, defineSets: identity }),
+        require: () => ({ defineCard: identity, defineSets: identity, defineTraitNames: identity }),
     });
     return module.exports.default;
 }
@@ -95,6 +97,22 @@ describe('Card data official files', function() {
             expect(() => renderOfficialCard({ ...luke, traits: ['forse'] } as unknown as IOfficialCard)).toThrowError(/traits that is not a list of traits/);
             expect(() => renderOfficialCard({ ...luke, keywords: ['raid 2'] } as unknown as IOfficialCard)).toThrowError(/keywords that is not a list of keywords/);
         });
+
+        it('writes its translated titles after its title, so that loading it gives the same record', function() {
+            const card: IOfficialCard = { ...luke, translatedTitles: { de: 'Luke Himmelsläufer', es: 'Lucas Caminacielos', fr: 'Luke l\'Ami' } };
+            const fileText = renderOfficialCard(card);
+
+            expect(fileText).toContain('    subtitle: \'Faithful Friend\',\n    translatedTitles: { de: \'Luke Himmelsläufer\', es: \'Lucas Caminacielos\', fr: \'Luke l\\\'Ami\' },\n');
+            expect(load(fileText)).toEqual(card);
+        });
+
+        it('cannot be written with translated titles that are empty, out of order, or in a language the cards are not printed in', function() {
+            for (const translatedTitles of [{}, { fr: '' }, { fr: 'a', de: 'b' }, { pt: 'a' }]) {
+                expect(() => renderOfficialCard({ ...luke, translatedTitles } as unknown as IOfficialCard))
+                    .withContext(JSON.stringify(translatedTitles))
+                    .toThrowError(/has a translatedTitles that is not names by language/);
+            }
+        });
     });
 
     describe('the checksum', function() {
@@ -166,6 +184,27 @@ describe('Card data official files', function() {
             const other: IOfficialCard = { ...luke, printings: [{ set: 'SKY', number: 3 }, { set: 'SHD', number: 1 }] };
 
             expect(setsOf([other, luke])).toEqual(['SOR', 'SHD', 'TS26', 'SKY']);
+        });
+    });
+
+    describe('the trait names', function() {
+        const traitNames: TraitNameTranslations = {
+            'bounty hunter': { de: 'Kopfgeldjäger', fr: 'Chasseur de Primes' },
+            trooper: { it: 'Soldato' },
+        };
+
+        it('are written, quoted, so that loading them gives the same names', function() {
+            const fileText = renderTraitNames(traitNames);
+
+            expect(fileText).toContain('    \'trooper\': { it: \'Soldato\' },\n');
+            expect(load(fileText)).toEqual(traitNames);
+            expect(checkChecksum(fileText)).toBe(ChecksumStatus.Valid);
+        });
+
+        it('may only name traits the engine knows, in alphabetical order', function() {
+            expect(checkTraitNames({ trooper: { it: 'Soldato' }, 'bounty hunter': { de: 'Kopfgeldjäger' } })).toEqual(['has traits out of alphabetical order']);
+            expect(checkTraitNames({ troopers: { it: 'Soldati' } })).toEqual([jasmine.stringMatching(/^has names for "troopers", which is not a trait the engine knows/)]);
+            expect(() => renderTraitNames({ trooper: {} })).toThrowError(/has names for trooper that are not names by language/);
         });
     });
 });

@@ -1,16 +1,19 @@
 // What `fetch-cards` does with FFG's response, short of reading and writing files (fetchCards.ts): the records to
 // commit, and how they differ from the committed ones.
 
-import type { IOfficialCard, IPrinting, SetCode } from '../../card-data/defineCard';
+import type { IOfficialCard, IPrinting, SetCode, TraitName, TraitNameTranslations, TranslatedNames } from '../../card-data/defineCard';
+import { translatedLanguages } from '../../card-data/defineCard';
 import { nameCorrections } from '../../card-data/patches';
 import { SwuSetId } from '../../server/utils/deck/SwuSetData';
 import type { CardDataFile } from './cardDataFile';
 import { buildInternalName, compareSetCodes, formatSetCode, officialInternalName, valuesMatch } from './cardRecord';
+import { isTraitName } from './fieldRules';
 import type { ICardDataSources, IGeneratedCardData } from './generate';
+import type { LocalizedTitles } from './mapCard';
 import { isCardUIDGiven, mapCard } from './mapCard';
 import { mockInternalName } from './mocks';
-import type { IApiCard, IApiPrinting } from './officialApi';
-import { officialCardPath, setsFileName, setsOf } from './officialFiles';
+import type { IApiCard, IApiPrinting, IOfficialResponse } from './officialApi';
+import { officialCardPath, setsFileName, setsOf, traitNamesFileName } from './officialFiles';
 import type { IOfficialFilesPlan } from './officialFolder';
 
 /** Fields whose change is shown only by name: their values are long. */
@@ -77,10 +80,11 @@ export function checkCommittedSetsInResponse(current: ICardDataSources, printing
 }
 
 /**
- * Maps each card record with its printings, oldest set first. A record FFG has not given a cardUID yet is left out,
- * and listed: FFG lists a card it is still entering, such as a preview leader, before it has one.
+ * Maps each card record with its printings, oldest set first, and its titles in the other languages. A record FFG has
+ * not given a cardUID yet is left out, and listed: FFG lists a card it is still entering, such as a preview leader,
+ * before it has one.
  */
-export function mapRecords(printings: IApiPrinting[], report: IFetchReport): IOfficialCard[] {
+export function mapRecords(printings: IApiPrinting[], localizedTitles: LocalizedTitles, report: IFetchReport): IOfficialCard[] {
     const records = new Map<string, { card: IApiCard; printings: IPrinting[] }>();
 
     for (const printing of printings) {
@@ -96,7 +100,7 @@ export function mapRecords(printings: IApiPrinting[], report: IFetchReport): IOf
     for (const { card, printings: recordPrintings } of records.values()) {
         recordPrintings.sort(compareSetCodes);
         if (isCardUIDGiven(card.cardUID)) {
-            mapped.push(mapCard(card, recordPrintings));
+            mapped.push(mapCard(card, recordPrintings, localizedTitles));
         } else {
             report.incomplete.push(`${buildInternalName(card.title, card.subtitle)} (${recordPrintings.map(formatSetCode).join(', ')})`);
         }
@@ -112,6 +116,36 @@ export function mapRecords(printings: IApiPrinting[], report: IFetchReport): IOf
     }
 
     return mapped;
+}
+
+/**
+ * Maps FFG's trait names to what official/traitNames.ts holds: each trait's names in the languages where they differ
+ * from its English name, by the trait as the card data names it (its English name, in lower case), in alphabetical
+ * order. A trait the engine does not know is left out, and noted: the Trait enum may need it.
+ */
+export function mapTraitNames(traitNames: IOfficialResponse['traitNames'], report: IFetchReport): TraitNameTranslations {
+    const mapped = new Map<TraitName, TranslatedNames>();
+
+    for (const [slug, englishName] of Object.entries(traitNames.en)) {
+        const trait = englishName.toLowerCase();
+        if (!isTraitName(trait)) {
+            report.notes.push(`FFG lists the trait ${englishName}, which the Trait enum (server/game/core/Constants.ts) does not have, so its names in other languages are left out`);
+            continue;
+        }
+
+        const translated: TranslatedNames = {};
+        for (const language of translatedLanguages) {
+            const name = traitNames[language]?.[slug];
+            if (name != null && name !== '' && name !== englishName) {
+                translated[language] = name;
+            }
+        }
+        if (Object.keys(translated).length > 0) {
+            mapped.set(trait as TraitName, translated);
+        }
+    }
+
+    return Object.fromEntries([...mapped].sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 // ############################# The new records #############################
@@ -189,11 +223,23 @@ export function compareSets(before: SetCode[], after: SetCode[]): string[] {
     ];
 }
 
-/** What `fetch-cards` writes: these records, and the sets they have printings in, so a set comes in with its first record. */
-export function asSources(records: IOfficialCard[], current: ICardDataSources): ICardDataSources {
+/** What changes in the trait names (card-data/official/traitNames.ts). */
+export function compareTraitNames(before: TraitNameTranslations, after: TraitNameTranslations): string[] {
+    const traits = [...new Set([...Object.keys(before), ...Object.keys(after)])] as TraitName[];
+    return traits
+        .filter((trait) => JSON.stringify(before[trait] ?? null) !== JSON.stringify(after[trait] ?? null))
+        .map((trait) => `${trait}: ${JSON.stringify(before[trait] ?? null)} -> ${JSON.stringify(after[trait] ?? null)}`);
+}
+
+/**
+ * What `fetch-cards` writes: these records, the sets they have printings in (so a set comes in with its first record),
+ * and these trait names.
+ */
+export function asSources(records: IOfficialCard[], traitNames: TraitNameTranslations, current: ICardDataSources): ICardDataSources {
     return {
         officialCards: records.map((record) => ({ path: `card-data/official/${officialCardPath(record)}`, value: record })),
         sets: setsOf(records),
+        traitNames,
         mocks: current.mocks,
         mockReprints: current.mockReprints,
     };
@@ -273,10 +319,14 @@ export function findUnchangedRecordFiles(plan: IOfficialFilesPlan, before: ICard
     const beforeById = new Map(before.officialCards.map(({ value }) => [value.id, value]));
     const afterByPath = new Map(after.officialCards.map(({ value }) => [officialCardPath(value), value]));
     const setsUnchanged = JSON.stringify(before.sets) === JSON.stringify(after.sets);
+    const traitNamesUnchanged = compareTraitNames(before.traitNames, after.traitNames).length === 0;
 
     return [...plan.write.keys()].filter((file) => {
         if (file === setsFileName) {
             return setsUnchanged;
+        }
+        if (file === traitNamesFileName) {
+            return traitNamesUnchanged;
         }
         const record = afterByPath.get(file);
         const previous = record == null ? null : beforeById.get(record.id);
