@@ -18,3 +18,10 @@ export const premierBestOfThree: Readonly<IQueueFormatKey> = {
     ...premierBestOfOne,
     gamesToWinMode: GamesToWinMode.BestOfThree,
 };
+
+/** 1v1 Twin Suns (Faux Suns), which only a custom lobby plays, and only as best of one. */
+export const fauxSunsBestOfOne: Readonly<IQueueFormatKey> = {
+    format: SwuGameFormat.FauxSuns,
+    cardPool: CardPool.Unlimited,
+    gamesToWinMode: GamesToWinMode.BestOfOne,
+};

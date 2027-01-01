@@ -46,15 +46,14 @@ export const queueFormatKeys = combinationsOf([
 /**
  * The custom lobbies a player may create: each format with the card pools and best-of modes it can be played in.
  * `create-lobby` refuses anything else. The client's `LobbyFormatConfigs` (`forceteki-client`, `_constants/constants.ts`)
- * decides what the create-lobby form offers, which must be a subset of this. A Faux Suns lobby also needs the
- * `fauxSunsAccess` feature flag.
+ * decides what the create-lobby form offers, which must be a subset of this.
  */
 export const lobbyFormatKeys = combinationsOf([
     { format: SwuGameFormat.Premier, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.Eternal, cardPools: [CardPool.Current, CardPool.NextSet], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.Open, cardPools: [CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
     { format: SwuGameFormat.Limited, cardPools: [CardPool.Current, CardPool.NextSet, CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
-    { format: SwuGameFormat.FauxSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: bothBestOfModes },
+    { format: SwuGameFormat.FauxSuns, cardPools: [CardPool.Unlimited], gamesToWinModes: [GamesToWinMode.BestOfOne] },
 ]);
 
 /** Whether there is a matchmaking queue for this combination; the values may be anything a request sent. */
@@ -65,4 +64,9 @@ export function isQueueFormatKey(key: { format: unknown; cardPool: unknown; game
 /** Whether a custom lobby may be created for this combination; the values may be anything a request sent. */
 export function isLobbyFormatKey(key: { format: unknown; cardPool: unknown; gamesToWinMode: unknown }): key is IQueueFormatKey {
     return isOneOf(lobbyFormatKeys, key);
+}
+
+/** Whether a lobby of this format may play a best-of-three set, with any card pool. */
+export function isBestOfThreeFormat(format: SwuGameFormat): boolean {
+    return lobbyFormatKeys.some((key) => key.format === format && key.gamesToWinMode === GamesToWinMode.BestOfThree);
 }
