@@ -10,7 +10,9 @@ import {
     cardStatusIndexKey,
     isCardImageSetCode,
     parseCardImageKey,
-    tokenImageKey
+    parseCardImageStem,
+    tokenImageKey,
+    tokenMainFileKey
 } from '../../../../server/utils/cardImages/CardImageKeys';
 import type { ICardImageLocation } from '../../../../server/utils/cardImages/CardImageKeys';
 
@@ -101,6 +103,12 @@ describe('CardImageKeys', function() {
         });
     });
 
+    describe('tokenMainFileKey', function() {
+        it('is the token\'s English standard image', function() {
+            expect(tokenMainFileKey('3941784506')).toBe('cards/_tokens/en/standard/3941784506.webp');
+        });
+    });
+
     describe('cardStatusIndexKey', function() {
         it('sits in the set folder', function() {
             expect(cardStatusIndexKey('IC27')).toBe('cards/IC27/index.json');
@@ -139,6 +147,23 @@ describe('CardImageKeys', function() {
 
             for (const key of notCardImages) {
                 expect(parseCardImageKey(key)).withContext(key)
+                    .toBeNull();
+            }
+        });
+    });
+
+    describe('parseCardImageStem', function() {
+        it('reads back every stem cardImageStem writes', function() {
+            for (const cardNumber of [1, 22, 559, 1000]) {
+                for (const face of Object.values(CardImageFace)) {
+                    expect(parseCardImageStem(cardImageStem(cardNumber, face))).toEqual({ cardNumber, face });
+                }
+            }
+        });
+
+        it('returns null for stems cardImageStem would never write', function() {
+            for (const stem of ['22', '0022', '000', '022-base3', '022-portrait', 'T01', '']) {
+                expect(parseCardImageStem(stem)).withContext(stem)
                     .toBeNull();
             }
         });

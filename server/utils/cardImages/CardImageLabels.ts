@@ -8,7 +8,9 @@ import { Contract } from '../../game/core/utils/Contract';
  *
  * Every image carries the file labels ({@link ICardImageFileLabels}). A card's main file (its English,
  * standard, large image; see `cardMainFileLocation`) also carries the card's facts
- * ({@link ICardMainFileLabels}).
+ * ({@link ICardMainFileLabels}). So does a token's main file (its English standard image; see
+ * `tokenMainFileKey`), so a token corrected by hand can be pinned like a card. Token mode looks up no
+ * names, so a token's name label holds its swudb id, such as `T01`, unless a name was set by hand.
  *
  * S3 stores each label as an `x-amz-meta-<key>` header. Keys are lower case, because S3 lowercases
  * them anyway, and values must be ASCII, so card names are URI-encoded.

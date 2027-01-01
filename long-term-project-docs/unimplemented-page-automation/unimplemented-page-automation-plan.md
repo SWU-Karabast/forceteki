@@ -19,7 +19,7 @@ Sizes are rough and relative, for assigning work.
 | BE3 | forceteki | swudb and FFG clients | BE1 | M |
 | BE4 | forceteki | Image processing | BE1 | M |
 | BE5 | forceteki | Stage pipeline at parity with Python, including tokens | BE2, BE3, BE4 | L |
-| BE6 | forceteki | Labels, index upkeep, `pin`, `verify`, `rebuild-index`, `restore` | BE2 | M |
+| BE6 | forceteki | Index upkeep, `pin`, `verify`, `rebuild-index`, `restore` | BE2 | M |
 | BE7 | forceteki | Update runs and full runs | BE3, BE5, BE6 | M |
 | BE8 | forceteki | Comparison tools: against the Python output, and bucket against bucket | BE2, BE4 | M |
 | BE9 | forceteki | Server `card-status` endpoint | BE1 | M |
@@ -173,21 +173,42 @@ This can be built alongside BE2 and BE3.
 
 ### BE5: Stage pipeline at parity (forceteki)
 
-- `stages/`:
-  - **download:** English from swudb, including leaders, TS26 and two-landscape-face leaders; FFG locales with the leader face swap; the FFG English fallback (opt-in); `--overwrite-downloads`.
-  - **resize, truncate.**
-  - **fallback:** English copies, labelled as such; `--strict-locales` exits with code 3.
-  - **check-exists:** HEAD; MD5 against ETag; multipart ETags; Cache-Control comparison; the five statuses as an enum.
+- `stages/`, on a layout shared by cards and tokens, so every stage after download handles both:
+  - **download:**
+    - **English from swudb.** The cards come from `getSetInfo`, after both set-size checks (BE3). If the API fails, the stage warns and probes numbers up to the set's card count instead; `--discovery probe` probes from the start. Leaders, TS26 and two-landscape-face leaders are handled as in the Python script. A card whose landscape faces on swudb disagree with our per-set config isn't downloaded, and the run exits 1.
+    - **FFG locales** with the leader face swap.
+    - **The FFG English fallback** (opt-in). A later run tries swudb again for each substituted image and replaces it once swudb has the card.
+    - `--overwrite-downloads`.
+    - **A record beside each download** (`{stem}.source.json`: source, URL, ETag, card name, SHA-256), written before the image. A download whose bytes no longer match its record, or that has none, was replaced by hand, and its images are labelled `manual`.
+  - **resize, truncate.** An unreadable download is reported and skipped.
+  - **fallback:** English copies, labelled as such, and refreshed when the English image changes. `--strict-locales` exits with code 3 when any locale has an English copy, including copies made by earlier runs.
+  - **check-exists:**
+    - HEAD; MD5 against ETag; multipart ETags; Cache-Control, content type and labels compared.
+    - The statuses as an enum: the Python script's five, plus pinned and kept (below).
   - **upload:** PUT with `image/webp`, Cache-Control and labels.
-- Token mode (`--tokens T01=3941784506,…`) and several sets at once (`--set A,B`).
-- **Uploads write each card's main file last** (design §6).
+- **Labels on every file** (design §6): source, source ETag and processing version.
+  - The main file also carries the card's name, its orientation (read from the image) and its pin.
+  - The name comes from `getSetInfo`. A run that probed has no names, so it keeps the name already in S3.
+- **Locale-file rules.** An English copy replaces only a file labelled as an English copy, or an unlabelled file byte-identical to the English image beside it. An image from FFG, or one made by hand, is never replaced by an English copy. Those files count as kept.
+- **Pins,** for cards and tokens alike.
+  - check-exists leaves every file of a pinned card or token alone, and the summary lists them. The pin is read from the main file: a card's English standard large image, or a token's English standard image.
+  - `--cards` (one set) limits a run to the cards it names. Naming a pinned card updates it anyway and keeps its pin.
+  - `--pin` (needs `--cards` or `--tokens`, and a run that goes on to upload) pins the named cards or tokens in the same upload as their images.
+  - Every token run names its tokens, so naming one doesn't override its pin; only `--pin` replaces a pinned token, and it stays pinned.
+  - A token's main file carries the same labels as a card's. Token mode looks up no names, so its name label is its swudb id (`T01`).
+- Token mode (`--tokens T01=3941784506,…`, one set) and several sets at once (`--set A,B`).
+- **Uploads write each card's main file last** (design §6), and only once all its other files are written. If any of a card's files failed or couldn't be checked, its main file is held back, so the next run does the card again.
 - **Header-only updates copy the labels.** They use CopyObject with metadata replaced, which drops all labels unless they are sent again.
-- Exit codes match the Python script.
+- **AWS credentials are checked first** in a run that goes on to check-exists or upload, before any download.
+- **Exit codes** match the Python script's, plus one:
+  - a file or card that fails is reported, and the run still exits 0 (BE7 and I2 post these to Discord);
+  - our data disagreeing with swudb's (a set's size, a card's landscape faces) exits 1, after the run's other sets finish;
+  - `--strict-locales` exits 3.
 - The per-locale summaries keep the same content, though not the same text.
 
-**Tests:** the behavior inventory in the appendix, one named spec per behavior, against the in-memory store and `FakeHttpClient`.
+**Tests:** the behavior inventory in the appendix, one named spec per behavior, against the in-memory store and `FakeHttpClient`. The labels, pins and locale-file rules have their own specs.
 
-### BE6: Labels, index upkeep and maintenance commands (forceteki)
+### BE6: Index upkeep and maintenance commands (forceteki)
 
 This can run alongside BE5 once BE2 is in.
 
@@ -195,12 +216,9 @@ This can run alongside BE5 once BE2 is in.
   - load the index, rebuilding it if it's missing or fails `checkCardStatusIndex`;
   - catch up by listing the set's main-file folder, then reading labels only for main files that are new or newer than their entry;
   - save only if something changed, with `Cache-Control: no-cache`.
-- Locale-file rules:
-  - English copies are refreshed when the English image changes;
-  - FFG images are never overwritten;
-  - an unlabelled locale file is left alone unless it's byte-identical to the English image.
+- `run` catches the index up before its stages and after its uploads, so a local run keeps the index current (design §9).
 - Commands:
-  - `pin` / `unpin`: set or clear the pin, copying the other labels;
+  - `pin` / `unpin`: set or clear the pin of cards or tokens, copying the other labels. On a card or token whose files carry no labels yet, as with corrections made before cutover, `pin` labels them all as manual corrections;
   - `verify`: check that every file of each card carries matching labels, and list the mismatches;
   - `rebuild-index`;
   - `restore --set X --before <time> [--cards …]`: copy back the newest version older than the given time, then catch the index up. It needs a versioned bucket: staging always, production only if versioning is adopted (design §17).
@@ -438,7 +456,7 @@ At cutover:
 
 **Gate 2: the trial in the staging bucket** (design §11 stage 2):
 1. A full upload of every set.
-2. A clean bucket-against-bucket comparison.
+2. A clean bucket-against-bucket comparison. Production images that fail the similarity check are listed as likely hand corrections for step 4 of the runbook. Many tokens were edited by hand to fit better.
 3. A few days of the workflow on its real schedule against staging without failures.
 4. The site reviewed with a dev server (`CARD_IMAGE_INDEX_BASE_URL`) and a dev client (`NEXT_PUBLIC_CARD_IMAGE_BASE_URL`) pointed at staging.
 
@@ -449,11 +467,12 @@ At cutover:
 | 1. Announce a freeze on manual Python runs | — |
 | 2. A3, if versioning is adopted: turn it on for `karabast-data`, with the lifecycle rule | Versioning can be suspended, not removed |
 | 3. `run --to check-exists` against production: only re-encoded images should differ | — |
-| 4. Re-upload every set with labels, using the new tool | With versioning, `restore --before <cutover time>` per set. Without it, re-upload with the Python script from its local cache |
-| 5. `rebuild-index` for each preview set | Delete the index; the server keeps its last good copy |
-| 6. I3: point the workflow at production, dry run for a few days, then live | Disable the workflow |
-| 7. Show the new page to everyone: turn the flag on for all, or remove it | Turn the flag off |
-| 8. FE3 and BE10: retire the Python script and the old endpoint | Revert the PRs |
+| 4. Pin the hand corrections found in the trial (design §11 stage 2), cards and tokens, with `pin`, so the re-upload leaves them alone | `unpin` |
+| 5. Re-upload every set with labels, using the new tool | With versioning, `restore --before <cutover time>` per set. Without it, re-upload with the Python script from its local cache |
+| 6. `rebuild-index` for each preview set | Delete the index; the server keeps its last good copy |
+| 7. I3: point the workflow at production, dry run for a few days, then live | Disable the workflow |
+| 8. Show the new page to everyone: turn the flag on for all, or remove it | Turn the flag off |
+| 9. FE3 and BE10: retire the Python script and the old endpoint | Revert the PRs |
 
 ## 5. Notes for implementers
 
@@ -510,3 +529,5 @@ Each item becomes at least one named spec in BE3–BE5. Items marked "change" ar
 21. Probing stops at a set's scan limit; an extra leader beyond it is an error. **Change:** the limit is the set's card count from `SwuSetData`, not 265 with exceptions for some sets, and `--max-attempts` can lower it but not raise it.
 22. AWS credentials are checked before any write, with `aws sso login` offered on an expired token unless `--no-auto-login` is set.
 23. `--dry-run` plans uploads but writes nothing.
+
+BE5 also specs what goes beyond the Python script: labels and download records, pins and `--cards`, the locale-file rules, main files written last and held back, and our data disagreeing with swudb's.

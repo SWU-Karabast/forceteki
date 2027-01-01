@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
 import { promises as fs } from 'node:fs';
 import * as path from 'node:path';
-import type { CardImageFace, CardImageFormat, CardImageLocale, ICardImageLocation } from '../../../utils/cardImages/CardImageKeys';
+import type { CardImageFace, CardImageFormat, CardImageLocale, CardImageSize, ICardImageLocation } from '../../../utils/cardImages/CardImageKeys';
 import { cardImageStem, isCardImageSetCode } from '../../../utils/cardImages/CardImageKeys';
 
 /**
@@ -12,6 +12,7 @@ import { cardImageStem, isCardImageSetCode } from '../../../utils/cardImages/Car
  *
  * ```
  * downloaded/{SET}/{locale}/{stem}.png                       a card's source image
+ * downloaded/{SET}/{locale}/{stem}.source.json               where that image came from (see SourceRecord.ts)
  * downloaded/T{SET}/{locale}/{tokenId}.png                   a token's source image
  * processed/{SET}/{locale}/{format}/{size}/{stem}.webp       a processed card image, as uploaded
  * processed/T{SET}/{locale}/{format}/{tokenId}.webp          a processed token image (no size split)
@@ -43,16 +44,32 @@ export class LocalWorkdir {
         return path.join(this.tokenDownloadFolder(setCode, locale), `${checkedTokenId(tokenId)}.png`);
     }
 
+    /**
+     * Where the record of a downloaded image's source is kept: beside it, as `{stem}.source.json`.
+     * Stages list images by extension, so they never mistake a record for an image.
+     */
+    public sourceRecordPath(downloadPath: string): string {
+        return path.join(path.dirname(downloadPath), `${path.parse(downloadPath).name}.source.json`);
+    }
+
+    public cardImageFolder(setCode: string, locale: CardImageLocale, format: CardImageFormat, size: CardImageSize): string {
+        return path.join(this.root, 'processed', checkedSetCode(setCode), locale, format, size);
+    }
+
     /** Where a processed card image is kept: the same shape as its S3 key, under `processed/`. */
     public cardImagePath(location: ICardImageLocation): string {
         return path.join(
-            this.root, 'processed', checkedSetCode(location.setCode), location.locale, location.format, location.size,
+            this.cardImageFolder(location.setCode, location.locale, location.format, location.size),
             `${cardImageStem(location.cardNumber, location.face)}.webp`
         );
     }
 
+    public tokenImageFolder(setCode: string, locale: CardImageLocale, format: CardImageFormat): string {
+        return path.join(this.root, 'processed', tokenFolderName(setCode), locale, format);
+    }
+
     public tokenImagePath(setCode: string, locale: CardImageLocale, format: CardImageFormat, tokenId: string): string {
-        return path.join(this.root, 'processed', tokenFolderName(setCode), locale, format, `${checkedTokenId(tokenId)}.webp`);
+        return path.join(this.tokenImageFolder(setCode, locale, format), `${checkedTokenId(tokenId)}.webp`);
     }
 
     /**
