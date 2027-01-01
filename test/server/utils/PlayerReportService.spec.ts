@@ -11,7 +11,8 @@ import {
 import type { ISerializedMessage } from '../../../server/game/Interfaces';
 import { PlayerReportType } from '../../../server/game/Interfaces';
 import type { INewPlayerReport } from '../../../server/utils/PlayerReportService';
-import { PlayerReportService } from '../../../server/utils/PlayerReportService';
+import { MAX_SAME_USERNAME_ACCOUNTS_CHECKED, PlayerReportService } from '../../../server/utils/PlayerReportService';
+import { getModerationStanding, ModerationStanding } from '../../../server/utils/ModerationStanding';
 import { InvalidReportCursorError, PlayerReportListSort } from '../../../server/utils/PlayerReportListCache';
 import { monthOf } from '../../../server/utils/RetentionBuckets';
 import type { UserFactory } from '../../../server/utils/user/UserFactory';
@@ -23,6 +24,10 @@ describe('PlayerReportService', function() {
     const reporter = { id: 'reporter-id', username: 'Reporter' };
     const reportedPlayer = { id: 'reported-id', username: 'Offender' };
     const moderator = { id: 'mod-id', username: 'ModAlice' };
+
+    const modAction = (id: string, playerId: string, actionType: ModActionType, cancelledAt?: string): IModActionEntity => ({
+        id, playerId, actionType, moderatorId: 'mod-id', moderatorUsername: 'ModAlice', createdAt: '2026-09-01T00:00:00.000Z', cancelledAt,
+    });
 
     let db: FakeDynamoDbService;
     let scheduler: TestScheduler;
@@ -305,6 +310,120 @@ describe('PlayerReportService', function() {
 
         it('returns null for an unknown report', async function() {
             expect(await service.getReportDetailAsync('missing')).toBeNull();
+        });
+
+        describe('player profile and standing', function() {
+            it('includes the last login and creation date from the profile', async function() {
+                db.addProfile({ id: reporter.id, username: 'current-reporter-id', createdAt: '2025-03-04T00:00:00.000Z', lastLogin: '2026-09-30T12:00:00.000Z' });
+                const report = await service.createReportAsync(newReport());
+
+                const detail = await service.getReportDetailAsync(report.id);
+
+                expect(detail.reporter.createdAt).toBe('2025-03-04T00:00:00.000Z');
+                expect(detail.reporter.lastLogin).toBe('2026-09-30T12:00:00.000Z');
+            });
+
+            it('rates a muted player as active, a player with a past mute as history and a warned player as clean', async function() {
+                const report = await service.createReportAsync(newReport());
+                modActionsByPlayer.set(reporter.id, [modAction('w', reporter.id, ModActionType.Warning)]);
+
+                let detail = await service.getReportDetailAsync(report.id);
+                // The fake ModActionService reports the reported player as muted
+                expect(detail.reportedPlayer.standing).toBe(ModerationStanding.Active);
+                expect(detail.reporter.standing).toBe(ModerationStanding.Clean);
+
+                modActionsByPlayer.set(reporter.id, [modAction('m', reporter.id, ModActionType.Mute)]);
+                detail = await service.getReportDetailAsync(report.id);
+                expect(detail.reporter.standing).toBe(ModerationStanding.History);
+            });
+
+            it('counts forced renames and moderator name changes as history, but not cancelled actions or restrictions', function() {
+                const notActive = { isMuted: false, hasPendingRename: false };
+
+                expect(getModerationStanding([modAction('r', 'p', ModActionType.Rename)], notActive)).toBe(ModerationStanding.History);
+                expect(getModerationStanding([modAction('c', 'p', ModActionType.ChangeUsername)], notActive)).toBe(ModerationStanding.History);
+                expect(getModerationStanding([modAction('m', 'p', ModActionType.Mute, '2026-09-02T00:00:00.000Z')], notActive)).toBe(ModerationStanding.Clean);
+                expect(getModerationStanding([
+                    modAction('d', 'p', ModActionType.ReportingDisabled),
+                    modAction('b', 'p', ModActionType.UsernameChangesBlocked),
+                ], notActive)).toBe(ModerationStanding.Clean);
+                expect(getModerationStanding([], { isMuted: false, hasPendingRename: true })).toBe(ModerationStanding.Active);
+            });
+
+            it('leaves the same-name lookup out of the ticket', async function() {
+                db.addProfile({ id: 'twin', username: 'current-reported-id' });
+                const lookup = spyOn(db, 'getUserIdsByUsernameAsync').and.callThrough();
+                const report = await service.createReportAsync(newReport());
+
+                const detail = await service.getReportDetailAsync(report.id);
+
+                expect('sameUsername' in detail.reportedPlayer).toBeFalse();
+                expect(lookup).not.toHaveBeenCalled();
+            });
+
+            it('gives players without a profile no dates', async function() {
+                const report = await service.createReportAsync(newReport({ reportedPlayer: { id: 'anonymous-id', username: 'Guest' } }));
+
+                const detail = await service.getReportDetailAsync(report.id);
+
+                expect(detail.reportedPlayer.createdAt).toBeUndefined();
+                expect(detail.reportedPlayer.lastLogin).toBeUndefined();
+            });
+        });
+    });
+
+    describe('getSameUsernameAccountsAsync', function() {
+        it('lists other accounts with the same name, ignoring case, most severe standing first', async function() {
+            db.addProfile({ id: 'player', username: 'Shared-Name' });
+            db.addProfile({ id: 'twin-clean', username: 'SHARED-NAME', lastLogin: '2026-09-20T00:00:00.000Z' });
+            db.addProfile({ id: 'twin-history', username: 'shared-name', lastLogin: '2026-09-10T00:00:00.000Z' });
+            db.addProfile({ id: 'someone-else', username: 'unrelated' });
+            modActionsByPlayer.set('twin-history', [modAction('r', 'twin-history', ModActionType.Rename)]);
+
+            const summary = await service.getSameUsernameAccountsAsync('player');
+
+            expect(summary.total).toBe(2);
+            expect(summary.accounts.map((account) => [account.playerId, account.standing])).toEqual([
+                ['twin-history', ModerationStanding.History],
+                ['twin-clean', ModerationStanding.Clean],
+            ]);
+        });
+
+        it('finds nothing for a name no other account uses', async function() {
+            db.addProfile({ id: 'player', username: 'only-one' });
+
+            expect(await service.getSameUsernameAccountsAsync('player')).toEqual({ total: 0, accounts: [] });
+        });
+
+        it('checks only a limited number of accounts but still counts all of them', async function() {
+            db.addProfile({ id: 'player', username: 'shared-name' });
+            const extra = MAX_SAME_USERNAME_ACCOUNTS_CHECKED + 2;
+            for (let i = 0; i < extra; i++) {
+                db.addProfile({ id: `twin-${i}`, username: 'shared-name' });
+            }
+            const getProfile = spyOn(db, 'getUserProfileAsync').and.callThrough();
+
+            const summary = await service.getSameUsernameAccountsAsync('player');
+
+            expect(summary.total).toBe(extra);
+            expect(summary.accounts.length).toBe(MAX_SAME_USERNAME_ACCOUNTS_CHECKED);
+            const twinLookups = getProfile.calls.allArgs().filter(([id]) => String(id).startsWith('twin-'));
+            expect(twinLookups.length).toBe(MAX_SAME_USERNAME_ACCOUNTS_CHECKED);
+        });
+
+        it('does not count a username link whose profile no longer exists', async function() {
+            db.addProfile({ id: 'player', username: 'shared-name' });
+            await db.saveUsernameLinkAsync('shared-name', 'deleted-account');
+
+            expect(await service.getSameUsernameAccountsAsync('player')).toEqual({ total: 0, accounts: [] });
+        });
+
+        it('finds nothing for a player without a profile', async function() {
+            db.addProfile({ id: 'other-guest', username: 'Guest' });
+            const lookup = spyOn(db, 'getUserIdsByUsernameAsync').and.callThrough();
+
+            expect(await service.getSameUsernameAccountsAsync('anonymous-id')).toEqual({ total: 0, accounts: [] });
+            expect(lookup).not.toHaveBeenCalled();
         });
     });
 
@@ -621,6 +740,53 @@ describe('PlayerReportService', function() {
             expect(PlayerReportService.nextWeeklyCleanup(new Date('2026-10-11T02:59:59.000Z')).toISOString()).toBe('2026-10-11T03:00:00.000Z');
             expect(PlayerReportService.nextWeeklyCleanup(new Date('2026-10-11T03:00:00.000Z')).toISOString()).toBe('2026-10-18T03:00:00.000Z');
             expect(PlayerReportService.nextWeeklyCleanup(new Date('2026-12-28T00:00:00.000Z')).toISOString()).toBe('2027-01-03T03:00:00.000Z');
+        });
+    });
+
+    describe('related open reports', function() {
+        const bystander = { id: 'bystander-id', username: 'Bystander' };
+
+        it('lists other open reports against the same player or from the same lobby, oldest first', async function() {
+            const ticket = await service.createReportAsync(newReport());
+            await scheduler.advanceAsync(1000);
+            const sameLobbyBack = await service.createReportAsync(newReport({ reporter: reportedPlayer, reportedPlayer: reporter }));
+            await scheduler.advanceAsync(1000);
+            const otherLobby = await service.createReportAsync(newReport({ reporter: bystander, lobbyId: 'other-lobby' }));
+            const closed = await service.createReportAsync(newReport({ reporter: bystander, lobbyId: 'third-lobby' }));
+            await service.closeReportAsync(closed.id, PlayerReportOutcome.NoAction, undefined, moderator);
+            await service.createReportAsync(newReport({ reporter: bystander, reportedPlayer: reporter, lobbyId: 'unrelated-lobby' }));
+
+            const detail = await service.getReportDetailAsync(ticket.id);
+
+            expect(detail.relatedOpenReports.total).toBe(2);
+            expect(detail.relatedOpenReports.reports).toEqual([
+                jasmine.objectContaining({ id: sameLobbyBack.id, reportedPlayerId: reporter.id, sameLobby: true }),
+                jasmine.objectContaining({ id: otherLobby.id, reporterUsername: bystander.username, sameLobby: false }),
+            ]);
+        });
+
+        it('lists at most MaxRelatedOpenReports and counts the rest', async function() {
+            const ticket = await service.createReportAsync(newReport());
+            for (let i = 0; i <= PlayerReportService.MaxRelatedOpenReports; i++) {
+                await service.createReportAsync(newReport({ reporter: { id: `reporter-${i}`, username: `Reporter${i}` }, lobbyId: `lobby-${i}` }));
+            }
+
+            const { relatedOpenReports } = await service.getReportDetailAsync(ticket.id);
+
+            expect(relatedOpenReports.reports.length).toBe(PlayerReportService.MaxRelatedOpenReports);
+            expect(relatedOpenReports.total).toBe(PlayerReportService.MaxRelatedOpenReports + 1);
+        });
+
+        it('counts the open reports against each player on a list page, regardless of the filters', async function() {
+            await service.createReportAsync(newReport());
+            await service.createReportAsync(newReport({ offense: PlayerReportType.Other, lobbyId: 'other-lobby' }));
+            const closed = await service.createReportAsync(newReport({ lobbyId: 'third-lobby' }));
+            await service.closeReportAsync(closed.id, PlayerReportOutcome.NoAction, undefined, moderator);
+            await service.createReportAsync(newReport({ reporter: reportedPlayer, reportedPlayer: reporter }));
+
+            const page = await service.listReportsAsync({ limit: 10, offense: PlayerReportType.ChatHarrasment, status: PlayerReportStatus.Open });
+
+            expect(page.openReportCountByReportedPlayer).toEqual({ [reportedPlayer.id]: 2, [reporter.id]: 1 });
         });
     });
 });

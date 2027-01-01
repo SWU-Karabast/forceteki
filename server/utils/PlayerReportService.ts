@@ -25,6 +25,8 @@ import type { IScheduler } from './IScheduler';
 import { RealScheduler } from './RealScheduler';
 import type { IPlayerReportListQuery, IPlayerReportPage } from './PlayerReportListCache';
 import { PlayerReportListCache } from './PlayerReportListCache';
+import type { ModerationStanding } from './ModerationStanding';
+import { bySeverityDescending, getModerationStanding } from './ModerationStanding';
 
 export interface IReportParticipant {
     id: string;
@@ -45,14 +47,45 @@ export interface INewPlayerReport {
     chatMessages: ISerializedMessage[];
 }
 
+/** Another account that has the same username as a report participant */
+export interface ISameUsernameAccount {
+    playerId: string;
+    username: string;
+    createdAt: string;
+    lastLogin: string;
+    standing: ModerationStanding;
+}
+
+export interface ISameUsernameSummary {
+
+    /** Every other account with the name, ignoring case */
+    total: number;
+
+    /** The first MAX_SAME_USERNAME_ACCOUNTS_CHECKED of them, most severe standing first */
+    accounts: ISameUsernameAccount[];
+}
+
+/**
+ * Accounts sharing a name are looked up one by one, so a name taken by very many accounts is only sampled.
+ * Real names are shared by a handful of accounts at most. The lookup is not part of the ticket: the client asks for
+ * it when a moderator opens the player's profile on hover, so it costs nothing for tickets nobody looks into.
+ */
+export const MAX_SAME_USERNAME_ACCOUNTS_CHECKED = 10;
+
 /** Everything a moderator needs to judge one side of a report */
 export interface IPlayerReportPlayerContext {
     playerId: string;
 
     /** Current username; the report keeps the name at report time */
     username: string;
+
+    /** Both undefined for players without a profile (playing without an account) */
     createdAt?: string;
+    lastLogin?: string;
     isMuted: boolean;
+
+    /** Whether the player has an active or past mute or forced rename */
+    standing: ModerationStanding;
     activeRename: IActiveModActionCacheEntry | null;
 
     /** Id of the active ReportingDisabled mod action, if the player may currently not file reports */
@@ -77,6 +110,30 @@ export interface IPlayerReportDetail {
 
     /** Mod actions issued from this ticket, against either player */
     ticketActions: IModActionEntity[];
+
+    /** Other open reports against the same player or from the same lobby, from the in-memory report list */
+    relatedOpenReports: IRelatedOpenReports;
+}
+
+export interface IRelatedOpenReport {
+    id: string;
+    createdAt: string;
+    offense: string;
+    reporterUsername: string;
+    reportedPlayerId: string;
+    reportedPlayerUsername: string;
+
+    /** Filed from the same lobby as the ticket, e.g. the other player reporting back */
+    sameLobby: boolean;
+}
+
+export interface IRelatedOpenReports {
+
+    /** Oldest first, at most PlayerReportService.MaxRelatedOpenReports */
+    reports: IRelatedOpenReport[];
+
+    /** All related open reports, also those left out of `reports` */
+    total: number;
 }
 
 export type PlayerReportUpdateResult =
@@ -131,6 +188,9 @@ export class PlayerReportService {
 
     /** How long the report list is served from memory before it is read from DynamoDB again */
     public static readonly ListCacheMaxAgeMs = 10 * 60 * 1000;
+
+    /** Related open reports listed on a ticket; more are only counted */
+    public static readonly MaxRelatedOpenReports = 20;
 
     /** Close/reopen tries before giving up when the report keeps changing underneath */
     private static readonly TransitionAttempts = 3;
@@ -290,6 +350,7 @@ export class PlayerReportService {
         const ticketActions = [...reporter.modActions, ...reportedPlayer.modActions]
             .filter((action) => action.relatedReportId === report.id)
             .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        const relatedOpenReports = await this.getRelatedOpenReportsAsync(report);
 
         return {
             report,
@@ -298,6 +359,28 @@ export class PlayerReportService {
             reporter,
             reportedPlayer,
             ticketActions,
+            relatedOpenReports,
+        };
+    }
+
+    /** Read from the in-memory report list, so a ticket costs no extra DynamoDB reads for it */
+    private async getRelatedOpenReportsAsync(report: IPlayerReportEntity): Promise<IRelatedOpenReports> {
+        const related = (await this.listCache.getOpenReportsAsync())
+            .filter((other) => other.id !== report.id)
+            .filter((other) => other.reportedPlayerId === report.reportedPlayerId || other.lobbyId === report.lobbyId)
+            .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+
+        return {
+            reports: related.slice(0, PlayerReportService.MaxRelatedOpenReports).map((other) => ({
+                id: other.id,
+                createdAt: other.createdAt,
+                offense: other.offense,
+                reporterUsername: other.reporterUsername,
+                reportedPlayerId: other.reportedPlayerId,
+                reportedPlayerUsername: other.reportedPlayerUsername,
+                sameLobby: other.lobbyId === report.lobbyId,
+            })),
+            total: related.length,
         };
     }
 
@@ -572,13 +655,17 @@ export class PlayerReportService {
         ]);
 
         const newestFirst = (a: IPlayerReportIndexEntity, b: IPlayerReportIndexEntity) => b.createdAt.localeCompare(a.createdAt);
+        const isMuted = modActionService?.isPlayerMuted(playerId) ?? false;
+        const activeRename = modActionService?.playerActiveRename(playerId) ?? null;
 
         return {
             playerId,
             username: profile?.username ?? usernameAtReport,
             createdAt: profile?.createdAt,
-            isMuted: modActionService?.isPlayerMuted(playerId) ?? false,
-            activeRename: modActionService?.playerActiveRename(playerId) ?? null,
+            lastLogin: profile?.lastLogin,
+            isMuted,
+            standing: getModerationStanding(modActions, { isMuted, hasPendingRename: !!activeRename }),
+            activeRename,
             activeReportingDisabledId: modActionService?.getActiveReportingDisabledActionId(playerId) ?? null,
             activeUsernameChangesBlockedId: modActionService?.getActiveUsernameChangesBlockedActionId(playerId) ?? null,
             modActions,
@@ -586,6 +673,47 @@ export class PlayerReportService {
             reportsAgainst: reportIndex.filter((entry) => entry.role === PlayerReportRole.ReportedPlayer).sort(newestFirst),
             reportsFiled: reportIndex.filter((entry) => entry.role === PlayerReportRole.ReportSubmitter).sort(newestFirst),
         };
+    }
+
+    /**
+     * The other accounts named like the player, through the username links Find User searches as well. A player
+     * without a profile (playing without an account) has no username link, so there is nothing to compare against.
+     */
+    public async getSameUsernameAccountsAsync(playerId: string): Promise<ISameUsernameSummary> {
+        const dbService = await this.requireDbServiceAsync();
+        const profile = await dbService.getUserProfileAsync(playerId);
+        if (!profile) {
+            return { total: 0, accounts: [] };
+        }
+
+        const modActionService = this.getModActionService();
+        const otherIds = (await dbService.getUserIdsByUsernameAsync(profile.username)).filter((id) => id !== playerId);
+
+        const accounts = await Promise.all(otherIds.slice(0, MAX_SAME_USERNAME_ACCOUNTS_CHECKED).map(async (id): Promise<ISameUsernameAccount | null> => {
+            const [otherProfile, modActions] = await Promise.all([
+                dbService.getUserProfileAsync(id),
+                this.userFactory.getModActionHistoryAsync(id),
+            ]);
+            if (!otherProfile) {
+                return null;
+            }
+            const isMuted = modActionService?.isPlayerMuted(id) ?? false;
+            const hasPendingRename = !!modActionService?.playerActiveRename(id);
+            return {
+                playerId: id,
+                username: otherProfile.username,
+                createdAt: otherProfile.createdAt,
+                lastLogin: otherProfile.lastLogin,
+                standing: getModerationStanding(modActions, { isMuted, hasPendingRename }),
+            };
+        }));
+
+        const found = accounts
+            .filter((account): account is ISameUsernameAccount => !!account)
+            .sort((a, b) => bySeverityDescending(a.standing, b.standing) || b.lastLogin.localeCompare(a.lastLogin));
+
+        // A link whose profile is gone is not an account, so it is not counted either
+        return { total: otherIds.length - (accounts.length - found.length), accounts: found };
     }
 
     private buildLog(

@@ -35,6 +35,12 @@ export interface IPlayerReportPage {
 
     /** Number of reports matching the filters, over all pages */
     total: number;
+
+    /**
+     * Open reports against each player reported in `reports`, counting every open report rather than only those
+     * matching the filters, so the list can point out players with several open reports
+     */
+    openReportCountByReportedPlayer: Record<string, number>;
 }
 
 /** Thrown for a cursor that was not handed out by {@link PlayerReportListCache.queryAsync}, or for another sort order */
@@ -77,7 +83,8 @@ export class PlayerReportListCache {
             ? (a: CursorPosition, b: CursorPosition) => PlayerReportListCache.newestFirst(b, a)
             : PlayerReportListCache.newestFirst;
 
-        const matching = [...(await this.getReportsAsync()).values()]
+        const allReports = [...(await this.getReportsAsync()).values()];
+        const matching = allReports
             .filter((report) => !query.status || report.status === query.status)
             .filter((report) => !query.offense || report.offense === query.offense)
             .filter((report) => !search || PlayerReportListCache.matchesSearch(report, search))
@@ -92,7 +99,18 @@ export class PlayerReportListCache {
             reports,
             nextCursor: remaining.length > query.limit ? PlayerReportListCache.encodeCursor(last, sort) : null,
             total: matching.length,
+            openReportCountByReportedPlayer: PlayerReportListCache.countOpenReportsAgainst(allReports, reports),
         };
+    }
+
+    private static countOpenReportsAgainst(allReports: IPlayerReportEntity[], page: IPlayerReportEntity[]): Record<string, number> {
+        const counts: Record<string, number> = Object.fromEntries(page.map((report) => [report.reportedPlayerId, 0]));
+        for (const report of allReports) {
+            if (report.status === PlayerReportStatus.Open && report.reportedPlayerId in counts) {
+                counts[report.reportedPlayerId]++;
+            }
+        }
+        return counts;
     }
 
     private static effectiveSort(query: IPlayerReportListQuery): PlayerReportListSort {
@@ -103,11 +121,12 @@ export class PlayerReportListCache {
     }
 
     public async countOpenAsync(): Promise<number> {
-        let count = 0;
-        for (const report of (await this.getReportsAsync()).values()) {
-            count += report.status === PlayerReportStatus.Open ? 1 : 0;
-        }
-        return count;
+        return (await this.getOpenReportsAsync()).length;
+    }
+
+    /** Every open report, in no particular order */
+    public async getOpenReportsAsync(): Promise<IPlayerReportEntity[]> {
+        return [...(await this.getReportsAsync()).values()].filter((report) => report.status === PlayerReportStatus.Open);
     }
 
     /** Stores the report as it is now in DynamoDB */

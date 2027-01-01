@@ -146,6 +146,7 @@ export const routeAuthManifest: readonly IRouteAuthRow[] = [
     { method: 'get', path: '/api/mod/reports/open-count', access: 'moderator', unauthenticated: refused },
     { method: 'get', path: '/api/mod/reports/:reportId', access: 'moderator', unauthenticated: refused },
     { method: 'put', path: '/api/mod/reports/:reportId', access: 'moderator', unauthenticated: refused },
+    { method: 'get', path: '/api/mod/players/:playerId/same-username', access: 'moderator', unauthenticated: refused },
 
     { method: 'get', path: '/api/server-settings', access: 'public', unauthenticated: served(200) },
     { method: 'post', path: '/api/mod/server-settings', access: 'admin', unauthenticated: refused },
