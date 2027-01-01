@@ -3,6 +3,7 @@ const { SwuGameFormat } = require('../../server/game/core/Constants.js');
 const Util = require('./Util.js');
 const DeckBuilder = require('./DeckBuilder.js');
 const GameFlowWrapper = require('./GameFlowWrapper.js');
+const { internalNameToPropertyNames } = require('./ContextPropertyNames');
 const fs = require('fs');
 const { UnitTestCardDataGetter } = require('../../server/utils/cardData/UnitTestCardDataGetter');
 const { UndoMode } = require('../../server/game/core/snapshot/SnapshotManager');
@@ -365,7 +366,7 @@ class GameStateBuilder {
      */
     convertNonDuplicateCardNamesToProperties(players, cardNames, controlSwapped = []) {
         let mapToPropertyNamesWithCards = (cardNames, player) => cardNames.map((cardName) =>
-            this.internalNameToPropertyNames(cardName).map((propertyName) => {
+            internalNameToPropertyNames(cardName).map((propertyName) => {
                 const isControlSwapped = controlSwapped.filter((card) => card.card === cardName && card.ownerAndController !== player.player.name);
                 return {
                     propertyName: propertyName,
@@ -396,32 +397,6 @@ class GameStateBuilder {
         }
 
         return nonDuplicateCards;
-    }
-
-    /** Converts an internalName into one or two property names, depending on whether there is a subtitle */
-    internalNameToPropertyNames(internalName) {
-        const [title, subtitle] = internalName.split('#');
-
-        const internalNames = subtitle ? [title, title + '-' + subtitle] : [title];
-
-        const propertyNames = [];
-        for (const internalName of internalNames) {
-            const internalNameWords = internalName.split('-');
-
-            let propertyName = internalNameWords[0];
-            if (propertyName[0] >= '0' && propertyName[0] <= '9') {
-                propertyName = '_' + propertyName;
-            }
-
-            for (const word of internalNameWords.slice(1)) {
-                const uppercasedWord = word[0].toUpperCase() + word.slice(1);
-                propertyName += uppercasedWord;
-            }
-
-            propertyNames.push(propertyName);
-        }
-
-        return propertyNames;
     }
 }
 

@@ -30,6 +30,7 @@ export type PatchableCardFields = Partial<Pick<CardDataFile,
   | 'cost'
   | 'power'
   | 'hp'
+  | 'arena'
   | 'text'
   | 'deployBox'
   | 'pilotText'

@@ -29,6 +29,7 @@ const mockRules: Record<keyof IMockCard, FieldRules[string]> = {
     hasNonKeywordAbility: { check: (value) => typeof value === 'boolean', expected: 'true or false' },
     upgradePower: basicRules.stat,
     upgradeHp: basicRules.stat,
+    pilotText: basicRules.text,
     backSideTitle: basicRules.text,
     backSideSubtitle: basicRules.text,
     backSideAspects: basicRules.aspects,
@@ -63,6 +64,15 @@ export function checkMock(mock: unknown, filePath: string): string[] {
     }
 
     problems.push(...checkTypeFields(mock as IMockCard, typeSpecificFields, allowedByType, requiredByType));
+
+    // the engine reads Piloting's cost from the Piloting text, and only reads that text for a card with Piloting
+    const { keywords = [], pilotText } = mock as IMockCard;
+    const hasPiloting = keywords.some((keyword) => keyword.split(' ')[0] === 'piloting');
+    if (hasPiloting && pilotText == null) {
+        problems.push('has Piloting but no pilotText, which gives its cost (\'Piloting [2 resources]\', then its ability)');
+    } else if (!hasPiloting && pilotText != null) {
+        problems.push('has a pilotText but not the keyword piloting');
+    }
     if (problems.length > 0) {
         return problems;
     }
@@ -134,6 +144,10 @@ export function buildMockCard(mock: IMockCard): CardDataFile {
         internalName,
         arena: mock.arena ?? null,
     };
+
+    if (mock.pilotText != null) {
+        data.pilotText = mock.pilotText;
+    }
 
     // a double-sided leader whose back is a different character
     if (mock.backSideTitle != null) {

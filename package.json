@@ -36,6 +36,7 @@
     "fetch-cards": "ts-node --transpile-only scripts/cardData/fetchCards.ts",
     "generate-cards": "ts-node --transpile-only scripts/cardData/generateCards.ts",
     "check-card-data": "ts-node --transpile-only scripts/cardData/generateCards.ts --check",
+    "check-mock-changes": "ts-node --transpile-only scripts/cardData/checkMockChanges.ts",
     "validate-cards": "ts-node scripts/validateCards.ts",
     "validate-specs": "ts-node scripts/validateSpecs.ts",
     "capture-states": "node scripts/captureStates.js",

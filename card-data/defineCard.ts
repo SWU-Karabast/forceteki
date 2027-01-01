@@ -156,6 +156,9 @@ interface IMockTypeFields {
     upgradePower: number;
     upgradeHp: number;
 
+    /** The Piloting text box of a unit with Piloting (`Piloting [2 resources]` and its ability): a mock with Piloting needs it. */
+    pilotText: string;
+
     /** A double-sided leader whose back is a different character. */
     backSideTitle: string;
     backSideSubtitle: string;
@@ -167,7 +170,7 @@ interface IMockTypeFields {
 export const mockTypeFields = {
     leader: { required: ['cost', 'power', 'hp', 'arena'], optional: ['deployBox', 'backSideTitle', 'backSideSubtitle', 'backSideAspects', 'backSideTraits'] },
     base: { required: ['hp'], optional: [] },
-    unit: { required: ['cost', 'power', 'hp', 'arena'], optional: ['upgradePower', 'upgradeHp'] },
+    unit: { required: ['cost', 'power', 'hp', 'arena'], optional: ['upgradePower', 'upgradeHp', 'pilotText'] },
     event: { required: ['cost'], optional: [] },
     upgrade: { required: ['cost', 'upgradePower', 'upgradeHp'], optional: ['power', 'hp'] },
 } as const satisfies Record<CardTypeName, { required: readonly (keyof IMockTypeFields)[]; optional: readonly (keyof IMockTypeFields)[] }>;

@@ -8,7 +8,8 @@ import type { IMockCard, IMockReprint, IOfficialCard, SetCode } from '../../card
 import { compareSetCodes, formatSetCode } from './cardRecord';
 import { ChecksumStatus, checkChecksum } from './checksum';
 import { listFiles } from './files';
-import type { ICardDataSources, ISourceFile } from './generate';
+import type { CardDataPatchesModule, ICardDataPatches, ICardDataSources, ISourceFile } from './generate';
+import { patchesOf } from './generate';
 import { checkMock, checkMockReprints, mockInternalName, mockReprintsFileName } from './mocks';
 import { checkOfficialCard, checkSets, setsFileName } from './officialFiles';
 
@@ -161,6 +162,21 @@ function loadMocks(root: string, loadModule: ModuleLoader, problems: string[]) {
     mocks.sort((a, b) => compareSetCodes(a.value.printing, b.value.printing));
 
     return { mocks, mockReprints: mockReprints ?? [] };
+}
+
+/**
+ * Loads card-data/patches afresh: `fetch-cards` reads them again after adding patches to them. Other code takes them
+ * from generate.ts, which imports them.
+ */
+export function loadCardDataPatches(root: string = cardDataRoot): ICardDataPatches {
+    const folder = path.join(root, 'patches');
+    for (const file of listFiles(folder)) {
+        // require.cache is Node's, and deleting a module's entry is how it is loaded again
+        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+        delete require.cache[path.join(folder, file)];
+    }
+
+    return patchesOf(requireFresh(path.join(folder, 'index.ts')) as unknown as CardDataPatchesModule);
 }
 
 /**
